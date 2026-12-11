@@ -1,0 +1,126 @@
+# Água Parada · Roteiro de construção
+
+O que fazer, em que ordem, o que roda em paralelo e quando cada coisa está pronta. Decisões de jogo: [`00-plano-mestre.md`](00-plano-mestre.md). Contratos de código: [`50-arquitetura.md`](50-arquitetura.md).
+
+## Como uma sessão de trabalho funciona
+1. **O integrador** (quem conduz a sessão) lê o estado em "Situação" no fim deste arquivo e escolhe a próxima **onda**.
+2. Cada tarefa da onda vai para um agente com: os arquivos de que ele é dono, as funções que entrega (da arquitetura), os documentos de `plano/` que detalham o assunto e o critério de pronto.
+3. Tarefas da mesma onda têm **arquivos diferentes**, então rodam ao mesmo tempo. Módulo que dá trabalho visual (malhas, telas) é desenvolvido numa cópia de rascunho e só entra em `fonte/src/` quando monta sem erro.
+4. O integrador junta: liga o que precisar em `casca.html`, `80-jogo.js` e `90-inicio.js`, roda montar + validar + testar, olha as capturas e mede `__aguaParada.info()`.
+5. Fecha a onda: atualiza "Situação", faz commit e push.
+
+Tamanho de uma tarefa: o que um agente termina e testa em 20 a 40 minutos. Maior que isso, divide.
+
+### Critério de pronto de qualquer tarefa
+- `node --check` no arquivo, montar, validar e testar passando.
+- Conferências novas no `fonte/testes/testar.mjs` para o que a tarefa entrega.
+- Uma captura da cabine (420 × 370) e uma da tela cheia (828 × 411) mostrando o resultado.
+- Chamadas de desenho e triângulos medidos e dentro do orçamento do plano mestre.
+- Funciona pelo controle do Console, pelo toque da tela cheia e pelo teclado.
+- Nada alocado por quadro; nenhum erro no console do navegador.
+
+## Etapa 1 · Protótipo técnico
+Objetivo: andar pelo mapa em 1ª e 3ª pessoa, a 60 qps, nos dois modos de controle.
+
+| Onda | Tarefa | Arquivos do dono | Depende de |
+|---|---|---|---|
+| 1A | Base, mundo por pedaços, jogador, entrada por ações, save pelos sistemas | `00-base`, `10-entrada`, `12-toque`, `30-palco`, `40-mundo`, `42-pedacos`, `48-colisao`, `50-jogador`, `60-saves`, `70-telas`, `80-jogo`, `90-inicio`, `casca.html`, `testes/testar.mjs` | — |
+| 1A | Fábrica de malhas e galeria | `32-malhas`, `testes/galeria-malhas.js` | — |
+| 1B | Trocar as caixas do jogador e as árvores provisórias pelas de `Malhas`; personagem em partes instanciadas com `Malhas.pose` | `50-jogador`, `42-pedacos` | 1A |
+| 1B | Som ambiente do vale (vento, passos por tipo de chão) | `20-som` | 1A |
+| 1C | **Medição no aparelho**: instalar o cartucho num Galaxy S10 (ou o aparelho de referência), andar 10 min, anotar qps, chamadas e temperatura | — (é do dono do projeto) | 1B |
+
+Pronto quando: os critérios gerais passam e a medição no aparelho segura 60 qps na qualidade automática. **Se não segurar, o orçamento do plano mestre é revisto antes da etapa 2.**
+
+## Etapa 2 · Combate
+Objetivo: dá para morrer e dá para limpar uma rua.
+
+| Onda | Tarefa | Arquivos do dono | Depende de |
+|---|---|---|---|
+| 2A | Tabelas de armas, Afogados e itens básicos em JSON + leitor | `02-dados`, `ativos/dados/armas.json`, `afogados.json`, `itens.json` | etapa 1 |
+| 2A | Afogados: reserva de 40 instâncias em 6 chamadas, estados, percepção por visão e som, surgimento por zona (só `andarilho`) | `62-afogados` | etapa 1 |
+| 2A | Armas: corpo a corpo e pistola, raio contra a colisão, recarga, evento `barulho`, deck nativo | `56-armas` | etapa 1 |
+| 2A | Vida, fôlego, dano, morte e retorno | `52-sobrevivencia` | etapa 1 |
+| 2B | HUD: barras, munição, mira, indicador de barulho, avisos | `72-hud`, trecho do HUD em `casca.html` (integrador) | 2A |
+| 2B | Botões de toque de combate (atirar, mirar, recarregar, trocar) e ações no Console | `10-entrada`, `12-toque` | 2A |
+| 2B | Sons: tiro, golpe, gemido, alerta | `20-som` | 2A |
+
+Pronto quando: um teste automático surge 10 Afogados, o jogador abate todos com a pistola e morre se ficar parado.
+
+## Etapa 3 · Mundo
+Objetivo: uma ida e volta de saque completa na Vila.
+
+| Onda | Tarefa | Arquivos do dono | Depende de |
+|---|---|---|---|
+| 3A | `mapa.json` (zonas, nós, trechos, pontos de interesse, lotes) a partir de `20-mapa.md` | `ativos/dados/mapa.json` | etapa 2 |
+| 3A | Estradas: faixas de asfalto por pedaço, terreno aplainado sob elas, `naEstrada` | `44-estradas`, ajuste em `40-mundo` (combinar) | etapa 2 |
+| 3A | Inventário: itens, peso, atalhos, contêineres | `54-inventario` | etapa 2 |
+| 3B | Construções: arquétipos de prédio em peças, fundidos por pedaço, portas que abrem, colisão das paredes, interior só nos pedaços próximos | `46-construcoes` | 3A |
+| 3B | Saque determinístico por semente, com bitset de abertos | `68-saque`, `ativos/dados/saque.json` | 3A |
+| 3B | Mochila: abas de itens e mapa | `74-mochila` | 3A |
+| 3C | Montar a Vila do Entroncamento inteira e a zona rural; câmera em 3ª pessoa que não atravessa parede | `46-construcoes`, `50-jogador` | 3B |
+
+Pronto quando: entra-se numa casa, abre-se um armário, pega-se comida, o item aparece na mochila, e o save guarda tudo.
+
+## Etapa 4 · Veículos
+| Onda | Tarefa | Arquivos do dono | Depende de |
+|---|---|---|---|
+| 4A | Direção arcade sobre a altura do terreno, entrar e sair, câmera do veículo (bicicleta e sedã) | `64-veiculos`, `ativos/dados/veiculos.json` | etapa 3 |
+| 4A | Conjunto de toque do veículo e ações no Console (`leftControl: 'wheel'` enquanto dirige, se o Console aceitar trocar em tempo real; senão, manche) | `12-toque`, `10-entrada` | etapa 3 |
+| 4B | Moto e picape, combustível, bombas, dano, atropelar, porta-malas, barulho do motor | `64-veiculos`, `20-som` | 4A |
+| 4B | Veículos no mapa e no save; pedaços carregando à frente em alta velocidade | `64-veiculos`, `42-pedacos` | 4A |
+
+Pronto quando: atravessa-se da rodovia à Vila dirigindo sem o mundo "aparecer" na frente do carro.
+
+## Etapa 5 · Construção e sobrevivência
+| Onda | Tarefa | Arquivos do dono | Depende de |
+|---|---|---|---|
+| 5A | Modo construção nos terrenos: fantasma da peça, encaixe na grade, girar, colocar, remover com confirmação | `66-base`, `ativos/dados/pecas.json` | etapa 3 |
+| 5A | Fome, sede, água suja e limpa, dormir | `52-sobrevivencia` | etapa 3 |
+| 5A | Fabricação e bancadas | `58-fabricacao`, `ativos/dados/receitas.json` | etapa 3 |
+| 5B | Estruturas funcionais (baú, cama, coletor de chuva, purificador, gerador, armadilha) | `66-base` | 5A |
+| 5B | Aba de fabricar na mochila; conjunto de toque da construção | `74-mochila`, `12-toque` | 5A |
+| 5B | Save compacto das bases (até 400 peças por terreno em ~4 KB) | `66-base`, `60-saves` | 5A |
+
+Pronto quando: constrói-se um abrigo fechado com baú, cama e água limpa, sai-se do jogo e ele volta igual.
+
+## Etapa 6 · Mapa completo
+| Onda | Tarefa | Arquivos do dono | Depende de |
+|---|---|---|---|
+| 6A | Dia e noite, chuva, luz e neblina; eventos `tempo` e `chuva` | `49-clima` | etapa 5 |
+| 6A | Os outros 4 tipos de Afogado e as hordas | `62-afogados` | etapa 5 |
+| 6A | As outras 9 armas e os arremessáveis | `56-armas` | etapa 5 |
+| 6B | Santa Aurora, Distrito Industrial (um agente por região, cada um no seu trecho de dados) | `ativos/dados/mapa.json` por região, `46-construcoes` (um dono por onda) | 6A |
+| 6C | Quarentena e Serra (mina, torre, represa); bloqueios | idem | 6B |
+| 6C | Ataque à base em noite de chuva | `66-base`, `62-afogados` | 6A |
+
+Pronto quando: todo o mapa é visitável a 60 qps no aparelho e o cartucho continua abaixo de 2,5 MB.
+
+## Etapa 7 · História e acabamento
+| Onda | Tarefa | Arquivos do dono | Depende de |
+|---|---|---|---|
+| 7A | Capítulos, objetivos e bloqueios | `78-historia`, `ativos/dados/historia.json` | etapa 6 |
+| 7A | Bilhetes, transmissões de rádio, aba de diário | `78-historia`, `74-mochila`, `20-som` | etapa 6 |
+| 7B | Os 2 finais, tela de fim, estatísticas | `78-historia`, `70-telas` | 7A |
+| 7B | Equilíbrio (uma passada com o teste jogando sozinho por capítulo), en e es | dados e `TXT` | 7A |
+| 7C | Capa definitiva, ficha, checklist de `docs/06`, pull request | `capa.png`, `ficha.json` | 7B |
+
+Pronto quando: o jogo é zerável do capítulo 1 a um dos finais, com save retomando em qualquer ponto.
+
+## Riscos e o que fazer
+| Risco | Sinal | Resposta |
+|---|---|---|
+| Não segura 60 qps no S10 | Medição da onda 1C | Encurtar a neblina, cair a qualidade padrão, reduzir o teto de Afogados visíveis |
+| Cabine de 420 × 370 apertada demais para mochila e construção | Capturas da etapa 3 | Mochila em telas menores; construção só oferecida na tela cheia |
+| Cartucho passa de 2,5 MB | Orçamento do montador | Ligar `--minificar` (fonte legível fica no repositório); mover textos para dados com gzip |
+| Geração de pedaço trava o quadro ao dirigir | Pior quadro acima de 33 ms | Fatiar mais fino; gerar o pedaço da frente antes; reduzir detalhe de construção distante |
+| Save cresce demais | Acima de 60 KB | Compactar bases; limitar veículos lembrados |
+| Dois agentes no mesmo arquivo | Conflito na junção | A tabela de donos da onda manda; quem precisa de outro arquivo pede a função |
+
+## Situação
+Atualize a cada onda fechada.
+
+| Data | Onda | Estado |
+|---|---|---|
+| 2026-12-11 | Plano (`00`, `05`, `50`, `60` e detalhes `10` a `40`) | Escrito na primeira sessão |
+| 2026-12-11 | 1A | Em andamento na primeira sessão (ver o relatório do commit) |

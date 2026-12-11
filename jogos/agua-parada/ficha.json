@@ -1,0 +1,14 @@
+{
+  "slug": "agua-parada",
+  "titulo": "Água Parada",
+  "descricao": "Sobreviva num vale em quarentena depois que a água do reservatório foi contaminada. Mundo aberto em 1ª e 3ª pessoa: explore cidades abandonadas, dirija, fabrique armas e construa a sua base.",
+  "autor": "developgcdslta-ui",
+  "contato": "developgcdslta-ui",
+  "versao": "0.1.0",
+  "idioma": ["pt-BR"],
+  "classificacao": "14",
+  "usaAnalogicoDireito": true,
+  "usaDeckDeArmas": true,
+  "ferramentas": "Feito com auxílio de IA (Claude) sobre o kit modelo-3d do repositório",
+  "licenca": "todos os direitos reservados ao autor"
+}
