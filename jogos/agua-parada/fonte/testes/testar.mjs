@@ -169,6 +169,11 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     const ped0 = await T(pagina, 'pedacos');
     conferir(ped0.total === 25 && ped0.pendentes === 0 && ped0.formas > 20, 'começa com 5×5 pedaços e as árvores/pedras na colisão', ped0);
 
+    // o corpo do jogador é o boneco de Malhas: 6 partes instanciadas, de pé e na escala certa
+    const boneco = await pg(pagina, () => window.__PULSY_TEST__.jogador());
+    conferir(boneco.partes === 6 && boneco.capacidade === 1 && boneco.instanciadas && boneco.material && boneco.geometrias && boneco.visivel && Math.abs(boneco.base) < 0.06 && boneco.topo > 1.7 && boneco.topo < 1.95,
+      'o jogador é o boneco de Malhas com 6 partes, de pé, com ~1,8 m', boneco);
+
     // andar pelo analógico e o mundo gerar pedaços
     await pg(pagina, () => window.PulsyGame.onAxis(0, -1));
     await esperar(1200);
@@ -194,6 +199,14 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
       const v = await T(pagina, 'varrer', 'alta');
       pior.desenhos = Math.max(pior.desenhos || 0, v.desenhos); pior.triangulos = Math.max(pior.triangulos || 0, v.triangulos);
     }
+    // a casa de demonstração do sítio: uma malha fundida que nasce e some com o pedaço dela
+    const semCasa = await pg(pagina, () => window.__PULSY_TEST__.construcoes()); // em (0, 0) o pedaço do sítio já foi descartado
+    await T(pagina, 'teleportar', -699, 573); // de frente para a porta, olhando para o norte
+    await esperar(250);
+    const casa = await pg(pagina, () => window.__PULSY_TEST__.construcoes());
+    conferir(semCasa.ativas === 0 && casa.ativas === 1 && casa.noPedaco && casa.triangulos > 300 && casa.triangulos < 3000 && Math.abs(casa.y - casa.chao - 0.1) < 0.01,
+      'a casa do sítio é uma malha fundida, assentada no chão, criada e descartada com o pedaço', { semCasa, casa });
+    await capturar(pagina, 'casa-sitio-cabine.png');
     await T(pagina, 'teleportar', -760, 700);
     conferir(pior.desenhos <= 40 && pior.triangulos <= 44000, `orçamento: pior giro com ${pior.desenhos} chamadas e ${pior.triangulos} triângulos (teto 40 e 44 mil)`, pior);
 

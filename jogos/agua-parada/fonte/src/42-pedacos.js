@@ -1,13 +1,14 @@
 // Pedaços: o mundo aparece em quadrados de 64 m em volta do jogador (raio 2 = 5 × 5 pedaços).
 // Cada pedaço é UMA malha de terreno (célula de 4 m, cor por vértice). Árvores e pedras de todos os
-// pedaços saem de 3 InstancedMesh globais com uma faixa reservada por pedaço: 3 desenhos no total.
+// pedaços saem de 3 InstancedMesh globais (árvore folhosa, pinheiro e pedra de `Malhas.objeto`, com o
+// material 'cenario') com uma faixa reservada por pedaço: 3 desenhos no total.
 // A geração é fatiada: no máximo 3 ms por quadro e um pedaço por vez; o descarte libera a geometria.
 var Pedacos = (function () {
   var TAM = 64, CEL = 4, N = 16, V = N + 1, G = N + 3, RAIO = 2, ORC_MS = 3;
-  var VAGAS = 26, ARV = 10, PED = 4;
+  var VAGAS = 26, ARV = 10, FOL = 6, PIN = 4, PED = 4; // ARV = FOL + PIN: de cada 5 árvores, 2 são pinheiros
   var P = {
     ativos: Object.create(null), lista: [], fila: [], filaI: 0, centroX: 1e9, centroZ: 1e9, gerados: 0, descartados: 0,
-    material: null, troncos: null, copas: null, pedras: null, vagas: [], pronto: false,
+    material: null, folhosas: null, pinheiros: null, pedras: null, vagas: [], pronto: false,
     gerando: false, gx: 0, gz: 0, linha: 0,
   };
   var aoGerarFns = [], aoDescartarFns = [];
@@ -30,25 +31,20 @@ var Pedacos = (function () {
 
   function iniciar() {
     P.material = new THREE.MeshLambertMaterial({ vertexColors: true, map: Mundo.texChao || null });
-    var tronco = new THREE.CylinderGeometry(0.16, 0.24, 2.2, 5, 1, true);
-    tronco.translate(0, 1.1, 0);
-    var copa = new THREE.IcosahedronGeometry(1.3, 0);
-    copa.scale(1, 1.25, 1);
-    copa.translate(0, 3.1, 0);
-    var pedra = new THREE.DodecahedronGeometry(0.8, 0);
-    P.troncos = new THREE.InstancedMesh(tronco, new THREE.MeshLambertMaterial({ color: 0x6b4a30 }), VAGAS * ARV);
-    P.copas = new THREE.InstancedMesh(copa, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), VAGAS * ARV);
-    P.pedras = new THREE.InstancedMesh(pedra, new THREE.MeshLambertMaterial({ color: 0x84878c, flatShading: true }), VAGAS * PED);
-    var todos = [P.troncos, P.copas, P.pedras];
+    // geometrias do cache de Malhas (não levam dispose aqui) e um material só para as três
+    var mat = Malhas.material('cenario');
+    P.folhosas = new THREE.InstancedMesh(Malhas.objeto('arvore', 0), mat, VAGAS * FOL);
+    P.pinheiros = new THREE.InstancedMesh(Malhas.objeto('arvore', 1), mat, VAGAS * PIN);
+    P.pedras = new THREE.InstancedMesh(Malhas.objeto('pedra', 0), mat, VAGAS * PED);
+    var todos = [P.folhosas, P.pinheiros, P.pedras];
+    cor.setRGB(1, 1, 1);
     for (var m = 0; m < todos.length; m++) {
       var inst = todos[m];
-      for (var i = 0; i < inst.count; i++) inst.setMatrixAt(i, NADA);
+      for (var i = 0; i < inst.count; i++) { inst.setMatrixAt(i, NADA); inst.setColorAt(i, cor); }
       inst.frustumCulled = false; // as instâncias andam com o jogador: uma esfera fixa ficaria velha
       inst.matrixAutoUpdate = false;
       Palco.cena.add(inst);
     }
-    cor.setRGB(0.25, 0.5, 0.25);
-    for (var c = 0; c < P.copas.count; c++) P.copas.setColorAt(c, cor);
     for (var v = 0; v < VAGAS; v++) P.vagas.push(false);
     P.pronto = true;
   }
@@ -106,35 +102,43 @@ var Pedacos = (function () {
     var x0 = ped.cx * TAM, z0 = ped.cz * TAM;
     var aberto = 1 - Mundo.plano(x0 + TAM / 2, z0 + TAM / 2) * 0.85;
     var nArv = Math.round(ARV * aberto * (0.35 + sorte() * 0.65));
-    var i, x, z, y, e, r;
-    for (i = 0; i < ARV; i++) {
-      var ia = ped.vaga * ARV + i;
-      if (i >= nArv) { P.troncos.setMatrixAt(ia, NADA); P.copas.setMatrixAt(ia, NADA); continue; }
+    var i, x, z, y, e, r, tom, f = 0, p = 0;
+    limparVaga(ped.vaga);
+    for (i = 0; i < nArv; i++) {
       x = x0 + 2 + sorte() * (TAM - 4); z = z0 + 2 + sorte() * (TAM - 4); e = 0.9 + sorte() * 0.9; r = sorte() * 6.2832;
       y = Mundo.altura(x, z);
-      tmpP.set(x, y - 0.15, z); tmpQ.setFromAxisAngle(EIXO_Y, r); tmpS.set(e, e, e);
+      tmpP.set(x, y - 0.12 * e, z); tmpQ.setFromAxisAngle(EIXO_Y, r); tmpS.set(e, e, e); // um pouco enterrada: não flutua na ladeira
       tmpM.compose(tmpP, tmpQ, tmpS);
-      P.troncos.setMatrixAt(ia, tmpM); P.copas.setMatrixAt(ia, tmpM);
-      cor.setHSL(0.24 + sorte() * 0.1, 0.42, 0.24 + sorte() * 0.1);
-      P.copas.setColorAt(ia, cor);
+      tom = 0.8 + sorte() * 0.3;
+      cor.setRGB(tom, tom, tom * (0.9 + sorte() * 0.15)); // a cor da instância multiplica a do vértice
+      var pinheiro = i % 5 === 1 || i % 5 === 3;
+      var alvo = pinheiro ? P.pinheiros : P.folhosas, ia = pinheiro ? ped.vaga * PIN + p++ : ped.vaga * FOL + f++;
+      alvo.setMatrixAt(ia, tmpM); alvo.setColorAt(ia, cor);
       ped.ids.push(Colisao.inserirCirculo(x, z, 0.26 * e, y - 1, 9));
     }
     var nPed = Math.round(PED * sorte());
-    for (i = 0; i < PED; i++) {
+    for (i = 0; i < nPed; i++) {
       var ip = ped.vaga * PED + i;
-      if (i >= nPed) { P.pedras.setMatrixAt(ip, NADA); continue; }
       x = x0 + 2 + sorte() * (TAM - 4); z = z0 + 2 + sorte() * (TAM - 4); e = 0.6 + sorte() * 1.3; r = sorte() * 6.2832;
       y = Mundo.altura(x, z);
-      tmpP.set(x, y + 0.1 * e, z); tmpQ.setFromAxisAngle(EIXO_Y, r); tmpS.set(e, e * 0.7, e);
+      tmpP.set(x, y - 0.03 * e, z); tmpQ.setFromAxisAngle(EIXO_Y, r); tmpS.set(e, e, e);
       tmpM.compose(tmpP, tmpQ, tmpS);
       P.pedras.setMatrixAt(ip, tmpM);
       ped.ids.push(Colisao.inserirCirculo(x, z, 0.7 * e, y - 1, 1 + 0.65 * e));
     }
     marcarInstancias();
   }
+  // Esvazia a faixa do pedaço nas três malhas (instância de escala zero não desenha nada).
+  function limparVaga(vaga) {
+    var i;
+    for (i = 0; i < FOL; i++) P.folhosas.setMatrixAt(vaga * FOL + i, NADA);
+    for (i = 0; i < PIN; i++) P.pinheiros.setMatrixAt(vaga * PIN + i, NADA);
+    for (i = 0; i < PED; i++) P.pedras.setMatrixAt(vaga * PED + i, NADA);
+  }
   function marcarInstancias() {
-    P.troncos.instanceMatrix.needsUpdate = true; P.copas.instanceMatrix.needsUpdate = true; P.pedras.instanceMatrix.needsUpdate = true;
-    if (P.copas.instanceColor) P.copas.instanceColor.needsUpdate = true;
+    P.folhosas.instanceMatrix.needsUpdate = true; P.pinheiros.instanceMatrix.needsUpdate = true; P.pedras.instanceMatrix.needsUpdate = true;
+    if (P.folhosas.instanceColor) P.folhosas.instanceColor.needsUpdate = true;
+    if (P.pinheiros.instanceColor) P.pinheiros.instanceColor.needsUpdate = true;
   }
 
   function descartarPedaco(ped) {
@@ -146,8 +150,7 @@ var Pedacos = (function () {
     ped.malha.geometry.dispose(); // quem criou a geometria é quem libera
     for (i = 0; i < ped.ids.length; i++) Colisao.remover(ped.ids[i]);
     if (ped.vaga >= 0) {
-      for (i = 0; i < ARV; i++) { P.troncos.setMatrixAt(ped.vaga * ARV + i, NADA); P.copas.setMatrixAt(ped.vaga * ARV + i, NADA); }
-      for (i = 0; i < PED; i++) P.pedras.setMatrixAt(ped.vaga * PED + i, NADA);
+      limparVaga(ped.vaga);
       P.vagas[ped.vaga] = false;
       marcarInstancias();
     }

@@ -1,10 +1,64 @@
-// Jogador: personagem de partes rígidas (caixas, por enquanto), andar, correr, pular e a câmera em
-// 1ª e 3ª pessoa. Lê AÇÕES da Entrada, nunca botões. Em 1ª pessoa o corpo não é desenhado.
+// Bonecos: um lote de personagens de 6 partes rígidas (as de `Malhas.partes()`), cada parte numa
+// InstancedMesh com o material 'personagem'. O jogador usa um lote de 1; os Afogados usarão o mesmo
+// esquema com 40. As geometrias são do cache de Malhas: `descartar` não dá dispose nelas.
+var Bonecos = (function () {
+  var NADA = new THREE.Matrix4().makeScale(0, 0, 0);
+  var cor = new THREE.Color();
+
+  function criar(capacidade, cena) {
+    var P = Malhas.partes(), mat = Malhas.material('personagem');
+    var n = Math.max(1, Math.floor(Number.isFinite(capacidade) ? capacidade : 1)), k, i;
+    var B = { capacidade: n, malhas: [], matrizes: [], pose: {}, cena: cena, visivel: true };
+    for (k = 0; k < 6; k++) {
+      var inst = new THREE.InstancedMesh(P.geometrias[k], mat, n);
+      inst.name = 'boneco-' + P.medidas.ordem[k];
+      for (i = 0; i < n; i++) inst.setMatrixAt(i, NADA);
+      inst.frustumCulled = false; // as instâncias andam pelo mundo: uma esfera fixa ficaria velha
+      inst.matrixAutoUpdate = false;
+      B.malhas.push(inst);
+      B.matrizes.push(new THREE.Matrix4());
+      cena.add(inst);
+    }
+
+    /** Põe o boneco `i` de pés em (x, y, z), olhando para `rumo`, na pose `tipo` em `fase` (0..1). Não aloca. */
+    B.por = function (i, tipo, fase, x, y, z, rumo, escala) {
+      if (i < 0 || i >= n) return;
+      Malhas.boneco(Malhas.pose(tipo, fase, B.pose), x, y, z, rumo, escala || 1, B.matrizes);
+      for (var q = 0; q < 6; q++) { B.malhas[q].setMatrixAt(i, B.matrizes[q]); B.malhas[q].instanceMatrix.needsUpdate = true; }
+    };
+    B.esconder = function (i) {
+      if (i < 0 || i >= n) return;
+      for (var q = 0; q < 6; q++) { B.malhas[q].setMatrixAt(i, NADA); B.malhas[q].instanceMatrix.needsUpdate = true; }
+    };
+    /** Tom do boneco `i` (multiplica a cor do vértice). */
+    B.tingir = function (i, hex) {
+      if (i < 0 || i >= n) return;
+      cor.set(hex);
+      for (var q = 0; q < 6; q++) { B.malhas[q].setColorAt(i, cor); B.malhas[q].instanceColor.needsUpdate = true; }
+    };
+    /** Liga ou desliga o desenho do lote inteiro. */
+    B.mostrar = function (sim) {
+      B.visivel = !!sim;
+      for (var q = 0; q < 6; q++) B.malhas[q].visible = B.visivel;
+    };
+    B.descartar = function () {
+      for (var q = 0; q < 6; q++) { B.cena.remove(B.malhas[q]); B.malhas[q].dispose(); }
+      B.malhas.length = 0;
+    };
+    return B;
+  }
+
+  return { criar: criar };
+})();
+
+// Jogador: o boneco de Malhas (6 partes rígidas), andar, correr, pular e a câmera em 1ª e 3ª pessoa.
+// Lê AÇÕES da Entrada, nunca botões. Em 1ª pessoa o corpo não é desenhado.
 var Jogador = (function () {
   var INICIO_X = -760, INICIO_Z = 700, RUMO_INICIAL = Math.PI; // de frente para o norte, rumo à Vila
   var ANDAR = 4.2, CORRER = 7.4, PULO = 6.6, GRAVIDADE = -20, OLHO = 1.62;
+  var CICLO = 3.9 / (Math.PI * 2); // ciclos de passada por metro (o som do passo usa a mesma conta)
   var J = {
-    grupo: null, sombra: null, pernaE: null, pernaD: null, bracoE: null, bracoD: null,
+    boneco: null, sombra: null, respiro: 0,
     pos: new THREE.Vector3(INICIO_X, 0, INICIO_Z), vx: 0, vz: 0, vy: 0, noChao: true, rumo: RUMO_INICIAL,
     yaw: RUMO_INICIAL + Math.PI, pitch: 0.22, cam: 3, dist: 5.2, passoT: 0, modo: 'ape', pronto: false,
   };
@@ -14,24 +68,8 @@ var Jogador = (function () {
   var alvo = new THREE.Vector3();
   var desejada = new THREE.Vector3();
 
-  function parte(lx, ly, lz, cor, x, y, z, pivoNoTopo) {
-    var g = new THREE.BoxGeometry(lx, ly, lz);
-    if (pivoNoTopo) g.translate(0, -ly / 2, 0); // braço e perna giram no ombro e no quadril
-    var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: cor }));
-    m.position.set(x, y, z);
-    J.grupo.add(m);
-    return m;
-  }
-
   function iniciar() {
-    J.grupo = new THREE.Group();
-    parte(0.5, 0.62, 0.28, 0x8a3b2e, 0, 1.17, 0, false);            // tronco (camisa)
-    parte(0.3, 0.3, 0.3, 0xd9a47a, 0, 1.65, 0, false);              // cabeça
-    J.bracoE = parte(0.14, 0.6, 0.14, 0x8a3b2e, -0.33, 1.46, 0, true);
-    J.bracoD = parte(0.14, 0.6, 0.14, 0x8a3b2e, 0.33, 1.46, 0, true);
-    J.pernaE = parte(0.2, 0.86, 0.2, 0x2f3b55, -0.13, 0.86, 0, true);
-    J.pernaD = parte(0.2, 0.86, 0.2, 0x2f3b55, 0.13, 0.86, 0, true);
-    Palco.cena.add(J.grupo);
+    J.boneco = Bonecos.criar(1, Palco.cena);
     J.sombra = Mundo.criarSombra(0.6);
     Palco.cena.add(J.sombra);
     J.pronto = true;
@@ -53,16 +91,15 @@ var Jogador = (function () {
   }
 
   function aplicarTransformacao() {
-    J.grupo.position.copy(J.pos);
-    J.grupo.rotation.y = J.rumo;
-    J.grupo.visible = J.cam === 3;
+    var vel = Math.sqrt(J.vx * J.vx + J.vz * J.vz);
+    var tipo = vel < 0.4 ? 'parado' : (vel > (ANDAR + CORRER) / 2 ? 'correndo' : 'andando');
+    var fase = tipo === 'parado' ? J.respiro : J.passoT * CICLO;
+    J.boneco.por(0, tipo, fase - Math.floor(fase), J.pos.x, J.pos.y, J.pos.z, J.rumo, 1);
+    J.boneco.mostrar(J.cam === 3);
     var chao = Mundo.altura(J.pos.x, J.pos.z);
     J.sombra.position.set(J.pos.x, chao + 0.05, J.pos.z);
     var s = limitar(1 - (J.pos.y - chao) * 0.12, 0.45, 1);
     J.sombra.scale.set(s, 1, s);
-    var balanco = Math.sin(J.passoT * 3.9) * limitar(Math.sqrt(J.vx * J.vx + J.vz * J.vz) / ANDAR, 0, 1.3) * 0.6;
-    J.pernaE.rotation.x = balanco; J.pernaD.rotation.x = -balanco;
-    J.bracoE.rotation.x = -balanco * 0.8; J.bracoD.rotation.x = balanco * 0.8;
   }
 
   function definirCamera(cam) {
@@ -117,6 +154,8 @@ var Jogador = (function () {
       J.passoT += dt * vel;
       if (J.noChao && Math.sin(J.passoT * 3.9) * Math.sin((J.passoT - dt * vel) * 3.9) < 0) Som.passo();
     } else J.passoT = 0;
+    J.respiro += dt * 0.3;
+    if (J.respiro > 1) J.respiro -= 1;
     aplicarTransformacao();
     if (pousou) Som.pouso();
     apontarCamera(false, dt);
@@ -151,7 +190,7 @@ var Jogador = (function () {
   function cameraVitrine(t) {
     var cam = J.cam, yaw = J.yaw, pitch = J.pitch;
     J.cam = 3; J.yaw = J.rumo + Math.PI + Math.sin(t * 0.15) * 0.9; J.pitch = 0.28;
-    J.grupo.visible = true;
+    J.boneco.mostrar(true);
     apontarCamera(true, 0);
     J.cam = cam; J.yaw = yaw; J.pitch = pitch;
   }
@@ -168,6 +207,26 @@ var Jogador = (function () {
     Pedacos.preparar(J.pos.x, J.pos.z);
     posicionar(x, z, J.rumo);
   }
+
+  /** Resumo do corpo para os testes (aloca; não é para rodar por quadro). */
+  function diagnostico() {
+    var b = J.boneco, caixa = new THREE.Box3(), m = new THREE.Matrix4(), P = Malhas.partes(), mat = Malhas.material('personagem');
+    var r = { partes: b.malhas.length, capacidade: b.capacidade, instanciadas: true, material: true, geometrias: true, visivel: b.visivel, base: 1e9, topo: -1e9 };
+    for (var k = 0; k < b.malhas.length; k++) {
+      var inst = b.malhas[k];
+      if (!inst.isInstancedMesh || inst.count !== b.capacidade || !inst.parent) r.instanciadas = false;
+      if (inst.material !== mat) r.material = false;
+      if (inst.geometry !== P.geometrias[k]) r.geometrias = false;
+      if (!inst.visible) r.visivel = false;
+      inst.getMatrixAt(0, m);
+      if (!inst.geometry.boundingBox) inst.geometry.computeBoundingBox();
+      caixa.copy(inst.geometry.boundingBox).applyMatrix4(m);
+      r.base = Math.min(r.base, caixa.min.y - J.pos.y); r.topo = Math.max(r.topo, caixa.max.y - J.pos.y);
+    }
+    r.base = Math.round(r.base * 100) / 100; r.topo = Math.round(r.topo * 100) / 100;
+    return r;
+  }
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.jogador = diagnostico;
 
   function num(v, padrao, min, max) { return Number.isFinite(v) ? limitar(v, min, max) : padrao; }
 
@@ -197,6 +256,7 @@ var Jogador = (function () {
     posicionar: posicionar, teleportar: teleportar, mira: mira, cameraVitrine: cameraVitrine, definirCamera: definirCamera,
     redesenhar: function () { if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
     olharPara: function (yaw, pitch) { J.yaw = yaw; J.pitch = limitar(pitch, J.cam === 1 ? -1.25 : -0.3, J.cam === 1 ? 1.25 : 1.1); if (J.cam === 1) J.rumo = J.yaw + Math.PI; if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
+    get boneco() { return J.boneco; },
     get pos() { return J.pos; }, get rumo() { return J.rumo; }, get modo() { return J.modo; },
     get cam() { return J.cam; }, get yaw() { return J.yaw; }, get pitch() { return J.pitch; },
   };
