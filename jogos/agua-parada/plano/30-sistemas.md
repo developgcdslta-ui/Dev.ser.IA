@@ -423,13 +423,13 @@ Os ids, o lugar e a hora de cada um são de `10-historia.md` (seção 10 de lá)
 |---|---|---|---|
 | `chave-da-igreja` | Chave da igreja | 0 | Abre a `igreja-da-vila` |
 | `chave-da-ponte` | Chave da Ponte Velha | 0 | Abre o portão da Ponte Velha |
-| `cracha-cmc` | Crachá da CMC | 0 | Abre o `escritorio-cmc` e as portas internas da CMC |
+| `cracha-cmc` | Crachá da CMC | 0 | Abre a sala da CMC no `edificio-aurora` e as portas internas da CMC |
 | `chave-do-sedan` | Chave do sedã | 0 | Liga o `sedan` de história |
 | `chave-da-picape` | Chave da picape | 0 | Liga a `picape` de história |
 | `macarico` | Maçarico de corte | 4,0 | Ocupa 1 espaço. Usado no Túnel do Mirante junto do `cilindro-de-gas` |
 | `cilindro-de-gas` | Cilindro de gás | 70 | Não entra na mochila. Leva-se nos braços a 1,5 m/s, sem correr nem usar arma, ou na carga da `picape` |
 | `cartao-da-quarentena` | Cartão da Quarentena | 0 | Abre o Portão da Serra e o `saque-arsenal` do paiol |
-| `chaveiro-da-usina` | Chaveiro da usina | 0 | Abre a casa de comando e a casa de bombas |
+| `chaveiro-da-usina` | Chaveiro da usina | 0 | Abre a `casa-de-forca` e a `captacao` |
 | `chave-do-paiol` | Chave do paiol da mina | 0 | Abre o `paiol-da-mina` |
 | `carga-de-demolicao` | Carga de demolição | 8,0 | Pilha de 3 (24 kg). Só se usa nos pilares marcados |
 | `detonador` | Detonador | 1,0 | Ocupa 1 espaço |
@@ -970,7 +970,7 @@ Números que `10-historia.md`, `20-mapa.md` e `40-controles-e-telas.md` deixaram
 | Pergunta | De onde | Resposta |
 |---|---|---|
 | Estrutura de purificar água destravada em `c2-o3` | história | `purificador`. Só aparece na lista de construção depois de `c2-o3` |
-| Bancada de oficina de `c4-o1` | história | A `oficina-do-tiao` tem uma `bancada-mecanica` do mapa. Depois de `c4-o1`, a `bancada-mecanica` entra na lista de construção |
+| Bancada de oficina de `c4-o1` | história | A `garagem-da-frota` (a oficina do Tião) tem uma `bancada-mecanica` do mapa. Depois de `c4-o1`, a `bancada-mecanica` entra na lista de construção |
 | Bancadas do mapa | mapa | Bancada ou fogueira que exista num prédio do mapa funciona igual à da base, sem baús |
 | Horda da chuva marcada de `c2-o5` | história | 12 Afogados, só `andarilho` e `corredor`. Só nasce se o jogador estiver ao ar livre |
 | Horda do corte do portão em `c4-o6` | história | 20 Afogados em 3 levas, aos 15, 45 e 75 s do corte. Em dia de chuva: 36 (o teto de 40 manda). O maçarico faz barulho de 70 m contínuo |

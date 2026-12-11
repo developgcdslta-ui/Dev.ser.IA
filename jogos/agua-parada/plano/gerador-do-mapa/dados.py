@@ -22,7 +22,7 @@ RESERVATORIO = (-360,200,-1024,-900)
 
 NOS = [
  ('n-borda-oeste',-1024,720,'Borda oeste, barreira'),
- ('n-comboio',-760,700,'Início do jogo, comboio parado'),
+ ('n-comboio',-760,700,'Início do jogo, comboio parado, com o último caminhão capotado'),
  ('n-acesso-sitio',-676,694,'Porteira do sítio'),
  ('n-sitio',-676,584,'Canto do `lote-sitio`'),
  ('n-porteira',-640,450,'Estrada de terra para a Vila'),
@@ -158,7 +158,7 @@ LOTES = [('lote-sitio',-700,560,32,32),('lote-campo',-360,330,48,32),
 # id, nome, x, z, arquetipo, andares, saque, perigo, progressao
 POIS = {
 'rodovia': [
- ('comboio','Comboio parado',-760,700,'única (4 caminhões na pista)','-','`saque-veiculo`',1,'Início do jogo. Primeiro saque e primeira arma corpo a corpo'),
+ ('comboio','Comboio parado',-760,700,'única (4 caminhões na pista, o último capotado)','-','`saque-veiculo`',1,'Início do jogo. Primeiro saque e primeira arma corpo a corpo'),
  ('casa-do-sitio','Casa do sítio',-700,520,'`casa-terrea`',1,'`saque-cozinha`',1,'Primeiro abrigo, ao lado do `lote-sitio`. Poço no quintal'),
  ('celeiro-velho','Celeiro velho',-860,560,'`galpao`',1,'`saque-rural`',1,'Ferramentas e madeira para as primeiras peças'),
  ('posto-do-trevo','Posto do Trevo',-560,684,'`posto`',1,'`saque-posto`',2,'Primeira bomba de combustível. Bicicleta'),

@@ -75,3 +75,13 @@ Estados do jogador: `sangramento`, `fratura`, `infeccao`, `enjoo`, `encharcado`.
 | Pontos de interesse, nós e trechos de estrada, arquétipos de prédio, categorias de saque por lugar | `20-mapa.md` |
 | Objetivos, bilhetes, transmissões, flags e itens-chave da história | `10-historia.md` |
 | Ações de entrada, telas, chaves de texto | `40-controles-e-telas.md` |
+
+## Vozes e pessoas da história
+Detalhe em `10-historia.md`. Vozes de rádio: `voz-marta`, `voz-tiao`, `voz-renan`. Autores de bilhetes e personagens citados: Marta, Tião, Lia, Nilo, Ivo Taveira, Capitão Renan Dorneles, Zilda e a Diretoria da CMC.
+
+## Famílias de ids da história
+Objetivos `cN-oM` (e `c6-aM`, `c6-bM` nos dois finais), bilhetes `bilhete-01` a `bilhete-33`, transmissões `radio-01` a `radio-23`, flags com prefixo `f-`. Itens-chave: `radio-de-pilha`, `chave-da-igreja`, `chave-da-ponte`, `cracha-cmc`, `chave-do-sedan`, `chave-da-picape`, `macarico`, `cilindro-de-gas`, `cartao-da-quarentena`, `chaveiro-da-usina`, `chave-do-paiol`, `carga-de-demolicao`, `detonador`.
+
+## Atenção a ids repetidos entre tabelas
+`comboio` é capítulo e também ponto de interesse; `quarentena` é capítulo e também região. No código e nos dados, o id vale dentro da sua tabela (capítulos, lugares, zonas), nunca sozinho.
+

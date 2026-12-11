@@ -198,7 +198,7 @@ Regras do mapa sobre essa tabela:
 - Chuva vale de dia e de noite. Se chover à noite, vale a linha da chuva.
 
 ### 4.1 `rodovia` · Rodovia e zona rural
-A rodovia corta o sul do vale de oeste a leste, entre pastos, cercas e dois sítios. O jogo começa no comboio parado na pista, em `(-760, 700)`. É a região de aprender: pouca gente, muito espaço, saque fraco mas seguro. Para leste a rodovia segue vazia até a ponte caída, onde o jogador vê o Distrito do outro lado do rio sem poder chegar.
+A rodovia corta o sul do vale de oeste a leste, entre pastos, cercas e dois sítios. O jogo começa no comboio parado na pista, em `(-760, 700)`, com o último caminhão capotado (o do jogador). É a região de aprender: pouca gente, muito espaço, saque fraco mas seguro. Para leste a rodovia segue vazia até a ponte caída, onde o jogador vê o Distrito do outro lado do rio sem poder chegar.
 
 | | |
 |---|---|

@@ -179,7 +179,7 @@ A rede é um grafo: 59 nós e 66 trechos retos. `Estradas` desenha uma faixa por
 | id | x | z | O que é |
 |---|---|---|---|
 | `n-borda-oeste` | -1024 | 720 | Borda oeste, barreira |
-| `n-comboio` | -760 | 700 | Início do jogo, comboio parado |
+| `n-comboio` | -760 | 700 | Início do jogo, comboio parado, com o último caminhão capotado |
 | `n-acesso-sitio` | -676 | 694 | Porteira do sítio |
 | `n-sitio` | -676 | 584 | Canto do `lote-sitio` |
 | `n-porteira` | -640 | 450 | Estrada de terra para a Vila |
@@ -371,7 +371,7 @@ Regras do mapa sobre essa tabela:
 - Chuva vale de dia e de noite. Se chover à noite, vale a linha da chuva.
 
 ### 4.1 `rodovia` · Rodovia e zona rural
-A rodovia corta o sul do vale de oeste a leste, entre pastos, cercas e dois sítios. O jogo começa no comboio parado na pista, em `(-760, 700)`. É a região de aprender: pouca gente, muito espaço, saque fraco mas seguro. Para leste a rodovia segue vazia até a ponte caída, onde o jogador vê o Distrito do outro lado do rio sem poder chegar.
+A rodovia corta o sul do vale de oeste a leste, entre pastos, cercas e dois sítios. O jogo começa no comboio parado na pista, em `(-760, 700)`, com o último caminhão capotado (o do jogador). É a região de aprender: pouca gente, muito espaço, saque fraco mas seguro. Para leste a rodovia segue vazia até a ponte caída, onde o jogador vê o Distrito do outro lado do rio sem poder chegar.
 
 | | |
 |---|---|
@@ -382,7 +382,7 @@ A rodovia corta o sul do vale de oeste a leste, entre pastos, cercas e dois sít
 
 | id | Nome | `(x, z)` | Arquétipo | Andares | Saque | Perigo | Para que serve |
 |---|---|---|---|---|---|---|---|
-| `comboio` | Comboio parado | `(-760, 700)` | única (4 caminhões na pista) | - | `saque-veiculo` | 1 | Início do jogo. Primeiro saque e primeira arma corpo a corpo |
+| `comboio` | Comboio parado | `(-760, 700)` | única (4 caminhões na pista, o último capotado) | - | `saque-veiculo` | 1 | Início do jogo. Primeiro saque e primeira arma corpo a corpo |
 | `casa-do-sitio` | Casa do sítio | `(-700, 520)` | `casa-terrea` | 1 | `saque-cozinha` | 1 | Primeiro abrigo, ao lado do `lote-sitio`. Poço no quintal |
 | `celeiro-velho` | Celeiro velho | `(-860, 560)` | `galpao` | 1 | `saque-rural` | 1 | Ferramentas e madeira para as primeiras peças |
 | `posto-do-trevo` | Posto do Trevo | `(-560, 684)` | `posto` | 1 | `saque-posto` | 2 | Primeira bomba de combustível. Bicicleta |
