@@ -1,0 +1,22 @@
+{
+  "name": "pulsy-cartucho-3d",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Kit para cartuchos 3D grandes do Console Pulsy: three r186 mínimo, ativos embutidos e montador de um arquivo só",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "montar": "node ferramentas/montar.mjs",
+    "ativos-exemplo": "node ferramentas/gerar-ativos-exemplo.mjs",
+    "testar": "node ferramentas/testar-no-chrome.mjs",
+    "validar": "node ../ferramentas/validar-cartucho.mjs cartucho-modelo-3d.html"
+  },
+  "dependencies": {
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "esbuild": "0.25.12",
+    "playwright-core": "1.56.1"
+  }
+}

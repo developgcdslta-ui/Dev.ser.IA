@@ -5,7 +5,8 @@
  *   node ferramentas/validar-cartucho.mjs jogos/meu-jogo/cartucho.html [outro.html ...]
  *   node ferramentas/validar-cartucho.mjs --todos      # todos os jogos/*\/cartucho.html
  *
- * ERROS: as mesmas regras do portão oficial de publicação do Pulsy (o jogo é recusado).
+ * ERROS: as regras do portão oficial de publicação do Pulsy, a conferência que o app faz ao baixar
+ *        o cartucho e o que a CSP do Console bloqueia de certeza (o jogo seria recusado ou travaria).
  * AVISOS: boas práticas do Console que a curadoria vai cobrar.
  * Só lê os arquivos: não executa o código do cartucho.
  */
@@ -34,6 +35,9 @@ export function validarCartucho(html) {
   if (bytes > MAX_BYTES) erros.push(`arquivo grande demais (${(bytes / 1048576).toFixed(1)} MB; o limite é 6 MB)`);
   if (fonte.length < 900) erros.push('HTML curto demais para um jogo completo');
   if (!/<(?:canvas|button|svg)\b/i.test(fonte)) erros.push('não há área de jogo ou controles visuais (<canvas>, <svg> ou <button>)');
+  // O app confere ao baixar (ConsoleLibrary.looksLikeGameHtml): sem <html e <script o download é descartado.
+  if (!/<html/i.test(fonte)) erros.push('falta a tag <html>: o app descarta o download sem ela');
+  if (!/<script/i.test(fonte)) erros.push('falta <script>: o app descarta o download sem ele');
   if (/<script\b[^>]*\bsrc\s*=/i.test(fonte) || /<link\b[^>]*\bhref\s*=/i.test(fonte)) {
     erros.push('usa arquivos externos (<script src> ou <link href>), bloqueados no Console');
   }
@@ -47,6 +51,10 @@ export function validarCartucho(html) {
   const modulos = scripts.filter((m) => tipoScript(m[1]) === 'module');
   const codigo = classicos.concat(modulos).map((m) => m[2] || '').join('\n');
   if (codigo.trim().length < 450) erros.push('JavaScript insuficiente para implementar o jogo');
+  // Bloqueados pela CSP do Console em tempo de execução (script-src 'unsafe-inline', sem wasm nem blob:).
+  if (/\bWebAssembly\b/.test(codigo)) erros.push('usa WebAssembly: a CSP do Console não permite (Unity, Godot, Draco, Basis, Rapier e afins não rodam)');
+  if (/\bnew\s+(?:Shared)?Worker\s*\(/.test(codigo)) erros.push('usa Worker: a CSP do Console bloqueia workers (tudo roda na thread da página)');
+  if (/\bimport\s*\(/.test(codigo)) erros.push('usa import() dinâmico: no cartucho não há de onde importar');
   for (const m of classicos) {
     const trecho = (m[2] || '').trim();
     if (!trecho) continue;
@@ -68,6 +76,9 @@ export function validarCartucho(html) {
   if (!prontoConsole) erros.push('não dá para controlar no Console: exponha window.PulsyGame (ou trate keydown/keyup)');
 
   // ── Boas práticas do Console (avisos) ─────────────────────────────────────────
+  if (/getContext\s*\(\s*["']webgl/.test(codigo) && !/webglcontextlost/.test(codigo)) {
+    avisos.push('usa WebGL sem tratar "webglcontextlost": ao perder o contexto (troca de app, pouca memória) a tela fica preta para sempre');
+  }
   if (bytes > BOM_BYTES && bytes <= MAX_BYTES) avisos.push(`arquivo com ${(bytes / 1048576).toFixed(1)} MB; o ideal é abaixo de 2 MB`);
   if (!/\bPulsyGame\b/.test(fonte)) avisos.push('sem window.PulsyGame: o contrato oficial é obrigatório para entrar na Loja');
   else {

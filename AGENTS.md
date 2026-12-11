@@ -11,6 +11,7 @@ Você está criando um **cartucho**: um jogo HTML de **um arquivo só** que roda
 ## 2. Proibido (o validador e a segurança do Console recusam)
 - Rede: `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`. O Console bloqueia a rede; o jogo é 100% offline.
 - `eval(` e `Function(` (inclusive `new Function`).
+- `WebAssembly`, `new Worker`/`SharedWorker` e `import(`: a segurança do Console bloqueia (por isso nada de Draco, Meshopt, KTX2, Unity, Godot ou física em WASM).
 - `sessionStorage` e `indexedDB`. Use só `localStorage`.
 - `iframe`, `object`, `form` enviando dados, `<base>`.
 - `navigator.vibrate` sem que o jogador tenha tocado na tela antes: o Console entende como cartucho travado. Na dúvida, não vibre; o Console já vibra nos botões.
@@ -28,6 +29,7 @@ window.PulsyGame = {
   saveSession() { return { exact: true, summary: 'Fase 3 · 1200 pts' }; },
   resumeSession() { return true; },  // false = recusar (não consegui retomar)
   newSession() {},
+  onScreen(modo) {},               // opcional (v4): 'cabin' | 'full' — veja docs/01
 };
 ```
 
@@ -70,4 +72,12 @@ window.PulsyGame = {
 2. Abra `ferramentas/simulador.html` no navegador, carregue o cartucho e jogue só pelo controle simulado: começar, pausar, voltar pausado, som no −, salvar e continuar.
 3. Preencha `jogos/<seu-jogo>/ficha.json` e a capa (veja `docs/06-envio-e-regras.md`).
 
-Documentação completa: `docs/01-contrato.md`, `docs/02-controle.md`, `docs/03-tela-som-desempenho.md`, `docs/04-saves.md`, `docs/05-deck-de-armas.md`, `docs/06-envio-e-regras.md`.
+## 8. Jogo em 3D ou jogo grande
+- Use o kit `modelo-3d/` (three.js mínimo, já sem rede): `npm install`, `npm run montar`, `npm run testar`. O jogo fica em `jogos/<seu-jogo>/fonte/` (`src/NN-*.js`, `ativos/`, `casca.html`) e o montador gera o `cartucho.html` com o orçamento de tamanho.
+- Modelos só em `.glb`, otimizados com `gltf-transform optimize --compress quantize --texture-compress webp` (nunca Draco/Meshopt/KTX2). Troque o material PBR por Lambert (`Palco.materialLeve`).
+- Orçamento no Galaxy S10 a 60 qps: ~40–50 chamadas de desenho e ~50 mil triângulos na tela; sombra em tempo real só com muito cuidado (o modelo usa sombra de disco, quase de graça); qualidade automática.
+- Teto de 6 MB **no arquivo**, com os ativos em base64 (+33%): planeje o orçamento antes de modelar. Carregue os ativos sob demanda e descarte (`dispose`) o que sai de cena.
+- Trate `webglcontextlost` e nunca deixe uma promessa sem `catch` (o Console mostra "Este cartucho travou").
+- Detalhes: `docs/07-jogos-3d.md` (motores, qualidade, Blender → cartucho) e `docs/08-jogo-grande.md` (6 MB, memória, capítulos).
+
+Documentação completa: `docs/01-contrato.md`, `docs/02-controle.md`, `docs/03-tela-som-desempenho.md`, `docs/04-saves.md`, `docs/05-deck-de-armas.md`, `docs/06-envio-e-regras.md`, `docs/07-jogos-3d.md`, `docs/08-jogo-grande.md`.

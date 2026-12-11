@@ -51,6 +51,7 @@
   <label>Tela:
     <select id="tamanho">
       <option value="420x370">Galaxy S10 (420×370)</option>
+      <option value="828x411">Galaxy S10, tela cheia (828×411)</option>
       <option value="360x320">Celular pequeno (360×320)</option>
       <option value="560x430">Celular grande (560×430)</option>
       <option value="800x600">Navegador (800×600)</option>
@@ -95,7 +96,16 @@
     + "style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; "
     + "frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
   var PREPARO = '<meta http-equiv="Content-Security-Policy" content="' + CSP + '">'
-    + '<script>window.__pulsyConsole={version:3,sessions:true,weaponDeck:true,simulador:true};'
+    // Como no aparelho: "esconder os botões que o jogo desenha" vem ligado por padrão.
+    + '<style>[data-pulsy-touch-controls]{display:none !important}</style>'
+    + '<script>window.__pulsyConsole={version:4,sessions:true,weaponDeck:true,screen:"cabin",simulador:true};'
+    // v4: o cartucho PEDE tela cheia e a cabine aplica. Como no aparelho, 'full' só até 1 s depois de um toque real.
+    + 'window.__simToque=-1e9;["pointerdown","pointerup","touchstart","touchend"].forEach(function(t){addEventListener(t,function(e){if(e.isTrusted)window.__simToque=Date.now()},true)});'
+    + 'window.__pulsyScreen=function(m){if(m!=="full"&&m!=="cabin")return false;'
+    + 'if(m==="full"&&Date.now()-window.__simToque>1000){try{parent.__simLog("⛶ pedido de tela cheia RECUSADO: só vale até 1 s depois de um toque na tela")}catch(e){}return false}'
+    + 'try{parent.__simTela(m)}catch(e){}return true};'
+    // cruz de luta (8 direções de 45°): no simulador ela só fica registrada.
+    + 'window.__pulsyCross=function(p){if(p==="luta"||p==="padrao")window.__simCruz=p;return window.__simCruz||"padrao"};'
     + 'try{window.dispatchEvent(new CustomEvent("pulsy-console-ready",{detail:{version:1}}))}catch(e){}<\/script>';
 
   var iframe = document.getElementById('jogo');
@@ -107,6 +117,7 @@
   var apertados = {};
 
   function log(t) { logEl.textContent += t + '\n'; logEl.scrollTop = logEl.scrollHeight; }
+  window.__simLog = function (t) { log(String(t)); };
   function jogo() { try { return iframe.contentWindow && iframe.contentWindow.PulsyGame; } catch (e) { return null; } }
   function chamar(metodo) {
     var g = jogo();
@@ -138,6 +149,24 @@
     var p = document.getElementById('tamanho').value.split('x');
     iframe.width = p[0]; iframe.height = p[1];
   }
+  // Tela cheia pedida pelo cartucho (__pulsyScreen): troca o tamanho e avisa como a cabine avisa.
+  var telaAntes = null;
+  window.__simTela = function (modo) {
+    setTimeout(function () {
+      var sel = document.getElementById('tamanho');
+      if (modo === 'full') { telaAntes = telaAntes || sel.value; sel.value = '828x411'; }
+      else { sel.value = telaAntes || '420x370'; telaAntes = null; }
+      ajustarTamanho();
+      try {
+        var w = iframe.contentWindow;
+        w.__pulsyConsole.screen = modo;
+        chamar('onScreen', modo);
+        w.dispatchEvent(new w.CustomEvent('pulsy-screen', { detail: { mode: modo } }));
+        w.dispatchEvent(new w.Event('resize'));
+      } catch (e) {}
+      log('⛶ tela ' + (modo === 'full' ? 'cheia' : 'da cabine') + ' → onScreen(\'' + modo + '\')');
+    }, 60);
+  };
 
   // ── Botões ────────────────────────────────────────────────────────────────────
   function apertar(nome, sim) {

@@ -2,6 +2,7 @@
 
 ## A tela
 - O jogo ocupa a área **entre os dois punhos** do controle. Ela é quase quadrada e pequena: no Galaxy S10 tem ~420 × 370 px de CSS (devicePixelRatio 1,75). Em outros aparelhos muda.
+- Se o jogo oferecer a **tela cheia** (ponte v4, [`01-contrato.md`](01-contrato.md)), a área vira quase o aparelho inteiro: ~828 × 411 no S10, larga e baixa. Sem a cabine, os botões de toque do jogo passam a ser o controle.
 - Faça tudo **responsivo**: recalcule no `resize`, use `100vw` × `100vh`, sem rolagem e sem zoom.
 
 ```css

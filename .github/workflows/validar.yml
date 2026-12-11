@@ -19,5 +19,7 @@ jobs:
           node-version: 20
       - name: Modelo
         run: node ferramentas/validar-cartucho.mjs modelo/cartucho-modelo.html
+      - name: Modelo 3D
+        run: node ferramentas/validar-cartucho.mjs modelo-3d/cartucho-modelo-3d.html
       - name: Jogos da comunidade
         run: node ferramentas/validar-cartucho.mjs --todos

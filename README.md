@@ -11,6 +11,8 @@ Cada jogo é um **cartucho**: um arquivo HTML só, que roda isolado e offline de
 4. **Teste no simulador:** abra [`ferramentas/simulador.html`](ferramentas/simulador.html) no navegador e carregue o cartucho. Ele imita o controle e a cabine do Console (⚙, ⌂ → Salvar e sair → Continuar).
 5. **Envie** por pull request (veja abaixo).
 
+**Jogo em 3D ou grande?** Comece pelo kit [`modelo-3d/`](modelo-3d/): three.js já adaptado ao Console, um jogo 3D completo de exemplo (andar, pular, câmera, pausa, saves, tela cheia), o montador que embute modelos e texturas e mostra o orçamento dos 6 MB, e um teste automático no Chrome. Leia [`docs/07-jogos-3d.md`](docs/07-jogos-3d.md) e [`docs/08-jogo-grande.md`](docs/08-jogo-grande.md).
+
 > Dica: com um servidor local (`npx http-server .`), abra `ferramentas/simulador.html?cartucho=../jogos/seu-jogo/cartucho.html`.
 
 ## Documentação
@@ -23,6 +25,9 @@ Cada jogo é um **cartucho**: um arquivo HTML só, que roda isolado e offline de
 | [`docs/04-saves.md`](docs/04-saves.md) | `localStorage`, recorde, Salvar e sair / Continuar |
 | [`docs/05-deck-de-armas.md`](docs/05-deck-de-armas.md) | A faixa nativa de armas (opcional) |
 | [`docs/06-envio-e-regras.md`](docs/06-envio-e-regras.md) | Como enviar, curadoria e regras de conteúdo |
+| [`docs/07-jogos-3d.md`](docs/07-jogos-3d.md) | 3D: o que funciona, motores, qualidade gráfica, Blender → cartucho |
+| [`docs/08-jogo-grande.md`](docs/08-jogo-grande.md) | Jogo grande e detalhado dentro de 6 MB: orçamento, memória, capítulos |
+| [`modelo-3d/`](modelo-3d/) | O kit 3D: three.js mínimo, montador, exemplo e teste |
 
 ## Como o seu jogo chega ao Console
 1. Crie a pasta `jogos/<nome-do-jogo>/` com `cartucho.html`, `capa.png` e `ficha.json` (modelo em [`jogos/_exemplo/`](jogos/_exemplo/)).
