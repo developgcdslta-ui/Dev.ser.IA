@@ -76,6 +76,7 @@ Pronto quando: atravessa-se da rodovia à Vila dirigindo sem o mundo "aparecer" 
 | Onda | Tarefa | Arquivos do dono | Depende de |
 |---|---|---|---|
 | 5A | Modo construção nos terrenos: fantasma da peça, encaixe na grade, girar, colocar, remover com confirmação | `66-base`, `ativos/dados/pecas.json` | etapa 3 |
+| 5A | Relógio do dia e chuva básica (eventos `tempo` e `chuva`), porque dormir, coletor de chuva e fogueira dependem deles | `49-clima` | etapa 3 |
 | 5A | Fome, sede, água suja e limpa, dormir | `52-sobrevivencia` | etapa 3 |
 | 5A | Fabricação e bancadas | `58-fabricacao`, `ativos/dados/receitas.json` | etapa 3 |
 | 5B | Estruturas funcionais (baú, cama, coletor de chuva, purificador, gerador, armadilha) | `66-base` | 5A |
@@ -87,7 +88,7 @@ Pronto quando: constrói-se um abrigo fechado com baú, cama e água limpa, sai-
 ## Etapa 6 · Mapa completo
 | Onda | Tarefa | Arquivos do dono | Depende de |
 |---|---|---|---|
-| 6A | Dia e noite, chuva, luz e neblina; eventos `tempo` e `chuva` | `49-clima` | etapa 5 |
+| 6A | Luz, céu e neblina de dia, noite, chuva e tempestade (o relógio e os eventos já vêm da 5A) | `49-clima` | etapa 5 |
 | 6A | Os outros 4 tipos de Afogado e as hordas | `62-afogados` | etapa 5 |
 | 6A | As outras 9 armas e os arremessáveis | `56-armas` | etapa 5 |
 | 6B | Santa Aurora, Distrito Industrial (um agente por região, cada um no seu trecho de dados) | `ativos/dados/mapa.json` por região, `46-construcoes` (um dono por onda) | 6A |
