@@ -37,7 +37,7 @@ Regras do Console: `AGENTS.md` da raiz e `docs/01` a `docs/08`. O que mais pesa 
 | Mapa | 2048 × 2048 m, 6 regiões, ~40 pontos de interesse, 4 terrenos de base |
 | História | 6 capítulos, ~30 bilhetes, ~20 transmissões de rádio, 2 finais |
 | Armas | 4 corpo a corpo, 10 de fogo/à distância, 3 arremessáveis |
-| Itens | ~90 (comida, água, remédio, munição, materiais, peças, ferramentas, chaves) |
+| Itens | ~100 (comida, água, remédio, munição, materiais, peças, ferramentas, chaves; inclui os 12 da história) |
 | Afogados | 5 tipos + horda |
 | Veículos | 4 (bicicleta, moto, sedã, picape) |
 | Construção | ~24 peças + 10 estruturas funcionais |

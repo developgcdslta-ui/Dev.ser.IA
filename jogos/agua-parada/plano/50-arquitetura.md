@@ -105,6 +105,8 @@ Eventos.emitir('barulho', x, z, raio, 'tiro');
 | `chuva` | intensidade, 0, 0, estado | Clima | Afogados, Sobrevivencia, Som, Base |
 | `aviso` | 0, 0, duracao, texto | qualquer um | Hud |
 | `modo` | 0, 0, 0, 'ape' \| 'veiculo' \| 'construcao' | Jogador, Veiculos, Base | Toque, Hud, Entrada |
+| `horda` | x, z, tamanho, 'aviso' \| 'ativa' \| 'fim' | Afogados | Hud, Som, Base |
+| `estado-jogador` | 0, 0, ligado (0 ou 1), idEstado | Sobrevivencia | Hud |
 
 Novo evento: acrescente a linha aqui no mesmo commit.
 
@@ -114,21 +116,25 @@ Só estas são estáveis. Mudar assinatura exige atualizar este documento.
 ```
 Mundo.altura(x, z) → y                  Mundo.zona(x, z) → idZona (número)
 Mundo.semente                           Mundo.normal(x, z, saida) → saida
+Mundo.plano(x, z) → 0..1 (quanto o chão foi aplainado ali)      Mundo.nomeZona(id) → texto
 Sorte.de(a, b, c) → função () → [0,1)   // gerador determinístico a partir de até 3 inteiros
 
 Colisao.mover(corpo, dx, dz) → corpo    // corpo = {x, y, z, raio, altura}; desliza nas paredes
 Colisao.raio(ox, oy, oz, dx, dy, dz, alcance, saida) → saida | null   // {x, y, z, dist, tipo, id}
 Colisao.pisoEm(x, z, y) → y do piso mais alto abaixo de y (terreno ou peça)
 Colisao.inserirCaixa(caixa) → id        Colisao.remover(id)
+Colisao.inserirCirculo(x, z, raio, y, altura) → id   // troncos, pedras, postes
 Colisao.livre(x, z, raio) → boolean
 
 Pedacos.aoGerar(fn)   // fn(cx, cz, grupo, sorte): outros módulos povoam o pedaço
 Pedacos.aoDescartar(fn)                 Pedacos.pronto(cx, cz) → boolean
+Pedacos.preparar(x, z)                  // gera de uma vez em volta do ponto (carregar, retomar, teleportar)
+Pedacos.TAM → 64
 
 Jogador.pos (Vector3, só leitura)       Jogador.rumo → radianos
 Jogador.modo → 'ape' | 'veiculo' | 'construcao'
 Jogador.mira(saidaOrigem, saidaDirecao) // de onde e para onde sai o tiro
-Jogador.teleportar(x, z)
+Jogador.teleportar(x, z)                Jogador.cam → 1 | 3
 
 Inventario.adicionar(idItem, qtd) → quantidade que coube
 Inventario.remover(idItem, qtd) → boolean       Inventario.conta(idItem) → número
@@ -136,10 +142,13 @@ Sobrevivencia.ferir(qtd, tipo)                  Sobrevivencia.vida → 0..100
 Armas.equipada → idArma | null                  Armas.equipar(idArma) → boolean
 Afogados.perto(x, z, raio) → número             Afogados.ferirEm(id, dano, dx, dz)
 Hud.aviso(texto, segundos)                      Som.tocar(nome, volume, x, z)
-Dados.item(id) / .arma(id) / .afogado(id) / .receita(id) / .lista(tabela)
+Dados.item(id) / .arma(id) / .afogado(id) / .receita(id) / .veiculo(id) / .peca(id) / .saque(id) / .lista(tabela)
+Afogados.surgirHorda(x, z, n, direcao)          // História e Base disparam hordas
 ```
 
 ### 4.4 Malhas e chamadas de desenho
+- A fábrica já existe em `32-malhas.js`: `material`, `peca`, `objeto`, `partes`, `pose`, `boneco`, `veiculo`, `arma`, `colocada`, `fundir`, `pintar`, `triangulos`, `descartar`, e as listas `Malhas.pecas/objetos/veiculos/armas`. Veja tudo montado em `fonte/testes/galeria-malhas.js`.
+- Convenções de `Malhas`: geometria sem índice, só `position/normal/color`. Célula de `(0,0,0)` a `(2,3,2)` com a origem no canto; parede ao longo de X em `z = 0`, e `colocada(geo, x, y, z, 1)` gira para a aresta em Z. Personagens, objetos e veículos olham para **+Z**; armas apontam para −Z. O que `peca/objeto/partes/veiculo/arma` devolvem fica em cache e é do módulo: **não** dê `dispose` nisso, só na geometria que você fundiu.
 - Geometria só por `Malhas`. Um material por família (`Malhas.material('cenario')`, `'personagem'`, `'veiculo'`), todos Lambert com cor por vértice: fundir geometrias diferentes não aumenta as chamadas.
 - Cenário fixo de um pedaço = **1 malha fundida**. Objetos repetidos = `InstancedMesh` global com reserva (árvores, postes, sucata).
 - Personagens: 6 `InstancedMesh` (uma por parte), com `setMatrixAt` por código e cor por instância.
@@ -151,18 +160,24 @@ Os sistemas nunca leem botões. Leem ações, e `Entrada` traduz conforme a font
 Entrada.mover(saida) → {x, y}           Entrada.olhar(dt, saida) → {yaw, pitch}
 Entrada.acao('atirar') → segurado       Entrada.apertou('interagir') → borda, consumida no quadro
 ```
+O mapa de botão para ação é a tabela `ACOES` de `10-entrada.js`; os conjuntos de botões de toque por modo ficam em `12-toque.js` e trocam pelo evento `modo`.
+
 Ações: `atirar`, `mirar`, `interagir`, `pular`, `agachar`, `correr`, `recarregar`, `trocar-arma`, `mochila`, `pausa`, `camera`, e no veículo `acelerar`, `frear`, `sair`.
+
+Ações acrescentadas pelo plano de controles (definição e botões em `40-controles-e-telas.md` §0 e §1): `arma-anterior`, `atalho-1` a `atalho-4`, `buzina`, `olhar-tras`, `farol`, `girar`, `ferramenta`, `peca-anterior`, `peca-proxima` e as de menu. Um botão pode ter duas ações, uma no toque curto e outra ao segurar; quem resolve isso é `Entrada`, nunca o sistema.
+
+**Estado do código:** o protótipo da etapa 1 ainda usa um mapa provisório (A pula, B segurado corre, Y câmera, L/R giram). O mapa definitivo do plano de controles (A atira, B agacha/corre, X interage/recarrega, Y pula/câmera, L mira, R troca de arma) entra na onda 2B, junto com toque curto contra segurar.
 
 ## 6. Save
 Duas chaves, como manda `docs/04-saves.md`:
-- `agua-parada.prefs.v1`: som, qualidade, sensibilidade, inverter Y, câmera preferida, mão dos botões, maior número de dias vivos.
+- `agua-parada.prefs.v1`: som, qualidade, sensibilidade, inverter Y, câmera preferida, mão dos botões, maior número de dias vivos. A lista completa dos campos está em `40-controles-e-telas.md` §9.
 - `agua-parada.partida.v1`:
 ```js
 {
   versao: 1, semente: 20261211,
   relogio: { dia: 3, hora: 14.5 }, clima: { estado: 'limpo', ate: 16.0 },
   sistemas: {                    // uma entrada por sistema, o que `salvar()` devolveu
-    jogador: { p: [x, y, z], r: rumo, cam: 1 },
+    jogador: { p: [x, y, z], r: rumo, cam: 1, yaw: 0, pitch: 0 },
     sobrevivencia: { v: 82, f: 40, s: 55 },
     inventario: { i: [['agua-limpa', 2], ['pistola', 1, 87]], a: ['pistola', 'pe-de-cabra'] },
     veiculos: [['sedan', x, z, rumo, comb, dano]],
@@ -172,15 +187,17 @@ Duas chaves, como manda `docs/04-saves.md`:
   }
 }
 ```
+- Campos a mais pedidos pelo plano de sistemas (`30-sistemas.md` §13.8), que cada sistema inclui no seu `salvar()`: em `sobrevivencia`, `e` (estados ativos com o tempo restante) e `d` (dificuldade); em `inventario`, `r` (roupa vestida) e `c` (mochila caída: x, z, dia, itens); em `base`, os baús e o estado das estruturas junto das peças; em `saque`, a lista de até 600 peças do mapa desmontadas.
 - Meta de tamanho: **abaixo de 60 KB**. Cada terreno de base tem teto de 400 peças (~4 KB em texto compacto).
 - Afogados não são salvos: voltam pela densidade da zona. Ao retomar, nenhum surge a menos de 30 m.
+- Deck de armas nativo: `unlocked` lista só os tipos das armas que estão nos 4 atalhos (é o que L/R, Y e o toque alternam), não tudo o que há na mochila.
 - `saveSession()` devolve `exact: true` e um resumo como `Dia 3 · Vila do Entroncamento · Cap. 2`.
 - Grava: ao pausar, ao dormir, no `pagehide`, em `saveSession()` e a cada 2 min de jogo. Nunca por quadro.
 - Mudou o formato: sobe a versão e **migra** na leitura.
 
 ## 7. Testes
 - `window.__aguaParada` (sempre): `estado()`, `info()` (qps, chamadas, triângulos, pedaços, afogados).
-- `window.__aguaParada.teste` (só com `window.__PULSY_TEST__`): `teleportar`, `dar(idItem, qtd)`, `surgir(tipo, n)`, `hora(h)`, `chuva(bool)`, `avancar(segundos)`.
+- `window.__aguaParada.teste` (só com `window.__PULSY_TEST__`): hoje `teleportar` e `avancar(segundos)`. Cada etapa acrescenta os seus: `dar(idItem, qtd)`, `surgir(tipo, n)`, `hora(h)`, `chuva(bool)`.
 - `fonte/testes/testar.mjs`: abre o cartucho no Chrome com a CSP do Console e a ponte simulada (cabine 420×370 e tela cheia 828×411, idioma fixo em pt-BR) e confere contrato, pausa, sessão, tela cheia, CSP, rede e erros. Cada etapa acrescenta as suas conferências.
 - O teste usa GPU por software: os números de desempenho dele servem para comparar versões, não para prever o celular. Desempenho de verdade só no aparelho, com o medidor.
 

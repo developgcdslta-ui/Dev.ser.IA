@@ -63,3 +63,15 @@ Deck nativo do Console (`docs/05`): `pistol` = pistola, revolver · `shotgun` = 
 
 ## Modos e câmera
 Modo do jogador: `ape`, `veiculo`, `construcao`. Câmera: `1` (primeira pessoa) ou `3` (terceira).
+
+## Estados e dificuldade
+Estados do jogador: `sangramento`, `fratura`, `infeccao`, `enjoo`, `encharcado`. Dificuldades: `leve`, `normal`, `dura`.
+
+## Quem é dono de quais ids
+| Ids | Documento dono |
+|---|---|
+| Regiões, capítulos, armas, munição, Afogados, veículos, barras, estados, dificuldades | este glossário |
+| Itens, receitas, peças de construção, estruturas, tabelas de saque | `30-sistemas.md` |
+| Pontos de interesse, nós e trechos de estrada, arquétipos de prédio, categorias de saque por lugar | `20-mapa.md` |
+| Objetivos, bilhetes, transmissões, flags e itens-chave da história | `10-historia.md` |
+| Ações de entrada, telas, chaves de texto | `40-controles-e-telas.md` |
