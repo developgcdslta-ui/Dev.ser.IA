@@ -122,5 +122,16 @@ Atualize a cada onda fechada.
 
 | Data | Onda | Estado |
 |---|---|---|
-| 2026-12-11 | Plano (`00`, `05`, `50`, `60` e detalhes `10` a `40`) | Escrito na primeira sessão |
-| 2026-12-11 | 1A | Em andamento na primeira sessão (ver o relatório do commit) |
+| 2026-12-11 | Plano (`00` a `60`) | Escrito e enviado. Pendências e decisões em aberto em `70-pendencias.md` |
+| 2026-12-11 | 1A: base, mundo por pedaços, jogador 1ª/3ª, entrada, toque, save | Pronta. 75 conferências |
+| 2026-12-11 | 1A: fábrica de malhas e galeria | Pronta |
+| 2026-12-11 | 1B: jogador, árvores e pedras com `Malhas`; casa de demonstração no sítio | Pronta. 77 conferências. A casa ainda não tem colisão nas paredes e a porta não abre |
+| 2026-12-11 | 1B: som ambiente | Não começada |
+| — | 1C: medição no aparelho | **Falta, e é do dono do projeto.** Até aqui só há números do Chrome com GPU por software |
+| 2026-12-11 | 2B (adiantada): mapa de botões definitivo, toque curto contra segurar, botões de toque a pé | Pronta para o que existe. 86 conferências. Ficaram de fora: atirar arrastando a mira, atalhos 1 a 4, canhoto, sensibilidade, trava de ponteiro do mouse. O − ainda liga e desliga o som, porque a mochila não existe |
+| 2026-12-11 | 2A (adiantada): Afogados, só `andarilho` | Pronta: lote de 40 em 6 chamadas, 6 estados, visão, audição do evento `barulho`, surgimento por zona. 14 conferências em `testar-afogados.mjs`. **Eles atacam, mas ainda não há vida nem armas**: o golpe só emite `dano-jogador`. Faltam linha de visão, noite e chuva |
+
+### O que a próxima sessão deve fazer primeiro
+1. Ler `70-pendencias.md` e fechar com o dono do projeto as decisões em aberto.
+2. Onda 1C no aparelho. Sem ela, o orçamento de desenho é só estimativa.
+3. Completar a onda 2A (`02-dados` com as tabelas, `56-armas`, `52-sobrevivencia`) e a 2B (`72-hud`, sons).

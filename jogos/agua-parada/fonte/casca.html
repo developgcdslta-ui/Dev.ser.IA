@@ -52,15 +52,27 @@ border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px;display:none
 #toque{display:none;pointer-events:auto}
 /* Navegador e tela cheia do Console. Lá o Console esconde [data-pulsy-touch-controls] com !important: esta regra é mais específica e vence. */
 body.com-toque #toque[data-pulsy-touch-controls]{display:block !important}
-#toque .botao{position:absolute;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.35);
-background:rgba(0,0,0,.28);color:#fff;font-weight:800;font-size:18px}
-#toque .botao.a{right:18px;bottom:22px;width:60px;height:60px}
-#toque .botao.b{right:90px;bottom:12px;width:50px;height:50px;font-size:15px}
-#toque .botao.y{right:22px;bottom:94px;width:48px;height:48px;font-size:15px}
-#toque .botao.mais{right:14px;top:10px;width:46px;height:46px;font-size:14px}
-body.com-toque #hud .linha{padding-right:56px}
-#manche{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:2px solid rgba(255,255,255,.3);display:none}
-#manche i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.4)}
+/* Conjunto a pé (plano 40 §2.1): medidas para 828 x 411, presas à direita e embaixo, vezes --k (altura / 411). */
+#toque{--k:1;--m:calc(12px * var(--k))}
+#toque .botao{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.35);padding:0;
+background:rgba(0,0,0,.28);color:#fff;font-weight:800;font-size:12px;line-height:1;touch-action:none}
+#toque .botao.apertado{border-color:#fff;transform:scale(1.08)}
+#toque .botao.aceso{border-color:var(--ouro);color:var(--ouro)}
+#toque .botao.a{right:calc(54px * var(--k) + env(safe-area-inset-right));bottom:calc(57px * var(--k) + env(safe-area-inset-bottom));width:calc(76px * var(--k));height:calc(76px * var(--k));font-size:13px}
+#toque .botao.l{right:calc(78px * var(--k) + env(safe-area-inset-right));bottom:calc(147px * var(--k) + env(safe-area-inset-bottom));width:calc(56px * var(--k));height:calc(56px * var(--k))}
+#toque .botao.rec{right:calc(12px * var(--k) + env(safe-area-inset-right));bottom:calc(143px * var(--k) + env(safe-area-inset-bottom));width:calc(48px * var(--k));height:calc(48px * var(--k))}
+#toque .botao.b{right:calc(156px * var(--k) + env(safe-area-inset-right));bottom:calc(97px * var(--k) + env(safe-area-inset-bottom));width:calc(48px * var(--k));height:calc(48px * var(--k))}
+#toque .botao.y{right:calc(146px * var(--k) + env(safe-area-inset-right));bottom:calc(29px * var(--k) + env(safe-area-inset-bottom));width:calc(52px * var(--k));height:calc(52px * var(--k))}
+#toque .botao.x{right:calc(188px * var(--k) + env(safe-area-inset-right));bottom:calc(167px * var(--k) + env(safe-area-inset-bottom));width:calc(120px * var(--k));height:calc(48px * var(--k));border-radius:999px;font-size:14px}
+#toque .botao.r{right:calc(317px * var(--k) + env(safe-area-inset-right));bottom:calc(var(--m) + env(safe-area-inset-bottom));width:calc(44px * var(--k));height:calc(44px * var(--k));border-radius:10px}
+#toque .botao.topo{top:calc(var(--m) + env(safe-area-inset-top));width:calc(44px * var(--k));height:calc(44px * var(--k));border-radius:10px}
+#toque .botao.cam{right:calc(116px * var(--k) + env(safe-area-inset-right))}
+#toque .botao.moch{right:calc(64px * var(--k) + env(safe-area-inset-right))}
+#toque .botao.mais{right:calc(12px * var(--k) + env(safe-area-inset-right));font-size:14px}
+body.com-toque #hud .linha{padding-right:164px}
+#manche{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(255,255,255,.3);display:none}
+#manche.correndo{border-color:var(--ouro)}
+#manche i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,255,255,.4)}
 </style>
 </head>
 <body>
@@ -76,10 +88,16 @@ body.com-toque #hud .linha{padding-right:56px}
 <div id="medidor"></div>
 <div id="toque" class="camada" data-pulsy-touch-controls>
   <div id="manche"><i></i></div>
-  <button class="botao a" data-pulsy-button="a" aria-label="Pular">A</button>
-  <button class="botao b" data-pulsy-button="b" aria-label="Correr">B</button>
-  <button class="botao y" data-pulsy-button="y" aria-label="Câmera">Y</button>
-  <button class="botao mais" data-pulsy-button="start" aria-label="Pausar">II</button>
+  <button class="botao a" data-pulsy-button="a" aria-label="Atirar">ATIRAR</button>
+  <button class="botao l" data-pulsy-button="l" data-acao="mirar" aria-label="Mirar">MIRAR</button>
+  <button class="botao rec" data-acao="recarregar" aria-label="Recarregar">REC</button>
+  <button class="botao b" data-pulsy-button="b" data-acao="agachar" aria-label="Agachar">AGA</button>
+  <button class="botao y" data-pulsy-button="y" data-acao="pular" aria-label="Pular">PULAR</button>
+  <button class="botao x" data-pulsy-button="x" data-acao="interagir" aria-label="Interagir" hidden>USAR</button>
+  <button class="botao r" data-pulsy-button="r" data-acao="trocar-arma" aria-label="Trocar de arma">ARMA</button>
+  <button class="botao topo cam" data-acao="camera" aria-label="Câmera">CÂM</button>
+  <button class="botao topo moch" data-pulsy-button="select" data-acao="mochila" aria-label="Mochila">MOCH</button>
+  <button class="botao topo mais" data-pulsy-button="start" aria-label="Pausar">II</button>
 </div>
 <div id="tela" class="camada oculta"></div>
 <div id="seguir" class="dica">Ⓐ para seguir</div>

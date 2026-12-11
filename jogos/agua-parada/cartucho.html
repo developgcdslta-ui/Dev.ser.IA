@@ -45,15 +45,27 @@ border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px;display:none
 #toque{display:none;pointer-events:auto}
 /* Navegador e tela cheia do Console. Lá o Console esconde [data-pulsy-touch-controls] com !important: esta regra é mais específica e vence. */
 body.com-toque #toque[data-pulsy-touch-controls]{display:block !important}
-#toque .botao{position:absolute;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.35);
-background:rgba(0,0,0,.28);color:#fff;font-weight:800;font-size:18px}
-#toque .botao.a{right:18px;bottom:22px;width:60px;height:60px}
-#toque .botao.b{right:90px;bottom:12px;width:50px;height:50px;font-size:15px}
-#toque .botao.y{right:22px;bottom:94px;width:48px;height:48px;font-size:15px}
-#toque .botao.mais{right:14px;top:10px;width:46px;height:46px;font-size:14px}
-body.com-toque #hud .linha{padding-right:56px}
-#manche{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:2px solid rgba(255,255,255,.3);display:none}
-#manche i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.4)}
+/* Conjunto a pé (plano 40 §2.1): medidas para 828 x 411, presas à direita e embaixo, vezes --k (altura / 411). */
+#toque{--k:1;--m:calc(12px * var(--k))}
+#toque .botao{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.35);padding:0;
+background:rgba(0,0,0,.28);color:#fff;font-weight:800;font-size:12px;line-height:1;touch-action:none}
+#toque .botao.apertado{border-color:#fff;transform:scale(1.08)}
+#toque .botao.aceso{border-color:var(--ouro);color:var(--ouro)}
+#toque .botao.a{right:calc(54px * var(--k) + env(safe-area-inset-right));bottom:calc(57px * var(--k) + env(safe-area-inset-bottom));width:calc(76px * var(--k));height:calc(76px * var(--k));font-size:13px}
+#toque .botao.l{right:calc(78px * var(--k) + env(safe-area-inset-right));bottom:calc(147px * var(--k) + env(safe-area-inset-bottom));width:calc(56px * var(--k));height:calc(56px * var(--k))}
+#toque .botao.rec{right:calc(12px * var(--k) + env(safe-area-inset-right));bottom:calc(143px * var(--k) + env(safe-area-inset-bottom));width:calc(48px * var(--k));height:calc(48px * var(--k))}
+#toque .botao.b{right:calc(156px * var(--k) + env(safe-area-inset-right));bottom:calc(97px * var(--k) + env(safe-area-inset-bottom));width:calc(48px * var(--k));height:calc(48px * var(--k))}
+#toque .botao.y{right:calc(146px * var(--k) + env(safe-area-inset-right));bottom:calc(29px * var(--k) + env(safe-area-inset-bottom));width:calc(52px * var(--k));height:calc(52px * var(--k))}
+#toque .botao.x{right:calc(188px * var(--k) + env(safe-area-inset-right));bottom:calc(167px * var(--k) + env(safe-area-inset-bottom));width:calc(120px * var(--k));height:calc(48px * var(--k));border-radius:999px;font-size:14px}
+#toque .botao.r{right:calc(317px * var(--k) + env(safe-area-inset-right));bottom:calc(var(--m) + env(safe-area-inset-bottom));width:calc(44px * var(--k));height:calc(44px * var(--k));border-radius:10px}
+#toque .botao.topo{top:calc(var(--m) + env(safe-area-inset-top));width:calc(44px * var(--k));height:calc(44px * var(--k));border-radius:10px}
+#toque .botao.cam{right:calc(116px * var(--k) + env(safe-area-inset-right))}
+#toque .botao.moch{right:calc(64px * var(--k) + env(safe-area-inset-right))}
+#toque .botao.mais{right:calc(12px * var(--k) + env(safe-area-inset-right));font-size:14px}
+body.com-toque #hud .linha{padding-right:164px}
+#manche{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(255,255,255,.3);display:none}
+#manche.correndo{border-color:var(--ouro)}
+#manche i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,255,255,.4)}
 </style>
 </head>
 <body>
@@ -69,10 +81,16 @@ body.com-toque #hud .linha{padding-right:56px}
 <div id="medidor"></div>
 <div id="toque" class="camada" data-pulsy-touch-controls>
   <div id="manche"><i></i></div>
-  <button class="botao a" data-pulsy-button="a" aria-label="Pular">A</button>
-  <button class="botao b" data-pulsy-button="b" aria-label="Correr">B</button>
-  <button class="botao y" data-pulsy-button="y" aria-label="Câmera">Y</button>
-  <button class="botao mais" data-pulsy-button="start" aria-label="Pausar">II</button>
+  <button class="botao a" data-pulsy-button="a" aria-label="Atirar">ATIRAR</button>
+  <button class="botao l" data-pulsy-button="l" data-acao="mirar" aria-label="Mirar">MIRAR</button>
+  <button class="botao rec" data-acao="recarregar" aria-label="Recarregar">REC</button>
+  <button class="botao b" data-pulsy-button="b" data-acao="agachar" aria-label="Agachar">AGA</button>
+  <button class="botao y" data-pulsy-button="y" data-acao="pular" aria-label="Pular">PULAR</button>
+  <button class="botao x" data-pulsy-button="x" data-acao="interagir" aria-label="Interagir" hidden>USAR</button>
+  <button class="botao r" data-pulsy-button="r" data-acao="trocar-arma" aria-label="Trocar de arma">ARMA</button>
+  <button class="botao topo cam" data-acao="camera" aria-label="Câmera">CÂM</button>
+  <button class="botao topo moch" data-pulsy-button="select" data-acao="mochila" aria-label="Mochila">MOCH</button>
+  <button class="botao topo mais" data-pulsy-button="start" aria-label="Pausar">II</button>
 </div>
 <div id="tela" class="camada oculta"></div>
 <div id="seguir" class="dica">Ⓐ para seguir</div>
@@ -7262,9 +7280,9 @@ var TXT = {
     semPartida: 'Nenhuma partida salva', comPartida: 'Partida salva',
     legendaMenu: '↑↓ escolhe · Ⓐ confirma · Ⓑ volta · − som',
     sairCheia: 'Sair da tela cheia',
-    legendaJogo: 'Ⓐ pula · Ⓑ corre · Ⓨ câmera · Ⓛ Ⓡ giram · + pausa',
-    ajuda: ['Analógico ou direcional: andar', 'Analógico direito, Ⓛ Ⓡ: olhar', 'Ⓐ pular · Ⓑ segurado: correr',
-      'Ⓨ troca entre 1ª e 3ª pessoa', 'Na tela cheia (⛶): arraste a metade direita para olhar', '+ pausa · − liga e desliga o som'],
+    legendaJogo: 'Ⓨ pula · Ⓑ agacha · Ⓑ segurado corre · + pausa',
+    ajuda: ['Analógico ou direcional: andar', 'Analógico direito: olhar', 'Ⓨ pular · Ⓨ segurado: 1ª ou 3ª pessoa',
+      'Ⓑ agachar · Ⓑ segurado: correr', 'Na tela cheia (⛶): arraste a metade direita para olhar', '+ pausa · − liga e desliga o som'],
     semWebgl: 'Este aparelho não roda 3D (falta WebGL2). Atualize o Android System WebView.',
     erro: 'Algo deu errado ao carregar o jogo.', voltar: 'Voltar',
     zonas: ['Ermo', 'Rodovia', 'Vila do Entroncamento', 'Santa Aurora', 'Distrito Industrial', 'Zona de Quarentena', 'Serra do Corisco'],
@@ -7278,9 +7296,9 @@ var TXT = {
     semPartida: 'No saved game', comPartida: 'Saved game',
     legendaMenu: '↑↓ choose · Ⓐ confirm · Ⓑ back · − sound',
     sairCheia: 'Leave full screen',
-    legendaJogo: 'Ⓐ jump · Ⓑ run · Ⓨ camera · Ⓛ Ⓡ turn · + pause',
-    ajuda: ['Stick or d-pad: walk', 'Right stick, Ⓛ Ⓡ: look', 'Ⓐ jump · hold Ⓑ: run',
-      'Ⓨ switches 1st and 3rd person', 'Full screen (⛶): drag the right half to look', '+ pause · − sound on/off'],
+    legendaJogo: 'Ⓨ jump · Ⓑ crouch · hold Ⓑ run · + pause',
+    ajuda: ['Stick or d-pad: walk', 'Right stick: look', 'Ⓨ jump · hold Ⓨ: 1st or 3rd person',
+      'Ⓑ crouch · hold Ⓑ: run', 'In full screen (⛶): drag the right half to look', '+ pause · − sound on and off'],
     semWebgl: 'This device cannot run 3D (no WebGL2). Update Android System WebView.',
     erro: 'Something went wrong while loading.', voltar: 'Back',
   },
@@ -7293,9 +7311,9 @@ var TXT = {
     semPartida: 'Sin partida guardada', comPartida: 'Partida guardada',
     legendaMenu: '↑↓ elige · Ⓐ confirma · Ⓑ vuelve · − sonido',
     sairCheia: 'Salir de pantalla completa',
-    legendaJogo: 'Ⓐ salta · Ⓑ corre · Ⓨ cámara · Ⓛ Ⓡ giran · + pausa',
-    ajuda: ['Stick o cruceta: caminar', 'Stick derecho, Ⓛ Ⓡ: mirar', 'Ⓐ saltar · mantén Ⓑ: correr',
-      'Ⓨ cambia entre 1ª y 3ª persona', 'Pantalla completa (⛶): arrastra la mitad derecha para mirar', '+ pausa · − sonido'],
+    legendaJogo: 'Ⓨ salta · Ⓑ se agacha · mantén Ⓑ corre · + pausa',
+    ajuda: ['Stick o cruceta: caminar', 'Stick derecho: mirar', 'Ⓨ saltar · mantén Ⓨ: 1ª o 3ª persona',
+      'Ⓑ agacharse · mantén Ⓑ: correr', 'En pantalla completa (⛶): arrastra la mitad derecha para mirar', '+ pausa · − sonido'],
     semWebgl: 'Este celular no ejecuta 3D (falta WebGL2). Actualiza Android System WebView.',
     erro: 'Algo salió mal al cargar el juego.', voltar: 'Volver',
   },
@@ -7541,7 +7559,8 @@ var Ativos = (function () {
 
 // ════ 10-entrada.js ════
 // Entrada: o controle do Console (PulsyGame), o teclado/mouse e o toque viram UM estado, e o jogo
-// lê AÇÕES ('pular', 'correr', 'camera'...), nunca botões. Dois modos de controle:
+// lê AÇÕES ('pular', 'correr', 'camera'...), nunca botões. Um botão pode ter duas ações (toque curto e
+// segurar): quem decide é este módulo. Dois modos de controle:
 // - na cabine vale o controle do Console; na tela cheia (e no navegador) valem os botões de toque
 //   do próprio jogo, que apertam os mesmos botões lógicos;
 // - aperto (borda de subida) é entregue na hora a Entrada.aoApertar (menus respondem com o laço parado).
@@ -7555,23 +7574,102 @@ var Entrada = (function () {
   var arrasteCamera = 0;        // giro acumulado pelo dedo ou mouse (radianos), consumido por quadro
   var arrastePitch = 0;
   var ouvinte = null;
-  // Ações por modo do jogador (botão lógico do Console). Etapa 1: só a pé; Ⓛ/Ⓡ ainda giram a câmera.
+  // Ações por modo do jogador: ação → [botão lógico, tipo, segundos]. Tipos:
+  //   'direta'  vale enquanto o botão está apertado (borda ao apertar);
+  //   'alterna' cada aperto liga ou desliga (mirar);
+  //   'toque'   dispara AO SOLTAR antes de TOQUE s;
+  //   'segurar' dispara depois de N s apertado e vale enquanto continuar apertado.
+  // Plano 40-controles-e-telas.md §0 e §1.1. Veículo e construção ainda usam o mapa provisório.
+  var TOQUE = 0.3;
   var ACOES = {
-    ape: { pular: 'a', correr: 'b', interagir: 'x', camera: 'y', pausa: 'start' },
-    veiculo: { acelerar: 'a', frear: 'b', sair: 'x', camera: 'y', pausa: 'start' },
-    construcao: { interagir: 'a', camera: 'y', pausa: 'start' },
+    ape: {
+      atirar: ['a', 'direta'], mirar: ['l', 'alterna'],
+      agachar: ['b', 'toque'], correr: ['b', 'segurar', 0.3],
+      interagir: ['x', 'toque'], recarregar: ['x', 'segurar', 0.4],
+      pular: ['y', 'toque'], camera: ['y', 'segurar', 0.5],
+      'trocar-arma': ['r', 'toque'], 'arma-anterior': ['r', 'segurar', 0.4],
+      pausa: ['start', 'direta'], mochila: ['select', 'direta'],
+    },
+    veiculo: { acelerar: ['a', 'direta'], frear: ['b', 'direta'], sair: ['x', 'direta'], camera: ['y', 'direta'], pausa: ['start', 'direta'] },
+    construcao: { interagir: ['a', 'direta'], camera: ['y', 'direta'], pausa: ['start', 'direta'] },
   };
+  // Por modo, os botões de duas funções: { b, toque, segurar, limite } (montado uma vez, sem alocar por quadro).
+  var DUPLOS = {};
+  (function () {
+    for (var m in ACOES) {
+      var lista = []; var porBotao = {};
+      for (var nome in ACOES[m]) {
+        var d = ACOES[m][nome];
+        if (d[1] !== 'toque' && d[1] !== 'segurar') continue;
+        var e = porBotao[d[0]];
+        if (!e) { e = porBotao[d[0]] = { b: d[0], toque: '', segurar: '', limite: 1e9 }; lista.push(e); }
+        if (d[1] === 'toque') e.toque = nome; else { e.segurar = nome; e.limite = d[2]; }
+      }
+      DUPLOS[m] = lista;
+    }
+  })();
   var modo = 'ape';
+  var relogio = 0;                 // segundos de JOGO (anda em tique): pausado, nada vira "segurar"
+  var desde = Object.create(null); // botão de duas funções → relógio em que foi apertado
+  var virou = Object.create(null); // botão → já passou do limite e virou "segurar"
+  var ligada = Object.create(null); // ação 'alterna' ligada
+  var direta = Object.create(null); // ação apertada sem botão lógico (tecla própria, botão de toque próprio)
   var borda = Object.create(null); // ação → apertou desde a última leitura
-  Eventos.ouvir('modo', function (a, b, c, novo) { if (ACOES[novo]) { modo = novo; borda = Object.create(null); } });
+  function limparAcoes() {
+    borda = Object.create(null); desde = Object.create(null); virou = Object.create(null);
+    ligada = Object.create(null); direta = Object.create(null);
+  }
+  Eventos.ouvir('modo', function (a, b, c, novo) { if (ACOES[novo]) { modo = novo; limparAcoes(); } });
 
-  /** A ação está segurada agora? */
-  function acao(nome) { var b = ACOES[modo][nome]; return b ? segurado(b) : false; }
-  /** A ação foi apertada desde a última pergunta? (borda: consumida ao ler) */
+  /** A ação vale agora? (direta: botão apertado; segurar: passou do limite; alterna: ligada) */
+  function acao(nome) {
+    if (direta[nome]) return true;
+    var d = ACOES[modo][nome];
+    if (!d) return false;
+    if (d[1] === 'alterna') return !!ligada[nome];
+    if (d[1] === 'toque') return false;
+    if (d[1] === 'segurar') return !!virou[d[0]] && segurado(d[0]);
+    return segurado(d[0]);
+  }
+  /** A ação foi disparada desde a última pergunta? (borda: consumida ao ler) */
   function apertou(nome) { if (borda[nome]) { borda[nome] = false; return true; } return false; }
+  function disparar(nome) {
+    var d = ACOES[modo][nome];
+    if (d && d[1] === 'alterna') ligada[nome] = !ligada[nome];
+    borda[nome] = true;
+  }
   function marcarBorda(b) {
     var mapa = ACOES[modo];
-    for (var nome in mapa) if (mapa[nome] === b) borda[nome] = true;
+    for (var nome in mapa) {
+      var d = mapa[nome];
+      if (d[0] !== b) continue;
+      if (d[1] === 'direta' || d[1] === 'alterna') disparar(nome);
+      else { desde[b] = relogio; virou[b] = false; }
+    }
+  }
+  /** O botão foi solto: se era de duas funções e não chegou a virar "segurar", é um toque curto. */
+  function aoSoltar(b) {
+    if (desde[b] === undefined) return;
+    var lista = DUPLOS[modo];
+    for (var i = 0; i < lista.length; i++) {
+      if (lista[i].b === b && !virou[b] && lista[i].toque && relogio - desde[b] < TOQUE) borda[lista[i].toque] = true;
+    }
+    delete desde[b]; virou[b] = false;
+  }
+  /** Anda o relógio do jogo e vira "segurar" o que passou do limite. Chamado uma vez por passo. */
+  function tique(dt) {
+    relogio += dt;
+    var lista = DUPLOS[modo];
+    for (var i = 0; i < lista.length; i++) {
+      var e = lista[i];
+      if (desde[e.b] === undefined || virou[e.b] || !segurado(e.b)) continue;
+      if (relogio - desde[e.b] >= e.limite) { virou[e.b] = true; if (e.segurar) borda[e.segurar] = true; }
+    }
+  }
+  /** Ação apertada direto, sem botão lógico (tecla própria ou botão de toque próprio). */
+  function acaoDireta(nome, v) {
+    if (v && !direta[nome]) disparar(nome);
+    direta[nome] = !!v;
   }
 
   function seguradoBruto(b) { return !!(estado.console[b] || estado.teclado[b] || estado.toque[b]); }
@@ -7580,6 +7678,7 @@ var Entrada = (function () {
   function definir(fonte, b, v) {
     var antes = segurado(b);
     estado[fonte][b] = v;
+    if (antes && !seguradoBruto(b)) aoSoltar(b);
     if (!seguradoBruto(b)) delete bloqueado[b];
     if (v && !antes && segurado(b)) { marcarBorda(b); if (ouvinte) ouvinte(b); }
   }
@@ -7592,14 +7691,14 @@ var Entrada = (function () {
     eixoToque.x = eixoToque.y = 0;
     arrasteCamera = 0; arrastePitch = 0;
     bloqueado = {};
-    borda = Object.create(null);
+    limparAcoes();
   }
 
   /** O que está apertado agora só volta a valer depois de solto (ex.: o Ⓐ que despausou não pula). */
   function exigirSoltar() {
     var todos = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'l', 'r', 'start', 'select'];
     for (var i = 0; i < todos.length; i++) if (seguradoBruto(todos[i])) bloqueado[todos[i]] = true;
-    borda = Object.create(null);
+    borda = Object.create(null); desde = Object.create(null); virou = Object.create(null); direta = Object.create(null);
     arrasteCamera = 0; arrastePitch = 0;
   }
 
@@ -7616,40 +7715,58 @@ var Entrada = (function () {
     return saida;
   }
 
-  /** Giro da câmera neste quadro: analógico direito, Ⓛ/Ⓡ e o arrasto do dedo. */
+  /** Giro da câmera neste quadro: analógico direito e o arrasto do dedo. Também anda o relógio dos botões. */
   function camera(dt, saida) {
+    tique(dt);
     var gx = eixoConsoleD.x;
     var gy = eixoConsoleD.y;
     if (Math.abs(gx) < 0.12) gx = 0;
     if (Math.abs(gy) < 0.12) gy = 0;
-    var lr = (segurado('r') ? 1 : 0) - (segurado('l') ? 1 : 0);
-    saida.yaw = -(gx * 2.6 + lr * 2.2) * dt - arrasteCamera;
+    saida.yaw = -gx * 2.6 * dt - arrasteCamera;
     saida.pitch = gy * 1.6 * dt + arrastePitch;
     arrasteCamera = 0; arrastePitch = 0;
     return saida;
   }
 
   // ── o Console ────────────────────────────────────────────────────────────────────────────
-  function doConsole(b, v) { definir('console', b, v); }
+  // Guarda do losango: Ⓧ e Ⓑ que chegam com o Ⓐ ainda apertado são o polegar escorregando.
+  function doConsole(b, v) {
+    if (v && (b === 'x' || b === 'b') && estado.console.a) return;
+    definir('console', b, v);
+  }
   function num(v) { var n = Number(v); return Number.isFinite(n) ? limitar(n, -1, 1) : 0; }
   function eixo(x, y) { eixoConsole.x = num(x); eixoConsole.y = num(y); }
   function eixoDireito(x, y) { eixoConsoleD.x = num(x); eixoConsoleD.y = num(y); }
 
   // ── o teclado (o mesmo arquivo roda no navegador) ─────────────────────────────────────────
+  // Navegação e menus apertam o botão lógico; as ações do jogo têm tecla própria (plano §1.1).
   var TECLAS = {
     ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
-    ArrowRight: 'right', KeyD: 'right', Space: 'a', Enter: 'a', KeyJ: 'a', Escape: 'b', Backspace: 'b',
-    ShiftLeft: 'b', ShiftRight: 'b', KeyK: 'b', KeyC: 'x', KeyF: 'x', KeyV: 'y', KeyQ: 'l', KeyE: 'r', KeyP: 'start', KeyM: 'select',
+    ArrowRight: 'right', KeyD: 'right', Enter: 'a', KeyJ: 'a', Backspace: 'b', KeyP: 'start', KeyM: 'select',
+  };
+  // tecla → [ação, botão que ela vale nos menus ('' = nenhum)]
+  var TECLAS_ACAO = {
+    Space: ['pular', 'a'], KeyV: ['camera', ''], KeyC: ['agachar', ''], ControlLeft: ['agachar', ''],
+    ShiftLeft: ['correr', ''], ShiftRight: ['correr', ''], KeyE: ['interagir', ''], KeyF: ['interagir', ''],
+    KeyR: ['recarregar', ''], KeyQ: ['trocar-arma', ''], Tab: ['mochila', ''], KeyI: ['mochila', ''],
   };
   window.addEventListener('keydown', protegido(function (ev) {
     var b = TECLAS[ev.code];
-    if (!b) return;
+    var t = TECLAS_ACAO[ev.code];
+    // Esc: volta nos menus (Ⓑ) e pausa no jogo (⊕).
+    if (ev.code === 'Escape') b = Telas.aberta ? 'b' : 'start';
+    if (!b && !t) return;
     ev.preventDefault();
-    if (!ev.repeat) definir('teclado', b, true);
+    if (ev.repeat) return;
+    if (b) definir('teclado', b, true);
+    else { acaoDireta(t[0], true); if (t[1] && ouvinte) ouvinte(t[1]); }
   }, 'keydown'));
   window.addEventListener('keyup', protegido(function (ev) {
+    if (ev.code === 'Escape') { definir('teclado', 'b', false); definir('teclado', 'start', false); return; }
     var b = TECLAS[ev.code];
+    var t = TECLAS_ACAO[ev.code];
     if (b) definir('teclado', b, false);
+    else if (t) acaoDireta(t[0], false);
   }, 'keyup'));
   window.addEventListener('blur', protegido(soltarTudo, 'blur'));
 
@@ -7662,7 +7779,7 @@ var Entrada = (function () {
 
   return {
     console: doConsole, eixo: eixo, eixoDireito: eixoDireito, segurado: segurado,
-    mover: movimento, olhar: camera, acao: acao, apertou: apertou, soltarTudo: soltarTudo, exigirSoltar: exigirSoltar, aoApertar: aoApertar, toque: doToque, mancheToque: mancheToque, arrastar: arrastar,
+    mover: movimento, olhar: camera, acao: acao, apertou: apertou, soltarTudo: soltarTudo, exigirSoltar: exigirSoltar, aoApertar: aoApertar, toque: doToque, mancheToque: mancheToque, arrastar: arrastar, acaoDireta: acaoDireta, tique: tique,
   };
 })();
 
@@ -7670,27 +7787,37 @@ var Entrada = (function () {
 // Toque: os botões de toque do PRÓPRIO jogo (navegador e tela cheia do Console; na cabine o controle é
 // o do Console e esta camada fica escondida). Manche flutuante na metade esquerda, arrastar na direita
 // para olhar, e um conjunto de botões por modo do jogador (a pé, veículo, construção).
-// Cada botão aperta o mesmo botão lógico do Console: a Entrada traduz em ação.
+// Cada botão leva o data-pulsy-button do botão do Console a que equivale; os de ação própria (data-acao)
+// disparam a ação na hora, sem esperar o "soltar" do toque curto.
 var Toque = (function () {
-  // Botões à mostra e o que cada um faz, por modo. Etapa 1: só a pé tem conjunto próprio.
+  // Botões à mostra por modo: a chave é a ação do botão (data-acao) ou, sem ela, o botão lógico.
+  // A pé segue o plano 40 §2.1. Veículo e construção ainda são provisórios (botões lógicos).
   var CONJUNTOS = {
-    ape: { a: 'Pular', b: 'Correr', y: 'Câmera', start: 'Pausar' },
-    veiculo: { a: 'Acelerar', b: 'Frear', y: 'Câmera', start: 'Pausar' },
-    construcao: { a: 'Colocar', y: 'Câmera', start: 'Pausar' },
+    ape: { a: 'Atirar', mirar: 'Mirar', recarregar: 'Recarregar', agachar: 'Agachar', pular: 'Pular', interagir: 'Interagir',
+      'trocar-arma': 'Trocar de arma', camera: 'Câmera', mochila: 'Mochila', start: 'Pausar' },
+    veiculo: { a: 'Acelerar', agachar: 'Frear', camera: 'Câmera', start: 'Pausar' },
+    construcao: { a: 'Colocar', camera: 'Câmera', start: 'Pausar' },
   };
   var modo = 'ape';
+  function chave(el) { return el.getAttribute('data-acao') || el.getAttribute('data-pulsy-button'); }
 
   /** Mostra só os botões do conjunto do modo e atualiza o nome de cada um. */
   function trocar(novo) {
     var conjunto = CONJUNTOS[novo];
     if (!conjunto) return;
     modo = novo;
-    var botoes = $('toque').querySelectorAll('[data-pulsy-button]');
+    var botoes = $('toque').querySelectorAll('.botao');
     for (var i = 0; i < botoes.length; i++) {
-      var nome = conjunto[botoes[i].getAttribute('data-pulsy-button')];
+      var nome = conjunto[chave(botoes[i])];
       botoes[i].style.display = nome ? '' : 'none';
       if (nome) botoes[i].setAttribute('aria-label', nome);
     }
+  }
+  /** Ação contextual: com rótulo o botão aparece; sem alvo ('' ou nada) ele não existe e a área volta a ser de olhar. */
+  function contexto(rotulo) {
+    var el = $('toque').querySelector('.botao.x');
+    el.hidden = !rotulo;
+    if (rotulo) { el.textContent = rotulo; el.setAttribute('aria-label', rotulo); }
   }
   Eventos.ouvir('modo', function (a, b, c, novo) { trocar(novo); });
 
@@ -7700,12 +7827,22 @@ var Toque = (function () {
     var bolinha = manche.firstElementChild;
     var dedoManche = null; var origem = { x: 0, y: 0 };
     var dedoCamera = null; var ultimoX = 0; var ultimoY = 0;
-    var RAIO = 44;
+    var k = 1;                       // escala do desenho: altura / 411, entre 0,85 e 1,3
+    var foraDesde = 0; var correndo = false;
+    function medir() { k = limitar(window.innerHeight / 411, 0.85, 1.3); camada.style.setProperty('--k', String(k)); }
+    window.addEventListener('resize', protegido(medir, 'toque'));
+    medir();
+    function soltarManche() {
+      dedoManche = null; foraDesde = 0;
+      Entrada.mancheToque(0, 0); manche.style.display = 'none';
+      if (correndo) { correndo = false; Entrada.acaoDireta('correr', false); manche.classList.remove('correndo'); }
+    }
 
     camada.addEventListener('pointerdown', protegido(function (ev) {
-      if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-pulsy-button')) return;
-      // Dedo: manche flutuante na metade esquerda, olhar na direita. Mouse (navegador): arrastar sempre olha.
-      var esquerda = ev.pointerType !== 'mouse' && ev.clientX < window.innerWidth * 0.5;
+      if (ev.target && ev.target.classList && ev.target.classList.contains('botao')) return;
+      // Dedo: manche flutuante na zona da esquerda (45% da largura, abaixo de y 150), olhar no resto.
+      // Mouse (navegador): arrastar sempre olha.
+      var esquerda = ev.pointerType !== 'mouse' && ev.clientX < window.innerWidth * 0.45 && ev.clientY > 150 * k;
       if (esquerda && dedoManche === null) {
         dedoManche = ev.pointerId; origem.x = ev.clientX; origem.y = ev.clientY;
         manche.style.left = ev.clientX + 'px'; manche.style.top = ev.clientY + 'px'; manche.style.display = 'block';
@@ -7718,10 +7855,17 @@ var Toque = (function () {
     }, 'toque'));
     camada.addEventListener('pointermove', protegido(function (ev) {
       if (ev.pointerId === dedoManche) {
+        // Curso de 52 px, zona morta de 6 px; passar de 84 px por 150 ms liga correr até soltar o manche.
         var dx = ev.clientX - origem.x; var dy = ev.clientY - origem.y;
         var d = Math.hypot(dx, dy);
-        if (d > RAIO) { dx *= RAIO / d; dy *= RAIO / d; }
-        Entrada.mancheToque(dx / RAIO, dy / RAIO);
+        var curso = 52 * k; var morta = 6 * k;
+        if (d > 84 * k) {
+          if (!foraDesde) foraDesde = ev.timeStamp || 1;
+          else if (!correndo && ev.timeStamp - foraDesde >= 150) { correndo = true; Entrada.acaoDireta('correr', true); manche.classList.add('correndo'); }
+        } else if (!correndo) foraDesde = 0;
+        if (d > curso) { dx *= curso / d; dy *= curso / d; d = curso; }
+        var f = d > morta ? (d - morta) / (curso - morta) / d : 0;
+        Entrada.mancheToque(dx * f, dy * f);
         bolinha.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
       } else if (ev.pointerId === dedoCamera) {
         Entrada.arrastar((ev.clientX - ultimoX) * 0.008, (ev.clientY - ultimoY) * 0.006);
@@ -7729,27 +7873,40 @@ var Toque = (function () {
       }
     }, 'toque'));
     function soltar(ev) {
-      if (ev.pointerId === dedoManche) { dedoManche = null; Entrada.mancheToque(0, 0); manche.style.display = 'none'; }
+      if (ev.pointerId === dedoManche) soltarManche();
       if (ev.pointerId === dedoCamera) dedoCamera = null;
     }
     camada.addEventListener('pointerup', protegido(soltar, 'toque'));
     camada.addEventListener('pointercancel', protegido(soltar, 'toque'));
+    window.addEventListener('blur', protegido(function () { if (dedoManche !== null) soltarManche(); dedoCamera = null; }, 'toque'));
 
-    var botoes = camada.querySelectorAll('[data-pulsy-button]');
+    // Cada dedo fica com o botão em que nasceu até levantar (captura): não escorrega para o vizinho.
+    // Botão com data-acao dispara a ação na hora; os outros apertam o botão lógico do Console.
+    var botoes = camada.querySelectorAll('.botao');
     for (var i = 0; i < botoes.length; i++) {
       (function (el) {
         var b = el.getAttribute('data-pulsy-button');
-        el.addEventListener('pointerdown', protegido(function (ev) { ev.preventDefault(); ev.stopPropagation(); Entrada.toque(b, true); }, 'botao'));
-        var solta = protegido(function () { Entrada.toque(b, false); }, 'botao');
+        var acao = el.getAttribute('data-acao');
+        function definir(v) {
+          // fora do conjunto a pé, o botão com ação própria vale o botão lógico (conjuntos provisórios)
+          if (acao && modo === 'ape') Entrada.acaoDireta(acao, v); else if (b) Entrada.toque(b, v); else if (acao) Entrada.acaoDireta(acao, v);
+          el.classList.toggle('apertado', v);
+          if (v && acao === 'mirar') el.classList.toggle('aceso', Entrada.acao('mirar'));
+        }
+        el.addEventListener('pointerdown', protegido(function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          try { el.setPointerCapture(ev.pointerId); } catch (e) { /* sem captura: segue */ }
+          definir(true);
+        }, 'botao'));
+        var solta = protegido(function (ev) { ev.stopPropagation(); definir(false); }, 'botao');
         el.addEventListener('pointerup', solta);
         el.addEventListener('pointercancel', solta);
-        el.addEventListener('pointerleave', solta);
       })(botoes[i]);
     }
     trocar(modo);
   }
 
-  return { ligar: ligar, trocar: trocar, get modo() { return modo; } };
+  return { ligar: ligar, trocar: trocar, contexto: contexto, get modo() { return modo; } };
 })();
 
 // ════ 20-som.js ════
@@ -9630,7 +9787,9 @@ var Jogador = (function () {
     if (Entrada.apertou('pular')) pular();
 
     var forca = Math.min(1, Math.sqrt(mov.x * mov.x + mov.y * mov.y));
-    var vmax = Entrada.acao('correr') ? CORRER : ANDAR;
+    if (Entrada.apertou('agachar')) J.agachado = !J.agachado;
+    if (Entrada.acao('correr')) J.agachado = false; // correr levanta
+    var vmax = Entrada.acao('correr') ? CORRER : (J.agachado ? ANDAR * 0.5 : ANDAR);
     // frente de quem olha = (-sen yaw, -cos yaw); direita = (cos yaw, -sen yaw)
     var fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw);
     var rx = Math.cos(J.yaw), rz = -Math.sin(J.yaw);
@@ -9830,6 +9989,311 @@ var Saves = (function () {
   return {
     lerPrefs: lerPrefs, gravarPrefs: gravarPrefs, lerPartida: lerPartida, gravarPartida: gravarPartida,
     apagarPartida: apagarPartida, existePartida: existePartida,
+  };
+})();
+
+// ════ 62-afogados.js ════
+// Afogados: os inimigos. Por enquanto só o `andarilho`. Reserva fixa de 40 num lote de `Bonecos`
+// (6 chamadas de desenho para todos), dados em vetores tipados paralelos e nada alocado por quadro.
+// Estados e números: plano/30-sistemas.md, seção 4. Afogados não entram no save.
+var Afogados = (function () {
+  var MAX = 40;
+  // Tabela 4.1 do plano (depois vem de `Dados.afogado(id)`).
+  var TIPOS = {
+    andarilho: { vida: 60, vagar: 0.8, perseguir: 2.6, dano: 10, intervalo: 1.4, alcance: 1.3, visao: 24, audicao: 1.0, tetoAudicao: 100 },
+  };
+  // Alvo de ativos em volta do jogador, pelo número da zona (ordem de `Mundo.zona`):
+  // 0 ermo, 1 rodovia, 2 vila, 3 cidade, 4 distrito industrial, 5 quarentena, 6 serra.
+  var DENSIDADE = [2, 2, 8, 12, 6, 10, 4];
+  var CORES = [0x9fb89a, 0x8fa88f, 0xaab7a0, 0x86a08c, 0xb3b9a4, 0x98ad9e, 0x7f9a86, 0xa5b094];
+  var LIVRE = 0, PARADO = 1, VAGANDO = 2, INVESTIGANDO = 3, PERSEGUINDO = 4, ATACANDO = 5, CAIDO = 6;
+  var NOMES = ['livre', 'parado', 'vagando', 'investigando', 'perseguindo', 'atacando', 'caido'];
+  var COS_VISAO = Math.cos(55 * Math.PI / 180);   // cone de 110 graus
+  var PREPARO = 0.4, PROCURA = 10, PERDE = 8, SOME = 6, AFUNDA = 3;
+  var PERTO_MIN = 30, SURGE_DE = 45, SURGE_ATE = 90, LONGE = 150, RAIO = 0.35, DOIS_PI = Math.PI * 2;
+
+  var X = new Float32Array(MAX), Z = new Float32Array(MAX), RUMO = new Float32Array(MAX);
+  var EST = new Uint8Array(MAX), VIDA = new Float32Array(MAX), FASE = new Float32Array(MAX), TEMPO = new Float32Array(MAX);
+  var AX = new Float32Array(MAX), AZ = new Float32Array(MAX);   // alvo (ponto de vagar, barulho, última posição vista)
+  var AUX = new Float32Array(MAX);                              // espera do parado, hora da chegada, golpe dado
+  var EX = new Float32Array(MAX), EZ = new Float32Array(MAX);   // empurrão que sobra de um golpe
+  var HORDA = new Uint8Array(MAX);
+  var corpo = { x: 0, y: 0, z: 0, raio: RAIO, altura: 1.8 };
+  var lote = null, nAtivos = 0, quadro = 0, relogio = 0, ambienteLigado = true, sorte = Sorte.de(62, 0, 0), partidas = 0;
+
+  function garantir() {
+    if (lote) return true;
+    if (typeof Palco === 'undefined' || !Palco.cena) return false;
+    lote = Bonecos.criar(MAX, Palco.cena);
+    for (var i = 0; i < MAX; i++) lote.tingir(i, CORES[i % CORES.length]);
+    lote.mostrar(false);
+    return true;
+  }
+
+  function liberar(i) {
+    if (EST[i] === LIVRE) return;
+    EST[i] = LIVRE; HORDA[i] = 0; nAtivos--;
+    if (lote) lote.esconder(i);
+  }
+  function limpar() {
+    for (var i = 0; i < MAX; i++) { if (EST[i] !== LIVRE && lote) lote.esconder(i); EST[i] = LIVRE; HORDA[i] = 0; }
+    nAtivos = 0;
+    if (lote) lote.mostrar(false);
+  }
+
+  function mudar(i, estado) { EST[i] = estado; TEMPO[i] = 0; AUX[i] = 0; }
+
+  /** Põe um Afogado em (x, z). Devolve o id (0..39) ou -1 se o teto de 40 está cheio. */
+  function criar(tipo, x, z, estado) {
+    if (!TIPOS[tipo] || !garantir() || nAtivos >= MAX) return -1;
+    for (var i = 0; i < MAX; i++) if (EST[i] === LIVRE) break;
+    if (i >= MAX) return -1;
+    X[i] = x; Z[i] = z; RUMO[i] = sorte() * DOIS_PI; VIDA[i] = TIPOS[tipo].vida; FASE[i] = sorte();
+    AX[i] = x; AZ[i] = z; EX[i] = 0; EZ[i] = 0; HORDA[i] = 0;
+    mudar(i, estado || (sorte() < 0.6 ? PARADO : VAGANDO));
+    if (EST[i] === PARADO) AUX[i] = 20 + sorte() * 20;
+    else { AX[i] = x + (sorte() - 0.5) * 30; AZ[i] = z + (sorte() - 0.5) * 30; }
+    nAtivos++;
+    return i;
+  }
+
+  /** Surge `n` Afogados do `tipo` espalhados em volta de (x, z). Devolve quantos couberam no teto. */
+  function surgir(tipo, n, x, z) {
+    var feitos = 0, q = Math.max(0, Math.floor(Number.isFinite(n) ? n : 1)), espalha = 0.8 + Math.sqrt(q) * 0.9;
+    for (var k = 0; k < q; k++) {
+      var a = sorte() * DOIS_PI, r = Math.sqrt(sorte()) * espalha;
+      if (criar(tipo || 'andarilho', x + Math.sin(a) * r, z + Math.cos(a) * r, 0) < 0) break;
+      feitos++;
+    }
+    return feitos;
+  }
+
+  /** Horda: `n` Afogados a 80 m de (x, z), vindos de `direcao` (radianos), em marcha para o ponto. */
+  function surgirHorda(x, z, n, direcao) {
+    var d = Number.isFinite(direcao) ? direcao : sorte() * DOIS_PI, feitos = 0, q = Math.max(0, Math.floor(Number.isFinite(n) ? n : 12));
+    var ox = x + Math.sin(d) * 80, oz = z + Math.cos(d) * 80;
+    for (var k = 0; k < q; k++) {
+      var i = criar('andarilho', ox + (sorte() - 0.5) * 14, oz + (sorte() - 0.5) * 14, INVESTIGANDO);
+      if (i < 0) break;
+      AX[i] = x; AZ[i] = z; AUX[i] = -1; HORDA[i] = 1; RUMO[i] = d + Math.PI; feitos++;
+    }
+    if (feitos) Eventos.emitir('horda', x, z, feitos, 'ativa');
+    return feitos;
+  }
+
+  /** Quantos Afogados de pé há a até `raio` metros de (x, z). */
+  function perto(x, z, raio) {
+    var n = 0, r2 = raio * raio;
+    for (var i = 0; i < MAX; i++) {
+      if (EST[i] === LIVRE || (EST[i] === CAIDO && VIDA[i] <= 0)) continue;
+      var dx = X[i] - x, dz = Z[i] - z;
+      if (dx * dx + dz * dz <= r2) n++;
+    }
+    return n;
+  }
+
+  /** Tira vida do Afogado `id` e o empurra para (dx, dz). Ao zerar, cai, emite `afogado-morto` e some. */
+  function ferirEm(id, dano, dx, dz) {
+    var i = id | 0;
+    if (i < 0 || i >= MAX || EST[i] === LIVRE || VIDA[i] <= 0) return false;
+    var q = Number.isFinite(dano) ? dano : 0, ex = Number.isFinite(dx) ? dx : 0, ez = Number.isFinite(dz) ? dz : 0;
+    var m = Math.sqrt(ex * ex + ez * ez);
+    if (m > 0.001) { EX[i] += ex / m * 2.5; EZ[i] += ez / m * 2.5; }
+    VIDA[i] -= q;
+    if (VIDA[i] <= 0) {
+      VIDA[i] = 0; mudar(i, CAIDO);
+      Eventos.emitir('afogado-morto', X[i], Z[i], 'andarilho', i);
+    } else if (EST[i] !== PERSEGUINDO && EST[i] !== ATACANDO) {
+      mudar(i, PERSEGUINDO); AX[i] = Jogador.pos.x; AZ[i] = Jogador.pos.z;   // apanhou: sabe de onde veio
+    }
+    return true;
+  }
+
+  // Barulho: quem está parado ou vagando vai ver o que foi; quem já investiga troca por um mais perto.
+  function aoBarulho(x, z, raio) {
+    var T = TIPOS.andarilho, alcance = Math.min((Number.isFinite(raio) ? raio : 0) * T.audicao, T.tetoAudicao);
+    for (var i = 0; i < MAX; i++) {
+      var e = EST[i];
+      if (e !== PARADO && e !== VAGANDO && e !== INVESTIGANDO) continue;
+      var dx = x - X[i], dz = z - Z[i], d2 = dx * dx + dz * dz;
+      if (d2 > alcance * alcance) continue;
+      if (e === INVESTIGANDO) {
+        var ox = AX[i] - X[i], oz = AZ[i] - Z[i];
+        if (d2 >= ox * ox + oz * oz) continue;
+      }
+      mudar(i, INVESTIGANDO); AX[i] = x; AZ[i] = z; AUX[i] = -1;
+    }
+  }
+  Eventos.ouvir('barulho', aoBarulho);
+
+  function golpe(i, d) {
+    var T = TIPOS.andarilho;
+    if (d > T.alcance * 1.15) return;   // recuou a tempo
+    Eventos.emitir('dano-jogador', T.dano, X[i], Z[i], 'andarilho');
+    if (typeof Sobrevivencia !== 'undefined' && Sobrevivencia && typeof Sobrevivencia.ferir === 'function') Sobrevivencia.ferir(T.dano, 'andarilho');
+  }
+
+  // Percepção e troca de estado. (dx, dz, d) = do Afogado até o jogador.
+  function pensar(i, px, pz, dx, dz, d) {
+    var T = TIPOS.andarilho, e = EST[i], ve = false, ax, az;
+    if (d <= T.visao) ve = d < 2 || (Math.sin(RUMO[i]) * dx + Math.cos(RUMO[i]) * dz) / d >= COS_VISAO;
+    if (e === PARADO) {
+      if (ve) { mudar(i, PERSEGUINDO); AX[i] = px; AZ[i] = pz; }
+      else if (TEMPO[i] > AUX[i]) {
+        ax = sorte() * DOIS_PI; az = 4 + sorte() * 11;
+        mudar(i, VAGANDO); AX[i] = X[i] + Math.sin(ax) * az; AZ[i] = Z[i] + Math.cos(ax) * az;
+      }
+    } else if (e === VAGANDO) {
+      ax = AX[i] - X[i]; az = AZ[i] - Z[i];
+      if (ve) { mudar(i, PERSEGUINDO); AX[i] = px; AZ[i] = pz; }
+      else if (ax * ax + az * az < 0.5 || TEMPO[i] > 30) { mudar(i, PARADO); AUX[i] = 20 + sorte() * 20; }
+    } else if (e === INVESTIGANDO) {
+      ax = AX[i] - X[i]; az = AZ[i] - Z[i];
+      if (ve) { HORDA[i] = 0; mudar(i, PERSEGUINDO); AX[i] = px; AZ[i] = pz; }
+      else if (AUX[i] < 0) { if (ax * ax + az * az < 1 || TEMPO[i] > 90) AUX[i] = TEMPO[i]; }
+      else if (TEMPO[i] - AUX[i] > PROCURA) {
+        HORDA[i] = 0; ax = sorte() * DOIS_PI;
+        mudar(i, VAGANDO); AX[i] = X[i] + Math.sin(ax) * 8; AZ[i] = Z[i] + Math.cos(ax) * 8;
+      }
+    } else if (e === PERSEGUINDO) {
+      if (ve || d < 6) { AX[i] = px; AZ[i] = pz; AUX[i] = TEMPO[i]; }
+      if (d <= T.alcance) mudar(i, ATACANDO);
+      else if (TEMPO[i] - AUX[i] > PERDE) { ax = AX[i]; az = AZ[i]; mudar(i, INVESTIGANDO); AX[i] = ax; AZ[i] = az; AUX[i] = -1; }
+    }
+  }
+
+  // Mantém a população em volta do jogador: nasce longe e fora da vista, no máximo 2 por segundo.
+  function povoar(dt, px, pz) {
+    relogio += dt;
+    if (relogio < 0.5) return;
+    relogio = 0;
+    var alvo = DENSIDADE[Mundo.zona(px, pz)] || 0;
+    if (nAtivos >= alvo || nAtivos >= MAX) return;
+    var rumo = Jogador.rumo, a = rumo + Math.PI + (sorte() - 0.5) * 3.6, r = SURGE_DE + sorte() * (SURGE_ATE - SURGE_DE);
+    var x = px + Math.sin(a) * r, z = pz + Math.cos(a) * r;
+    // nunca perto nem no cone de visão próximo do jogador
+    var dx = x - px, dz = z - pz, d = Math.sqrt(dx * dx + dz * dz);
+    if (d < PERTO_MIN) return;
+    if (d < 60 && (Math.sin(rumo) * dx + Math.cos(rumo) * dz) / d > 0.5) return;
+    if (Math.abs(x) > 1000 || Math.abs(z) > 1000 || !Colisao.livre(x, z, RAIO + 0.2)) return;
+    criar('andarilho', x, z, 0);
+  }
+
+  function atualizar(dt) {
+    if (!garantir()) return;
+    quadro++;
+    var T = TIPOS.andarilho, p = Jogador.pos, px = p.x, pz = p.z, i, j;
+    if (ambienteLigado) povoar(dt, px, pz);
+    if (!nAtivos) { if (lote.visivel) lote.mostrar(false); return; }
+    if (!lote.visivel) lote.mostrar(true);
+    for (i = 0; i < MAX; i++) {
+      var e = EST[i];
+      if (e === LIVRE) continue;
+      var dx = px - X[i], dz = pz - Z[i], d = Math.sqrt(dx * dx + dz * dz) + 1e-6;
+      if (d > LONGE) { liberar(i); continue; }
+      TEMPO[i] += dt;
+      var chao = Mundo.altura(X[i], Z[i]);
+
+      if (e === CAIDO) {
+        if (TEMPO[i] > SOME) { liberar(i); continue; }
+        var fundo = TEMPO[i] > AFUNDA ? (TEMPO[i] - AFUNDA) * 0.25 : 0;
+        lote.por(i, 'caido', Math.min(1, TEMPO[i] / 0.7), X[i], chao - fundo, Z[i], RUMO[i], 1);
+        continue;
+      }
+
+      if (e === ATACANDO) {
+        RUMO[i] = Math.atan2(dx, dz);
+        if (AUX[i] === 0 && TEMPO[i] >= PREPARO) { AUX[i] = 1; golpe(i, d); }
+        if (TEMPO[i] >= T.intervalo) { mudar(i, PERSEGUINDO); AX[i] = px; AZ[i] = pz; }
+      } else if (d < 30 || ((quadro + i) & 1) === 0) {
+        pensar(i, px, pz, dx, dz, d);
+      }
+      e = EST[i];
+
+      // movimento: todos, a cada quadro
+      var vel = e === VAGANDO ? T.vagar : e === INVESTIGANDO ? (HORDA[i] ? T.perseguir * 0.8 : T.vagar * 1.5) : e === PERSEGUINDO ? T.perseguir : 0;
+      var tx = AX[i] - X[i], tz = AZ[i] - Z[i], dd = Math.sqrt(tx * tx + tz * tz), passo = 0, mx = EX[i] * dt, mz = EZ[i] * dt;
+      if (vel > 0 && dd > (e === PERSEGUINDO ? T.alcance * 0.7 : 0.5)) {
+        passo = Math.min(vel * dt, dd);
+        mx += tx / dd * passo; mz += tz / dd * passo;
+        var giro = Math.atan2(tx, tz) - RUMO[i];
+        giro -= Math.round(giro / DOIS_PI) * DOIS_PI;
+        RUMO[i] += giro * Math.min(1, 8 * dt);
+      }
+      if (EX[i] !== 0 || EZ[i] !== 0) {
+        var freio = Math.max(0, 1 - 6 * dt);
+        EX[i] *= freio; EZ[i] *= freio;
+        if (Math.abs(EX[i]) + Math.abs(EZ[i]) < 0.02) { EX[i] = 0; EZ[i] = 0; }
+      }
+      // separação simples: não empilham
+      for (j = i + 1; j < MAX; j++) {
+        if (EST[j] === LIVRE || EST[j] === CAIDO) continue;
+        var sx = X[i] - X[j], sz = Z[i] - Z[j], s2 = sx * sx + sz * sz;
+        if (s2 >= 0.64) continue;
+        if (s2 < 1e-6) { sx = 0.01 * ((i & 1) ? 1 : -1); sz = 0.01; s2 = sx * sx + sz * sz; }
+        var s = Math.sqrt(s2), f = (0.8 - s) * 0.5 / s * Math.min(1, 10 * dt);
+        mx += sx * f; mz += sz * f; X[j] -= sx * f; Z[j] -= sz * f;
+      }
+      if (mx !== 0 || mz !== 0) {
+        corpo.x = X[i]; corpo.y = chao; corpo.z = Z[i];
+        Colisao.mover(corpo, mx, mz);
+        X[i] = corpo.x; Z[i] = corpo.z;
+        chao = Mundo.altura(X[i], Z[i]);
+      }
+
+      if (e === ATACANDO) lote.por(i, 'atacando', Math.min(1, TEMPO[i] / 0.8), X[i], chao, Z[i], RUMO[i], 1);
+      else if (passo > 0) { FASE[i] += passo / 1.3; FASE[i] -= Math.floor(FASE[i]); lote.por(i, 'andando', FASE[i], X[i], chao, Z[i], RUMO[i], 1); }
+      else { FASE[i] += dt * 0.35; FASE[i] -= Math.floor(FASE[i]); lote.por(i, 'parado', FASE[i], X[i], chao, Z[i], RUMO[i], 1); }
+    }
+  }
+
+  function novaPartida() {
+    garantir(); limpar();
+    partidas++; quadro = 0; relogio = 0;
+    sorte = Sorte.de(Mundo.semente, 62, partidas);
+  }
+
+  function descartar() {
+    limpar();
+    if (lote) { lote.descartar(); lote = null; }
+  }
+
+  Sistemas.registrar({
+    nome: 'afogados', ordem: 62,
+    iniciar: function () { garantir(); },
+    novaPartida: novaPartida,
+    atualizar: atualizar,
+    salvar: function () {},        // Afogados não são salvos: renascem pela densidade da zona
+    carregar: function () { novaPartida(); },
+    descartar: descartar,
+  });
+
+  if (window.__PULSY_TEST__) {
+    var contaDanos = 0, contaMortos = 0;
+    Eventos.ouvir('dano-jogador', function (q, x, z, tipo) { if (tipo === 'andarilho') contaDanos++; });
+    Eventos.ouvir('afogado-morto', function () { contaMortos++; });
+    window.__PULSY_TEST__.afogados = {
+      danos: function () { return contaDanos; },
+      mortos: function () { return contaMortos; },
+      surgir: function (tipo, n, x, z) { return surgir(tipo, n, x, z); },
+      horda: function (x, z, n, direcao) { return surgirHorda(x, z, n, direcao); },
+      lista: function () {
+        var l = [];
+        for (var i = 0; i < MAX; i++) if (EST[i] !== LIVRE) l.push({ id: i, x: X[i], y: Mundo.altura(X[i], Z[i]), z: Z[i], rumo: RUMO[i], estado: NOMES[EST[i]], vida: VIDA[i] });
+        return l;
+      },
+      ferir: function (id, dano, dx, dz) { return ferirEm(id, dano, dx, dz); },
+      limpar: limpar,
+      barulho: function (x, z, raio) { Eventos.emitir('barulho', x, z, raio, 'teste'); },
+      ambiente: function (liga) { ambienteLigado = !!liga; },
+      perto: perto,
+      lote: function () { return { partes: lote ? lote.malhas.length : 0, capacidade: lote ? lote.capacidade : 0, visivel: !!(lote && lote.visivel), ativos: nAtivos }; },
+    };
+  }
+
+  return {
+    perto: perto, ferirEm: ferirEm, surgir: surgir, surgirHorda: surgirHorda, limpar: limpar, tipos: TIPOS,
+    get ativos() { return nAtivos; },
   };
 })();
 
@@ -10269,7 +10733,7 @@ var Jogo = (function () {
   function info() {
     var i = Palco.info();
     var p = Jogador.pos;
-    i.pedacos = Pedacos.total; i.afogados = 0; i.zona = Mundo.zona(p.x, p.z); i.camera = Jogador.cam;
+    i.pedacos = Pedacos.total; i.afogados = typeof Afogados !== 'undefined' ? Afogados.ativos : 0; i.zona = Mundo.zona(p.x, p.z); i.camera = Jogador.cam;
     return i;
   }
 

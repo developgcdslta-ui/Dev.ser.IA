@@ -332,7 +332,7 @@ var Jogo = (function () {
   function info() {
     var i = Palco.info();
     var p = Jogador.pos;
-    i.pedacos = Pedacos.total; i.afogados = 0; i.zona = Mundo.zona(p.x, p.z); i.camera = Jogador.cam;
+    i.pedacos = Pedacos.total; i.afogados = typeof Afogados !== 'undefined' ? Afogados.ativos : 0; i.zona = Mundo.zona(p.x, p.z); i.camera = Jogador.cam;
     return i;
   }
 

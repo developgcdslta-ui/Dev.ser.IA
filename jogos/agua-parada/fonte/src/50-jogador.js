@@ -122,7 +122,9 @@ var Jogador = (function () {
     if (Entrada.apertou('pular')) pular();
 
     var forca = Math.min(1, Math.sqrt(mov.x * mov.x + mov.y * mov.y));
-    var vmax = Entrada.acao('correr') ? CORRER : ANDAR;
+    if (Entrada.apertou('agachar')) J.agachado = !J.agachado;
+    if (Entrada.acao('correr')) J.agachado = false; // correr levanta
+    var vmax = Entrada.acao('correr') ? CORRER : (J.agachado ? ANDAR * 0.5 : ANDAR);
     // frente de quem olha = (-sen yaw, -cos yaw); direita = (cos yaw, -sen yaw)
     var fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw);
     var rx = Math.cos(J.yaw), rz = -Math.sin(J.yaw);

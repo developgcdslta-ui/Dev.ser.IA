@@ -1,5 +1,6 @@
 // Entrada: o controle do Console (PulsyGame), o teclado/mouse e o toque viram UM estado, e o jogo
-// lê AÇÕES ('pular', 'correr', 'camera'...), nunca botões. Dois modos de controle:
+// lê AÇÕES ('pular', 'correr', 'camera'...), nunca botões. Um botão pode ter duas ações (toque curto e
+// segurar): quem decide é este módulo. Dois modos de controle:
 // - na cabine vale o controle do Console; na tela cheia (e no navegador) valem os botões de toque
 //   do próprio jogo, que apertam os mesmos botões lógicos;
 // - aperto (borda de subida) é entregue na hora a Entrada.aoApertar (menus respondem com o laço parado).
@@ -13,23 +14,102 @@ var Entrada = (function () {
   var arrasteCamera = 0;        // giro acumulado pelo dedo ou mouse (radianos), consumido por quadro
   var arrastePitch = 0;
   var ouvinte = null;
-  // Ações por modo do jogador (botão lógico do Console). Etapa 1: só a pé; Ⓛ/Ⓡ ainda giram a câmera.
+  // Ações por modo do jogador: ação → [botão lógico, tipo, segundos]. Tipos:
+  //   'direta'  vale enquanto o botão está apertado (borda ao apertar);
+  //   'alterna' cada aperto liga ou desliga (mirar);
+  //   'toque'   dispara AO SOLTAR antes de TOQUE s;
+  //   'segurar' dispara depois de N s apertado e vale enquanto continuar apertado.
+  // Plano 40-controles-e-telas.md §0 e §1.1. Veículo e construção ainda usam o mapa provisório.
+  var TOQUE = 0.3;
   var ACOES = {
-    ape: { pular: 'a', correr: 'b', interagir: 'x', camera: 'y', pausa: 'start' },
-    veiculo: { acelerar: 'a', frear: 'b', sair: 'x', camera: 'y', pausa: 'start' },
-    construcao: { interagir: 'a', camera: 'y', pausa: 'start' },
+    ape: {
+      atirar: ['a', 'direta'], mirar: ['l', 'alterna'],
+      agachar: ['b', 'toque'], correr: ['b', 'segurar', 0.3],
+      interagir: ['x', 'toque'], recarregar: ['x', 'segurar', 0.4],
+      pular: ['y', 'toque'], camera: ['y', 'segurar', 0.5],
+      'trocar-arma': ['r', 'toque'], 'arma-anterior': ['r', 'segurar', 0.4],
+      pausa: ['start', 'direta'], mochila: ['select', 'direta'],
+    },
+    veiculo: { acelerar: ['a', 'direta'], frear: ['b', 'direta'], sair: ['x', 'direta'], camera: ['y', 'direta'], pausa: ['start', 'direta'] },
+    construcao: { interagir: ['a', 'direta'], camera: ['y', 'direta'], pausa: ['start', 'direta'] },
   };
+  // Por modo, os botões de duas funções: { b, toque, segurar, limite } (montado uma vez, sem alocar por quadro).
+  var DUPLOS = {};
+  (function () {
+    for (var m in ACOES) {
+      var lista = []; var porBotao = {};
+      for (var nome in ACOES[m]) {
+        var d = ACOES[m][nome];
+        if (d[1] !== 'toque' && d[1] !== 'segurar') continue;
+        var e = porBotao[d[0]];
+        if (!e) { e = porBotao[d[0]] = { b: d[0], toque: '', segurar: '', limite: 1e9 }; lista.push(e); }
+        if (d[1] === 'toque') e.toque = nome; else { e.segurar = nome; e.limite = d[2]; }
+      }
+      DUPLOS[m] = lista;
+    }
+  })();
   var modo = 'ape';
+  var relogio = 0;                 // segundos de JOGO (anda em tique): pausado, nada vira "segurar"
+  var desde = Object.create(null); // botão de duas funções → relógio em que foi apertado
+  var virou = Object.create(null); // botão → já passou do limite e virou "segurar"
+  var ligada = Object.create(null); // ação 'alterna' ligada
+  var direta = Object.create(null); // ação apertada sem botão lógico (tecla própria, botão de toque próprio)
   var borda = Object.create(null); // ação → apertou desde a última leitura
-  Eventos.ouvir('modo', function (a, b, c, novo) { if (ACOES[novo]) { modo = novo; borda = Object.create(null); } });
+  function limparAcoes() {
+    borda = Object.create(null); desde = Object.create(null); virou = Object.create(null);
+    ligada = Object.create(null); direta = Object.create(null);
+  }
+  Eventos.ouvir('modo', function (a, b, c, novo) { if (ACOES[novo]) { modo = novo; limparAcoes(); } });
 
-  /** A ação está segurada agora? */
-  function acao(nome) { var b = ACOES[modo][nome]; return b ? segurado(b) : false; }
-  /** A ação foi apertada desde a última pergunta? (borda: consumida ao ler) */
+  /** A ação vale agora? (direta: botão apertado; segurar: passou do limite; alterna: ligada) */
+  function acao(nome) {
+    if (direta[nome]) return true;
+    var d = ACOES[modo][nome];
+    if (!d) return false;
+    if (d[1] === 'alterna') return !!ligada[nome];
+    if (d[1] === 'toque') return false;
+    if (d[1] === 'segurar') return !!virou[d[0]] && segurado(d[0]);
+    return segurado(d[0]);
+  }
+  /** A ação foi disparada desde a última pergunta? (borda: consumida ao ler) */
   function apertou(nome) { if (borda[nome]) { borda[nome] = false; return true; } return false; }
+  function disparar(nome) {
+    var d = ACOES[modo][nome];
+    if (d && d[1] === 'alterna') ligada[nome] = !ligada[nome];
+    borda[nome] = true;
+  }
   function marcarBorda(b) {
     var mapa = ACOES[modo];
-    for (var nome in mapa) if (mapa[nome] === b) borda[nome] = true;
+    for (var nome in mapa) {
+      var d = mapa[nome];
+      if (d[0] !== b) continue;
+      if (d[1] === 'direta' || d[1] === 'alterna') disparar(nome);
+      else { desde[b] = relogio; virou[b] = false; }
+    }
+  }
+  /** O botão foi solto: se era de duas funções e não chegou a virar "segurar", é um toque curto. */
+  function aoSoltar(b) {
+    if (desde[b] === undefined) return;
+    var lista = DUPLOS[modo];
+    for (var i = 0; i < lista.length; i++) {
+      if (lista[i].b === b && !virou[b] && lista[i].toque && relogio - desde[b] < TOQUE) borda[lista[i].toque] = true;
+    }
+    delete desde[b]; virou[b] = false;
+  }
+  /** Anda o relógio do jogo e vira "segurar" o que passou do limite. Chamado uma vez por passo. */
+  function tique(dt) {
+    relogio += dt;
+    var lista = DUPLOS[modo];
+    for (var i = 0; i < lista.length; i++) {
+      var e = lista[i];
+      if (desde[e.b] === undefined || virou[e.b] || !segurado(e.b)) continue;
+      if (relogio - desde[e.b] >= e.limite) { virou[e.b] = true; if (e.segurar) borda[e.segurar] = true; }
+    }
+  }
+  /** Ação apertada direto, sem botão lógico (tecla própria ou botão de toque próprio). */
+  function acaoDireta(nome, v) {
+    if (v && !direta[nome]) disparar(nome);
+    direta[nome] = !!v;
   }
 
   function seguradoBruto(b) { return !!(estado.console[b] || estado.teclado[b] || estado.toque[b]); }
@@ -38,6 +118,7 @@ var Entrada = (function () {
   function definir(fonte, b, v) {
     var antes = segurado(b);
     estado[fonte][b] = v;
+    if (antes && !seguradoBruto(b)) aoSoltar(b);
     if (!seguradoBruto(b)) delete bloqueado[b];
     if (v && !antes && segurado(b)) { marcarBorda(b); if (ouvinte) ouvinte(b); }
   }
@@ -50,14 +131,14 @@ var Entrada = (function () {
     eixoToque.x = eixoToque.y = 0;
     arrasteCamera = 0; arrastePitch = 0;
     bloqueado = {};
-    borda = Object.create(null);
+    limparAcoes();
   }
 
   /** O que está apertado agora só volta a valer depois de solto (ex.: o Ⓐ que despausou não pula). */
   function exigirSoltar() {
     var todos = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'l', 'r', 'start', 'select'];
     for (var i = 0; i < todos.length; i++) if (seguradoBruto(todos[i])) bloqueado[todos[i]] = true;
-    borda = Object.create(null);
+    borda = Object.create(null); desde = Object.create(null); virou = Object.create(null); direta = Object.create(null);
     arrasteCamera = 0; arrastePitch = 0;
   }
 
@@ -74,40 +155,58 @@ var Entrada = (function () {
     return saida;
   }
 
-  /** Giro da câmera neste quadro: analógico direito, Ⓛ/Ⓡ e o arrasto do dedo. */
+  /** Giro da câmera neste quadro: analógico direito e o arrasto do dedo. Também anda o relógio dos botões. */
   function camera(dt, saida) {
+    tique(dt);
     var gx = eixoConsoleD.x;
     var gy = eixoConsoleD.y;
     if (Math.abs(gx) < 0.12) gx = 0;
     if (Math.abs(gy) < 0.12) gy = 0;
-    var lr = (segurado('r') ? 1 : 0) - (segurado('l') ? 1 : 0);
-    saida.yaw = -(gx * 2.6 + lr * 2.2) * dt - arrasteCamera;
+    saida.yaw = -gx * 2.6 * dt - arrasteCamera;
     saida.pitch = gy * 1.6 * dt + arrastePitch;
     arrasteCamera = 0; arrastePitch = 0;
     return saida;
   }
 
   // ── o Console ────────────────────────────────────────────────────────────────────────────
-  function doConsole(b, v) { definir('console', b, v); }
+  // Guarda do losango: Ⓧ e Ⓑ que chegam com o Ⓐ ainda apertado são o polegar escorregando.
+  function doConsole(b, v) {
+    if (v && (b === 'x' || b === 'b') && estado.console.a) return;
+    definir('console', b, v);
+  }
   function num(v) { var n = Number(v); return Number.isFinite(n) ? limitar(n, -1, 1) : 0; }
   function eixo(x, y) { eixoConsole.x = num(x); eixoConsole.y = num(y); }
   function eixoDireito(x, y) { eixoConsoleD.x = num(x); eixoConsoleD.y = num(y); }
 
   // ── o teclado (o mesmo arquivo roda no navegador) ─────────────────────────────────────────
+  // Navegação e menus apertam o botão lógico; as ações do jogo têm tecla própria (plano §1.1).
   var TECLAS = {
     ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
-    ArrowRight: 'right', KeyD: 'right', Space: 'a', Enter: 'a', KeyJ: 'a', Escape: 'b', Backspace: 'b',
-    ShiftLeft: 'b', ShiftRight: 'b', KeyK: 'b', KeyC: 'x', KeyF: 'x', KeyV: 'y', KeyQ: 'l', KeyE: 'r', KeyP: 'start', KeyM: 'select',
+    ArrowRight: 'right', KeyD: 'right', Enter: 'a', KeyJ: 'a', Backspace: 'b', KeyP: 'start', KeyM: 'select',
+  };
+  // tecla → [ação, botão que ela vale nos menus ('' = nenhum)]
+  var TECLAS_ACAO = {
+    Space: ['pular', 'a'], KeyV: ['camera', ''], KeyC: ['agachar', ''], ControlLeft: ['agachar', ''],
+    ShiftLeft: ['correr', ''], ShiftRight: ['correr', ''], KeyE: ['interagir', ''], KeyF: ['interagir', ''],
+    KeyR: ['recarregar', ''], KeyQ: ['trocar-arma', ''], Tab: ['mochila', ''], KeyI: ['mochila', ''],
   };
   window.addEventListener('keydown', protegido(function (ev) {
     var b = TECLAS[ev.code];
-    if (!b) return;
+    var t = TECLAS_ACAO[ev.code];
+    // Esc: volta nos menus (Ⓑ) e pausa no jogo (⊕).
+    if (ev.code === 'Escape') b = Telas.aberta ? 'b' : 'start';
+    if (!b && !t) return;
     ev.preventDefault();
-    if (!ev.repeat) definir('teclado', b, true);
+    if (ev.repeat) return;
+    if (b) definir('teclado', b, true);
+    else { acaoDireta(t[0], true); if (t[1] && ouvinte) ouvinte(t[1]); }
   }, 'keydown'));
   window.addEventListener('keyup', protegido(function (ev) {
+    if (ev.code === 'Escape') { definir('teclado', 'b', false); definir('teclado', 'start', false); return; }
     var b = TECLAS[ev.code];
+    var t = TECLAS_ACAO[ev.code];
     if (b) definir('teclado', b, false);
+    else if (t) acaoDireta(t[0], false);
   }, 'keyup'));
   window.addEventListener('blur', protegido(soltarTudo, 'blur'));
 
@@ -120,6 +219,6 @@ var Entrada = (function () {
 
   return {
     console: doConsole, eixo: eixo, eixoDireito: eixoDireito, segurado: segurado,
-    mover: movimento, olhar: camera, acao: acao, apertou: apertou, soltarTudo: soltarTudo, exigirSoltar: exigirSoltar, aoApertar: aoApertar, toque: doToque, mancheToque: mancheToque, arrastar: arrastar,
+    mover: movimento, olhar: camera, acao: acao, apertou: apertou, soltarTudo: soltarTudo, exigirSoltar: exigirSoltar, aoApertar: aoApertar, toque: doToque, mancheToque: mancheToque, arrastar: arrastar, acaoDireta: acaoDireta, tique: tique,
   };
 })();

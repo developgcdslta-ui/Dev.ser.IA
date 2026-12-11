@@ -223,19 +223,56 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     conferir(dCorrer > dAndar * 1.3 && await estadoDe(pagina) === 'jogando', 'Ⓑ segurado corre e não pausa', { dAndar, dCorrer });
     await T(pagina, 'avancar', 1);
     const chao = (await T(pagina, 'posicao'))[1];
+    // toque curto contra segurar no mesmo botão: Ⓨ curto pula (ao soltar), Ⓨ segurado troca a câmera
+    const camAntes = (await T(pagina, 'olhar')).cam;
+    await pg(pagina, () => window.PulsyGame.onButton('y', true));
+    await T(pagina, 'avancar', 0.1);
+    const antesDeSoltar = (await T(pagina, 'posicao'))[1];
+    await pg(pagina, () => window.PulsyGame.onButton('y', false));
+    await T(pagina, 'avancar', 0.25);
+    const curto = { y: (await T(pagina, 'posicao'))[1], cam: (await T(pagina, 'olhar')).cam };
+    conferir(curto.y > chao + 0.4 && Math.abs(antesDeSoltar - chao) < 0.05 && curto.cam === camAntes, 'Ⓨ curto pula ao soltar e não troca a câmera', { chao, antesDeSoltar, curto });
+    await T(pagina, 'avancar', 1.5);
+    const chao2 = (await T(pagina, 'posicao'))[1];
+    await pg(pagina, () => window.PulsyGame.onButton('y', true));
+    await T(pagina, 'avancar', 0.4);
+    const aos400 = (await T(pagina, 'olhar')).cam;
+    await T(pagina, 'avancar', 0.2);
+    const aos600 = (await T(pagina, 'olhar')).cam;
+    await pg(pagina, () => window.PulsyGame.onButton('y', false));
+    await T(pagina, 'avancar', 0.25);
+    const longo = { y: (await T(pagina, 'posicao'))[1], cam: (await T(pagina, 'olhar')).cam };
+    conferir(aos400 === camAntes && aos600 !== camAntes && Math.abs(longo.y - chao2) < 0.05, 'Ⓨ segurado 500 ms troca a câmera e não pula (toque e segurar dão ações diferentes)', { camAntes, aos400, aos600, chao2, longo });
+    await pg(pagina, () => window.PulsyGame.onButton('y', true));
+    await T(pagina, 'avancar', 0.6);
+    await pg(pagina, () => window.PulsyGame.onButton('y', false));
+    // Ⓑ curto agacha (anda mais devagar) e não corre; Ⓐ atira e não pula
     await pg(pagina, () => window.PulsyGame.onButton('a', true));
     await T(pagina, 'avancar', 0.25);
     await pg(pagina, () => window.PulsyGame.onButton('a', false));
-    conferir((await T(pagina, 'posicao'))[1] > chao + 0.4, 'Ⓐ pula');
-    await T(pagina, 'avancar', 1.5);
+    conferir(Math.abs((await T(pagina, 'posicao'))[1] - chao2) < 0.05, 'Ⓐ (atirar) não pula mais');
+    await pg(pagina, () => window.PulsyGame.onButton('b', true));
+    await T(pagina, 'avancar', 0.1);
+    await pg(pagina, () => window.PulsyGame.onButton('b', false));
+    const ag0 = await T(pagina, 'posicao');
+    await pg(pagina, () => window.PulsyGame.onAxis(0, -1));
+    await T(pagina, 'avancar', 2);
+    const ag1 = await T(pagina, 'posicao');
+    await pg(pagina, () => window.PulsyGame.onAxis(0, 0));
+    const dAgachado = Math.hypot(ag1[0] - ag0[0], ag1[2] - ag0[2]);
+    conferir(dAgachado < dAndar * 0.8 && dAgachado > 0.5, 'Ⓑ curto agacha (anda mais devagar que em pé)', { dAndar, dAgachado });
+    await pg(pagina, () => window.PulsyGame.onButton('b', true));
+    await T(pagina, 'avancar', 0.1);
+    await pg(pagina, () => window.PulsyGame.onButton('b', false));
+    await T(pagina, 'avancar', 0.5);
 
     // câmera: Y alterna 1ª e 3ª pessoa; em 1ª o corpo não aparece
     const c0 = await T(pagina, 'olhar');
     await pg(pagina, () => window.PulsyGame.onButton('y', true));
-    await T(pagina, 'avancar', 0.1);
+    await T(pagina, 'avancar', 0.6);
     await pg(pagina, () => window.PulsyGame.onButton('y', false));
     const c1 = await T(pagina, 'olhar');
-    conferir(c0.cam === 3 && c1.cam === 1 && c1.corpoVisivel === false, 'Ⓨ troca para a 1ª pessoa e esconde o corpo', { c0, c1 });
+    conferir(c0.cam === 3 && c1.cam === 1 && c1.corpoVisivel === false, 'Ⓨ segurado troca para a 1ª pessoa e esconde o corpo', { c0, c1 });
     await capturar(pagina, 'primeira-pessoa-cabine.png');
     await pg(pagina, () => window.PulsyGame.onAxisRight(1, 0.6));
     await T(pagina, 'avancar', 0.5);
@@ -243,14 +280,14 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     const c2 = await T(pagina, 'olhar');
     conferir(Math.abs(c2.yaw - c1.yaw) > 0.5 && c2.pitch > c1.pitch + 0.2, 'o analógico direito olha (yaw e pitch)', { c1, c2 });
     await pg(pagina, () => window.PulsyGame.onButton('y', true));
-    await T(pagina, 'avancar', 0.1);
+    await T(pagina, 'avancar', 0.6);
     await pg(pagina, () => window.PulsyGame.onButton('y', false));
-    conferir((await T(pagina, 'olhar')).cam === 3, 'Ⓨ volta para a 3ª pessoa');
+    conferir((await T(pagina, 'olhar')).cam === 3, 'Ⓨ segurado volta para a 3ª pessoa');
 
     await botao(pagina, 'start');
     conferir(await esperarEstado(pagina, ['pausa'], 2000) === 'pausa', '+ pausa');
     const pausaTxt = await pg(pagina, () => document.getElementById('tela').textContent);
-    conferir(/Medidor/.test(pausaTxt) && /Recomeçar/.test(pausaTxt) && /Ⓐ pula/.test(pausaTxt), 'a pausa tem o medidor, as opções e a legenda dos botões', pausaTxt);
+    conferir(/Medidor/.test(pausaTxt) && /Recomeçar/.test(pausaTxt) && /Ⓨ pula/.test(pausaTxt), 'a pausa tem o medidor, as opções e a legenda dos botões', pausaTxt);
     await capturar(pagina, 'pausa-cabine.png');
     const cabe = await pg(pagina, () => { const c = document.querySelector('#tela .caixa'); return { rola: c.scrollHeight - c.clientHeight, alto: c.getBoundingClientRect().bottom, tela: innerHeight }; });
     conferir(cabe.rola <= 1 && cabe.alto <= cabe.tela, 'a pausa cabe inteira na cabine', cabe);
@@ -288,8 +325,14 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     await esperar(250);
     const cheia = { toque: await visivel('#toque'), botaoCheia: await visivel('#cheia'), tela: (await pg(pagina, () => window.__aguaParada.info())).tela };
     conferir(cheia.toque === 'block' && cheia.botaoCheia === 'none' && cheia.tela === 'full', 'tela cheia: os botões de toque voltam e o ⛶ some', cheia);
-    const alvos = await pg(pagina, () => [...document.querySelectorAll('#toque [data-pulsy-button]')].map((b) => { const r = b.getBoundingClientRect(); return [b.getAttribute('data-pulsy-button'), Math.round(Math.min(r.width, r.height))]; }));
-    conferir(alvos.length >= 4 && alvos.every((a) => a[1] >= 44) && ['a', 'b', 'y', 'start'].every((b) => alvos.some((a) => a[0] === b)), 'botões de toque (pular, correr, câmera, pausa) com 44 px ou mais', alvos);
+    const alvos = await pg(pagina, () => [...document.querySelectorAll('#toque .botao')].map((b) => { const r = b.getBoundingClientRect(); return { b: b.getAttribute('data-pulsy-button'), acao: b.getAttribute('data-acao'), x1: r.left, y1: r.top, x2: r.right, y2: r.bottom, fonte: parseFloat(getComputedStyle(b).fontSize), visivel: r.width > 0 }; }));
+    const aVista = alvos.filter((a) => a.visivel);
+    conferir(aVista.length >= 9 && aVista.every((a) => Math.min(a.x2 - a.x1, a.y2 - a.y1) >= 44 && a.fonte >= 12) && ['a', 'b', 'y', 'l', 'r', 'start', 'select'].every((b) => aVista.some((a) => a.b === b)) && ['pular', 'agachar', 'mirar', 'recarregar', 'trocar-arma', 'camera', 'mochila'].every((n) => aVista.some((a) => a.acao === n)),
+      'botões de toque a pé (atirar, mirar, recarregar, agachar, pular, arma, câmera, mochila, pausa) com 44 px ou mais e texto de 12 px', aVista);
+    const colisoes = [];
+    for (let i = 0; i < aVista.length; i++) for (let j = i + 1; j < aVista.length; j++) { const p = aVista[i], q = aVista[j]; if (p.x1 < q.x2 + 8 && q.x1 < p.x2 + 8 && p.y1 < q.y2 + 8 && q.y1 < p.y2 + 8) colisoes.push([p.acao || p.b, q.acao || q.b]); }
+    conferir(colisoes.length === 0 && aVista.every((a) => a.x1 >= 0 && a.y1 >= 0 && a.x2 <= 828 && a.y2 <= 411), 'em 828 × 411 os botões de toque não se sobrepõem (8 px de folga) e cabem na tela', colisoes);
+    conferir(alvos.some((a) => a.acao === 'interagir' && a.b === 'x' && !a.visivel), 'a ação contextual (Ⓧ) existe e fica escondida sem alvo');
     await capturar(pagina, 'jogando-tela-cheia.png');
     const o0 = await T(pagina, 'olhar');
     await pagina.mouse.move(600, 200); await pagina.mouse.down(); await pagina.mouse.move(680, 240, { steps: 4 }); await pagina.mouse.move(720, 250, { steps: 2 }); await pagina.mouse.up();
@@ -312,12 +355,17 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     await T(pagina, 'avancar', 0.5);
     const d3 = await T(pagina, 'posicao');
     conferir(Math.hypot(d3[0] - d2[0], d3[2] - d2[2]) < 0.05, 'soltar o manche para o personagem', { d2, d3 });
-    await pagina.click('#toque .botao.y');
+    await pagina.click('#toque .botao.cam');
     await T(pagina, 'avancar', 0.1);
     conferir((await T(pagina, 'olhar')).cam === 1, 'tela cheia: o botão de câmera troca para a 1ª pessoa');
-    await pagina.click('#toque .botao.y');
+    await pagina.click('#toque .botao.cam');
     await T(pagina, 'avancar', 0.1);
     conferir((await T(pagina, 'olhar')).cam === 3, 'tela cheia: e volta para a 3ª');
+    const tq0 = (await T(pagina, 'posicao'))[1];
+    await pagina.click('#toque .botao.y');
+    await T(pagina, 'avancar', 0.25);
+    conferir((await T(pagina, 'posicao'))[1] > tq0 + 0.4, 'tela cheia: o botão Pular pula na hora');
+    await T(pagina, 'avancar', 1.5);
     await pagina.click('#toque .botao.mais');
     conferir(await esperarEstado(pagina, ['pausa'], 2000) === 'pausa', 'tela cheia: o + de toque pausa');
     const itemSair = await pg(pagina, () => [...document.querySelectorAll('#tela li[data-i]')].findIndex((li) => /tela cheia/i.test(li.textContent)));
@@ -340,7 +388,7 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     // save pelos sistemas: posição, rumo e câmera
     await T(pagina, 'teleportar', -415, 255);
     await pg(pagina, () => window.PulsyGame.onButton('y', true));
-    await T(pagina, 'avancar', 0.1);
+    await T(pagina, 'avancar', 0.6);
     await pg(pagina, () => window.PulsyGame.onButton('y', false));
     const antesSalvar = { pos: await T(pagina, 'posicao'), olhar: await T(pagina, 'olhar') };
     const info = await pg(pagina, () => window.__aguaParada.info());
@@ -416,6 +464,14 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     conferir(await esperarEstado(pagina, ['pausa'], 2000) === 'pausa', 'P pausa (teclado)');
     await pagina.keyboard.press('Escape');
     conferir(await esperarEstado(pagina, ['jogando'], 2000) === 'jogando', 'Esc fecha a pausa');
+    await esperar(150);
+    await pagina.keyboard.press('Escape');
+    conferir(await esperarEstado(pagina, ['pausa'], 2000) === 'pausa', 'Esc pausa no jogo (teclado)');
+    await pagina.keyboard.press('Escape');
+    conferir(await esperarEstado(pagina, ['jogando'], 2000) === 'jogando', 'Esc fecha a pausa de novo');
+    const tecY = (await T(pagina, 'posicao'))[1];
+    await pagina.keyboard.down('Space'); await T(pagina, 'avancar', 0.25); await pagina.keyboard.up('Space');
+    conferir((await T(pagina, 'posicao'))[1] > tecY + 0.4, 'Espaço pula (teclado)');
   }
   const violacoes = await pg(pagina, () => window.__violacoes || []);
   conferir(violacoes.length === 0, 'nenhuma violação da CSP', violacoes);
