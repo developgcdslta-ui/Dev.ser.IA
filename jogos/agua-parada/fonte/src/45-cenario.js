@@ -1,0 +1,446 @@
+// Cenário fixo: tudo o que não se mexe num pedaço vira UMA malha fundida (prédios, comboio, postes,
+// cercas, carcaças) e, se houver prédio, outra com o interior, que só aparece com o jogador por perto.
+// A fusão é fatiada: a obra de um pedaço longe entra numa fila e anda alguns milissegundos por quadro.
+// De longe, o pedaço troca para uma versão leve da mesma malha, feita sozinha a partir das peças
+// (`leve`): as peças de Malhas podem ganhar detalhe à vontade sem pesar no horizonte.
+// Os prédios vêm de 46-construcoes.js por `Cenario.fornecer`.
+var Cenario = (function () {
+  var TAM = 64, ORC_MS = 2, PERTO = 150;
+  var C = { obras: [], fila: [], porPedaco: null, relogio: 0, pior: 0, detalhe: 27, verDentro: 11, proprias: Object.create(null) };
+  // metros até a beirada do bloco em que aparecem o detalhe e o interior, por qualidade
+  var DETALHE = { alta: 27, media: 12, baixa: 8 }, VE_DENTRO = { alta: 11, media: 8, baixa: 5 };
+  var fornecedores = [];
+  var v3 = new THREE.Vector3(), saidaN = { x: 0, y: 1, z: 0 };
+
+  function chave(cx, cz) { return (cx + 512) * 1024 + cz + 512; }
+
+  // ── geometria que Malhas (ainda) não tem ───────────────────────────────────────────────────
+  // O id de `Malhas.objetos` manda sempre que existir; isto é só o substituto.
+  function juntar(lista) { // [geometria, x, y, z, rx, ry, rz]
+    var l = [], i;
+    for (i = 0; i < lista.length; i++) {
+      var g = lista[i][0], d = lista[i];
+      if (d[4]) g.rotateX(d[4]); if (d[5]) g.rotateY(d[5]); if (d[6]) g.rotateZ(d[6]);
+      g.translate(d[1], d[2], d[3]); l.push(g);
+    }
+    var r = Malhas.fundir(l);
+    for (i = 0; i < l.length; i++) l[i].dispose();
+    return r;
+  }
+  // Fita de 1 m ao longo de X, vista dos dois lados: fio de cerca e de poste por 4 triângulos.
+  function fita(alt, hex) {
+    var h = alt / 2, k = new THREE.Color(hex), p = [], n = [], c = [], q = [0, -h, 1, -h, 1, h, 0, -h, 1, h, 0, h], i;
+    for (i = 0; i < 12; i++) { var j = i < 6 ? i : 11 - i; p.push(q[j * 2], q[j * 2 + 1], 0); n.push(0, 0.8, i < 6 ? 0.6 : -0.6); c.push(k.r, k.g, k.b); }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    return g;
+  }
+  var X = Malhas.caixa, CI = Malhas.cilindro;
+  function roda(x, z, r) { return [CI(r, r, 0.3, 10, 0x26272a), x + 0.15, r, z, 0, 0, Math.PI / 2]; }
+  var PROPRIAS = {
+    'caminhao': function (v) {
+      var cor = v ? 0x5f7786 : 0x5e6b52, lona = v ? 0x8d8a80 : 0x6f7348, l = [
+        [X(1.1, 0.28, 7.6, 0x33352f), 0, 0.62, 0], [X(2.3, 1.05, 1.9, cor), 0, 0.72, 2.95], [X(2.16, 0.85, 1.35, cor), 0, 1.77, 2.72], [X(2.0, 0.6, 0.06, 0x2f3b40), 0, 1.88, 3.42, -0.12],
+        [X(2.2, 0.52, 0.9, 0x2f3b40), 0, 1.92, 2.74], [X(2.36, 0.3, 0.2, 0x3c4043), 0, 0.6, 3.95], [X(1.3, 0.45, 0.06, 0x2a2c2c), 0, 0.98, 3.9],
+        [X(0.3, 0.2, 0.05, 0xd9cf9a), 0.88, 1.05, 3.9], [X(0.3, 0.2, 0.05, 0xd9cf9a), -0.88, 1.05, 3.9],
+        [X(2.4, 0.16, 5.6, 0x5f4c36), 0, 0.9, -1.05], [X(2.36, 0.6, 5.5, 0x6b5236), 0, 1.06, -1.05], [X(2.3, 1.35, 5.4, lona), 0, 1.66, -1.05], [CI(1.15, 1.02, 5.4, 6, lona), 0, 2.55, 1.65, -Math.PI / 2]];
+      for (var s = -1; s <= 1; s += 2) { l.push(roda(s * 0.98, 2.75, 0.5), roda(s * 0.98, -1.7, 0.5), roda(s * 0.98, -2.85, 0.5)); }
+      return juntar(l);
+    },
+    'caminhao-tombado': function (v) { var g = PROPRIAS.caminhao(v); g.rotateZ(Math.PI / 2 - 0.05); g.translate(1.8, 1.14, 0); return g; },
+    'barreira': function () { return juntar([[X(2.4, 0.3, 0.6, 0x8d8a80), 0, 0, 0], [X(2.4, 0.5, 0.26, 0x9a978c), 0, 0.3, 0], [X(0.5, 0.18, 0.28, 0xa8842f), -0.75, 0.5, 0], [X(0.5, 0.18, 0.28, 0xa8842f), 0.35, 0.5, 0]]); },
+    'guard-rail': function () { return juntar([[X(0.1, 0.75, 0.1, 0x6e6f6b), -0.9, 0, 0], [X(2, 0.13, 0.05, 0x99a2a5), 0, 0.6, 0.07], [X(2, 0.13, 0.05, 0x8b8f8e), 0, 0.42, 0.07]]); },
+    'poco': function () { return juntar([[CI(0.85, 0.8, 0.8, 9, 0x86857d), 0, 0, 0], [CI(0.62, 0.62, 0.02, 9, 0x151716), 0, 0.8, 0], [X(0.1, 1.5, 0.1, 0x5f4c36), -0.72, 0.6, 0], [X(0.1, 1.5, 0.1, 0x5f4c36), 0.72, 0.6, 0], [Malhas.telhado(2, 0.5, 1.5, 0x98593f), 0, 2.1, 0], [CI(0.09, 0.09, 1.34, 6, 0x6b5236), 0.67, 1.55, 0, 0, 0, Math.PI / 2]]); },
+    'pneus': function (v) { var l = [], i; for (i = 0; i < 4 - v; i++) l.push([CI(0.34, 0.34, 0.2, 9, i % 2 ? 0x2c2d30 : 0x232427), (i % 2) * 0.06, i * 0.21, 0]); l.push([CI(0.34, 0.34, 0.2, 9, 0x26272a), 0.72, 0, 0.2]); return juntar(l); },
+    'feno': function () { return juntar([[X(1.2, 0.5, 0.6, 0x9c8a4c), 0, 0, 0], [X(1.22, 0.04, 0.03, 0x5f4c36), 0, 0.4, 0.3], [X(1.22, 0.04, 0.03, 0x5f4c36), 0, 0.12, 0.3]]); },
+    'fogao': function () { return juntar([[X(0.6, 0.86, 0.58, 0xc4bfb0), 0, 0, 0], [X(0.46, 0.4, 0.02, 0x2f3b40), 0, 0.2, 0.3], [X(0.62, 0.03, 0.6, 0x3c4043), 0, 0.86, 0], [X(0.6, 0.3, 0.03, 0xb3ae9f), 0, 0.88, -0.28]]); },
+    'geladeira': function () { return juntar([[X(0.68, 1.65, 0.64, 0xb9b8ae), 0, 0.04, 0], [X(0.66, 0.02, 0.02, 0x6e6f6b), 0, 1.15, 0.325], [X(0.04, 0.3, 0.05, 0x6e6f6b), 0.26, 0.75, 0.34], [X(0.3, 0.4, 0.01, 0x8b4d2e), -0.1, 0.1, 0.323]]); },
+    'sofa': function () { return juntar([[X(1.8, 0.42, 0.85, 0x6d5846), 0, 0, 0], [X(1.8, 0.5, 0.24, 0x7a624e), 0, 0.4, -0.31], [X(0.22, 0.62, 0.85, 0x7a624e), -0.82, 0, 0], [X(0.22, 0.62, 0.85, 0x7a624e), 0.82, 0, 0], [X(0.66, 0.12, 0.6, 0x84705a), -0.35, 0.42, 0.1], [X(0.66, 0.12, 0.6, 0x7d6852), 0.35, 0.42, 0.1]]); },
+    'mourao': function () { return CI(0.075, 0.06, 1.35, 5, 0x6b5a45); },
+    'poste-rural': function () { return juntar([[CI(0.15, 0.1, 7.8, 6, 0x65543f), 0, 0, 0], [X(1.9, 0.13, 0.11, 0x5a4a37), 0, 7.1, 0.12], [CI(0.05, 0.03, 0.16, 5, 0x8fa39a), -0.8, 7.23, 0.12], [CI(0.05, 0.03, 0.16, 5, 0x8fa39a), 0.8, 7.23, 0.12], [CI(0.17, 0.17, 0.6, 6, 0x6e6f6b), 0.05, 5.7, 0.3]]); },
+    'fita-arame': function () { return fita(0.028, 0x7d7a72); },
+    'fita-cabo': function () { return fita(0.045, 0x2a2b2c); },
+    'pilar-posto': function () { return juntar([[X(0.9, 0.35, 0.9, 0x8d8a80), 0, 0, 0], [CI(0.16, 0.16, 4.4, 8, 0xc4bfb0), 0, 0.35, 0]]); },
+  };
+  /** Geometria de um objeto de cenário: a de Malhas se existir, senão a substituta; veículos inteiros. */
+  function geometria(id, v) {
+    if (Malhas.objetos.indexOf(id) >= 0) return Malhas.objeto(id, v || 0);
+    var k = id + '|' + (v || 0);
+    if (C.proprias[k]) return C.proprias[k];
+    if (Malhas.veiculos.indexOf(id) >= 0) {
+      var ve = Malhas.veiculo(id), l = [ve.carroceria.clone()];
+      for (var i = 0; i < ve.rodas.length; i++) { var g = ve.roda.clone(); if (ve.rodas[i].giro) g.rotateY(ve.rodas[i].giro); g.translate(ve.rodas[i].x, ve.rodas[i].y, ve.rodas[i].z); l.push(g); }
+      C.proprias[k] = Malhas.fundir(l);
+      for (i = 0; i < l.length; i++) l[i].dispose();
+    } else C.proprias[k] = PROPRIAS[id] ? PROPRIAS[id](v || 0) : Malhas.objeto('caixote', 0);
+    if (!C.proprias[k].boundingBox) C.proprias[k].computeBoundingBox();
+    return C.proprias[k];
+  }
+
+  // Versão leve de uma peça: joga fora o que é miúdo e junta os vértices de cada cubinho de `P` metros
+  // num só (o ponto médio). Bisel, trinco e friso somem; a silhueta e as cores ficam.
+  var leves = new Map();
+  function leve(g, passo) {
+    var r = passo ? null : leves.get(g);
+    if (r) return r;
+    var at = g.attributes, n = at.position.count;
+    if (n <= 36 && !passo) { leves.set(g, g); return g; }
+    var p = at.position.array, q = at.normal.array, c = at.color ? at.color.array : null, P = passo || 0.24, grupos = new Map(), de = new Int32Array(n), soma = [], i, k, t, op = [], on = [], oc = [];
+    for (i = 0; i < n; i++) {
+      var ch = (Math.round(p[i * 3] / P) + 512) * 1048576 + (Math.round(p[i * 3 + 1] / P) + 512) * 1024 + Math.round(p[i * 3 + 2] / P) + 512;
+      k = grupos.get(ch);
+      if (k === undefined) { k = soma.length / 4; grupos.set(ch, k); soma.push(0, 0, 0, 0); }
+      de[i] = k; soma[k * 4] += p[i * 3]; soma[k * 4 + 1] += p[i * 3 + 1]; soma[k * 4 + 2] += p[i * 3 + 2]; soma[k * 4 + 3]++;
+    }
+    var vistos = new Map();
+    for (t = 0; t < n; t += 3) {
+      var a = de[t], b = de[t + 1], d = de[t + 2];
+      if (a === b || b === d || a === d) continue;
+      var o = t * 3, ux = p[o + 3] - p[o], uy = p[o + 4] - p[o + 1], uz = p[o + 5] - p[o + 2], vx = p[o + 6] - p[o], vy = p[o + 7] - p[o + 1], vz = p[o + 8] - p[o + 2];
+      var ax = uy * vz - uz * vy, ay = uz * vx - ux * vz, az = ux * vy - uy * vx;
+      if (ax * ax + ay * ay + az * az < 0.0009) continue; // menos de 150 cm²
+      // dois triângulos nos mesmos três pontos, do mesmo lado: fica o primeiro
+      var menor = Math.min(a, b, d), maior = Math.max(a, b, d), ch2 = menor * 4194304 + (a + b + d - menor - maior) * 2048 + maior, lado = q[o] * 3 + q[o + 1] * 5 + q[o + 2] * 7 > 0 ? 1 : 2, ja = vistos.get(ch2) || 0;
+      if (ja & lado) continue;
+      vistos.set(ch2, ja | lado);
+      for (k = 0; k < 3; k++) { var j = de[t + k] * 4, m = soma[j + 3]; op.push(soma[j] / m, soma[j + 1] / m, soma[j + 2] / m); on.push(q[o + k * 3], q[o + k * 3 + 1], q[o + k * 3 + 2]); if (c) oc.push(c[o + k * 3], c[o + k * 3 + 1], c[o + k * 3 + 2]); }
+    }
+    r = new THREE.BufferGeometry();
+    r.setAttribute('position', new THREE.Float32BufferAttribute(op, 3)); r.setAttribute('normal', new THREE.Float32BufferAttribute(on, 3));
+    if (c) r.setAttribute('color', new THREE.Float32BufferAttribute(oc, 3));
+    if (!passo) leves.set(g, r);
+    return r;
+  }
+
+  // ── a obra de um pedaço ────────────────────────────────────────────────────────────────────
+  // Item = geometria + matriz 3×4 + pintura. `itens[0]` é o que se vê de fora; `itens[1]`, o interior;
+  // `itens[2]`, a versão leve do de fora.
+  // Cada prédio, carro ou lance de cerca é um BLOCO: guarda onde os seus vértices começam em cada
+  // camada. A malha de fora leva a versão de perto e a leve; o índice é refeito quando o jogador se
+  // aproxima ou se afasta de um bloco, e só o que é preciso é desenhado, na mesma chamada.
+  function novaObra(cx, cz, grupo) {
+    return { cx: cx, cz: cz, grupo: grupo, itens: [[], [], []], conta: [0, 0, 0], ids: [], passos: [], blocos: [], etapa: 0, item: 0, vert: 0, dados: null, fora: null, dentro: null, pronta: false, morta: false };
+  }
+  /** O que for posto daqui em diante pertence a um bloco com este centro e raio. */
+  function bloco(obra, x, z, r, que) { obra.blocos.push({ que: que, x: x, z: z, r: r, ini: obra.conta.slice(), fim: null, perto: null, dentro: null }); }
+  /** Põe `g` na obra com a matriz dada. op = { tom, dx, dz, dentro, pe } (veja `copiar`). */
+  function porMatriz(obra, camada, g, m, op) {
+    var e = m.elements;
+    obra.itens[camada].push({ g: g, a: e[0], b: e[4], c: e[8], x: e[12], d: e[1], e: e[5], f: e[9], y: e[13], h: e[2], i: e[6], j: e[10], z: e[14],
+      tom: op && op.tom ? op.tom : 1, dx: op && op.dx ? op.dx : 0, dz: op && op.dz ? op.dz : 0, dentro: op && op.dentro ? op.dentro : 1, pe: op && Number.isFinite(op.pe) ? op.pe : null });
+    obra.conta[camada] += g.attributes.position.count;
+    if (camada || (op && op.longe === null)) return; // longe: null = some; geometria = usa essa; nada = faz a leve
+    var l = obra.itens[0], t = Object.assign({}, l[l.length - 1]);
+    t.g = op && op.longe ? op.longe : leve(g);
+    if (op && op.longe) { t.dentro = 1; t.pe = null; }
+    if (!t.g.attributes.position.count) return;
+    obra.itens[2].push(t); obra.conta[2] += t.g.attributes.position.count;
+  }
+  var mt = new THREE.Matrix4(), mq = new THREE.Quaternion(), mp = new THREE.Vector3(), me = new THREE.Vector3(), EY = new THREE.Vector3(0, 1, 0), mb = new THREE.Matrix4();
+  function por(obra, camada, g, x, y, z, rumo, ex, ey, ez, op) {
+    mp.set(x, y, z); mq.setFromAxisAngle(EY, rumo || 0); me.set(ex || 1, ey || ex || 1, ez || ex || 1);
+    porMatriz(obra, camada, g, mt.compose(mp, mq, me), op);
+  }
+
+  // Copia itens para os vetores finais até acabar o tempo. Pinta de caminho: `tom` multiplica tudo;
+  // face virada para (dx, dz) leva `dentro` (o lado de dentro da parede é mais escuro); perto de `pe`
+  // (a base da parede) escurece de leve, para o prédio assentar no chão.
+  var ETAPAS = [0, 2, 1]; // de fora (perto e leve, na mesma malha), depois o interior
+  function copiar(obra, ate) {
+    while (obra.etapa < 3) {
+      var cam = ETAPAS[obra.etapa], L = obra.itens[cam], n = cam === 1 ? obra.conta[1] : obra.conta[0] + obra.conta[2];
+      if (!n) { obra.etapa++; continue; }
+      if (!obra.dados) obra.dados = { p: new Float32Array(n * 3), n: new Float32Array(n * 3), c: new Float32Array(n * 3) };
+      var P = obra.dados.p, N = obra.dados.n, K = obra.dados.c;
+      while (obra.item < L.length) {
+        var t = L[obra.item++], at = t.g.attributes, p = at.position.array, q = at.normal.array, k = at.color ? at.color.array : null, m = p.length, o = obra.vert * 3, i;
+        for (i = 0; i < m; i += 3, o += 3) {
+          var x = p[i], y = p[i + 1], z = p[i + 2], nx = q[i], ny = q[i + 1], nz = q[i + 2];
+          P[o] = t.a * x + t.b * y + t.c * z + t.x; P[o + 1] = t.d * x + t.e * y + t.f * z + t.y; P[o + 2] = t.h * x + t.i * y + t.j * z + t.z;
+          var ax = t.a * nx + t.b * ny + t.c * nz, ay = t.d * nx + t.e * ny + t.f * nz, az = t.h * nx + t.i * ny + t.j * nz, l = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
+          N[o] = ax / l; N[o + 1] = ay / l; N[o + 2] = az / l;
+          var tom = t.tom;
+          if (t.dentro !== 1 && (ax * t.dx + az * t.dz) / l > 0.5) tom *= t.dentro;
+          else if (t.pe !== null) { var s = (P[o + 1] - t.pe) * 1.6; if (s < 1) tom *= 0.72 + 0.28 * (s < 0 ? 0 : s); }
+          K[o] = (k ? k[i] : 1) * tom; K[o + 1] = (k ? k[i + 1] : 1) * tom; K[o + 2] = (k ? k[i + 2] : 1) * tom;
+        }
+        obra.vert += m / 3;
+        if (agora() > ate) return false;
+      }
+      obra.item = 0; obra.etapa++;
+      if (!cam) continue; // a versão leve entra no mesmo vetor
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3));
+      g.computeBoundingSphere();
+      g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(n) : new Uint16Array(n), 1)); g.setDrawRange(0, 0);
+      var malha = new THREE.Mesh(g, Malhas.material('cenario'));
+      malha.name = cam === 1 ? 'interior' : 'cenario'; malha.matrixAutoUpdate = false;
+      malha.castShadow = cam !== 1; malha.receiveShadow = true; malha.visible = false;
+      malha.userData.semSombra = true; // quem pinta a sombra no chão é o vulto (`porVulto`), que já existe quando o pedaço nasce
+      obra.grupo.add(malha);
+      if (cam === 1) obra.dentro = malha; else obra.fora = malha;
+      obra.vert = 0; obra.dados = null;
+    }
+    for (var b = 0; b < obra.blocos.length; b++) obra.blocos[b].fim = b + 1 < obra.blocos.length ? obra.blocos[b + 1].ini : obra.conta;
+    obra.itens = null; obra.pronta = true;
+    mostrar(obra);
+    return true;
+  }
+  /** Anda a obra até o instante `ate`. true = terminou. */
+  function andar(obra, ate) {
+    while (obra.passos.length) {
+      obra.passos.shift()(obra);
+      if (agora() > ate) return false;
+    }
+    return copiar(obra, ate);
+  }
+  /** Escolhe, bloco a bloco: detalhe de perto, versão leve de longe (com folga, para não piscar na
+   *  divisa) e interior só ao lado. O índice só é refeito quando algum bloco muda. */
+  function mostrar(obra) {
+    if (!obra.pronta) return;
+    var p = Jogador.pos, mudouFora = false, mudouDentro = false, i, B = obra.blocos;
+    for (i = 0; i < B.length; i++) {
+      var b = B[i], dx = p.x - b.x, dz = p.z - b.z, d = Math.sqrt(dx * dx + dz * dz) - b.r, perto = d < C.detalhe + (b.perto ? 3 : 0), dentro = d < C.verDentro + (b.dentro ? 2 : 0);
+      if (perto !== b.perto) { b.perto = perto; mudouFora = true; }
+      if (dentro !== b.dentro) { b.dentro = dentro; mudouDentro = mudouDentro || b.fim[1] > b.ini[1]; }
+    }
+    if (mudouFora && obra.fora) indexar(obra, obra.fora, false);
+    if (mudouDentro && obra.dentro) indexar(obra, obra.dentro, true);
+  }
+  function indexar(obra, malha, interior) {
+    var ix = malha.geometry.index, a = ix.array, n = 0, B = obra.blocos, base = obra.conta[0], i, v, f;
+    for (i = 0; i < B.length; i++) {
+      var b = B[i];
+      if (interior) { if (!b.dentro) continue; v = b.ini[1]; f = b.fim[1]; } else if (b.perto) { v = b.ini[0]; f = b.fim[0]; } else { v = base + b.ini[2]; f = base + b.fim[2]; }
+      for (; v < f; v++) a[n++] = v;
+    }
+    ix.needsUpdate = true; malha.geometry.setDrawRange(0, n); malha.visible = n > 0;
+  }
+
+  // ── o que o mapa manda pôr em cada pedaço ──────────────────────────────────────────────────
+  function guardar(x, z, fn, dado) {
+    var k = chave(Math.floor(x / TAM), Math.floor(z / TAM)), l = C.porPedaco.get(k);
+    if (!l) C.porPedaco.set(k, l = { fns: [], sombras: [], objetos: [] });
+    if (fn) l.fns.push(fn, dado);
+    return l;
+  }
+  var GRAU = Math.PI / 180;
+  function distribuir() {
+    if (C.porPedaco) return;
+    C.porPedaco = new Map();
+    var m = Estradas.mapa(), i, j, k, t0 = agora();
+    for (i = 0; i < m.objetos.length; i++) {
+      var o = m.objetos[i], ob = { id: o[0], x: o[1], z: o[2], rumo: o[3] * GRAU, escala: o[4] || 1, v: o[5] || 0 };
+      guardar(ob.x, ob.z, porObjeto, ob).objetos.push(ob);
+    }
+    for (i = 0; i < m.cercas.length; i++) {
+      var tipo = m.cercas[i][0], pts = m.cercas[i][1], r = Sorte.de(Mundo.semente, 451, i), passo = tipo === 'arame' ? 3.4 : (tipo === 'madeira' ? 2 : larguraDe('guard-rail'));
+      for (j = 0; j + 3 < pts.length; j += 2) {
+        var dx = pts[j + 2] - pts[j], dz = pts[j + 3] - pts[j + 1], L = Math.sqrt(dx * dx + dz * dz), n = Math.max(1, Math.round(L / passo));
+        for (k = 0; k < n; k++) {
+          var s = { tipo: tipo, x: pts[j] + dx * k / n, z: pts[j + 1] + dz * k / n, x2: pts[j] + dx * (k + 1) / n, z2: pts[j + 1] + dz * (k + 1) / n, t: r(), u: r(), fim: k === n - 1 && j + 4 >= pts.length };
+          guardar((s.x + s.x2) / 2, (s.z + s.z2) / 2, porCerca, s);
+        }
+      }
+    }
+    for (i = 0; i < m.postes.length; i++) linhaDePostes(m, m.postes[i], i);
+    // aquece no carregamento: as formas que a zona usa ficam prontas e nenhuma nasce no meio da corrida
+    for (i = 0; i < m.objetos.length; i++) leve(geometria(m.objetos[i][0], m.objetos[i][5] || 0));
+    ['mourao', 'poste-rural', 'fita-arame', 'fita-cabo', 'guard-rail'].forEach(function (id) { leve(geometria(id, 0)); });
+    leve(Malhas.peca('cerca', 'madeira'));
+    C.aquecer = agora() - t0; t0 = agora();
+    if (typeof Construcoes !== 'undefined') Construcoes.aquecer();
+    C.aquecer2 = agora() - t0;
+  }
+  function larguraDe(id) { var b = geometria(id, 0).boundingBox; return Math.max(1, b.max.x - b.min.x - 0.02); }
+  function linhaDePostes(m, d, i) {
+    var r = Sorte.de(Mundo.semente, 452, i), ant = null, resto = d[2] * 0.4;
+    for (var k = 0; k + 1 < d[0].length; k++) {
+      var a = m.nos[d[0][k]], b = m.nos[d[0][k + 1]];
+      if (!a || !b) continue;
+      var dx = b[0] - a[0], dz = b[1] - a[1], L = Math.sqrt(dx * dx + dz * dz), s = resto; dx /= L; dz /= L;
+      for (; s < L; s += d[2]) {
+        var p = { x: a[0] + dx * s - dz * d[1], z: a[1] + dz * s + dx * d[1], rumo: Math.atan2(dx, dz), torto: (r() - 0.5) * 0.09, torto2: (r() - 0.5) * 0.07, prox: null, partido: r() < 0.14 };
+        // no meio de um cruzamento ou de um prédio, o poste não entra (o fio passa direto)
+        if (Estradas.ocupa(p.x, p.z, 0.2) || (typeof Construcoes !== 'undefined' && Construcoes.ocupa(p.x, p.z, 0.6))) continue;
+        if (ant) ant.prox = p;
+        ant = p;
+        guardar(p.x, p.z, porPoste, p);
+      }
+      resto = s - L;
+    }
+  }
+
+  function porObjeto(obra, o) {
+    var g = geometria(o.id, o.v), b = g.boundingBox, em = o.id === 'caixa-dagua' || o.id === 'placa' || o.id === 'poco', y = Mundo.altura(o.x, o.z), e = o.escala;
+    bloco(obra, o.x, o.z, 0, o.id);
+    if (em) por(obra, 0, g, o.x, y - 0.06, o.z, o.rumo, e);
+    else { // acompanha a inclinação do chão
+      Mundo.normal(o.x, o.z, saidaN);
+      var fx = Math.sin(o.rumo), fz = Math.cos(o.rumo), fy = -(saidaN.x * fx + saidaN.z * fz) / saidaN.y, l = Math.sqrt(1 + fy * fy); fx /= l; fy /= l; fz /= l;
+      var rx = saidaN.y * fz - saidaN.z * fy, ry = saidaN.z * fx - saidaN.x * fz, rz = saidaN.x * fy - saidaN.y * fx;
+      mb.set(rx * e, saidaN.x * e, fx * e, o.x, ry * e, saidaN.y * e, fy * e, y - 0.02, rz * e, saidaN.z * e, fz * e, o.z, 0, 0, 0, 1);
+      porMatriz(obra, 0, g, mb, { pe: y - 0.1 });
+    }
+    if (o.id === 'caixa-dagua') { // dá para passar entre as pernas
+      for (var i = 0; i < 4; i++) { var lx = (i & 1 ? 1 : -1) * 0.95 * e, lz = (i & 2 ? 1 : -1) * 0.95 * e, c = Math.cos(o.rumo), s = Math.sin(o.rumo); obra.ids.push(Colisao.inserirCirculo(o.x + lx * c + lz * s, o.z - lx * s + lz * c, 0.12 * e, y - 1, 1 + 4 * e, 'metal')); }
+      obra.ids.push(Colisao.inserirCirculo(o.x, o.z, 1.05 * e, y + 4 * e, 2.2 * e, 'metal'));
+      return;
+    }
+    if (o.id === 'placa') { obra.ids.push(Colisao.inserirCirculo(o.x, o.z, 0.09, y - 1, 1 + 2.6 * e, 'metal')); return; }
+    if (o.id === 'poco' || o.id === 'barril' || o.id === 'pneus') { obra.ids.push(Colisao.inserirCirculo(o.x, o.z, Math.min(b.max.x, b.max.z) * e, y - 1, 1 + (o.id === 'poco' ? 0.85 : b.max.y) * e, o.id === 'barril' ? 'metal' : 'pedra')); return; }
+    var mx = (b.min.x + b.max.x) / 2 * e, mz = (b.min.z + b.max.z) / 2 * e, co = Math.cos(o.rumo), se = Math.sin(o.rumo), veic = eVeiculo(o.id);
+    obra.ids.push(Colisao.inserirCaixa({ x: o.x + mx * co + mz * se, z: o.z - mx * se + mz * co, lx: (b.max.x - b.min.x) / 2 * e - (veic ? 0.04 : 0), lz: (b.max.z - b.min.z) / 2 * e - (veic ? 0.04 : 0), y: y - 1, altura: 1 + b.max.y * e, rumo: o.rumo, tipo: veic ? 'veiculo' : (o.id === 'barreira' ? 'concreto' : 'madeira') }));
+  }
+  function eVeiculo(id) { return id === 'sucata' || id.indexOf('caminhao') === 0 || Malhas.veiculos.indexOf(id) >= 0; }
+
+  function porCerca(obra, s) {
+    var dx = s.x2 - s.x, dz = s.z2 - s.z, L = Math.sqrt(dx * dx + dz * dz), rumo = -Math.atan2(dz, dx), y = Mundo.altura(s.x, s.z), y2 = Mundo.altura(s.x2, s.z2), my = (y + y2) / 2, mx = (s.x + s.x2) / 2, mz = (s.z + s.z2) / 2;
+    bloco(obra, mx, mz, 0, s.tipo);
+    if (s.tipo === 'arame') {
+      mq.setFromAxisAngle(EY, s.t * 6); mp.set(s.x, y - 0.12, s.z); me.set(1, 0.92 + s.u * 0.2, 1);
+      mt.compose(mp, mq, me); mb.makeRotationZ((s.t - 0.5) * 0.22); mt.multiply(mb);
+      porMatriz(obra, 0, geometria('mourao'), mt, { pe: y - 0.2 });
+      if (s.fim) por(obra, 0, geometria('mourao'), s.x2, y2 - 0.12, s.z2, 1, 1);
+      var caida = s.t < 0.07;           // um vão ou outro com os fios no chão: dá para passar
+      for (var i = 0; i < (caida ? 1 : 3); i++) {
+        var h = caida ? 0.12 : 0.36 + i * 0.36 + (s.u - 0.5) * 0.08;
+        fio(obra, 'fita-arame', s.x, y + h, s.z, s.x2, y2 + h, s.z2);
+      }
+      if (!caida) obra.ids.push(Colisao.inserirCaixa({ x: mx, z: mz, lx: L / 2, lz: 0.05, y: Math.min(y, y2) - 0.5, altura: 1.55 + Math.abs(y2 - y), rumo: rumo, tipo: 'arame' }));
+      return;
+    }
+    if (s.tipo === 'madeira') {
+      var cai = s.t < 0.06;
+      if (cai) return; // tábua que já foi lenha
+      mb.makeRotationX((s.u - 0.5) * 0.14); mp.set(s.x, y - 0.05, s.z); mq.setFromAxisAngle(EY, rumo); me.set(L / 2, 1, 1); mt.compose(mp, mq, me);
+      var inc = (y2 - y) / 2; mt.elements[1] += inc; // acompanha a ladeira sem entortar os paus
+      mt.multiply(mb);
+      porMatriz(obra, 0, Malhas.peca('cerca', 'madeira'), mt, { tom: 0.86 + s.u * 0.2, pe: my - 0.2 });
+      obra.ids.push(Colisao.inserirCaixa({ x: mx, z: mz, lx: L / 2, lz: 0.08, y: Math.min(y, y2) - 0.5, altura: 1.6 + Math.abs(y2 - y), rumo: rumo, tipo: 'madeira' }));
+      return;
+    }
+    por(obra, 0, geometria('guard-rail'), mx, my - 0.02, mz, rumo, L / larguraDe('guard-rail'), 1, 1, { pe: my - 0.1 });
+    obra.ids.push(Colisao.inserirCaixa({ x: mx, z: mz, lx: L / 2, lz: 0.14, y: my - 0.5, altura: 1.3, rumo: rumo, tipo: 'metal' }));
+  }
+  function fio(obra, id, x, y, z, x2, y2, z2) {
+    var dx = x2 - x, dy = y2 - y, dz = z2 - z, h = Math.sqrt(dx * dx + dz * dz) || 1e-6;
+    mb.set(dx, 0, -dz / h, x, dy, 1, 0, y, dz, 0, dx / h, z, 0, 0, 0, 1);
+    porMatriz(obra, 0, geometria(id), mb, null);
+  }
+  function porPoste(obra, p) {
+    var y = Mundo.altura(p.x, p.z);
+    bloco(obra, p.x, p.z, 0, 'poste');
+    mp.set(p.x, y - 0.3, p.z); mq.setFromAxisAngle(EY, p.rumo); me.set(1, 1, 1); mt.compose(mp, mq, me);
+    mb.makeRotationZ(p.torto); mt.multiply(mb); mb.makeRotationX(p.torto2); mt.multiply(mb);
+    porMatriz(obra, 0, geometria('poste-rural'), mt, { pe: y - 0.2 });
+    obra.ids.push(Colisao.inserirCirculo(p.x, p.z, 0.16, y - 1, 8.5, 'madeira'));
+    if (!p.prox) return;
+    var q = p.prox, yq = Mundo.altura(q.x, q.z), cx = Math.cos(p.rumo), cz = -Math.sin(p.rumo), qx = Math.cos(q.rumo), qz = -Math.sin(q.rumo), i, k, N = 5;
+    for (i = -1; i <= 1; i += 2) {
+      if (p.partido && i > 0) { fio(obra, 'fita-cabo', p.x + cx * 0.8, y + 6.9, p.z + cz * 0.8, p.x + cx * 0.9 + (q.x - p.x) * 0.05, y + 0.4, p.z + cz * 0.9 + (q.z - p.z) * 0.05); continue; } // cabo rompido, pendurado
+      var x0 = p.x + cx * i * 0.8 - p.torto * 7, y0 = y + 7.05, z0 = p.z + cz * i * 0.8;
+      for (k = 1; k <= N; k++) {
+        var t = k / N, bar = 4 * t * (1 - t) * 0.95, x1 = (p.x + cx * i * 0.8) * (1 - t) + (q.x + qx * i * 0.8) * t, z1 = (p.z + cz * i * 0.8) * (1 - t) + (q.z + qz * i * 0.8) * t, y1 = (y + 7.05) * (1 - t) + (yq + 7.05) * t - bar;
+        fio(obra, 'fita-cabo', x0, y0, z0, x1, y1, z1); x0 = x1; y0 = y1; z0 = z1;
+      }
+    }
+  }
+
+  /** Sombras de contato do pedaço, para Estradas pintar no chão: { x, z, hx, hz, rumo, forca }. */
+  function sombras(cx, cz) {
+    distribuir();
+    var l = C.porPedaco.get(chave(cx, cz)), r = [], i;
+    if (l) for (i = 0; i < l.objetos.length; i++) {
+      var o = l.objetos[i], b = geometria(o.id, o.v).boundingBox, e = o.escala, mx = (b.min.x + b.max.x) / 2 * e, mz = (b.min.z + b.max.z) / 2 * e, c = Math.cos(o.rumo), s = Math.sin(o.rumo);
+      if (o.id === 'placa') continue;
+      r.push({ x: o.x + mx * c + mz * s, z: o.z - mx * s + mz * c, hx: (b.max.x - b.min.x) / 2 * e + 0.45, hz: (b.max.z - b.min.z) / 2 * e + 0.45, rumo: o.rumo, forca: o.id === 'caixa-dagua' ? 0.5 : 0.95 });
+    }
+    if (typeof Construcoes !== 'undefined' && Construcoes.sombras) Construcoes.sombras(cx, cz, r);
+    return r;
+  }
+
+  function aoGerar(cx, cz, grupo) {
+    distribuir();
+    var obra = novaObra(cx, cz, grupo), l = C.porPedaco.get(chave(cx, cz)), i;
+    if (l) for (i = 0; i < l.fns.length; i += 16) obra.passos.push(lote(l.fns, i));
+    for (i = 0; i < fornecedores.length; i++) fornecedores[i](cx, cz, obra);
+    if (!obra.passos.length) return;
+    C.obras.push(obra); obra.vulto = porVulto(cx, cz, grupo);
+    // longe do jogador (a borda do mundo carregado, além da neblina) a obra pode esperar na fila;
+    // perto (carregamento, retomada, teleporte) tem de estar de pé já
+    var p = Jogador.pos, dx = Math.max(0, Math.abs(p.x - (cx + 0.5) * TAM) - TAM / 2), dz = Math.max(0, Math.abs(p.z - (cz + 0.5) * TAM) - TAM / 2);
+    if (dx * dx + dz * dz < PERTO * PERTO * 0.7) andar(obra, 1e15); else C.fila.push(obra);
+  }
+  // O pedaço pinta no chão a sombra das malhas que encontra ao nascer, mas a obra pode ainda estar na
+  // fila. O vulto é uma malha invisível, pronta na hora: volumes simples dos prédios e as formas leves
+  // dos objetos.
+  function porVulto(cx, cz, grupo) {
+    var l = C.porPedaco.get(chave(cx, cz)), L = [], total = 0, i, k;
+    function mais(g, x, y, z, rumo, ex, ey, ez) { L.push([g, x, y, z, Math.cos(rumo), Math.sin(rumo), ex, ey, ez]); total += g.attributes.position.count; }
+    if (l) for (i = 0; i < l.objetos.length; i++) { var o = l.objetos[i]; mais(leve(geometria(o.id, o.v)), o.x, Mundo.altura(o.x, o.z), o.z, o.rumo, o.escala, o.escala, o.escala); }
+    if (l) for (i = 0; i < l.fns.length; i += 2) if (l.fns[i] === porPoste) { var p = l.fns[i + 1]; mais(leve(geometria('poste-rural')), p.x, Mundo.altura(p.x, p.z), p.z, p.rumo, 1, 1, 1); }
+    if (typeof Construcoes !== 'undefined') Construcoes.vultos(cx, cz, mais);
+    if (!total) return null;
+    var P = new Float32Array(total * 3), n = 0;
+    for (i = 0; i < L.length; i++) { var t = L[i], a = t[0].attributes.position.array; for (k = 0; k < a.length; k += 3) { var x = a[k] * t[6], z = a[k + 2] * t[8]; P[n++] = t[1] + x * t[4] + z * t[5]; P[n++] = t[2] + a[k + 1] * t[7]; P[n++] = t[3] - x * t[5] + z * t[4]; } }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    var m = new THREE.Mesh(g, Malhas.material('cenario')); // nunca é desenhada: só os vértices interessam
+    m.name = 'vulto'; m.visible = false; m.matrixAutoUpdate = false; grupo.add(m);
+    return m;
+  }
+  function lote(fns, i) { return function (obra) { for (var k = i; k < i + 16 && k < fns.length; k += 2) fns[k](obra, fns[k + 1]); }; }
+  function aoDescartar(cx, cz, grupo) {
+    for (var i = C.obras.length - 1; i >= 0; i--) {
+      var o = C.obras[i];
+      if (o.cx !== cx || o.cz !== cz) continue;
+      if (o.fora) { grupo.remove(o.fora); o.fora.geometry.dispose(); }
+      if (o.vulto) { grupo.remove(o.vulto); o.vulto.geometry.dispose(); }
+      if (o.dentro) { grupo.remove(o.dentro); o.dentro.geometry.dispose(); }
+      for (var k = 0; k < o.ids.length; k++) Colisao.remover(o.ids[k]);
+      if (o.aoSair) o.aoSair(o);
+      var f = C.fila.indexOf(o); if (f >= 0) C.fila.splice(f, 1);
+      o.ids.length = 0; o.morta = true; C.obras.splice(i, 1);
+    }
+  }
+  Pedacos.aoGerar(aoGerar);
+  Pedacos.aoDescartar(aoDescartar);
+
+  Sistemas.registrar({
+    nome: 'cenario', ordem: 45,
+    atualizar: function (dt) {
+      if (C.fila.length) {
+        var t0 = agora();
+        if (andar(C.fila[0], t0 + ORC_MS)) C.fila.shift();
+        C.pior = Math.max(C.pior, agora() - t0);
+      }
+      C.relogio -= dt;
+      if (C.relogio > 0) return;
+      C.relogio = 0.2;
+      var q = Palco.info().qualidade; C.detalhe = DETALHE[q] || 12; C.verDentro = VE_DENTRO[q] || 8;
+      var J = Jogador.pos;
+      if (typeof Construcoes !== 'undefined' && Construcoes.dentro(J.x, J.y, J.z)) C.detalhe *= 0.55; // de dentro de casa, só se vê a vizinhança pelas janelas
+      for (var i = 0; i < C.obras.length; i++) {
+        var o = C.obras[i];
+        if (o.fora) o.fora.userData.semSombra = false; // o pedaço já nasceu: a sombra em tempo real do Palco volta a valer
+        mostrar(o);
+      }
+    },
+    descartar: function () { leves.clear(); for (var k in C.proprias) C.proprias[k].dispose(); C.proprias = Object.create(null); }, // as leves nunca foram à GPU
+  });
+
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.cenario = {
+    resumo: function () { var r = { obras: C.obras.length, fila: C.fila.length, formas: 0, malhas: 0, fora: 0, dentro: 0, pesos: {} }; C.obras.forEach(function (o) { o.blocos.forEach(function (b) { var k = b.r ? 'predio' : b.que || '?', w = r.pesos[k] || (r.pesos[k] = [0, 0, 0]); w[0]++; w[1] += (b.fim[0] - b.ini[0]) / 3; w[2] += (b.fim[2] - b.ini[2]) / 3; }); }); C.obras.forEach(function (o) { r.formas += o.ids.length; [o.fora, o.dentro].forEach(function (m, i) { if (!m) return; r.malhas++; r[i ? 'dentro' : 'fora'] += m.geometry.drawRange.count / 3; }); }); return r; },
+    // liga e desliga tudo o que é deste conjunto, para medir quanto custa
+    mostrar: function (v) { Palco.cena.traverse(function (o) { if (o.name === 'cenario' || o.name === 'interior' || o.name === 'estrada' || o.name === 'portas') o.scale.setScalar(v ? 1 : 0), o.layers.set(v ? 0 : 5); }); },
+    pesos: function () { var r = {}, i, l = Malhas.objetos; for (i = 0; i < l.length; i++) r[l[i]] = [Malhas.triangulos(Malhas.objeto(l[i], 0)), Malhas.triangulos(leve(Malhas.objeto(l[i], 0)))]; l = Malhas.pecas; for (i = 0; i < l.length; i++) r['p:' + l[i]] = [Malhas.triangulos(Malhas.peca(l[i], 'alvenaria')), Malhas.triangulos(leve(Malhas.peca(l[i], 'alvenaria')))]; l = Malhas.veiculos; for (i = 0; i < l.length; i++) r['v:' + l[i]] = [Malhas.triangulos(geometria(l[i], 0)), Malhas.triangulos(leve(geometria(l[i], 0)))]; return r; },
+    sombra: function (x, z) { return Pedacos.sombraEm ? Pedacos.sombraEm(x, z) : null; },
+    tempos: function () { var r = [C.aquecer, C.aquecer2, C.pior]; C.pior = 0; return r; },
+    terminar: function () { while (C.fila.length) andar(C.fila.shift(), 1e15); },
+  };
+
+  return {
+    fornecer: function (fn) { fornecedores.push(fn); }, bloco: bloco, por: por, porMatriz: porMatriz, leve: leve, geometria: geometria, sombras: sombras,
+    get obras() { return C.obras.length; }, get pendentes() { return C.fila.length; },
+  };
+})();
