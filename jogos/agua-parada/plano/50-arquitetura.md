@@ -47,7 +47,9 @@ Um arquivo tem **um dono por tarefa**. Quem precisa de algo de outro módulo ped
 | `32-malhas.js` | `Malhas` | Fábrica de geometria por código: peças, objetos, partes de personagem, veículos | 1 |
 | `21-som-receitas.js` | — | Receitas dos sons, separadas do motor | 1 |
 | `33` a `38-malhas-*.js` | `Malhas` | Personagem, armas, natureza, objetos, veículos e Afogado, cada um no seu arquivo | 1 |
+| `39-poses.js` | `Malhas.pose` | Como o corpo se mexe: poses, passadas, golpes, quedas | 1 |
 | `40-mundo.js` | `Mundo` | Semente, `altura(x,z)`, `zona(x,z)`, mapa macro | 1 |
+| `41-bonecos.js` | `Bonecos` | Desenha lotes de personagens e mistura as poses | 1 |
 | `42-pedacos.js` | `Pedacos` | Carrega, gera aos poucos e descarta os pedaços de 64 m | 1 |
 | `44-estradas.js` | `Estradas` | Grafo de estradas, faixas de asfalto, `naEstrada(x,z)` | 3 |
 | `43-vegetacao.js` | `Vegetacao` | Capim, arbustos e flores com vento | 1 |
@@ -178,7 +180,7 @@ Afogados.surgirHorda(x, z, n, direcao)          // História e Base disparam hor
 - Convenções de `Malhas`: geometria sem índice, só `position/normal/color`. Célula de `(0,0,0)` a `(2,3,2)` com a origem no canto; parede ao longo de X em `z = 0`, e `colocada(geo, x, y, z, 1)` gira para a aresta em Z. Personagens, objetos e veículos olham para **+Z**; armas apontam para −Z. O que `peca/objeto/partes/veiculo/arma` devolvem fica em cache e é do módulo: **não** dê `dispose` nisso, só na geometria que você fundiu.
 - Geometria só por `Malhas`. Um material por família (`Malhas.material('cenario')`, `'personagem'`, `'veiculo'`), todos Lambert com cor por vértice: fundir geometrias diferentes não aumenta as chamadas.
 - Cenário fixo de um pedaço = **1 malha fundida**. Objetos repetidos = `InstancedMesh` global com reserva (árvores, postes, sucata).
-- Personagens: `Bonecos` (em `50-jogador.js`) desenha o lote inteiro em **uma** chamada: as 10 partes são uma geometria só, e o shader lê matriz, cor, ângulo do pé e peças vestidas de uma textura de números.
+- Personagens: `Bonecos` (em `41-bonecos.js`) desenha o lote inteiro em **uma** chamada: as 10 partes são uma geometria só, e o shader lê matriz, cor, ângulo do pé e peças vestidas de uma textura de números.
 - Estradas: uma malha só para todos os pedaços; o índice é refeito quando muda o conjunto de pedaços à vista (eram 9 a 12 chamadas na Vila).
 - Para saber quem gasta: `__aguaParada.teste.quemDesenha()` devolve chamadas e triângulos por nome.
 - Quem cria geometria ou textura é quem chama `dispose`.
