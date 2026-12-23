@@ -93,7 +93,7 @@ const semMorte = RESTO.filter((m) => m !== morte && !/^trovao/.test(m.nome)), f1
 conferir(f1.cel - r1.cel > 3 && f1.cel - morte.cel > 2 && f1.cel > por.trovao.cel - 1, `no celular, o tiro mais fraco (${f1.nome} ${f1.cel.toFixed(1)}) passa o resto (${r1.nome} ${r1.cel.toFixed(1)})`, morte);
 conferir(f2.lufs - r2.lufs > 4, `na escala inteira também (${f2.lufs.toFixed(1)} contra ${r2.nome} ${r2.lufs.toFixed(1)})`);
 conferir(medidas.filter((m) => m.nome !== 'nota').every((m) => m.lufs - m.cel < 8), 'nenhum som mora só no grave que o celular não toca', medidas.filter((m) => m.lufs - m.cel >= 8).map((m) => [m.nome, m.lufs - m.cel]));
-conferir(por['golpe-carne'].cel > por['passo-asfalto'].cel + 5 && por['afogado-ataque'].cel > por['afogado-gemido'].cel && por.menu.cel > -36 && por.menu.cel < por.confirmar.cel, 'o golpe passa do passo, o ataque do gemido, e o menu é discreto');
+conferir(por['golpe-carne'].cel > por['passo-asfalto'].cel + 5 && por['afogado-ataque'].cel > por['afogado-gemido'].cel && por.menu.cel > -36 && por.menu.cel < por.confirmar.cel, 'o golpe passa do passo, o ataque do gemido, e o menu é discreto', ['golpe-carne', 'passo-asfalto', 'afogado-ataque', 'afogado-gemido', 'menu', 'confirmar'].map((n) => [n, +por[n].cel.toFixed(1)]));
 
 // ── mesa ────────────────────────────────────────────────────────────────────────────────────
 console.log('\n[Mesa]');
