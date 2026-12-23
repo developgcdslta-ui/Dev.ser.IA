@@ -45,6 +45,17 @@ for (const q of ['alta', 'media', 'baixa']) {
   conferir(d <= TETO[q][0] && t <= TETO[q][1] && n <= TETO[q][2] && n > 50, `${q}: ${d} chamadas, ${t} triângulos, ${n} tufos (teto ${TETO[q].join(' / ')})`, { d, t, n });
 }
 
+console.log('\n— Detalhe das árvores');
+await T('qualidade', 'alta');
+const det = await jogo.pg(() => {
+  const t = window.__aguaParada.teste, W = window.__PULSY_TEST__, r = { perto: 0, longe: 0, erradas: 0, trocas: 0 };
+  t.teleportar(-640, 520);
+  const conta = () => { for (const a of W.niveis()) { if (a.nivel === 0) r.perto++; else r.longe++; if ((a.nivel === 0 && a.dist > 35 * 1.1 + 0.1) || (a.nivel === 1 && a.dist < 35 * 0.95 - 0.1)) r.erradas++; } };
+  for (let i = 0; i < 12; i++) { t.olharPara(i * Math.PI / 6, 0.1, 1); conta(); }
+  return r;
+});
+conferir(det.longe > 0 && det.erradas === 0, `árvore cheia até ~35 m e a de longe adiante (${det.perto} perto, ${det.longe} longe no giro)`, det);
+
 console.log('\n— Sombra em tempo real (opcional)');
 const real = await jogo.pg(() => {
   const t = window.__aguaParada.teste, W = window.__PULSY_TEST__, r = {}, olhar = () => { t.olharPara(0.15, 0.1, 3); return window.__aguaParada.info(); };

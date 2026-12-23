@@ -429,7 +429,7 @@ var Vegetacao = (function () {
     };
     /** Pior giro de 360° contando só o ambiente (chão, céu, árvores, pedras, capim e arbustos). */
     W.ambienteGiro = function () {
-      var fora = [], r = { desenhos: 0, triangulos: 0, tufos: 0 }, nossos = Pedacos.lotes.map(function (L) { return L.inst; }).concat([V.capim, V.arb, Mundo.ceu]), i;
+      var fora = [], r = { desenhos: 0, triangulos: 0, tufos: 0 }, nossos = Pedacos.lotes.reduce(function (t, L) { return t.concat(L.saidas.map(function (x) { return x.inst; })); }, []).concat([V.capim, V.arb, Mundo.ceu]), i;
       Palco.cena.traverse(function (o) { if ((o.isMesh || o.isPoints || o.isSprite) && o.visible && o.name !== 'chao' && nossos.indexOf(o) < 0) { fora.push(o); o.visible = false; } });
       for (i = 0; i < 24; i++) {
         Jogador.olharPara(i * Math.PI / 12, 0.1);
@@ -445,6 +445,16 @@ var Vegetacao = (function () {
     W.passo = function (dt) { Sistemas.atualizar(dt); };
     W.ambienteAndar = function (x, z) { Jogador.posicionar(x, z, Jogador.rumo); };
     /** Cor média de 6 faixas horizontais da tela, lida no mesmo instante do desenho. */
+    /** Nível de detalhe e distância à câmera de cada árvore desenhada agora. */
+    W.niveis = function () {
+      var c = Palco.camera.position, r = [];
+      Pedacos.lotes.forEach(function (L) {
+        if (L.saidas.length < 2) return;
+        L.saidas.forEach(function (s, n) { var m = s.inst.instanceMatrix.array; for (var i = 0; i < s.inst.count; i++) r.push({ nivel: n, dist: Math.hypot(m[i * 16 + 12] - c.x, m[i * 16 + 14] - c.z) }); });
+      });
+      return r;
+    };
+    W.lotes = function () { return Pedacos.lotes.map(function (L) { return L.saidas.map(function (s) { return [Malhas.triangulos(s.inst.geometry), s.inst.count]; }); }); };
     W.ambienteCores = function () {
       Palco.desenhar();
       var gl = document.getElementById('jogo').getContext('webgl2'), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), L = [];

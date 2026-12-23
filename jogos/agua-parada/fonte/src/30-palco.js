@@ -7,12 +7,13 @@
 //
 //   longe      distância em que a névoa fecha (m)
 //   capim      raio do capim (m); capimTeto = quantos tufos podem ir para a GPU de uma vez
+//   arvorePerto  até aqui a árvore é a cheia; adiante, a 'arvore-longe' (m)
 //   sombra     sombra do sol em tempo real: SEMPRE false aqui; só o jogador liga (Palco.sombra(true))
 //   mapaSombra lado do mapa dela quando ligada; 0 = esta qualidade não aceita
 var QUALIDADES = {
-  alta: { nome: 'alta', pr: 2, prCheia: 1.75, longe: 120, capim: 36, capimTeto: 4200, sombra: false, mapaSombra: 1024 },
-  media: { nome: 'media', pr: 1.5, prCheia: 1.3, longe: 95, capim: 28, capimTeto: 2000, sombra: false, mapaSombra: 0 },
-  baixa: { nome: 'baixa', pr: 1, prCheia: 1, longe: 70, capim: 19, capimTeto: 700, sombra: false, mapaSombra: 0 },
+  alta: { nome: 'alta', pr: 2, prCheia: 1.75, longe: 120, capim: 36, capimTeto: 4200, arvorePerto: 35, sombra: false, mapaSombra: 1024 },
+  media: { nome: 'media', pr: 1.5, prCheia: 1.3, longe: 95, capim: 28, capimTeto: 2000, arvorePerto: 24, sombra: false, mapaSombra: 0 },
+  baixa: { nome: 'baixa', pr: 1, prCheia: 1, longe: 70, capim: 19, capimTeto: 700, arvorePerto: 14, sombra: false, mapaSombra: 0 },
 };
 var ORDEM_QUALIDADE = ['baixa', 'media', 'alta'];
 var COR_NEBLINA = 0xa4aca5; // média da névoa: só o fundo antes de o céu existir

@@ -11,7 +11,7 @@ var Pedacos = (function () {
   var LADO = 2 * RAIO + 1, VAGAS = LADO * LADO, ARV = 13, PED = 9;
   var P = {
     ativos: Object.create(null), lista: [], fila: [], filaI: 0, centroX: 1e9, centroZ: 1e9, gerados: 0, descartados: 0,
-    material: null, arvores: [], pedras: [], pronto: false, gerando: false, gx: 0, gz: 0, linha: 0,
+    material: null, arvores: [], pedras: [], tronco: null, pronto: false, gerando: false, gx: 0, gz: 0, linha: 0,
   };
   var aoGerarFns = [], aoDescartarFns = [];
   var alturas = new Float32Array(G * G); // a grade do pedaço em geração, com 1 célula de margem (normais sem costura)
@@ -275,24 +275,33 @@ var Pedacos = (function () {
   // ── lotes: instâncias cortadas pela câmera ───────────────────────────────────────────────
   // `mestre` guarda tudo o que existe nos 25 pedaços; antes de cada desenho, o que está dentro do campo
   // de visão é copiado para o começo do InstancedMesh. Sem mudança no conjunto, nada é reenviado.
-  var lotes = [], planos = new Float32Array(24), camX = 0, camY = 0, camZ = 0, mVP = new THREE.Matrix4();
+  var lotes = [], planos = new Float32Array(24), camX = 0, camZ = 0, mVP = new THREE.Matrix4();
 
-  function criarLote(geo, mat, porVaga, longe) {
+  function malhaDeInstancias(geo, mat, total) {
+    var inst = new THREE.InstancedMesh(geo, mat, total);
+    inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(total * 3).fill(1), 3);
+    inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    inst.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    inst.count = 0;
+    inst.frustumCulled = false; // o corte é por instância, em `cortar`
+    inst.matrixAutoUpdate = false;
+    Palco.cena.add(inst);
+    return { inst: inst, n: 0, faixaM: { start: 0, count: 0 }, faixaC: { start: 0, count: 0 } };
+  }
+
+  /** `geoLonge` (opcional) = a mesma coisa com menos triângulos, para além de `arvorePerto`. */
+  function criarLote(geo, geoLonge, mat, porVaga, longe) {
     var total = porVaga * VAGAS;
     if (!geo.boundingSphere) geo.computeBoundingSphere();
     var b = geo.boundingSphere;
     var L = {
-      geo: geo, porVaga: porVaga, longe: longe, versao: 0, marca: -1, quantos: new Uint8Array(VAGAS), cy: b.center.y, raio: b.radius + Math.sqrt(b.center.x * b.center.x + b.center.z * b.center.z),
-      mestre: new Float32Array(total * 16), cor: new Float32Array(total * 3), esfera: new Float32Array(total * 4), faixaM: { start: 0, count: 0 }, faixaC: { start: 0, count: 0 },
-      inst: new THREE.InstancedMesh(geo, mat, total),
+      geo: geo, geoSombra: geoLonge || geo, porVaga: porVaga, longe: longe, versao: 0, marca: -1, quantos: new Uint8Array(VAGAS),
+      cy: b.center.y, raio: b.radius + Math.sqrt(b.center.x * b.center.x + b.center.z * b.center.z),
+      mestre: new Float32Array(total * 16), cor: new Float32Array(total * 3), esfera: new Float32Array(total * 4),
+      nivel: new Uint8Array(total), // 0 cheia, 1 de longe, 2 ainda não decidido
+      saidas: [malhaDeInstancias(geo, mat, total)],
     };
-    L.inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(total * 3).fill(1), 3);
-    L.inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    L.inst.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    L.inst.count = 0;
-    L.inst.frustumCulled = false;
-    L.inst.matrixAutoUpdate = false;
-    Palco.cena.add(L.inst);
+    if (geoLonge) L.saidas.push(malhaDeInstancias(geoLonge, mat, total));
     lotes.push(L);
     return L;
   }
@@ -304,6 +313,7 @@ var Pedacos = (function () {
     L.mestre.set(tmpM.elements, i * 16);
     L.cor[i * 3] = r; L.cor[i * 3 + 1] = g; L.cor[i * 3 + 2] = b;
     L.esfera[i * 4] = x; L.esfera[i * 4 + 1] = y + L.cy * escala; L.esfera[i * 4 + 2] = z; L.esfera[i * 4 + 3] = L.raio * escala;
+    L.nivel[i] = 2;
     L.quantos[vaga] = q + 1; L.versao++;
     return true;
   }
@@ -316,37 +326,52 @@ var Pedacos = (function () {
       var a = e[3] + s * e[i], b = e[7] + s * e[i + 4], c = e[11] + s * e[i + 8], d = e[15] + s * e[i + 12], n = 1 / Math.sqrt(a * a + b * b + c * c);
       planos[k++] = a * n; planos[k++] = b * n; planos[k++] = c * n; planos[k++] = d * n;
     }
-    camX = camera.position.x; camY = camera.position.y; camZ = camera.position.z;
+    camX = camera.position.x; camZ = camera.position.z;
   }
   function naVista(x, y, z, r) {
     for (var k = 0; k < 24; k += 4) if (planos[k] * x + planos[k + 1] * y + planos[k + 2] * z + planos[k + 3] < -r) return false;
     return true;
   }
 
+  // Troca de detalhe com histerese (sai a 110% e volta a 95% da distância) e no máximo 3 por quadro: o
+  // olho não pega várias árvores mudando juntas. Quem ainda não tem nível, ou voltou de longe (trocou a
+  // qualidade, teleporte), acerta na hora.
+  var trocas = 0;
+  function acertarNivel(L, i, d2, perto) {
+    var v = L.nivel[i], quer = v === 0 ? (d2 > perto * perto * 1.21 ? 1 : 0) : (d2 < perto * perto * (v === 2 ? 1 : 0.9025) ? 0 : 1);
+    if (quer === v) return v;
+    if (v !== 2 && d2 < perto * perto * 2.5 && d2 > perto * perto * 0.4 && ++trocas > 3) return v;
+    L.nivel[i] = quer;
+    return quer;
+  }
+
   function cortar(camera, q) {
     lerVista(camera);
+    trocas = 0;
     for (var l = 0; l < lotes.length; l++) {
-      var L = lotes[l], e = L.esfera, longe = Math.min(L.longe, q.longe), n = 0, marca = L.versao, i, k, v;
-      var dm = L.inst.instanceMatrix.array, dc = L.inst.instanceColor.array;
+      var L = lotes[l], e = L.esfera, longe = Math.min(L.longe, q.longe), marca = L.versao, dois = L.saidas.length > 1, i, k, v, s;
       // 1ª passada: só a assinatura do conjunto visível; 2ª (se mudou): copia
       for (var passada = 0; passada < 2; passada++) {
-        n = 0;
+        for (s = 0; s < L.saidas.length; s++) L.saidas[s].n = 0;
         for (v = 0; v < VAGAS; v++) for (k = 0; k < L.quantos[v]; k++) {
           i = v * L.porVaga + k;
-          var o = i * 4, x = e[o], y = e[o + 1], z = e[o + 2], r = e[o + 3], dx = x - camX, dz = z - camZ, lim = longe + r;
-          if (dx * dx + dz * dz > lim * lim || !naVista(x, y, z, r)) continue;
-          if (passada) {
-            for (var a = 0; a < 16; a++) dm[n * 16 + a] = L.mestre[i * 16 + a];
-            dc[n * 3] = L.cor[i * 3]; dc[n * 3 + 1] = L.cor[i * 3 + 1]; dc[n * 3 + 2] = L.cor[i * 3 + 2];
-          } else marca = Math.imul(marca ^ i, 16777619);
-          n++;
+          var o = i * 4, x = e[o], y = e[o + 1], z = e[o + 2], r = e[o + 3], dx = x - camX, dz = z - camZ, lim = longe + r, d2 = dx * dx + dz * dz;
+          if (d2 > lim * lim || !naVista(x, y, z, r)) continue;
+          var nivel = dois ? (passada ? L.nivel[i] : acertarNivel(L, i, d2, q.arvorePerto)) : 0, S0 = L.saidas[nivel], n = S0.n++;
+          if (!passada) { marca = Math.imul(marca ^ (i * 2 + nivel), 16777619); continue; }
+          var dm = S0.inst.instanceMatrix.array, dc = S0.inst.instanceColor.array;
+          for (var a = 0; a < 16; a++) dm[n * 16 + a] = L.mestre[i * 16 + a];
+          dc[n * 3] = L.cor[i * 3]; dc[n * 3 + 1] = L.cor[i * 3 + 1]; dc[n * 3 + 2] = L.cor[i * 3 + 2];
         }
         if (!passada && marca === L.marca) break;
       }
       if (marca === L.marca) continue;
-      L.marca = marca; L.inst.count = n;
-      if (!n) continue;
-      enviar(L.inst.instanceMatrix, L.faixaM, n * 16); enviar(L.inst.instanceColor, L.faixaC, n * 3);
+      L.marca = marca;
+      for (s = 0; s < L.saidas.length; s++) {
+        var T = L.saidas[s];
+        T.inst.count = T.n; T.inst.visible = T.n > 0;
+        if (T.n) { enviar(T.inst.instanceMatrix, T.faixaM, T.n * 16); enviar(T.inst.instanceColor, T.faixaC, T.n * 3); }
+      }
     }
   }
   /** Reenvia só os primeiros `quantos` números do atributo, sem criar objeto. */
@@ -356,10 +381,10 @@ var Pedacos = (function () {
     atributo.needsUpdate = true;
   }
 
-  // Quantas variações um objeto de Malhas tem? Pergunta até ele repetir (ou não devolver nada).
+  // Todas as variações de um objeto de Malhas (até `teto`).
   function variacoes(id, teto) {
-    var L = [];
-    for (var v = 0; v < teto; v++) { var g = Malhas.objeto(id, v); if (!g || L.indexOf(g) >= 0) break; L.push(g); }
+    var L = [], n = Malhas.variacoes ? Malhas.variacoes(id) : (Malhas.objetos.indexOf(id) >= 0 ? 1 : 0);
+    for (var v = 0; v < Math.min(n, teto); v++) L.push(Malhas.objeto(id, v));
     return L;
   }
 
@@ -367,9 +392,10 @@ var Pedacos = (function () {
     iniciarSombra();
     P.material = materialDoChao();
     var mat = Malhas.material('cenario'), i; // geometrias do cache de Malhas: não levam dispose aqui
-    var arv = variacoes('arvore', 6), ped = variacoes('pedra', 2);
-    for (i = 0; i < arv.length; i++) P.arvores.push(criarLote(arv[i], mat, ARV, 1e3));
-    for (i = 0; i < ped.length; i++) P.pedras.push(criarLote(ped[i], mat, PED, 75));
+    var arv = variacoes('arvore', 8), lon = variacoes('arvore-longe', 8), ped = variacoes('pedra', 2), tro = variacoes('tronco-caido', 1);
+    for (i = 0; i < arv.length; i++) P.arvores.push(criarLote(arv[i], i === IPE ? null : lon[i] || null, mat, ARV, 1e3)); // o ipê de longe perde os galhos finos e as copas boiam: usa o cheio
+    for (i = 0; i < ped.length; i++) P.pedras.push(criarLote(ped[i], null, mat, PED, 75));
+    if (tro.length) P.tronco = criarLote(tro[0], null, mat, 1, 60);
     Palco.aoDesenhar(cortar);
     P.pronto = true;
   }
@@ -436,7 +462,8 @@ var Pedacos = (function () {
     for (i = 0; i < grupos; i++) {
       var gx = x0 + 6 + sorte() * (TAM - 12), gz = z0 + 6 + sorte() * (TAM - 12);
       var n = 1 + Math.floor(sorte() * (2.6 + fechada * 4.5) * aberto), esp = 3.5 + sorte() * 4;
-      var alta = limitar((Mundo.altura(gx, gz) - 10) / 24, 0, 1), pinheiral = sorte() < 0.25 + alta * 0.6;
+      var alta = limitar((Mundo.altura(gx, gz) - 10) / 24, 0, 1), especie = especieDoGrupo(sorte(), alta, fechada);
+      if (especie === MORTA) n = Math.min(n, 2);
       for (k = 0; k < n && feitas < ARV; k++) {
         var ang = k * 2.4 + sorte() * 1.3, dist = k === 0 ? 0 : esp * Math.sqrt(k) * (0.7 + sorte() * 0.5);
         x = gx + Math.cos(ang) * dist; z = gz + Math.sin(ang) * dist;
@@ -444,14 +471,13 @@ var Pedacos = (function () {
         if (x < x0 + 1 || x > x0 + TAM - 1 || z < z0 + 1 || z > z0 + TAM - 1 || Mundo.ocupado(x, z, 2)) continue;
         e = (0.95 + r1 * r1 * 0.95) * (k === 0 ? 1.12 : 0.92);
         y = Mundo.altura(x, z);
-        // a variação 1 é o pinheiro; as outras são folhosas (Malhas pode ter mais de duas)
-        v = pinheiral === (r2 < 0.85) && P.arvores.length > 1 ? 1 : escolherFolhosa(r3);
+        v = Math.min(r2 < 0.88 ? especie : COPA, P.arvores.length - 1); // o grupo é de uma espécie, com uma ou outra de copa larga
         // um pouco enterrada e torta: não flutua na ladeira nem parece carimbo
         tmpP.set(x, y - 0.14 * e, z); tmpQ.setFromEuler(tmpE.set((r2 - 0.5) * 0.09, r3 * 6.2832, (r4 - 0.5) * 0.09)); tmpS.set(e, e * (0.92 + r5 * 0.22), e);
         tmpM.compose(tmpP, tmpQ, tmpS);
         tom = 0.88 + r4 * 0.34; // a cor da instância multiplica a do vértice
         if (!porNoLote(P.arvores[v], ped.vaga, x, y, z, e, tom * (1 + (r5 - 0.5) * 0.16), tom, tom * (0.86 + r2 * 0.16))) continue;
-        novoCorpo2(ped, P.arvores[v].geo);
+        novoCorpo(ped, P.arvores[v].geoSombra, tmpM.elements);
         ped.ids.push(Colisao.inserirCirculo(x, z, 0.26 * e, y - 1, 9));
         feitas++;
       }
@@ -469,16 +495,31 @@ var Pedacos = (function () {
       tmpM.compose(tmpP, tmpQ, tmpS);
       tom = 0.85 + q1 * 0.3;
       if (!porNoLote(P.pedras[i % P.pedras.length], ped.vaga, x, y, z, e, tom, tom, tom * 0.97)) continue;
-      if (e > 0.5) { novoCorpo2(ped, P.pedras[i % P.pedras.length].geo); ped.ids.push(Colisao.inserirCirculo(x, z, 0.7 * e, y - 1, 1 + 0.6 * e)); }
+      if (e > 0.5) { novoCorpo(ped, P.pedras[i % P.pedras.length].geo, tmpM.elements); ped.ids.push(Colisao.inserirCirculo(x, z, 0.7 * e, y - 1, 1 + 0.6 * e)); }
+    }
+    if (P.tronco && fechada > 0.3 && sorte() < 0.6) {
+      x = x0 + 5 + sorte() * (TAM - 10); z = z0 + 5 + sorte() * (TAM - 10); e = 0.8 + sorte() * 0.5; q1 = sorte() * 6.2832;
+      if (Mundo.ocupado(x, z, 2.5)) return;
+      // deitado na ladeira: segue a inclinação do chão nas duas pontas
+      var hx = Math.cos(q1) * 1.6 * e, hz = -Math.sin(q1) * 1.6 * e, sobe = Math.atan2(Mundo.altura(x + hx, z + hz) - Mundo.altura(x - hx, z - hz), 3.2 * e);
+      y = Mundo.altura(x, z);
+      tmpP.set(x, y - 0.04, z); tmpQ.setFromEuler(tmpE.set(0, q1, sobe, 'YXZ')); tmpE.order = 'XYZ'; tmpS.set(e, e, e);
+      tmpM.compose(tmpP, tmpQ, tmpS);
+      if (!porNoLote(P.tronco, ped.vaga, x, y, z, e, 1, 1, 1)) return;
+      novoCorpo(ped, P.tronco.geo, tmpM.elements);
+      for (k = -1; k <= 1; k++) ped.ids.push(Colisao.inserirCirculo(x + hx * k * 0.75, z + hz * k * 0.75, 0.3 * e, y - 1, 1.5));
     }
   }
-  function escolherFolhosa(r) {
-    var n = P.arvores.length;
-    if (n < 3) return 0;
-    var k = Math.floor(r * (n - 1)); // pula a variação 1
-    return k >= 1 ? k + 1 : 0;
+  // Variações de 'arvore' em Malhas. Na serra, pinheiro e eucalipto; na mata, copa larga; no campo
+  // aberto, ipê e uma ou outra morta.
+  var COPA = 0, EUCALIPTO = 1, IPE = 2, MORTA = 3, PINHEIRO = 4;
+  function especieDoGrupo(r, alta, fechada) {
+    if (r < alta * 0.5) return PINHEIRO;
+    if (r < alta * 0.5 + 0.2) return EUCALIPTO;
+    r = (r - alta * 0.5 - 0.2) / (0.8 - alta * 0.5);
+    if (r < 0.4 + fechada * 0.4) return COPA;
+    return r < 0.86 ? IPE : MORTA;
   }
-  function novoCorpo2(ped, geo) { novoCorpo(ped, geo, tmpM.elements); }
 
   function descartarPedaco(ped) {
     var i;
