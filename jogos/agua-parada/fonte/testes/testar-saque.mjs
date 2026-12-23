@@ -332,7 +332,7 @@ console.log('\n[Chão e morte]');
   await tocar('#toque .botao.x'); await andar(0.4);
   conferir(await conta('madeira') === 4, 'e volta inteiro para a mochila');
   const armas = await pg(() => window.__PULSY_TEST__.inventario.pilhas().filter((p) => p.cat === 'arma' && p.atalho >= 0).map((p) => p.id).join());
-  await pg(() => { window.__PULSY_TEST__.sobrevivencia.ferir(999, 'queda'); window.__aguaParada.teste.avancar(0.1); });
+  await pg(() => { window.__PULSY_TEST__.sobrevivencia.ferir(999, 'queda'); window.__aguaParada.teste.avancar(1.6); });
   conferir(/mochila ficou onde/.test(await pg(() => document.getElementById('tela').textContent)), 'a tela da morte diz onde a mochila ficou');
   const naMorte = await pg((k) => JSON.parse(localStorage.getItem(k)).sistemas.inventario, PARTIDA);
   conferir(naMorte.c && naMorte.c.itens.some((e) => e[0] === 'municao-9mm' && e[1] === 20) && !naMorte.i.some((e) => e[0] === 'madeira'), 'o save já é gravado com a mochila no chão', naMorte);
