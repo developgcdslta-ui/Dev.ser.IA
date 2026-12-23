@@ -438,7 +438,7 @@
   var QUEDA_COSTAS = { H: [0, 0.83, 0.34, 0.5, 0.78, 0.13, 1, 0.115], Z: [0, 0, 0.34, -0.13, 0.78, -0.43, 1, -0.5], E: [0, 0.06, 0.34, 0.07, 0.78, 0.2, 1, 0.3], D: [0, -0.06, 0.34, -0.02, 0.78, 0.06, 1, 0.14] };
   var QUEDA_BRUCOS = { H: [0, 0.83, 0.38, 0.52, 0.62, 0.47, 1, 0.15], Z: [0, 0, 0.38, 0.4, 0.62, 0.5, 1, 0.66], E: [0, 0.05, 0.38, -0.14, 0.7, -0.2, 1, -0.34], D: [0, -0.05, 0.38, -0.2, 0.7, -0.2, 1, -0.28] };
   // Levantar: senta (0..0,36), firma um joelho (0,68), fica de pé (1).
-  var SOBE_COSTAS = { H: [0, 0.115, 0.36, 0.14, 0.52, 0.3, 0.7, 0.5, 1, 0.83], Z: [0, -0.5, 0.36, -0.42, 0.7, -0.1, 1, 0], E: [0, 0.3, 0.36, 0.12, 1, 0.06], D: [0, 0.14, 0.4, -0.02, 0.62, -0.44, 0.76, -0.4, 1, -0.06], T: [0, -1.5, 0.36, 0.32, 0.6, 0.85, 0.8, 0.6, 1, 0.2] };
+  var SOBE_COSTAS = { H: [0, 0.115, 0.36, 0.14, 0.52, 0.3, 0.7, 0.5, 1, 0.83], Z: [0, -0.5, 0.36, -0.42, 0.7, -0.1, 1, 0], E: [0, 0.3, 0.36, 0.12, 1, 0.06], D: [0, 0.14, 0.26, 0.06, 0.7, -0.43, 0.8, -0.4, 1, -0.06], T: [0, -1.5, 0.36, 0.32, 0.6, 0.85, 0.8, 0.6, 1, 0.2] };
   var SOBE_BRUCOS = { H: [0, 0.15, 0.36, 0.44, 0.68, 0.5, 1, 0.83], Z: [0, 0.66, 0.36, 0.42, 0.68, 0.2, 1, 0], E: [0, -0.34, 0.36, -0.16, 0.62, 0.2, 1, 0.06], D: [0, -0.28, 0.36, -0.2, 1, -0.06], T: [0, 1.5, 0.36, 1.2, 0.68, 0.7, 1, 0.2] };
   function deitar(s, C, f) {
     s.ladoZ = curva(C.Z, f);
@@ -507,7 +507,7 @@
       daTabela(s, tipo, fase); s.pernaDz = -0.09;
       s.tronco = 0.24 + 0.05 * Math.cos(a * 2 + 0.6); s.troncoZ = 0.1 + 0.09 * cs; s.troncoY = -0.12 - 0.13 * sn; s.lado = -0.03 * cs; s.pernaEz -= s.lado; s.pernaDz -= s.lado;
       s.cabeca = 0.1 + 0.05 * Math.sin(a * 2); s.cabecaZ = 0.26 + 0.06 * sn; s.cabecaY = 0.12;
-      s.bracoE = -0.72 + 0.1 * Math.sin(a + 0.8); s.antebracoE = -0.75 - 0.1 * cs; s.bracoEz = 0.14; s.bracoD = -0.12 + 0.2 * Math.sin(a - 0.5); s.antebracoD = -0.22; s.bracoDz = -0.16;
+      s.bracoE = -0.54 + 0.1 * Math.sin(a + 0.8); s.antebracoE = -0.75 - 0.1 * cs; s.bracoEz = 0.14; s.bracoD = -0.12 + 0.2 * Math.sin(a - 0.5); s.antebracoD = -0.22; s.bracoDz = -0.16;
     } else if (tipo === 'perseguindo' || tipo === 'mancando') { // o mesmo corpo, mais depressa, braços à frente
       daTabela(s, tipo, fase);
       s.tronco = 0.38 + 0.05 * Math.cos(a * 2); s.troncoZ = 0.05 + 0.08 * cs; s.troncoY = -0.16 * sn; s.lado = -0.03 * cs; s.pernaEz -= s.lado; s.pernaDz -= s.lado; s.cabeca = -0.22; s.cabecaZ = 0.18 + 0.05 * sn;
@@ -552,8 +552,8 @@
       s.bracoE = 0.06 + 0.06 * sn; s.bracoD = -0.42 - 0.05 * cs; s.antebracoE = -0.12; s.antebracoD = -0.62; s.bracoDz = -0.16; s.lado = -0.03 + 0.014 * sn; s.pernaEz = 0.06;
       firmar(s, 0.838, -0.16, 0.07, sn); s.canelaE += 0.16; s.pernaE -= 0.1;
     } else if (tipo === 'parado-afogado-3') {            // curvado para a frente, os braços pendurados, a cabeça solta
-      s.tronco = 0.74 + 0.05 * sn; s.troncoZ = 0.05 * cs; s.troncoY = -0.1 + 0.07 * Math.sin(a + 0.5); s.cabeca = 0.42 + 0.08 * Math.sin(a + 0.9); s.cabecaZ = 0.14 + 0.08 * cs;
-      s.bracoE = -0.72 + 0.1 * Math.sin(a + 0.4); s.bracoD = -0.66 + 0.1 * Math.sin(a + 0.9); s.antebracoE = -0.12; s.antebracoD = -0.2; s.lado = 0.016 * sn; s.ladoZ = -0.1; s.pernaEz = 0.09; s.pernaDz = -0.09;
+      s.tronco = 0.56 + 0.05 * sn; s.troncoZ = 0.05 * cs; s.troncoY = -0.1 + 0.07 * Math.sin(a + 0.5); s.cabeca = 0.3 + 0.08 * Math.sin(a + 0.9); s.cabecaZ = 0.14 + 0.08 * cs;
+      s.bracoE = -0.54 + 0.1 * Math.sin(a + 0.4); s.bracoD = -0.48 + 0.1 * Math.sin(a + 0.9); s.antebracoE = -0.12; s.antebracoD = -0.2; s.lado = 0.016 * sn; s.ladoZ = -0.1; s.pernaEz = 0.09; s.pernaDz = -0.09;
       firmar(s, 0.8, 0.15, 0.04, sn);
     } else {                                             // 'parado': respira
       s.tronco = 0.02 + sn * 0.014; s.troncoZ = 0.008 * cs; s.cabeca = -0.015 - sn * 0.012;

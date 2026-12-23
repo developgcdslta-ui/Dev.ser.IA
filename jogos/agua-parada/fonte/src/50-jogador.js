@@ -73,7 +73,7 @@ var Bonecos = (function () {
 
   // ── mistura entre poses ──────────────────────────────────────────────────────────────────
   // Segundos de uma pose à outra. [de, para, s]: vale a primeira linha que casa; '*' = qualquer.
-  var TEMPOS = [['pulando', '*', 0.12], ['*', 'pulando', 0.13], ['*', 'caido', 0.09], ['*', 'caindo', 0.09], ['*', 'atacando', 0.09], ['*', 'agarrando', 0.09], ['caido', '*', 0.14], ['caindo', '*', 0.14],
+  var TEMPOS = [['pulando', '*', 0.2], ['*', 'pulando', 0.17], ['*', 'caido', 0.09], ['*', 'caindo', 0.28], ['*', 'atacando', 0.09], ['*', 'agarrando', 0.09], ['caido', '*', 0.22], ['caindo', '*', 0.14],
     ['parado', 'andando', 0.13], ['*', 'parado', 0.16], ['*', 'agachado', 0.2], ['*', '*', 0.2]];
   var PASSADAS = { andando: 1, correndo: 1, 'agachado-andando': 1, arrastando: 1, perseguindo: 1, mancando: 1, ferido: 1 };
   var nomes = [], numeros = Object.create(null), tempos = [];
@@ -257,7 +257,7 @@ var Jogador = (function () {
     // passada: a fase (0..1) anda com a DISTÂNCIA; dela saem as pernas, o balanço da câmera e o som do passo
     fase: 0, sentido: 1, anda: 0, giro: 0, desloc: 0.25, amplo: 0, parado: 9, tempo: 0,
     // o que o corpo mostra por cima da pose: pouso, golpe levado, troca de arma, olhar
-    pouso: 9, dor: 9, dorF: 0, dorL: 0, trocando: 9, olhaY: 0, olhaX: 0, quedaRumo: 0, ladeira: 0,
+    pouso: 9, dor: 9, dorF: 0, dorL: 0, trocando: 9, olhaY: 0, olhaX: 0, livre: 1, vivo: 0, quedaRumo: 0, ladeira: 0,
     ombro: 1, ombroQuer: 1, ombroEspera: 0, some: 0,
   };
   var passada = { passo: 1.6, corrida: 0, giro: 0 };       // o que Malhas.pose precisa saber desta passada
@@ -309,9 +309,9 @@ var Jogador = (function () {
   /** O que vai por cima da pose, embaixo da arma e depois dela (Armas mexe nos braços e no tronco). */
   function ajustarPose(pose) {
     if (J.morteT > 0) { pose.tombo = J.ladeira * Math.min(1, J.morteT / MORTE.queda); return; }
-    var k = sobeDesce(J.pouso, 0.08, 0.16), livre = 1 - guardaDaArma(), q;
+    var k = sobeDesce(J.pouso, 0.08, 0.16), livre = J.livre, q;
     if (k > 0) { Malhas.abaixar(pose, 0.12 * k); pose.tronco += 0.2 * k; pose.cabeca -= 0.12 * k; pose.bracoEz += 0.22 * k; pose.bracoDz -= 0.22 * k; }
-    if (J.parado > 0.6 && J.noChao && J.abaixo < 0.5 && livre > 0) { Malhas.viver(pose, J.tempo, 3, Math.min(1, (J.parado - 0.6) / 0.8) * livre); Malhas.assentar(pose, true); }
+    if (J.vivo > 0.01) { Malhas.viver(pose, J.tempo, 3, J.vivo * J.vivo * (3 - 2 * J.vivo)); if (J.noChao) Malhas.assentar(pose, true); }
     // a cabeça acompanha para onde a câmera olha
     pose.cabecaY += J.olhaY * livre * 0.7; pose.troncoY += J.olhaY * livre * 0.18; pose.cabeca += J.olhaX * livre * 0.45;
     if (temArmas() && Armas.ajustar) Armas.ajustar(pose, J.pitch - J.coice);
@@ -322,10 +322,10 @@ var Jogador = (function () {
       pose.troncoY -= 0.16 * q; pose.troncoZ -= 0.06 * q; pose.cabeca += 0.22 * q; pose.cabecaY -= 0.25 * q;
     }
     // golpe levado: o tronco foge dele e a cabeça vai atrás
-    k = sobeDesce(J.dor, 0.06, 0.26);
+    k = sobeDesce(J.dor, 0.1, 0.26);
     if (k > 0) {
       pose.tronco += J.dorF * 0.35 * k; pose.troncoZ -= J.dorL * 0.3 * k; pose.troncoY += J.dorL * 0.28 * k; pose.cabeca += J.dorF * 0.3 * k; pose.cabecaZ -= J.dorL * 0.2 * k;
-      pose.bracoE -= 0.35 * k; pose.bracoEz += 0.4 * k; pose.bracoDz -= 0.25 * k; Malhas.abaixar(pose, 0.05 * k);
+      pose.bracoE -= 0.3 * k; pose.bracoEz += 0.32 * k; pose.bracoDz -= 0.25 * k; Malhas.abaixar(pose, 0.05 * k);
     }
   }
   function guardaDaArma() { return temArmas() && Armas.emGuarda ? 1 : 0; }
@@ -366,7 +366,7 @@ var Jogador = (function () {
     return c && (c.terra > 0.5 || c.rocha > 0.5) ? 'terra' : 'capim';
   }
   function pisou() {
-    if (typeof Som.passo === 'function' && (Som.passo.length || J.abaixo < 0.5)) Som.passo(chaoEm(J.pos.x, J.pos.y, J.pos.z), J.agachado ? 0.35 : J.correndo ? 1.2 : 0.8, J.pos.x, J.pos.z);
+    if (typeof Som.passo === 'function' && (Som.passo.length || J.abaixo < 0.5)) Som.passo(chaoEm(J.pos.x, J.pos.y, J.pos.z), J.agachado ? 0.4 : J.correndo ? 1.3 : 1, J.pos.x, J.pos.z);
     Eventos.emitir('barulho', J.pos.x, J.pos.z, J.correndo ? 14 : J.agachado || J.forca < 0.5 ? 2 : 6, 'passo');
     passos++; if (aoPisar) aoPisar(J);
   }
@@ -384,7 +384,7 @@ var Jogador = (function () {
     if (vel > 0.2) {
       dif = Math.atan2(J.vx, J.vz) - J.rumo; dif -= Math.round(dif / (Math.PI * 2)) * Math.PI * 2;
       if (J.cam === 1 || guardaDaArma()) { if (J.sentido > 0 ? Math.abs(dif) > 1.75 : Math.abs(dif) < 1.4) J.sentido = -J.sentido; }
-      else { J.sentido = 1; if (Math.abs(dif) > 1.6) dif = 0; }
+      else { J.sentido = 1; dif = Math.abs(dif) > 1.6 ? 0 : dif * (1 - Math.abs(dif) / 1.6); }   // o corpo já está virando para lá: as pernas só ajudam
       if (J.sentido < 0) dif += dif > 0 ? -Math.PI : Math.PI;
     }
     J.giro = misturar(J.giro, limitar(dif, -1.571, 1.571), suave(16, dt)); if (Math.abs(J.giro) < 0.004) J.giro = 0;
@@ -573,6 +573,9 @@ var Jogador = (function () {
     // a cabeça vira para onde a câmera olha, até onde o pescoço deixa
     var olha = J.yaw + Math.PI - J.rumo; olha -= Math.round(olha / (Math.PI * 2)) * Math.PI * 2;
     J.olhaY = misturar(J.olhaY, J.cam === 3 && Math.abs(olha) < 2.3 && !J.correndo ? limitar(olha, -1.1, 1.1) : 0, suave(7, dt)); J.olhaX = misturar(J.olhaX, limitar(J.pitch - 0.12, -0.8, 0.8), suave(9, dt));
+    // o que ele faz à toa entra devagar e sai depressa, nunca de um quadro para o outro
+    J.livre = limitar(J.livre + (guardaDaArma() ? -dt : dt) / 0.18, 0, 1);
+    J.vivo = limitar(J.vivo + (vivo && J.parado > 0.6 && J.noChao && J.abaixo < 0.5 && !guardaDaArma() ? dt / 0.8 : -dt / 0.25), 0, 1);
     J.boneco.andar(dt);
     J.respiro += dt * 0.3;
     if (J.respiro > 1) J.respiro -= 1;
@@ -709,7 +712,7 @@ var Jogador = (function () {
   function cameraVitrine(t) {
     var cam = Palco.camera, yaw = J.rumo + Math.PI + Math.sin(t * 0.15) * 0.9, pitch = 0.2, d = 4.2;
     // no título ele também respira, troca de perna e olha em volta
-    J.boneco.andar(0.05); J.respiro = t * 0.3 % 1; J.tempo = t; J.parado = 9; J.anda = 0; J.some = 0; J.olhaY = J.olhaX = 0;
+    J.boneco.andar(0.05); J.respiro = t * 0.3 % 1; J.tempo = t; J.parado = 9; J.livre = J.vivo = 1; J.anda = 0; J.some = 0; J.olhaY = J.olhaX = 0;
     aplicarTransformacao();
     J.boneco.mostrar(true);
     alvo.set(J.pos.x, J.pos.y + 1.2, J.pos.z);

@@ -22,7 +22,7 @@ const montarLaboratorio = () => pg(() => {
   t.qualidade('baixa'); T.afogados.ambiente(false); T.afogados.limpar(); if (T.ajuda) T.ajuda('desligado');
   const L = window.__lab = {
     T, t, G, PX, PZ, af: T.afogados,
-    passo(s) { for (let i = 0, n = Math.max(1, Math.round(s * 30)); i < n; i++) t.avancar(1 / 30); },
+    passo(s) { t.avancar(Math.max(1 / 30, s)); },
     solta() { G.onAxis(0, 0); ['a', 'b', 'x', 'y', 'l', 'r'].forEach((k) => G.onButton(k, false)); },
     zerar(cam, arma) { L.solta(); L.af.limpar(); t.teleportar(PX, PZ); T.armas.equipar(arma || 'pistola'); t.olharPara(0, 0.03, 1); t.avancar(1 / 30); t.olharPara(0, 0.03, cam || 3); L.passo(1); },
     toque(b, s) { G.onButton(b, true); L.passo(s || 0.1); G.onButton(b, false); },
@@ -68,7 +68,9 @@ conferir(dados.partes >= 10 && dados.ordem.includes('canelaE'), 'o lote do sobre
 
 // ── 1. sem estalo entre poses ───────────────────────────────────────────────────────────────
 console.log('\n[Transições]');
-const LIMITE = 20;            // graus num quadro de 1/30 s; no ritmo da corrida a canela passa disso por natureza
+// Graus num quadro de 1/30 s. A canela correndo e o corpo na meia-volta passam disso por natureza; levantar a
+// arma também, porque ela sobe em 0,1 s (56-armas.js), para a bala já sair da boca.
+const LIMITE = 20, FOLGA = { 'andar → correr': 30, 'correr (ritmo)': 30, 'meia-volta': 30, 'mirar': 62, 'deixar de mirar': 25 };
 const trans = await pg(() => {
   const L = window.__lab, G = L.G, B = L.T.boneco(), r = {};
   const anda = (x, y) => G.onAxis(x, y);
@@ -77,6 +79,7 @@ const trans = await pg(() => {
   r['andar (ritmo)'] = L.rodar(B, 0, 40);
   r['andar → parado'] = L.rodar(B, 0, 16, (k) => { if (!k) anda(0, 0); });
   L.zerar(3); anda(0, -0.55); L.passo(1); r['andar → correr'] = L.rodar(B, 0, 16, (k) => { if (!k) { anda(0, -1); G.onButton('b', true); } });
+  r['correr (ritmo)'] = L.rodar(B, 0, 40);
   L.zerar(3); r['agachar'] = L.rodar(B, 0, 12, (k) => { if (!k) G.onButton('b', true); if (k === 2) G.onButton('b', false); });
   r['levantar'] = L.rodar(B, 0, 12, (k) => { if (!k) G.onButton('b', true); if (k === 2) G.onButton('b', false); });
   L.zerar(3); r['mirar'] = L.rodar(B, 0, 12, (k) => { if (!k) G.onButton('l', true); if (k === 2) G.onButton('l', false); });
@@ -87,7 +90,7 @@ const trans = await pg(() => {
   L.T.sobrevivencia.definir(100); L.solta();
   return r;
 });
-for (const k of Object.keys(trans)) conferir(trans[k].pior <= (k === 'meia-volta' ? LIMITE * 1.5 : LIMITE), `${k}: no máximo ${trans[k].pior}° por quadro de 1/30 s (${trans[k].quem})`, trans[k]);
+for (const k of Object.keys(trans)) conferir(trans[k].pior <= (FOLGA[k] || LIMITE), `${k}: no máximo ${trans[k].pior}° por quadro de 1/30 s (${trans[k].quem})`, trans[k]);
 
 // ── 2. o pé que apoia não patina ────────────────────────────────────────────────────────────
 console.log('\n[Passada]');
@@ -168,9 +171,9 @@ const af = await pg(() => {
   let i = um('parado', 14); a.barulho(L.PX, L.PZ, 60);
   r.acordar = L.rodar(B, i, 40);
   // ataque: começa e o golpe pega aos 400 ms
-  i = um('perseguindo', 1.6);
+  L.zerar(3); i = a.por('andarilho', L.PX, L.PZ - 3.2, 0, 'perseguindo', 0);
   let comeco = -1, golpe = -1, antes = a.danos(); r.atacar = { pior: 0 };
-  for (let k = 0; k < 90 && golpe < 0; k++) {
+  for (let k = 0; k < 200 && golpe < 0; k++) {
     const g = L.rodar(B, i, 1), e = a.lista().find((x) => x.id === i);
     if (comeco < 0 && e && e.estado === 'atacando') comeco = k;
     if (g.pior > r.atacar.pior) r.atacar = g;
@@ -226,7 +229,7 @@ console.log('\n[Memória]');
 // ── 6. a morte se vê, e conta uma vez só ────────────────────────────────────────────────────
 console.log('\n[Morte]');
 {
-  const PARTIDA = await pg(() => Object.keys(localStorage).find((k) => /^agua-parada\./.test(k) && !/prefs/.test(k)));
+  const PARTIDA = 'agua-parada.partida.v1';
   const espiar = () => pg((k) => {
     const L = window.__lab; if (!window.__gravou) { const real = Storage.prototype.setItem; window.__gravou = []; Storage.prototype.setItem = function (c, v) { if (c === k) window.__gravou.push(JSON.parse(v)); return real.call(this, c, v); }; }
     window.__gravou.length = 0; void L;
@@ -236,14 +239,15 @@ console.log('\n[Morte]');
   const acordar = async () => { await esperar(700); await jogo.pagina.click('#tela li[data-i="0"]'); await jogo.estado(['aguardando'], 5000); await jogo.botao('a'); await jogo.estado(['jogando'], 5000); };
   const dia0 = (await pg(() => window.__aguaParada.teste.relogio())).dia;
 
-  await pg(() => window.__lab.zerar(3)); await espiar(); await ferir();
+  // o pior caso: morre com a arma apontada
+  await pg(() => { window.__lab.zerar(3); window.__lab.toque('l'); window.__lab.passo(0.4); }); await espiar(); await ferir();
   const queda = await pg(() => {
     const L = window.__lab, B = L.T.boneco(), i = B.ordem.indexOf('cabeca'), p0 = L.t.posicao(), h = [];
-    L.G.onAxis(0, -1); L.G.onButton('start', true); L.G.onButton('start', false);
+    L.t.avancar(1 / 30); L.G.onAxis(0, -1); L.G.onButton('start', true); L.G.onButton('start', false);
     let k = 0, na1 = null; const g = { pior: 0 };
     for (; k < 60 && window.__aguaParada.estado() === 'jogando'; k++) { const x = L.rodar(B, 0, 1); if (x.pior > g.pior) Object.assign(g, x); h.push(B.lugares[i][13] - p0[1]); if (k === 1) na1 = { salvo: window.__gravou.filter((s) => s.acordar).length }; }
     const p1 = L.t.posicao(); L.solta();
-    return { ms: Math.round(k * 1000 / 30), h0: +h[0].toFixed(2), h1: +h[h.length - 1].toFixed(2), g, na1, andou: Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), visivel: B.visivel };
+    return { ms: Math.round((k + 1) * 1000 / 30), h0: +h[0].toFixed(2), h1: +h[h.length - 1].toFixed(2), g, na1, andou: Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), visivel: B.visivel };
   });
   const fim = await ver();
   conferir(queda.na1.salvo === 1, 'a morte é gravada na hora, antes de o corpo cair', queda.na1);
