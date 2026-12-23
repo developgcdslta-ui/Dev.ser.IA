@@ -22,7 +22,7 @@ var SomMotor = (function () {
       for (j = 0; j < cauda; j++) {
         var s = j / TAXA, e = Math.exp(-s / M.volta), w = Math.PI * 2 * s * f;
         rum = rum * 0.6 + (sorte() * 2 - 1) * 0.4;
-        var v = e * (Math.sin(w * M.tom[0]) + Math.sin(w * M.tom[1] + 0.6) * (duro ? 0.75 : 0.42)) + Math.exp(-s / (M.volta * 0.3)) * (Math.sin(w * M.tom[2]) * (duro ? 0.6 : 0.18) + rum * (duro ? 0.9 : 0.35) * (0.4 + M.rouco));
+        var v = e * (0.55 * Math.sin(w * M.tom[0]) + Math.sin(w * M.tom[1] + 0.6) * (duro ? 0.8 : 0.7)) + Math.exp(-s / (M.volta * 0.4)) * (Math.sin(w * M.tom[2]) * (duro ? 0.9 : 0.75) + rum * (duro ? 1.1 : 0.7) * (0.4 + M.rouco));
         i = (o + j) % N; if (i < 0) i += N; d[i] += v * q;
       }
     }
@@ -32,7 +32,7 @@ var SomMotor = (function () {
   }
   function catraca() { // 24 estalinhos da roda livre
     var p = Math.round(TAXA / 24), d = new Float32Array(p * 24), k, j;
-    for (k = 0; k < 24; k++) for (j = 0; j < 160; j++) d[k * p + j] += Math.exp(-j / 26) * (sorte() * 2 - 1) * (0.7 + sorte() * 0.3) + Math.exp(-j / 40) * Math.sin(j * 1.1) * 0.5;
+    for (k = 0; k < 24; k++) for (j = 0; j < 160; j++) d[k * p + j] += Math.exp(-j / 26) * (sorte() * 2 - 1) * (0.5 + sorte() * 0.2) + Math.exp(-j / 40) * Math.sin(j * 1.1) * 0.3;
     return d;
   }
   function preparar() { for (var id in MOTORES) if (!dados[id]) dados[id] = [cozinhar(MOTORES[id], false), cozinhar(MOTORES[id], true)]; if (!dados.bicicleta) dados.bicicleta = [catraca()]; }
@@ -79,7 +79,7 @@ var SomMotor = (function () {
       if (V.vida < V.D.vida * 0.2) r *= 0.94 + Math.random() * 0.1;
       ir(S.manso.r, r, t, 0.04); ir(S.duro.r, r * 1.003, t, 0.04);
       ir(S.manso.g, liga * M.vol * (0.75 - 0.35 * carga), t, 0.05); ir(S.duro.g, liga * M.vol * carga * (0.5 + 0.5 * V.rot), t, carga ? 0.05 : 0.09);
-      ir(S.passa.frequency, (380 + 2600 * V.rot * (0.35 + 0.65 * carga)) * (dentro ? 0.5 : 1), t, 0.06);
+      ir(S.passa.frequency, (1100 + 2600 * V.rot * (0.35 + 0.65 * carga)) * (dentro ? 0.5 : 1), t, 0.06);
       if (buzina !== S.tocando) { S.tocando = buzina; ir(S.buzG.gain, buzina ? 0.17 : 0, t, 0.012); }
     } else { // bicicleta: a catraca estala quando se para de pedalar; pedalando, só a corrente
       ir(S.manso.r, limitar(v * 0.42, 0.2, 2.6), t, 0.05); ir(S.manso.g, v > 0.6 ? (comando.acel > 0 ? 0.03 : 0.13) : 0, t, 0.04); S.passa.frequency.value = 5200;
@@ -94,27 +94,32 @@ var SomMotor = (function () {
   function ruido(m, d, t, seg, tipo, f0, f1, q, v) { var c = m.c, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = m.branco; s.loop = true; f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + seg); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0005, t + seg); s.connect(f); f.connect(g); g.connect(d); s.start(t, Math.random()); s.stop(t + seg + 0.02); return t + seg; }
   function nota(m, d, t, seg, tipo, f0, f1, v, ataque) { var c = m.c, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + seg); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (ataque || 0.005)); g.gain.exponentialRampToValueAtTime(0.0005, t + seg); o.connect(g); g.connect(d); o.start(t); o.stop(t + seg + 0.02); return t + seg; }
   function arranque(m, d, t, seg, pega) { // o motorzinho de partida gira em soquinhos e cansa
-    var n = Math.floor(seg / 0.105), i; for (i = 0; i < n; i++) { var u = t + i * 0.105, k = pega ? 1 : 1 - 0.35 * i / n; nota(m, d, u, 0.1, 'sawtooth', 150 * k, 112 * k, 0.16); ruido(m, d, u, 0.075, 'bandpass', 1500 * k, 900 * k, 1.5, 0.22); nota(m, d, u, 0.09, 'triangle', 62 * k, 48 * k, 0.4); }
+    var n = Math.floor(seg / 0.105), i; for (i = 0; i < n; i++) { var u = t + i * 0.105, k = pega ? 1 : 1 - 0.35 * i / n; nota(m, d, u, 0.1, 'sawtooth', 150 * k, 112 * k, 0.16); ruido(m, d, u, 0.075, 'bandpass', 1500 * k, 900 * k, 1.5, 0.22); nota(m, d, u, 0.09, 'triangle', 124 * k, 96 * k, 0.26); }
     return t + n * 0.105;
   }
   var R = {
-    'partida': [[12, 1.1, 2, 1.1], function (m, d, t) { var u = arranque(m, d, t, 0.42, true); nota(m, d, u, 0.5, 'sawtooth', 44, 88, 0.3, 0.05); ruido(m, d, u, 0.5, 'lowpass', 300, 900, 0.6, 0.6); return u + 0.52; }],
-    'partida-falha': [[12, 1.1, 2, 1.6], function (m, d, t) { var u = arranque(m, d, t, 1.15, false); nota(m, d, u, 0.22, 'triangle', 60, 30, 0.35); ruido(m, d, u, 0.16, 'lowpass', 400, 120, 0.8, 0.4); return u + 0.25; }],
-    'motor-morre': [[12, 1, 2, 0.8], function (m, d, t) { var i, u = t; for (i = 0; i < 6; i++) { nota(m, d, u, 0.09, 'triangle', 80 - i * 8, 44 - i * 3, 0.42 - i * 0.05); ruido(m, d, u, 0.05, 'lowpass', 500, 200, 0.7, 0.3); u += 0.05 + i * 0.02; } return u + 0.1; }],
-    'motor-falha': [[12, 1, 1, 0.5], function (m, d, t) { ruido(m, d, t, 0.09, 'bandpass', 500, 180, 0.8, 1); nota(m, d, t, 0.14, 'sawtooth', 90, 36, 0.4); return ruido(m, d, t + 0.17, 0.08, 'bandpass', 380, 150, 0.8, 0.7); }],
-    'porta-carro': [[8, 1.3, 1, 0.5], function (m, d, t) { nota(m, d, t, 0.03, 'square', 900, 500, 0.12); ruido(m, d, t, 0.05, 'bandpass', 2400, 1300, 2, 0.5); nota(m, d, t + 0.07, 0.24, 'sawtooth', 190, 260, 0.035); return ruido(m, d, t + 0.07, 0.3, 'bandpass', 420, 640, 5, 0.18); }],
-    'porta-carro-fecha': [[12, 1.3, 1, 0.5], function (m, d, t) { nota(m, d, t, 0.2, 'sine', 105, 46, 0.9); ruido(m, d, t, 0.13, 'lowpass', 900, 160, 0.7, 0.9); ruido(m, d, t + 0.015, 0.05, 'bandpass', 2600, 1700, 3, 0.35); return nota(m, d, t + 0.02, 0.16, 'triangle', 310, 280, 0.06); }],
-    'montar': [[6, 1.1, 1, 0.5], function (m, d, t) { ruido(m, d, t, 0.14, 'bandpass', 500, 280, 1, 0.4); nota(m, d, t + 0.16, 0.12, 'triangle', 170, 120, 0.2); return ruido(m, d, t + 0.16, 0.12, 'bandpass', 1900, 1200, 4, 0.25); }],
+    'partida': [[12, 1.8, 2, 1.1], function (m, d, t) { var u = arranque(m, d, t, 0.42, true); nota(m, d, u, 0.5, 'sawtooth', 44, 88, 0.3, 0.05); ruido(m, d, u, 0.5, 'lowpass', 300, 900, 0.6, 0.6); return u + 0.52; }],
+    'partida-falha': [[12, 1.6, 2, 1.6], function (m, d, t) { var u = arranque(m, d, t, 1.15, false); nota(m, d, u, 0.22, 'sawtooth', 66, 34, 0.2); ruido(m, d, u, 0.16, 'bandpass', 800, 300, 0.8, 0.5); return u + 0.25; }],
+    'motor-morre': [[12, 1, 2, 0.8, 0, 12000], function (m, d, t) { var i, u = t; for (i = 0; i < 6; i++) { nota(m, d, u, 0.09, 'sawtooth', 88 - i * 8, 48 - i * 3, 0.3 - i * 0.03); ruido(m, d, u, 0.05, 'bandpass', 900, 420, 0.8, 0.55); u += 0.05 + i * 0.02; } return u + 0.1; }],
+    'motor-falha': [[12, 1, 1, 0.5, 0, 12000], function (m, d, t) { ruido(m, d, t, 0.09, 'bandpass', 500, 180, 0.8, 1); nota(m, d, t, 0.14, 'sawtooth', 90, 36, 0.4); return ruido(m, d, t + 0.17, 0.08, 'bandpass', 380, 150, 0.8, 0.7); }],
+    'porta-carro': [[8, 2, 1, 0.5], function (m, d, t) { nota(m, d, t, 0.03, 'square', 900, 500, 0.12); ruido(m, d, t, 0.05, 'bandpass', 2400, 1300, 2, 0.5); nota(m, d, t + 0.07, 0.24, 'sawtooth', 190, 260, 0.035); return ruido(m, d, t + 0.07, 0.3, 'bandpass', 420, 640, 5, 0.18); }],
+    'porta-carro-fecha': [[12, 1.3, 1, 0.5], function (m, d, t) { nota(m, d, t, 0.18, 'triangle', 190, 78, 0.5); ruido(m, d, t, 0.13, 'bandpass', 760, 330, 0.7, 1); ruido(m, d, t + 0.015, 0.06, 'bandpass', 2600, 1700, 2, 0.8); return nota(m, d, t + 0.02, 0.16, 'triangle', 310, 280, 0.06); }],
+    'montar': [[6, 1.8, 1, 0.5], function (m, d, t) { ruido(m, d, t, 0.14, 'bandpass', 500, 280, 1, 0.4); nota(m, d, t + 0.16, 0.12, 'triangle', 170, 120, 0.2); return ruido(m, d, t + 0.16, 0.12, 'bandpass', 1900, 1200, 4, 0.25); }],
     'macaneta': [[6, 1.4, 1, 0.3], function (m, d, t) { ruido(m, d, t, 0.035, 'bandpass', 2700, 1900, 4, 0.8); nota(m, d, t + 0.09, 0.04, 'square', 420, 300, 0.12); return ruido(m, d, t + 0.09, 0.04, 'bandpass', 1900, 1300, 4, 0.8); }],
-    'batida-carro': [[26, 1.5, 3, 1.1], function (m, d, t) { nota(m, d, t, 0.32, 'sine', 120, 34, 1); ruido(m, d, t, 0.2, 'lowpass', 1800, 140, 0.6, 1); ruido(m, d, t + 0.01, 0.4, 'bandpass', 780, 420, 3.5, 0.75); [331, 547, 893].forEach(function (f, i) { nota(m, d, t + i * 0.008, 0.36 - i * 0.07, 'triangle', f * (0.96 + Math.random() * 0.08), f * 0.93, 0.12); }); var i; for (i = 0; i < 7; i++) ruido(m, d, t + 0.05 + i * 0.05 + Math.random() * 0.04, 0.03, 'bandpass', 4200 + Math.random() * 2600, 3600, 9, 0.35 - i * 0.035); return t + 0.6; }],
-    'atropelo': [[14, 1.4, 3, 0.5], function (m, d, t) { nota(m, d, t, 0.17, 'sine', 96, 40, 1); ruido(m, d, t, 0.1, 'lowpass', 700, 180, 0.7, 0.9); nota(m, d, t + 0.02, 0.2, 'triangle', 214, 170, 0.12); return ruido(m, d, t + 0.09, 0.15, 'bandpass', 520, 300, 1, 0.4); }],
+    'batida-carro': [[26, 1.5, 3, 1.1], function (m, d, t) { nota(m, d, t, 0.28, 'triangle', 170, 52, 0.6); ruido(m, d, t, 0.22, 'bandpass', 1300, 380, 0.5, 1); ruido(m, d, t + 0.01, 0.4, 'bandpass', 780, 420, 3.5, 0.75); [331, 547, 893].forEach(function (f, i) { nota(m, d, t + i * 0.008, 0.36 - i * 0.07, 'triangle', f * (0.96 + Math.random() * 0.08), f * 0.93, 0.12); }); var i; for (i = 0; i < 7; i++) ruido(m, d, t + 0.05 + i * 0.05 + Math.random() * 0.04, 0.03, 'bandpass', 4200 + Math.random() * 2600, 3600, 9, 0.35 - i * 0.035); return t + 0.6; }],
+    'atropelo': [[14, 2.2, 3, 0.5], function (m, d, t) { nota(m, d, t, 0.15, 'triangle', 180, 74, 0.55); ruido(m, d, t, 0.11, 'bandpass', 700, 330, 0.7, 1); nota(m, d, t + 0.02, 0.2, 'triangle', 214, 170, 0.12); return ruido(m, d, t + 0.09, 0.15, 'bandpass', 520, 300, 1, 0.4); }],
     'pneu-fura': [[14, 1.3, 2, 1.2], function (m, d, t) { ruido(m, d, t, 0.06, 'lowpass', 2500, 500, 0.7, 1); ruido(m, d, t + 0.05, 1, 'bandpass', 4200, 1500, 1.2, 0.35); return t + 1.06; }],
-    'campainha': [[22, 1, 2, 1.1], function (m, d, t) { [0, 0.15].forEach(function (a) { nota(m, d, t + a, 0.75, 'sine', 2350, 2343, 0.32, 0.002); nota(m, d, t + a, 0.4, 'sine', 5210, 5200, 0.12, 0.002); nota(m, d, t + a, 0.95, 'sine', 2371, 2368, 0.2, 0.002); }); return t + 1.1; }],
+    'campainha': [[22, 0.45, 2, 1.1], function (m, d, t) { [0, 0.15].forEach(function (a) { nota(m, d, t + a, 0.75, 'sine', 2350, 2343, 0.32, 0.002); nota(m, d, t + a, 0.4, 'sine', 5210, 5200, 0.12, 0.002); nota(m, d, t + a, 0.95, 'sine', 2371, 2368, 0.2, 0.002); }); return t + 1.1; }],
     'despejar': [[6, 1.2, 1, 0.9], function (m, d, t) { var i; ruido(m, d, t, 0.85, 'bandpass', 900, 1300, 1.2, 0.22); for (i = 0; i < 9; i++) nota(m, d, t + 0.05 + i * 0.085 + Math.random() * 0.03, 0.06, 'sine', 330 + Math.random() * 240, 620 + Math.random() * 260, 0.16); return t + 0.88; }],
     'ferramenta': [[8, 1.3, 1, 0.8], function (m, d, t) { var i; for (i = 0; i < 6; i++) ruido(m, d, t + i * 0.055, 0.025, 'bandpass', 3100, 2300, 5, 0.6); nota(m, d, t + 0.48, 0.18, 'triangle', 1240, 1180, 0.16); return ruido(m, d, t + 0.48, 0.09, 'bandpass', 1700, 900, 2, 0.8); }],
   };
-  for (var nome in R) { SomReceitas[nome] = R[nome][1]; Som.registrar(nome, R[nome][0]); }
+  for (var nome in R) { SomReceitas[nome] = R[nome][1]; Som.registrar(nome, R[nome][0], R[nome][0][3] > 0.75 ? 1 : 2); }
 
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.motor = {
+    estado: function () { return { tocando: S ? S.id : '', nos: S ? S.nos.length : 0, manso: S && S.manso.g.value, duro: S && S.duro ? S.duro.g.value : 0, volta: S && S.manso.r.value, buzina: S && S.buzG ? S.buzG.gain.value : 0 }; },
+    /** Força média (RMS), pico e salto na emenda de cada laço. */
+    lacos: function () { preparar(); var r = {}; for (var id in dados) r[id] = dados[id].map(function (d) { var s = 0, p = 0, i; for (i = 0; i < d.length; i++) { s += d[i] * d[i]; p = Math.max(p, Math.abs(d[i])); } return [Math.sqrt(s / d.length), p, Math.abs(d[0] - d[d.length - 1]), d.length / TAXA]; }); return r; },
+  };
   Sistemas.registrar({ nome: 'som-motor', ordem: 23, iniciar: preparar, descartar: parar });
-  return { atualizar: atualizar, parar: parar, pausar: pausar, get tocando() { return S ? S.id : ''; }, get nos() { return S ? S.nos.length : 0; }, dados: dados };
+  return { atualizar: atualizar, parar: parar, pausar: pausar, get tocando() { return S ? S.id : ''; }, get nos() { return S ? S.nos.length : 0; } };
 })();

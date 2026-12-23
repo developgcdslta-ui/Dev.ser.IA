@@ -64,6 +64,7 @@ var Veiculos = (function () {
     return V;
   }
   function pronto(V) { return !V.falta.length && V.vida > 0 && (!V.D.tanque || V.comb > 0); }
+  function capa(x, z) { return typeof Estradas !== 'undefined' && Estradas.capa ? Estradas.capa(x, z) : 0; }
   function vel(V) { return Math.sqrt(V.vx * V.vx + V.vz * V.vz); }
 
   // ── chão ─────────────────────────────────────────────────────────────────────────────────
@@ -74,7 +75,7 @@ var Veiculos = (function () {
     V.fator = V.solo === 'asfalto' ? 1 : V.solo === 'terra' ? D.terra : D.foraDaEstrada;
     V.gasto = V.solo === 'asfalto' ? 1 : V.solo === 'terra' ? 1.2 : 1.5;
     V.aderencia = V.solo === 'asfalto' ? 10.5 : V.solo === 'terra' ? 7.2 : 5.8;
-    if (typeof Clima !== 'undefined' && Clima.molhado > 0) V.aderencia *= 1 - 0.18 * Clima.molhado;
+    if (typeof Clima !== 'undefined') V.aderencia *= Clima.chuva > 0.8 ? 0.6 : 1 - 0.25 * Math.max(Clima.molhado || 0, Clima.chuva > 0.1 ? 1 : 0);   // pista molhada 0,75; tempestade 0,6
     V.agua = typeof Mundo.aguaEm === 'function' ? Math.max(0, Mundo.aguaEm(V.x, V.z) - V.y) : 0;
   }
   var alt = [0, 0, 0, 0];
@@ -497,7 +498,7 @@ var Veiculos = (function () {
     for (i = 0; i < 4; i++) { var r = n === 4 ? R[i] : R[i < 2 ? 0 : 1], y = V.noAr ? -0.07 : limitar(Colisao.pisoEm(Q.x + c * r.x + s * r.z, Q.z - s * r.x + c * r.z, Q.y + 0.5) - (Q.y + sa * r.z + so * r.x), -0.09, 0.11); Q.roda[i] = misturar(Q.roda[i], y, 0.5); }
     if (V.furado) Q.roda[n === 4 ? 1 : 2] = -0.045;
     Q.some[1] = V.falta.indexOf('pneu') >= 0 ? 1 : 0;
-    Q.alto = V.noAr ? Math.max(0, Q.y - Mundo.altura(Q.x, Q.z)) : 0;
+    Q.alto = V.noAr ? Math.max(0, Q.y - Mundo.altura(Q.x, Q.z) - capa(Q.x, Q.z)) : 0;
     Q.estrago = limitar((0.62 - k) * 2.2, 0, 1); Q.ferrugem = 0.2 + 0.55 * (1 - k) + (V.falta.length ? 0.08 : 0); Q.barro = 0.55 + 0.25 * (V.i * 0.37 % 1);
     var e = escuro(), meu = V === C.v && C.fase === 'dirige'; Q.farol = misturar(Q.farol, V.motor && e > 0.35 ? 1 : 0, 0.2); if (V.id === 'bicicleta') Q.farol = meu && e > 0.35 && V.vf > 1.5 ? 0.6 : 0;
     Q.freio = (Q.farol > 0.5 ? 0.28 : 0) + (meu && V.falta.indexOf('bateria') < 0 && (comando.freio > 0 && V.re < 0.18 || comando.mao) ? 1 : 0); Q.re = V.motor && V.vf < -0.2 && V.carro ? 1 : 0; Q.painel = V.motor ? 0.35 + 0.65 * Math.min(1, e * 1.5) : 0;
@@ -528,7 +529,7 @@ var Veiculos = (function () {
       levar3(A.quadril, g.quadril[0] + (bici ? 0.035 * ap : 0.0), g.quadril[1] - (bici ? 0.075 * ap : 0) + C.empe * 0.06, g.quadril[2] + (bici ? 0.13 * ap : 0) + C.empe * 0.12);
       if (bici && comando.acel > 0) A.quadril[0] += Math.sin(V.pedal) * (0.012 + 0.03 * C.empe);
       A.arfa = g.tronco + veloz * (bici ? 0.12 : 0.3) - ap * 0.12 + C.empe * 0.2; A.rola = -V.Q.inclina * 0.22 + (bici ? Math.sin(V.pedal) * 0.03 * (comando.acel ? 1 : 0) : 0); A.cabeca[2] = V.Q.inclina * 0.5; A.cabeca[0] = veloz * 0.1 + C.pitch * 0.4;
-      for (i = 0; i < 2; i++) VeiculoVisual.noGuidao(0, g.maos[i][0], g.maos[i][1] + 0.035, g.maos[i][2] - 0.03, V.Q.guidao, A.mao[i]);
+      for (i = 0; i < 2; i++) VeiculoVisual.noGuidao(0, g.maos[i][0], g.maos[i][1] - 0.005, g.maos[i][2] + 0.035, V.Q.guidao, A.mao[i]);
       if (bici) for (i = 0; i < 2; i++) { lado = i ? -1 : 1; var pc = Math.cos(V.pedal) * lado, ps = Math.sin(V.pedal) * lado; levar3(A.pe[i], lado * 0.125, g.pedivela.y + g.pedivela.r * pc + 0.085, g.pedivela.z + g.pedivela.r * ps - 0.09); A.peArfa[i] = 0.12 + 0.28 * -ps; }
       else for (i = 0; i < 2; i++) { lado = i ? -1 : 1; levar3(A.pe[i], lado * 0.175, g.pes[i][1] + 0.09, g.pes[i][2] - 0.1); A.peArfa[i] = i && freia ? 0.3 : 0.05; }
       // parada: o pé esquerdo no chão, no lado para onde ela descansa
@@ -923,7 +924,7 @@ var Veiculos = (function () {
     /** Desliga o desenho para o motorista de prova correr minutos de estrada em segundos. */
     semDesenho: function (sim) { if (!desenharDeVerdade) desenharDeVerdade = Palco.desenhar; Palco.desenhar = sim ? function () {} : desenharDeVerdade; },
     /** Câmera solta [x, y, z, alvoX, alvoY, alvoZ] e desenha: só para fotografar. */
-    foto: function (a) { var c = Palco.camera; Jogador.boneco.mostrar(false); c.position.set(a[0], a[1], a[2]); c.up.set(0, 1, 0); alvo.set(a[3], a[4], a[5]); c.lookAt(alvo); c.fov = a[6] || 45; c.updateProjectionMatrix(); Palco.desenhar(); },
+    foto: function (a, corpo) { var c = Palco.camera; if (!corpo) Jogador.boneco.mostrar(false); c.position.set(a[0], a[1], a[2]); c.up.set(0, 1, 0); alvo.set(a[3], a[4], a[5]); c.lookAt(alvo); c.fov = a[6] || 45; c.updateProjectionMatrix(); Palco.desenhar(); },
     olhar: function (yaw, pitch) { C.yaw = yaw; C.pitch = pitch; C.solto = -1e9; }, litros: function () { return litros.slice(); }, obra: function () { return obra.que; },
     /** Alturas do veículo e do corpo, para conferir mão no volante e pé no pedal. */
     corpo: function () { var m = new THREE.Matrix4(), v = new THREE.Vector3(), r = {}, L = Jogador.boneco.lugares, B = Malhas.BONECO, inv = new THREE.Matrix4(); VeiculoVisual.matriz(0, inv); inv.invert(); [['maoE', 6, B.mao], ['maoD', 7, B.mao], ['peE', 8, 0.37], ['peD', 9, 0.37]].forEach(function (q) { m.fromArray(L[q[1]]); v.set(0, -q[2], 0).applyMatrix4(m).applyMatrix4(inv); r[q[0]] = [v.x, v.y, v.z]; }); r.alvo = JSON.parse(JSON.stringify(VeiculoVisual.alvo)); return r; },

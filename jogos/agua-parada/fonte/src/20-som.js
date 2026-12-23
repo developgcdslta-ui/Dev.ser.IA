@@ -397,8 +397,6 @@ var Som = (function () {
   });
 
   var API = {
-    /** Outro arquivo acrescenta um som: `ficha` = uma linha de LISTA; a receita entra em SomReceitas com o mesmo nome. Antes de `iniciar`. */
-    registrar: function (nome, ficha, umaSo) { LISTA[nome] = ficha; if (umaSo) UMA_SO[nome] = umaSo; },
     /** A mesa e o contexto para um som contínuo (motor), ou null se agora não dá para tocar. */
     canal: function () { return podeTocar() && ctx.state === 'running' && nivelMundo > 0 ? mesa : null; },
     iniciar: function (somLigado, vol) { ligado = somLigado !== false; if (Number.isFinite(vol)) volume = limitar(vol, 0, 10) / 10; if (NO_CONSOLE) desbloquear(); if (ligado) assar(); },

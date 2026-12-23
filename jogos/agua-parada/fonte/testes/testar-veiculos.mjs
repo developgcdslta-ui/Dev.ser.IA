@@ -56,6 +56,8 @@ let e = await ve('estado'); conferir(e && e.fase === 'entra', 'o toque começa a
 await andar(0.5); e = await ve('estado'); conferir(e && e.porta > 0.3, 'no meio do caminho a porta está aberta', e && e.porta); await jogo.capturar('entrando-no-seda.png');
 await andar(0.6); e = await ve('estado'); conferir(e && e.fase === 'dirige' && e.porta < 0.05, 'em 1 s está ao volante, porta fechada', e && [e.fase, e.porta]);
 await andar(0.9); e = await ve('estado'); conferir(e.motor, 'o motor pegou');
+const mot = () => pg(() => __PULSY_TEST__.motor.estado()); await esperar(150); await andar(0.1); let mo = await mot(); conferir(mo.tocando === 'sedan' && mo.nos <= 8, 'o som do motor toca, em poucos nós', mo);
+const lac = await pg(() => __PULSY_TEST__.motor.lacos()); conferir(Object.values(lac).every((l) => l.every(([r, p, s]) => r > 0.05 && r < 0.6 && p <= 1.001 && s < 0.25)), 'cada laço de motor tem corpo e fecha sem estalo', lac);
 const corpo = await ve('corpo'); conferir(corpo && corpo.alvo, 'o corpo está sentado', corpo && corpo.maoE);
 
 console.log('\nBotões na tela');
@@ -87,7 +89,7 @@ await pg(() => PulsyGame.onButton('a', true)); await andar(3); await pg(() => Pu
 await pg(() => PulsyGame.onButton('r', true)); await andar(3.5); await pg(() => PulsyGame.onButton('r', false)); e = await ve('estado'); conferir(e.v < 0.4, 'o freio de mão para', e.v);
 await tocar(acao('sair')); e = await ve('estado'); conferir(e && e.fase === 'sai', 'parado, sai', e && e.fase); await andar(1.2);
 let p = await T('posicao'), S = (await ve('frota'))[SEDAN]; e = await ve('estado'); const dl = (p[0] - S.x) * Math.cos(S.rumo) - (p[2] - S.z) * Math.sin(S.rumo);
-conferir(!e && dl > 1 && dl < 2.6 && !S.motor, 'fica de pé ao lado da porta do motorista, motor desligado', [e, dl, S.motor]);
+conferir(!e && dl > 1 && dl < 2.6 && !S.motor, 'fica de pé ao lado da porta do motorista, motor desligado', [e, dl, S.motor]); conferir(!(await mot()).tocando, 'e o som do motor some');
 const x0 = p[0], z0 = p[2]; await pg(() => PulsyGame.onAxis(0, -1)); await andar(1); await pg(() => PulsyGame.onAxis(0, 0)); p = await T('posicao'); conferir(Math.hypot(p[0] - x0, p[2] - z0) > 1.5, 'e volta a andar a pé');
 
 console.log('\nVelocidade máxima da tabela');
@@ -147,6 +149,9 @@ await ve('definir', SEDAN, { falta: ['pneu'] }); await naPorta(SEDAN); bx = awai
 await pg(() => { __PULSY_TEST__.inventario.dar('pneu', 1); __PULSY_TEST__.inventario.dar('chave-inglesa', 1); }); await naPorta(SEDAN); bx = await caixa(acao('interagir')); await tocar(acao('interagir')); await andar(16); S = (await ve('frota'))[SEDAN]; conferir(!S.falta.length, 'com o pneu e a chave, conserta', [bx && bx.txt, S.falta]);
 await naPorta(SEDAN, 0, -2.9, 0); await pg((i) => { const V = __PULSY_TEST__.veiculos.frota()[i], s = Math.sin(V.rumo), c = Math.cos(V.rumo), t = __aguaParada.teste; t.teleportar(V.x - s * 3.1, V.z - c * 3.1); t.olharPara(Math.atan2(-s, -c), 0.1, 3); t.avancar(0.2); }, SEDAN); bx = await caixa(acao('interagir')); conferir(bx && /porta-malas/i.test(bx.txt), 'atrás do carro está o porta-malas', bx && bx.txt); await tocar(acao('interagir')); await andar(0.4); await andar(3); const abriu = await jogo.estado(['mochila', 'jogando'], 1500); conferir((await ve('frota'))[SEDAN].itens >= 0, 'que abre como qualquer recipiente', abriu); await jogo.capturar('porta-malas.png');
 if (abriu === 'mochila') { await jogo.botao('b'); await jogo.estado(['jogando'], 2500); }
+
+await ve('semDesenho', true); await naEstrada(SEDAN, -560, 679.5, 1.785, 0, { comb: 3 }); await pg(() => { const t = __aguaParada.teste, p = [-560, 684]; for (const [dx, dz] of [[2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2], [1.6, 1.6], [-1.6, -1.6]]) { t.teleportar(p[0] + dx, p[1] + dz); t.olharPara(Math.atan2(dx, dz), 0, 3); t.avancar(0.3); const c = __PULSY_TEST__.veiculos.contato(); if (c && c.que === 'bomba') return; } });
+await ve('semDesenho', false); bx = await caixa(acao('interagir')); const l0 = (await ve('litros'))[0]; conferir(bx && /bomb|abastecer/i.test(bx.txt), 'a bomba do posto se oferece', bx && bx.txt); await tocar(acao('interagir')); await andar(26); S = (await ve('frota'))[SEDAN]; const l1 = (await ve('litros'))[0]; conferir(S.comb > 8 && l1 < l0 && perto(S.comb - 3, l0 - l1, 0.3), 'e passa a gasolina para o carro parado ao lado', [S.comb, l0, l1]); await jogo.capturar('bomba.png');
 
 console.log('\nSalvar e voltar');
 await naEstrada(SEDAN, -600, 678.5, 1.785, 3, { comb: 17.25, vida: 188 }); await andar(0.3); const an = (await ve('frota'))[SEDAN], ea = await ve('estado');

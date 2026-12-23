@@ -198,7 +198,7 @@ var VeiculoVisual = (function () {
     }
     for (i = 0; i <= n; i++) {   // o leque acompanha o chão à frente
       var d = 0.4 + 17 * Math.pow(i / n, 1.5), L = G.capo + d;
-      I[i] = Math.max(-3, Math.min(3, Mundo.altura(Q.x + sx * L, Q.z + cx * L) + 0.07 - (E[13] + E[9] * d)));
+      I[i] = Math.max(-3, Math.min(3, Mundo.altura(Q.x + sx * L, Q.z + cx * L) + (typeof Estradas !== 'undefined' && Estradas.capa ? Estradas.capa(Q.x + sx * L, Q.z + cx * L) : 0) + 0.07 - (E[13] + E[9] * d)));
     }
     u.forca.value = forca; u.trava.value = trava; facho.visible = forca > 0.02 || trava > 0.02;
   }
