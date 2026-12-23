@@ -239,6 +239,75 @@ for (const p of [{ sens: 3 }, { sens: 5 }, { sens: 8, inverterY: true }]) {
 conferir(giros[0][0] < giros[1][0] * 0.8 && giros[2][0] > giros[1][0] * 1.4 && giros[1][1] > 0 && giros[2][1] < 0, 'sensibilidade e Y invertido das opções valem na hora', giros);
 await pg(() => { window.__PULSY_TEST__.configurar({}); window.__PULSY_TEST__.ajuda('desligado'); });
 
+console.log('\n[Arma na mão: mira, peças móveis, recarga e golpe]');
+await pg(() => {
+  // de posse de cada arma, em 1ª pessoa, cheia e com reserva
+  C.cheio = { pistola: 12, revolver: 6, escopeta: 5, submetralhadora: 30, fuzil: 30, 'rifle-de-caca': 5, besta: 1, 'arma-de-cano': 1, 'lanca-granadas': 1, 'lanca-chamas': 100 };
+  C.usar = (id, n) => { C.ar.dar(id); if (C.ar.estado().atalhos.indexOf(id) < 0) { C.ar.equipar(C.ar.estado().atalhos.find((x) => x && x !== id)); C.t.avancar(1); C.ar.dar(id); } C.zerar(1, id); C.ar.darMunicao(id, 60); C.ar.porPente(id, n === undefined ? C.cheio[id] : n); C.t.avancar(0.5); return C.ar.estado().id === id; };
+});
+const pontaria = await pg(() => {
+  const r = {};
+  for (const id of ['pistola', 'revolver', 'escopeta', 'submetralhadora', 'fuzil', 'besta', 'arma-de-cano']) {
+    const ok = C.usar(id); C.toque('l'); C.t.avancar(0.6); const v = C.ar.vista(); r[id] = [ok, v.massa[0], v.massa[1], v.classes, v.chamadas]; C.toque('l'); C.t.avancar(0.4); r[id].push(C.ar.vista().classes);
+  }
+  return r;
+});
+conferir(Object.values(pontaria).every((x) => x[0] && Math.abs(x[1]) < 0.012 && Math.abs(x[2]) < 0.012), 'mira de ferro: o topo da massa fica no centro da tela, que é onde o tiro sai', pontaria);
+conferir(Object.values(pontaria).every((x) => /mira-ferro/.test(x[3]) && !/mira-ferro/.test(x[5]) && x[4] <= 4), 'mirando, a classe mira-ferro apaga o retículo comum, e sai ao baixar a arma', pontaria);
+const naMassa = await pg(() => { C.usar('pistola'); C.toque('l'); C.t.avancar(0.6); const id = C.af.por('andarilho', C.X, C.Z - 14, Math.PI, 'parado'); C.mirarEm(C.af.cabeca(id)); C.toque('a'); const v = C.af.lista().find((e) => e.id === id).vida; C.toque('l'); C.t.avancar(0.4); return v; });
+conferir(naMassa === 0, 'com a massa na cabeça a 14 m, o tiro pega na cabeça', naMassa);
+const luneta = await pg(() => { C.usar('rifle-de-caca'); const f0 = window.__PULSY_TEST__.mira().fov; C.toque('l'); C.t.avancar(0.7); const v = C.ar.vista(), e = document.getElementById('luneta'), r = { luneta: v.luneta, classes: v.classes, chamadas: v.chamadas, visivel: !!e && getComputedStyle(e).display !== 'none', f0, f1: window.__PULSY_TEST__.mira().fov }; C.toque('l'); C.t.avancar(0.5); r.depois = [C.ar.vista().luneta, getComputedStyle(e).display]; return r; });
+conferir(luneta.luneta && luneta.visivel && /mira-luneta/.test(luneta.classes) && luneta.chamadas === 0 && luneta.f1 < luneta.f0 * 0.5 && !luneta.depois[0] && luneta.depois[1] === 'none', 'rifle: a luneta redonda entra com campo menor, sem desenhar a arma, e sai', luneta);
+const pecas = await pg(() => {
+  const r = {};
+  C.usar('pistola', 2); C.botao('a', true); C.t.avancar(1 / 30); const v = C.ar.vista(); r.quadro1 = [v.movel, v.coice]; C.botao('a', false); C.t.avancar(0.3); r.volta = C.ar.vista().movel;
+  C.usar('pistola', 1); C.toque('a'); C.t.avancar(0.12); r.seca = C.ar.vista().movel;
+  C.usar('escopeta', 5); C.toque('a'); C.t.avancar(0.1); r.bomba0 = C.ar.vista().movel; let m = 0; for (let k = 0; k < 14; k++) { C.t.avancar(1 / 30); m = Math.max(m, C.ar.vista().movel); } r.bomba = m;
+  C.usar('rifle-de-caca', 5); C.toque('a'); let a = 0, b = 0; for (let k = 0; k < 32; k++) { C.t.avancar(1 / 30); a = Math.max(a, C.ar.vista().movel); b = Math.max(b, C.ar.vista().abre); } r.ferrolho = [a, b];
+  return r;
+});
+conferir(pecas.quadro1[0] > 0.4 && pecas.quadro1[1] > 0.6 && pecas.volta < 0.02, 'ferrolho recua e a arma levanta no mesmo quadro do clarão, e voltam', pecas);
+conferir(pecas.seca > 0.95, 'pistola seca fica com o ferrolho aberto', pecas.seca);
+conferir(pecas.bomba0 < 0.05 && pecas.bomba > 0.8 && pecas.ferrolho[0] > 0.8 && pecas.ferrolho[1] > 0.8, 'escopeta e rifle: a bomba e o ferrolho andam depois do tiro, não junto', pecas);
+const etapas = await pg(() => {
+  const r = {};
+  for (const id of ['pistola', 'revolver', 'submetralhadora', 'fuzil', 'rifle-de-caca', 'besta', 'arma-de-cano', 'lanca-granadas']) {
+    C.usar(id, 0); C.t.avancar(1 / 30); if (!C.ar.estado().recarregando) C.ar.recarregar();
+    let maos = 0, t = 0, entrou = -1, cham = 0;
+    while (t < 4.5) { C.t.avancar(1 / 30); t += 1 / 30; const v = C.ar.vista(), e = C.ar.estado(); cham = Math.max(cham, v.chamadas); if (v.penteFora && v.penteVisivel) maos++; if (entrou < 0 && e.pente > 0) entrou = e.recarregando; if (!e.recarregando && e.pente > 0) break; }
+    r[id] = { t: +t.toFixed(2), entrou: +entrou.toFixed(2), maos, cham, pente: C.ar.estado().pente };
+  }
+  return r;
+});
+conferir(Object.values(etapas).every((x) => x.pente > 0 && x.maos >= 2 && x.entrou > 0.4 && x.entrou < 0.95 && x.cham <= 4), 'recarga de cada arma: a mão traz o pente à vista, a bala entra na etapa do encaixe, até 4 chamadas', etapas);
+const tatica = await pg(() => {
+  const mede = (n) => { C.usar('fuzil', n); C.ar.recarregar(); let t = 0, m = 0; while (t < 4) { C.t.avancar(1 / 30); t += 1 / 30; m = Math.max(m, t > 1.3 ? C.ar.vista().movel : 0); if (!C.ar.estado().recarregando) break; } return [t, m, C.ar.estado().pente]; };
+  const cheia = mede(10), seca = mede(0);
+  C.usar('fuzil', 10); C.ar.recarregar(); let t = 0; while (t < 3 && C.ar.estado().pente < 30) { C.t.avancar(1 / 30); t += 1 / 30; } const meio = C.ar.estado().recarregando; C.ar.equipar('pistola'); C.t.avancar(0.8); C.ar.equipar('fuzil'); C.t.avancar(0.8);
+  return { cheia, seca, meio, depois: C.ar.estado().pente };
+});
+conferir(tatica.cheia[0] < tatica.seca[0] && tatica.cheia[1] < 0.1 && tatica.seca[1] > 0.8, 'com bala na agulha a recarga é mais curta e não puxa o ferrolho; seca, puxa', tatica);
+conferir(tatica.meio > 0 && tatica.depois === 30, 'cancelar depois do encaixe respeita o que já entrou', tatica);
+const casca = await pg(() => {
+  const n = () => window.__PULSY_TEST__.efeitos().capsulas, r = {};
+  C.usar('revolver', 6); C.t.avancar(9); const a = n(); C.toque('a'); C.t.avancar(0.3); r.tiro = n() - a; C.ar.porPente('revolver', 0); C.t.avancar(0.2); C.ar.recarregar(); C.t.avancar(1.2); r.recarga = n() - a; return r;
+});
+conferir(casca.tiro === 0 && casca.recarga >= 6, 'revólver: as cápsulas só caem quando o tambor abre', casca);
+const golpes = await pg(() => {
+  const r = { lados: [], y: 9, cham: 0 }; C.usar('pe-de-cabra');
+  for (let k = 0; k < 3; k++) { C.botao('a', true); C.t.avancar(1 / 30); r.lados.push(C.ar.golpe().lado); C.botao('a', false); for (let i = 0; i < 36; i++) { C.t.avancar(1 / 30); r.y = Math.min(r.y, C.ar.golpe().y); r.cham = Math.max(r.cham, C.ar.vista().chamadas); } }
+  return r;
+});
+conferir(golpes.lados[0] !== golpes.lados[1] && golpes.lados[0] === golpes.lados[2] && golpes.y > -0.34 && golpes.cham <= 4, 'corpo a corpo: alterna dois golpes e volta sem sumir da tela', golpes);
+const sacar = await pg(() => { C.usar('pistola'); C.ar.equipar('pe-de-cabra'); let t = 0; while (t < 1 && C.ar.estado().id !== 'pe-de-cabra') { C.t.avancar(1 / 30); t += 1 / 30; } let u = t; while (u < 1 && C.ar.vista().p[1] < -0.27) { C.t.avancar(1 / 30); u += 1 / 30; } return [t, u]; });
+conferir(sacar[0] > 0.08 && sacar[0] < 0.17 && sacar[1] < 0.42, `trocar: desce em ${Math.round(sacar[0] * 1000)} ms e está na mão em ${Math.round(sacar[1] * 1000)} ms`, sacar);
+
+const atalho = await pg(() => {
+  const A = window.__PULSY_TEST__.armas, l = () => A.estado().atalhos.slice(), r = {}; C.t.avancar(0.5); C.usar('pistola', 0); A.recarregar(); C.t.avancar(0.3); r.antes = A.estado().recarregando;
+  const v = A.estado().vaga, o = (v + 1) % 4, a0 = l(); r.ok = A.porAtalho(o, 'pistola'); r.trocou = l()[o] === 'pistola' && l()[v] === a0[o]; r.depois = A.estado().recarregando; r.nao = [A.porAtalho(4, 'pistola'), A.porAtalho(0, 'nada'), A.porAtalho(0, 'granada')]; A.porAtalho(v, 'pistola'); r.volta = JSON.stringify(l()) === JSON.stringify(a0); return r;
+});
+conferir(atalho.antes > 0 && atalho.ok && atalho.trocou && atalho.depois === 0 && !atalho.nao.some(Boolean) && atalho.volta, 'porAtalho troca as duas de lugar, corta a recarga e recusa o que não é arma de mão', atalho);
+
 console.log('\n[Memória e erros]');
 const mem = await pg(() => {
   C.zerar(1, 'pistola'); const filhos = () => document.querySelectorAll('*').length;

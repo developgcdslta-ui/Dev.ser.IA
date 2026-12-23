@@ -597,11 +597,12 @@ var Jogador = (function () {
   }
 
   // ── tranco: o tiro sobe a mira, que volta sozinha em ~0,25 s. O golpe levado sacode. ─────
-  /** Tranco de `graus` para cima e `lado` graus para o lado (sinal livre). */
-  function tranco(graus, lado) {
+  /** Tranco de `graus` para cima e `lado` graus para o lado (sinal livre). `ja`: a câmera sobe no mesmo quadro do clarão. */
+  function tranco(graus, lado, ja) {
     J.coiceAlvo = Math.min(J.coiceAlvo + graus * GRAU, 12 * GRAU);
     J.coiceLadoAlvo = limitar(J.coiceLadoAlvo + (lado || 0) * GRAU, -4 * GRAU, 4 * GRAU);
     J.coiceEspera = 0.05;
+    if (ja && J.pronto) { J.coice = misturar(J.coice, J.coiceAlvo, 0.6); J.coiceLado = misturar(J.coiceLado, J.coiceLadoAlvo, 0.6); apontarCamera(false, 0); }
   }
   function andarCoice(dt) {
     J.coiceEspera -= dt;
