@@ -131,7 +131,7 @@ var Afogados = (function () {
     MODO[i] = Math.floor(sorte() * 210);
     JEITO[i] = 0.88 + sorte() * 0.24; TAM[i] = 0.93 + sorte() * 0.13;
     PISO[i] = Colisao.pisoEm(x, z, Mundo.altura(x, z) + 0.6);
-    lote.formar(i, E[0] * (0.95 + sorte() * 0.12), E[1], E[2]); lote.saltar(i); lote.sombrear(i, x, z, -1); pintar(i, 1);
+    lote.formar(i, E[0] * (0.95 + sorte() * 0.12), E[1], E[2]); lote.saltar(i); lote.sombrear(i, x, z, -1, PISO[i]); pintar(i, 1);
     mudar(i, estado || (sorte() < 0.6 ? PARADO : VAGANDO));
     if (EST[i] === PARADO) AUX[i] = 20 + sorte() * 20;
     else if (EST[i] === VAGANDO) { AX[i] = x + (sorte() - 0.5) * 30; AZ[i] = z + (sorte() - 0.5) * 30; }
@@ -550,7 +550,7 @@ var Afogados = (function () {
     frear(i, dt);
   }
   function desenhar(i, e, T, passo, dt) {
-    lote.sombrear(i, X[i], Z[i], dt);
+    lote.sombrear(i, X[i], Z[i], dt, PISO[i]);
     var tipo, fase;
     if (e === ATACANDO) {
       // fase do golpe: braços no alto até 0,29 s, descida até bater em 0,4 s, volta

@@ -180,10 +180,11 @@ var Bonecos = (function () {
         cor.toArray(tons3[q], i * 3);
       }
     };
-    /** Escurece o boneco `i` conforme a sombra do sol no chão em (x, z), aos poucos. Chame antes de `por`. */
-    B.sombrear = function (i, x, z, dt) {
+    /** Escurece o boneco `i` conforme a sombra do sol no chão em (x, z) e, com `y`, a luz do cômodo, aos poucos. Chame antes de `por`. */
+    B.sombrear = function (i, x, z, dt, y) {
       if (typeof Pedacos === 'undefined' || typeof Pedacos.sombraEm !== 'function') return;
-      luz[i] = misturar(luz[i], 1 - 0.42 * Pedacos.sombraEm(x, z), dt < 0 ? 1 : suave(9, dt));
+      var dentro = y !== undefined && typeof Construcoes !== 'undefined' && Construcoes.luzEm ? Construcoes.luzEm(x, y + 1, z) : 1;
+      luz[i] = misturar(luz[i], dentro < 1 ? dentro : 1 - 0.42 * Pedacos.sombraEm(x, z), dt < 0 ? 1 : suave(9, dt));
     };
     /** Leva à placa só quem está de pé no lote e, com `camera`, dentro da vista e antes da névoa fechar. */
     B.compor = function (camera) {
@@ -580,7 +581,7 @@ var Jogador = (function () {
     J.boneco.andar(dt);
     J.respiro += dt * 0.3;
     if (J.respiro > 1) J.respiro -= 1;
-    J.boneco.sombrear(0, J.pos.x, J.pos.z, dt);
+    J.boneco.sombrear(0, J.pos.x, J.pos.z, dt, J.pos.y);
     aplicarTransformacao();
     if (pousou) { Som.pouso(); Eventos.emitir('barulho', J.pos.x, J.pos.z, 10, 'queda'); }
     apontarCamera(false, dt);
@@ -766,7 +767,7 @@ var Jogador = (function () {
   function teleportar(x, z) {
     posicionar(x, z, J.rumo);
     Pedacos.preparar(J.pos.x, J.pos.z);
-    if (J.boneco) J.boneco.sombrear(0, x, z, -1);
+    if (J.boneco) J.boneco.sombrear(0, x, z, -1, J.pos.y);
     posicionar(x, z, J.rumo);
   }
 
