@@ -111,7 +111,7 @@ var Telas = (function () {
       escolher();
     }, 'tela'));
     var v = el.querySelector('[data-voltar]');
-    if (v) v.addEventListener('pointerup', protegido(function () { if (!travada()) { Som.menu(); d.voltar(); } }, 'voltar'));
+    if (v) v.addEventListener('pointerup', protegido(function () { if (!travada()) { Som.cancelar(); d.voltar(); } }, 'voltar'));
     var pg = el.querySelectorAll('[data-virar]');
     for (i = 0; i < pg.length; i++) pg[i].addEventListener('pointerup', protegido(function (ev) { Som.menu(); d.virar(Number(ev.currentTarget.getAttribute('data-virar'))); }, 'virar'));
     var abas = el.querySelectorAll('[data-aba]');
@@ -176,7 +176,7 @@ var Telas = (function () {
     if ((b === 'l' || b === 'r') && d.irAba) { Som.menu(); d.irAba(d.aba + (b === 'l' ? -1 : 1)); return true; }
     if ((b === 'l' || b === 'r') && d.virar) { Som.menu(); d.virar(b === 'l' ? -1 : 1); return true; }
     if (b === 'a') { if (d.itens) escolher(); else if (d.virar) d.virar(1); return true; }
-    if (b === 'b') { if (T.voltar) { Som.menu(); T.voltar(); } return true; }
+    if (b === 'b') { if (T.voltar) { Som.cancelar(); T.voltar(); } return true; }
     if (b === 'start') { if (d.aoMais) d.aoMais(); else if (T.voltar) T.voltar(); return true; }
     return true;
   }

@@ -24,6 +24,7 @@ const congelar = () => pg(() => { window.requestAnimationFrame = function () { r
 conferir(await jogo.comecar(), 'começa a partida');
 await calmo();
 await congelar(); await esperar(100);
+await pg(() => window.__PULSY_TEST__.sobrevivencia.sorte(1));   // sem sangrar por acaso: as contas são exatas
 
 // ── vida e dano ─────────────────────────────────────────────────────────────────────────────
 console.log('\n[Vida e fôlego]');
@@ -48,9 +49,9 @@ console.log('\n[Vida e fôlego]');
   await pg(() => window.__PULSY_TEST__.sobrevivencia.definir(20)); await T('avancar', 0.3);
   const mal = await pg(() => ({ c: document.getElementById('barra-vida').className, n: document.querySelector('#barra-vida b').textContent, v: document.getElementById('vinheta').className, a: document.getElementById('aviso').textContent }));
   conferir(/critica/.test(mal.c) && /^2[01]$/.test(mal.n) && mal.v === 'visivel' && /saia daí/.test(mal.a), 'vida baixa: número, barra crítica, vinheta e aviso', mal);
+  const cura = await pg(() => { const S = window.__PULSY_TEST__.sobrevivencia, r = []; for (const [f, s] of [[40, 80], [60, 60], [90, 90]]) { S.definir(20); S.barras(f, s); S.passar(60, false, false); r.push(Math.round((S.estado().vida - 20) * 10) / 10); } S.definir(24); return r; });
+  conferir(cura[0] === 0 && cura[1] === 1 && cura[2] === 3, 'a vida só volta com fome e sede acima da metade: 1 por minuto, 3 bem alimentado', cura);
   await T('avancar', 14);
-  const c = await vida();
-  conferir(c.vida > 22 && c.vida < 40, 'sem apanhar, a vida volta devagar', c.vida);
 
   await pg(() => { window.__PULSY_TEST__.sobrevivencia.definir(100, 100); window.PulsyGame.onAxis(0, -1); window.PulsyGame.onButton('b', true); });
   await T('avancar', 3);
@@ -110,10 +111,11 @@ console.log('\n[Tamanhos de tela]');
 const medirHud = () => pg(() => {
   const H = window.__PULSY_TEST__.hud, t = window.__aguaParada.teste, p = t.posicao();
   H.aviso('Você está mal: saia daí agora', 9); H.regiao(2); H.objetivo('Siga até a Vila do Entroncamento', p[0] + 500, p[2]); H.emitir('barulho', p[0], p[2], 90, 'tiro');
-  window.__PULSY_TEST__.sobrevivencia.definir(20, 20); t.avancar(0.1);
-  document.querySelectorAll('#aviso,#objetivo,#regiao-placa').forEach((e) => { e.style.transition = 'none'; });
+  const S = window.__PULSY_TEST__.sobrevivencia, I = window.__PULSY_TEST__.inventario;
+  S.definir(20, 20); S.barras(20, 20); S.ligar('sangramento'); S.ligar('enjoo'); S.ligar('fratura'); ['atadura', 'silenciador-improvisado', 'kit-de-reparo-de-arma', 'agua-limpa'].forEach((x) => { I.remover(x, I.conta(x)); I.dar(x, 1); }); t.avancar(0.5);
+  document.querySelectorAll('#aviso,#objetivo,#regiao-placa,#pegos div').forEach((e) => { e.style.transition = 'none'; });
   const c = [];
-  for (const s of ['#barra-vida', '#barra-folego', '#bussola', '#relogio', '#objetivo', '#aviso', '#regiao-placa', '#barulho', '#mira .ponto-mira', '#toque .botao', '#toque .t-atalho', '#toque .t-municao']) for (const e of document.querySelectorAll(s)) {
+  for (const s of ['#barra-vida', '#barra-folego', '#barra-sede', '#barra-fome', '#estados span', '#pegos div', '.t-enfaixar', '#bussola', '#relogio', '#objetivo', '#aviso', '#regiao-placa', '#barulho', '#mira .ponto-mira', '#toque .botao', '#toque .t-atalho', '#toque .t-municao']) for (const e of document.querySelectorAll(s)) {
     const r = e.getBoundingClientRect(); if (r.width > 0 && getComputedStyle(e).display !== 'none') c.push({ n: e.id || e.className, x1: r.left, y1: r.top, x2: r.right, y2: r.bottom });
   }
   const ruins = [], fora = c.filter((a) => a.x1 < 0 || a.y1 < 0 || a.x2 > innerWidth + 0.5 || a.y2 > innerHeight + 0.5).map((a) => a.n);
@@ -151,6 +153,13 @@ for (const [l, a] of [[828, 411], [740, 360], [915, 412], [1280, 720]]) {
   conferir(!ruins.length, `${l}×${a}: pausa, opções e ajuda cabem sem rolar, com alvos de 44 px`, ruins);
 }
 await jogo.pagina.setViewportSize({ width: 828, height: 411 }); await esperar(150);
+{
+  await T('avancar', 5); await pg(() => { document.body.classList.add('canhoto'); });
+  const topo = await medirHud();   // canhoto: os botões de baixo trocam de lado (12-toque), a faixa do alto não
+  conferir(!topo.ruins.length && !topo.fora.length, 'canhoto: a faixa do alto continua sem sobreposição', topo);
+  await pg(() => { document.body.classList.remove('canhoto'); });
+}
+await pg(() => { const S = window.__PULSY_TEST__.sobrevivencia; S.sarar(); S.barras(90, 90); });
 
 // ── opções e preferências, só pelo controle e pelo toque ────────────────────────────────────
 console.log('\n[Opções]');
@@ -161,7 +170,7 @@ console.log('\n[Opções]');
   await jogo.botao('a'); conferir(/toque de novo/.test(await foco()) && await jogo.estado(['pausa'], 500) === 'pausa', '"Menu" pede confirmação');
   await jogo.botao('up'); conferir(/Recomeçar/.test(await foco()), 'mudar de item cancela a confirmação');
   await jogo.botao('up'); await jogo.botao('up'); await jogo.botao('a');
-  conferir(/Opções/i.test(await texto()) && /Sensibilidade do olhar/.test(await foco()), 'Opções abre em Controles');
+  conferir(/Opções/i.test(await texto()) && /^Sensibilidade/.test(await foco()), 'Opções abre em Controles');
   await jogo.botao('right'); await jogo.botao('right');
   await jogo.botao('down'); await jogo.botao('down'); await jogo.botao('a');
   let p = await T('prefs');
@@ -208,7 +217,7 @@ console.log('\n[Morte]');
   }, PARTIDA);
   conferir(r.e === 'morte', 'a morte abre a tela e ignora os botões na hora', r.e);
   conferir(/Você afundou/.test(r.t) && /Pego por um andarilho/.test(r.t) && /acorda no dia 4/.test(r.t), 'mostra a causa, os dias e onde acorda', r.t);
-  conferir(r.s.relogio.dia === 4 && r.s.relogio.hora === 6 && r.s.acordar === true && r.s.sistemas.sobrevivencia.v === 60 && r.s.sistemas.jogador.p[0] === -760, 'o save é gravado no instante da morte, já acordando no dia seguinte', r.s);
+  conferir(r.s.relogio.dia === 4 && r.s.relogio.hora === 16.5 && r.s.acordar === true && r.s.sistemas.sobrevivencia.v === 60 && r.s.sistemas.jogador.p[0] === -760, 'o save é gravado no instante da morte, já acordando no dia seguinte', r.s);
   conferir(r.som.submerso === true, 'o som afunda junto', r.som);
   await esperar(250); await jogo.botao('a', 40);
   conferir(await jogo.estado(['morte'], 300) === 'morte', 'antes de 500 ms o A ainda não vale');

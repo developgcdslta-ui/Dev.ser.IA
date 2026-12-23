@@ -4,7 +4,7 @@
 // O jogo é jogado em TELA CHEIA, com os botões dele. O Console sempre abre o cartucho na cabine e só dá a
 // tela cheia depois de um toque de verdade: por isso a primeira tela é a PORTA ("Toque para jogar").
 //
-// Estados: carregando → porta → titulo → jogando ⇄ pausa / aguardando ("Toque para seguir") / morte.
+// Estados: carregando → porta → titulo → jogando ⇄ mochila / pausa / aguardando ("Toque para seguir") / morte.
 // Voltar à cabine no meio do jogo grava, para e mostra a porta outra vez. Sem ponte de tela (app antigo) ou
 // se o Console não abrir a tela cheia, vale a RESERVA: joga-se na área que houver, com os mesmos botões.
 //
@@ -13,7 +13,7 @@
 var Jogo = (function () {
   var estado = 'carregando';
   var prefs = null;
-  var partida = { dia: 1, hora: 8 };
+  var partida = { dia: 1, hora: 16.5 };
   var viva = false;           // há uma partida em andamento atrás da tela atual
   var carregado = false;      // o mundo está pronto
   var reserva = false;        // sem tela cheia: joga na cabine mesmo
@@ -25,15 +25,17 @@ var Jogo = (function () {
   var raf = 0, ultimo = 0, tMundo = 0, ultimoMenu = 0, desdeSave = 0, medidorAte = 0, esperaTela = 0;
   var SALVAR_A_CADA = 120;    // segundos de jogo
   var RETORNO_X = -760, RETORNO_Z = 700;  // ponto de retorno do capítulo 1: junto ao comboio (plano 30 §12.1)
-  // Relógio provisório, até existir `Clima`: 14 h de dia em 16 min. Ainda não há noite na luz, então às
-  // 20h o relógio salta para as 6h do dia seguinte: melhor que marcar 2h da manhã com sol.
-  var AMANHECE = 6, ANOITECE = 20, HORAS_POR_SEGUNDO = 14 / 960;
+  // Relógio provisório, até existir `Clima`: a luz do vale é uma só, a de fim de tarde, então o relógio anda das
+  // 16h30 às 18h30 em 24 min e salta para as 16h30 do dia seguinte. O mostrador nunca contradiz o sol.
+  var AMANHECE = 16.5, ANOITECE = 18.5, HORAS_POR_SEGUNDO = 2 / 1440;
+  var pedeMochila = null;     // o que abrir quando o passo acabar: { fonte } (a mochila nunca abre no meio de um passo)
 
   // ── tela cheia, porta e reserva ─────────────────────────────────────────────────────────
   function temPonte() { return NO_CONSOLE && typeof window.__pulsyScreen === 'function'; }
   function precisaPorta() { return temPonte() && Palco.tela !== 'full' && !reserva; }
 
   function abrirPorta() {
+    semMochila();
     estado = 'porta';
     Som.pausar(true);
     mostrarHud(viva);
@@ -150,10 +152,38 @@ var Jogo = (function () {
     tMundo += dt;
     if (typeof Clima === 'undefined') andarRelogio(dt);
     Sistemas.atualizar(dt); // cada sistema em try/catch (veja 00-base.js)
-    if (morreu) { morreu = false; morrer(); return; }
+    if (morreu) { morreu = false; pedeMochila = null; morrer(); return; }
+    if (Entrada.apertou('mochila') && !pedeMochila) pedeMochila = { fonte: null };
+    if (pedeMochila) { var m = pedeMochila; pedeMochila = null; mostrarMochila(m.fonte); return; }
     desdeSave += dt;
     if (desdeSave >= SALVAR_A_CADA) gravarPartidaAgora();
   }
+  // ── mochila e saque: o mundo para enquanto a folha está aberta (plano 40 §5) ─────────────
+  function mostrarMochila(fonte) {
+    estado = 'mochila';
+    Inventario.cancelarUso();
+    Entrada.soltarTudo();
+    Sistemas.aoPausar(true);
+    document.body.classList.add('em-tela');
+    Som.mundo(0.35);
+    Mochila.abrir(fonte, fecharMochila);
+  }
+  function fecharMochila() {
+    if (estado !== 'mochila') return;
+    document.body.classList.remove('em-tela');
+    desdeSave = Math.max(desdeSave, SALVAR_A_CADA - 8);   // mexeu no que tem: grava logo
+    retomarLaco();
+    Hud.refazer();
+  }
+  /** Fecha sem voltar ao jogo: quem chama já vai mostrar outra tela. */
+  function semMochila() {
+    pedeMochila = null;
+    if (!Mochila.aberta) return;
+    Mochila.esconder();
+    document.body.classList.remove('em-tela');
+  }
+
+  function naJanela(h) { return typeof Clima === 'undefined' && !(h >= AMANHECE && h < ANOITECE) ? AMANHECE : h; }
   function andarRelogio(dt) {
     var antes = Math.floor(partida.hora);
     partida.hora += dt * HORAS_POR_SEGUNDO;
@@ -189,7 +219,8 @@ var Jogo = (function () {
 
   function novoJogo() {
     Saves.apagarPartida();
-    partida = { dia: 1, hora: 8 };
+    semMochila();
+    partida = { dia: 1, hora: AMANHECE };
     Sistemas.novaPartida();
     Sobrevivencia.definirDificuldade(prefs.dificuldade);
     Jogador.definirCamera(prefs.camera);
@@ -197,7 +228,8 @@ var Jogo = (function () {
   }
 
   function continuarPartida(p) {
-    partida = { dia: p.relogio.dia, hora: p.relogio.hora };
+    semMochila();
+    partida = { dia: p.relogio.dia, hora: naJanela(p.relogio.hora) };
     Sistemas.novaPartida();
     Sobrevivencia.definirDificuldade(prefs.dificuldade);
     Sistemas.carregar(p.sistemas);
@@ -207,7 +239,7 @@ var Jogo = (function () {
 
   function aguardar() {
     estado = 'aguardando';
-    Som.pausar(true);
+    Som.mundo(0); Som.pausar(pausado());        // o mundo cala; o contexto só para na pausa de fora, e os menus se ouvem
     Sistemas.aoPausar(true);
     $('seguir-texto').textContent = t(NO_CONSOLE ? 'seguir' : 'seguirTeclado');
     $('seguir').style.display = 'flex';
@@ -219,7 +251,7 @@ var Jogo = (function () {
     document.body.classList.remove('parado');
     estado = 'jogando';
     Entrada.exigirSoltar();
-    Som.pausar(false);
+    Som.pausar(false); Som.mundo(1);
     Sistemas.aoPausar(false);
     Palco.zerarMedida();
     garantirLaco();
@@ -273,7 +305,7 @@ var Jogo = (function () {
     Telas.mostrar({
       tipo: 'morte', titulo: t('morteTitulo'), trava: 500, sub: causas[fim.causa] || causas.desconhecida,
       corpo: '<dl>' + linha(t('dia'), fim.dia) + linha(t('diasVivos'), fim.dias, fim.novo ? t('novoRecorde') : '') + linha(t('recorde'), fim.recorde) + '</dl>'
-        + '<p>' + Telas.escapar(tn('morteAcorda', fim.dia + 1) + ' ' + t('nadaPerdido')) + '</p>',
+        + '<p>' + Telas.escapar(tn('morteAcorda', fim.dia + 1) + ' ' + t(Inventario.caida ? 'perdeuMochila' : 'nadaPerdido')) + '</p>',
       itens: [{ rotulo: t('acordar'), acao: acordar }, { rotulo: t('menu'), confirmar: true, acao: function () { irTitulo(); } }],
       aoMais: acordar,
     });
@@ -293,6 +325,7 @@ var Jogo = (function () {
   function cantoCheia() { return temPonte() && Palco.tela !== 'full' ? function () { window.__pulsyScreen('full'); } : null; }
 
   function irTitulo(foco) {
+    semMochila();
     estado = 'titulo';
     viva = false; fim = null;
     document.body.classList.remove('parado');
@@ -300,7 +333,7 @@ var Jogo = (function () {
     $('seguir').style.display = 'none';
     $('medidor').style.display = 'none';
     Som.submergir(false);
-    Som.pausar(pausado());
+    Som.mundo(1); Som.pausar(pausado());
     var p = Saves.lerPartida(), itens = [];
     if (p) itens.push({ rotulo: t('continuar'), valor: function () { var s = p.sistemas.jogador.p; return resumoDe(p.relogio.dia, s[0], s[2]); }, acao: function () { var q = Saves.lerPartida(); if (q) continuarPartida(q); else novoJogo(); } });
     itens.push({ rotulo: t('novo'), confirmar: !!p, confirmarRotulo: 'novoConfirmar', acao: novoJogo });
@@ -409,7 +442,7 @@ var Jogo = (function () {
     $('seguir').style.display = 'none';
     $('medidor').style.display = 'none';
     document.body.classList.remove('parado');
-    Som.pausar(true);
+    Som.mundo(0);
     var itens = [
       { rotulo: t('continuar'), acao: fecharPausa },
       { rotulo: t('opcoes'), acao: function () { opcoes(function () { abrirPausa(1); }); } },
@@ -437,6 +470,7 @@ var Jogo = (function () {
   }
 
   function mostrarErro(msg) {
+    semMochila();
     estado = 'erro'; viva = false;
     $('carregando').style.display = 'none';
     mostrarHud(false);
@@ -448,7 +482,8 @@ var Jogo = (function () {
   // pelo Jogador a cada quadro. B nunca pausa.
   function aoBotao(b) {
     if (estado === 'carregando' || estado === 'erro') return;
-    if (b === 'select' && estado !== 'porta') { alternarSom(); return; } // − em qualquer tela
+    if (b === 'select' && estado !== 'porta') { Entrada.apertou('mochila'); alternarSom(); return; } // − é som em qualquer tela (a mochila tem botão próprio)
+    if (Mochila.aberta) { Mochila.botao(b); return; }
     if (Telas.aberta) { Telas.botao(b); return; }
     if (estado === 'aguardando') { if (b === 'a' || b === 'start') seguir(); return; }
     if (estado === 'jogando' && b === 'start') abrirPausa();
@@ -460,10 +495,10 @@ var Jogo = (function () {
     if (pausado()) {
       Entrada.soltarTudo();
       Som.pausar(true);
-      if (estado === 'jogando') { gravarPartidaAgora(); aguardar(); }
+      if (estado === 'jogando') { gravarPartidaAgora(); aguardar(); } else if (estado === 'mochila') gravarPartidaAgora();   // a folha já é uma pausa: fica aberta
     } else {
       // Voltou: o jogo continua PARADO até o jogador tocar ("Toque para seguir"). O título volta a tocar.
-      if (estado === 'titulo') Som.pausar(false);
+      if (estado !== 'porta') Som.pausar(false);
       garantirLaco();
     }
   }
@@ -541,7 +576,9 @@ var Jogo = (function () {
 
   return {
     iniciar: iniciar, aoBotao: aoBotao, mudouTela: mudouTela, pausaExterna: pausaExterna, pausaDaAba: pausaDaAba,
-    salvarSessao: salvarSessao, retomarSessao: retomarSessao, novaSessao: novaSessao, info: info,
+    salvarSessao: salvarSessao, /** Pede a mochila (fonte vazia) ou a lista de um recipiente; abre no fim do passo. */
+    abrirMochila: function (fonte) { pedeMochila = { fonte: fonte || null }; },
+    retomarSessao: retomarSessao, novaSessao: novaSessao, info: info,
     gravarAoSair: function () { gravarPartidaAgora(); if (prefs) { if (viva) prefs.camera = Jogador.cam; Saves.gravarPrefs(prefs); } },
     /** { dia, hora }: só leitura. */
     get relogio() { return partida; },
@@ -580,14 +617,25 @@ var Jogo = (function () {
   };
 })();
 
-// Objetivos provisórios, até existir a História: dois lugares de verdade do capítulo 1, com marca na bússola.
+// Objetivos provisórios, até existir a História. Ensinam a volta do jogo: chegar, vasculhar, comer e beber, seguir.
 if (typeof Historia === 'undefined') (function () {
-  var PASSOS = [{ texto: 'objSitio', x: -700, z: 524, raio: 14 }, { texto: 'objVila', x: -420, z: 260, raio: 120 }];
-  var n = 0, espera = 0, mostrado = -1;
-  function mostrar() { mostrado = n; if (n < PASSOS.length) Hud.objetivo(t(PASSOS[n].texto), PASSOS[n].x, PASSOS[n].z); else Hud.objetivo(''); }
+  var PASSOS = [
+    { texto: 'objSitio', x: -700, z: 524, raio: 14, fim: 'objFeito' }, { texto: 'objVasculhar', x: -700, z: 520, fim: 'objFezVasculhar', feito: vasculhou, pular: function () { return !Saque.haRecipientes(); } },
+    { texto: 'objComer', fim: 'objFezComer', feito: comeu }, { texto: 'objVila', x: -420, z: 260, raio: 120, fim: 'objFeito' },
+  ];
+  var n = 0, espera = 0, mostrado = -1, usou = false;
+  // Comida ou bebida na mão depois de abrir um móvel; quem não deu sorte passa com três móveis abertos.
+  function vasculhou() { return Saque.abertos >= 3 || (Saque.abertos > 0 && Inventario.pilhas().some(function (p) { return p.cat === 'comida' || p.cat === 'agua'; })); }
+  function comeu() { return usou || (Sobrevivencia.fome > 60 && Sobrevivencia.sede > 60); }
+  Eventos.ouvir('item-usado', function (id, q, z, tipo) { if (tipo === 'comer' || tipo === 'beber') usou = true; });
+  function mostrar() {
+    while (n < PASSOS.length && PASSOS[n].pular && PASSOS[n].pular()) n++;
+    mostrado = n; usou = false;
+    if (n < PASSOS.length) Hud.objetivo(t(PASSOS[n].texto), PASSOS[n].x, PASSOS[n].z); else Hud.objetivo('');
+  }
   Sistemas.registrar({
     nome: 'objetivo-provisorio', ordem: 78,
-    novaPartida: function () { n = 0; espera = 0; mostrado = -1; },
+    novaPartida: function () { n = 0; espera = 0; mostrado = -1; usou = false; },
     atualizar: function (dt) {
       espera -= dt;
       if (espera > 0) return;
@@ -595,9 +643,12 @@ if (typeof Historia === 'undefined') (function () {
       if (mostrado !== n) mostrar();
       if (n >= PASSOS.length) return;
       var p = PASSOS[n], dx = Jogador.pos.x - p.x, dz = Jogador.pos.z - p.z;
-      if (dx * dx + dz * dz < p.raio * p.raio) { n++; Hud.aviso(t('objFeito'), 3); mostrar(); }
+      if (p.raio ? dx * dx + dz * dz < p.raio * p.raio : p.feito()) { n++; Hud.aviso(t(p.fim), 3); mostrar(); }
     },
-    salvar: function () { return n; },
-    carregar: function (d) { n = Number.isFinite(d) ? limitar(Math.floor(d), 0, PASSOS.length) : 0; },
+    salvar: function () { return { p: n }; },
+    carregar: function (d) {
+      var v = d && typeof d === 'object' ? d.p : [0, 3, 4][d];   // antes eram só dois passos, num número solto
+      n = Number.isFinite(v) ? limitar(Math.floor(v), 0, PASSOS.length) : 0;
+    },
   });
 })();

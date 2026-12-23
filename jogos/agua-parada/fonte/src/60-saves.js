@@ -66,7 +66,7 @@ var Saves = (function () {
     var r = d.relogio && typeof d.relogio === 'object' ? d.relogio : {};
     return {
       versao: VERSAO, semente: num(d.semente, 0, 0, 1e12),
-      relogio: { dia: Math.floor(num(r.dia, 1, 1, 99999)), hora: num(r.hora, 8, 0, 24) },
+      relogio: { dia: Math.floor(num(r.dia, 1, 1, 99999)), hora: num(r.hora, 16.5, 0, 24) },
       sistemas: d.sistemas, acordar: d.acordar === true, // morreu e fechou o jogo: acorda no ponto de retorno
     };
   }
