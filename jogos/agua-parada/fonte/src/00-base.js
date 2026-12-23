@@ -23,7 +23,7 @@ var TXT = {
     seguir: 'Toque para seguir', seguirTeclado: 'Clique ou Enter para seguir',
     medidor: 'Medidor', dia: 'Dia', camera: 'Câmera', pessoa1: '1ª pessoa', pessoa3: '3ª pessoa',
     semPartida: 'Nenhuma partida salva', comPartida: 'Partida salva',
-    portaJogar: 'Toque para jogar', portaVoltar: 'Toque para voltar ao jogo', portaTela: 'O jogo abre em tela cheia, com botões próprios', portaAbrindo: 'Abrindo a tela cheia…', portaGuardada: 'Sua partida está guardada',
+    portaJogar: 'Toque para jogar', portaVoltar: 'Toque para voltar ao jogo', portaTela: 'O jogo abre em tela cheia, com botões próprios', portaAbrindo: 'Abrindo a tela cheia…', portaDeNovo: 'Não abriu. Toque de novo', portaGuardada: 'Sua partida está guardada',
     sairCheia: 'Sair da tela cheia', telaCheia: 'Tela cheia',
     abaControles: 'Controles', abaJogo: 'Imagem, som e jogo', sensMira: 'Sensib. na mira', mao: 'Mão dos botões', direita: 'direita', esquerda: 'esquerda', manche: 'Manche', flutuante: 'flutuante', fixo: 'fixo',
     atirar2: 'Segundo botão de atirar', mirarModo: 'Mirar', alternar: 'alternar', segurar: 'segurar', ima: 'Ímã de mira', imaAuto: 'automático', forte: 'forte', objetivo: 'Objetivo',
@@ -81,7 +81,7 @@ var TXT = {
     seguir: 'Tap to continue', seguirTeclado: 'Click or Enter to continue',
     medidor: 'Meter', dia: 'Day', camera: 'Camera', pessoa1: '1st person', pessoa3: '3rd person',
     semPartida: 'No saved game', comPartida: 'Saved game',
-    portaJogar: 'Tap to play', portaVoltar: 'Tap to return to the game', portaTela: 'The game opens in full screen with its own buttons', portaAbrindo: 'Opening full screen…', portaGuardada: 'Your game is saved',
+    portaJogar: 'Tap to play', portaVoltar: 'Tap to return to the game', portaTela: 'The game opens in full screen with its own buttons', portaAbrindo: 'Opening full screen…', portaDeNovo: 'It did not open. Tap again', portaGuardada: 'Your game is saved',
     sairCheia: 'Leave full screen', telaCheia: 'Full screen',
     abaControles: 'Controls', abaJogo: 'Picture, sound and game', sensMira: 'Aim sens.', mao: 'Button hand', direita: 'right', esquerda: 'left', manche: 'Move stick', flutuante: 'floating', fixo: 'fixed',
     atirar2: 'Second fire button', mirarModo: 'Aim', alternar: 'toggle', segurar: 'hold', ima: 'Aim magnet', imaAuto: 'auto', forte: 'strong', objetivo: 'Goal',
@@ -134,7 +134,7 @@ var TXT = {
     seguir: 'Toca para seguir', seguirTeclado: 'Clic o Enter para seguir',
     medidor: 'Medidor', dia: 'Día', camera: 'Cámara', pessoa1: '1ª persona', pessoa3: '3ª persona',
     semPartida: 'Sin partida guardada', comPartida: 'Partida guardada',
-    portaJogar: 'Toca para jugar', portaVoltar: 'Toca para volver al juego', portaTela: 'El juego se abre en pantalla completa, con botones propios', portaAbrindo: 'Abriendo la pantalla completa…', portaGuardada: 'Tu partida está guardada',
+    portaJogar: 'Toca para jugar', portaVoltar: 'Toca para volver al juego', portaTela: 'El juego se abre en pantalla completa, con botones propios', portaAbrindo: 'Abriendo la pantalla completa…', portaDeNovo: 'No se abrió. Toca otra vez', portaGuardada: 'Tu partida está guardada',
     sairCheia: 'Salir de pantalla completa', telaCheia: 'Pantalla completa',
     abaControles: 'Controles', abaJogo: 'Imagen, sonido y juego', sensMira: 'Sensib. al apuntar', mao: 'Mano de los botones', direita: 'derecha', esquerda: 'izquierda', manche: 'Palanca', flutuante: 'flotante', fixo: 'fija',
     atirar2: 'Segundo botón de disparo', mirarModo: 'Apuntar', alternar: 'alternar', segurar: 'mantener', ima: 'Imán de mira', imaAuto: 'automático', forte: 'fuerte', objetivo: 'Objetivo',
@@ -236,7 +236,7 @@ var Eventos = (function () {
 // ── Sistemas: o laço não conhece ninguém pelo nome. Cada módulo se registra ao ser carregado e o
 // Jogo chama todos na ordem do número do arquivo. Um sistema com erro não derruba os outros. ────
 var Sistemas = (function () {
-  var lista = [];
+  var lista = [], mudos = null;   // mudos: só nos testes, para medir o jogo sem um sistema
   function registrar(s) {
     if (!s || !s.nome) return;
     if (!Number.isFinite(s.ordem)) s.ordem = 99;
@@ -250,7 +250,7 @@ var Sistemas = (function () {
   function chamar(metodo, arg) {
     for (var i = 0; i < lista.length; i++) {
       var s = lista[i];
-      if (typeof s[metodo] !== 'function') continue;
+      if (typeof s[metodo] !== 'function' || (mudos && metodo === 'atualizar' && mudos[s.nome])) continue;
       try { s[metodo](arg); } catch (e) { avisar(s, metodo, e); }
     }
   }
@@ -275,7 +275,15 @@ var Sistemas = (function () {
   }
   return {
     registrar: registrar, salvar: salvar, carregar: carregar,
-    iniciar: function () { chamar('iniciar'); },
+    /** Inicia só o k-ésimo sistema (a carga é em fatias, para a página responder ao toque). Falso quando acabou. */
+    iniciarUm: function (k) {
+      var s = lista[k];
+      if (!s) return false;
+      if (typeof s.iniciar === 'function') { try { s.iniciar(); } catch (e) { avisar(s, 'iniciar', e); } }
+      return true;
+    },
+    get total() { return lista.length; },
+    calar: function (nome, sim) { mudos = mudos || {}; mudos[nome] = !!sim; },
     novaPartida: function () { chamar('novaPartida'); },
     atualizar: function (dt) { chamar('atualizar', dt); },
     aoPausar: function (p) { chamar('aoPausar', !!p); },

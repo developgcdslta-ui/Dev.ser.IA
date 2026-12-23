@@ -44,6 +44,7 @@ async function limpo() {
 
   const estado = await esperarEstado(pagina, ['porta', 'titulo', 'erro']);
   conferir(estado === 'porta' && /Toque para jogar/.test(await textoDaTela(pagina)), 'na cabine a primeira tela é a porta "Toque para jogar"', estado);
+  conferir(await pg(pagina, () => window.__aguaParada.info().pedacos >= 25 && window.__PULSY_TEST__.pedacos && getComputedStyle(document.getElementById('carregando')).display === 'none'), 'e a porta só aparece com o vale já carregado');
   await capturar(pagina, 'porta-cabine.png');
   for (const b of ['a', 'start', 'b', 'down', 'select']) await botao(pagina, b, 60);
   conferir(await estadoDe(pagina) === 'porta' && !(await pg(pagina, () => window.__ultimoPedidoDeTela)), 'botão do Console não passa da porta nem pede a tela cheia');
@@ -323,7 +324,7 @@ async function limpo() {
     await pagina.setViewportSize(CABINE);
     await pagina.reload({ waitUntil: 'load' });
     conferir(await pg(pagina, () => window.PulsyGame.resumeSession()) === true, 'resumeSession() aceita na cabine, mesmo antes de terminar de carregar');
-    await esperar(1500);
+    await esperarEstado(pagina, ['porta', 'erro']);
     conferir(await estadoDe(pagina) === 'porta' && /Toque para voltar ao jogo/.test(await textoDaTela(pagina)), 'e o pedido espera na porta', await textoDaTela(pagina));
     conferir(await jogo.entrar(['aguardando']) === 'aguardando', 'Continuar volta pausado com "Toque para seguir"');
     const depois = { pos: await T(pagina, 'posicao'), olhar: await T(pagina, 'olhar') };
@@ -366,8 +367,8 @@ for (const caso of [
     await esperarEstado(pagina, ['porta', 'erro']);
     await esperar(1500);
     await pagina.mouse.click(200, 200);
-    await esperar(700);
-    conferir(await estadoDe(pagina) === 'porta', 'espera o Console por 1,5 s');
+    await esperar(1500);
+    conferir(await estadoDe(pagina) === 'porta', 'espera o Console por 2,5 s');
   }
   conferir(await esperarEstado(pagina, ['titulo', 'erro'], 8000) === 'titulo', 'abre o título na área que tem', await estadoDe(pagina));
   await esperar(400);

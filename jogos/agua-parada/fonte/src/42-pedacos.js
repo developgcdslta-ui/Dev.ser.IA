@@ -643,6 +643,15 @@ var Pedacos = (function () {
     while (pintarAlgum(1e9) && guarda++ < 1000) { /* todas as sombras */ }
   }
 
+  /** O mesmo que `preparar`, em fatias de `ms`: chame até devolver 0. Devolve quantas tarefas ainda faltam. */
+  function prepararUmPouco(x, z, ms) {
+    if (!P.pronto) return 0;
+    var ate = agora() + ms;
+    seguir(x, z);
+    do { if (!gerarAlgum(Math.max(1, ate - agora())) && !pintarAlgum(Math.max(1, ate - agora()))) return 0; } while (agora() < ate);
+    return Math.max(1, P.fila.length - P.filaI + (S.fila.length - S.ini) / 2);
+  }
+
   function soltarTudo() {
     for (var i = P.lista.length - 1; i >= 0; i--) descartarPedaco(P.lista[i]);
     P.lista.length = 0; P.fila.length = 0; P.filaI = 0; P.gerando = false; P.centroX = 1e9; P.centroZ = 1e9;
@@ -679,7 +688,7 @@ var Pedacos = (function () {
     aoGerar: function (fn) { aoGerarFns.push(fn); },
     aoDescartar: function (fn) { aoDescartarFns.push(fn); },
     pronto: pronto,
-    preparar: preparar, vagaDe: vagaDe, naVista: naVista, enviar: enviar,
+    preparar: preparar, prepararUmPouco: prepararUmPouco, vagaDe: vagaDe, naVista: naVista, enviar: enviar,
     /** Pesos e cor do chão em (x, z, altura, inclinação). O objeto devolvido é reaproveitado: leia logo. */
     chaoEm: chaoEm, sombraEm: sombraEm, receberSombra: receberSombra,
     get texSombra() { return S.tex; }, get periodoSombra() { return TAM * LADO; },

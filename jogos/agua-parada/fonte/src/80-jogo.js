@@ -23,7 +23,7 @@ var Jogo = (function () {
   var morreu = false;         // o jogador morreu neste passo: tratado depois de todos os sistemas
   var fim = null;             // o que a tela da morte mostra (e a marca de que a morte já foi gravada)
   var QUEDA = 1.4, caindo = 0; // segundos em que se vê o corpo cair antes da tela da morte
-  var raf = 0, ultimo = 0, tMundo = 0, ultimoMenu = 0, desdeSave = 0, medidorAte = 0, esperaTela = 0;
+  var raf = 0, ultimo = 0, tMundo = 0, ultimoMenu = 0, desdeSave = 0, medidorAte = 0, esperaTela = 0, recusas = 0;
   var SALVAR_A_CADA = 120;    // segundos de jogo
   var RETORNO_X = -760, RETORNO_Z = 700;  // ponto de retorno do capítulo 1: junto ao comboio (plano 30 §12.1)
   // A história começa numa tarde; quem morre acorda ao amanhecer do dia seguinte. Quem anda o relógio é o Clima.
@@ -55,14 +55,16 @@ var Jogo = (function () {
   function pedirTelaCheia() {
     if (esperaTela) return;
     var el = $('porta-texto');
+    // `false` = o Console achou o toque velho demais. Não é recusa: a porta fica e o próximo toque vale.
+    if (window.__pulsyScreen('full') === false && ++recusas < 4) { if (el) el.textContent = t('portaDeNovo'); return; }
+    recusas = 0;
     if (el) el.textContent = t('portaAbrindo');
     esperaTela = setTimeout(protegido(function () {
       esperaTela = 0;
       if (Palco.tela === 'full') return;
       reserva = true;                         // o Console não abriu: joga-se aqui mesmo
       if (estado === 'porta') { atravessar(); Hud.aviso(t('cheiaNegada'), 5); }
-    }, 'tela-cheia'), 1500);
-    window.__pulsyScreen('full');
+    }, 'tela-cheia'), 2500);
   }
   /** Passou pela porta (ou não precisou dela): segue para onde o jogador estava indo. */
   function atravessar() {
@@ -544,26 +546,36 @@ var Jogo = (function () {
     if (window.__pulsyConsole && window.__pulsyConsole.screen === 'full') Palco.modoTela('full');
     Palco.escolher(prefs.qualidade);
     aplicarSombra();
-    if (precisaPorta()) abrirPorta();           // o vale carrega atrás da porta
-
-    // Um quadro de folga para a tela de carregar aparecer antes do trabalho pesado (texturas, malhas, pedaços).
-    $('carregando-barra').style.transform = 'scaleX(.6)';
-    setTimeout(function () {
-      try { montarVale(); } catch (e) { mostrarErro(e && e.message ? e.message : String(e)); }
-    }, 30);
+    setTimeout(function () { montarVale(0); }, 30);   // um quadro de folga: a tela de carregar aparece antes do trabalho pesado
   }
-  function montarVale() {
-    Sistemas.iniciar();       // uma vez, depois de o Palco existir
-    Sistemas.novaPartida();
-    Jogador.definirCamera(prefs.camera);
-    var p0 = Jogador.pos;
-    Pedacos.preparar(p0.x, p0.z);
-    Jogador.redesenhar();
-    if (typeof Efeitos !== 'undefined' && typeof Efeitos.preparar === 'function') Efeitos.preparar();
-    Palco.aquecer();          // o que ainda está escondido compila agora, não no primeiro tiro
-    carregado = true;
-    $('carregando').style.display = 'none';
-    if (estado === 'porta') { Jogador.cameraVitrine(0); redesenharParado(); } else atravessar();
+  // A carga é em fatias, uma por tarefa: a barra anda e a página responde. A porta só aparece no fim: com ela aberta e a
+  // página ocupada, o toque era atendido tarde demais, o Console já não aceitava o pedido e o jogo caía na cabine.
+  var canal = typeof MessageChannel === 'function' ? new MessageChannel() : null, proxima = null, faltavam = 0;
+  if (canal) canal.port1.onmessage = function () { var f = proxima; proxima = null; if (f) f(); };
+  function depois(f) { if (canal && document.visibilityState === 'hidden') { proxima = f; canal.port2.postMessage(0); } else setTimeout(f, 0); } // escondida, a página só teria um passo por segundo
+  function andarBarra(k) { $('carregando-barra').style.transform = 'scaleX(' + k.toFixed(3) + ')'; }
+  function montarVale(passo) {
+    var n = Sistemas.total, p = Jogador.pos, mais = passo + 1;
+    try {
+      if (passo < n) { Sistemas.iniciarUm(passo); andarBarra(0.1 + 0.4 * (passo + 1) / n); }   // uma vez, depois de o Palco existir
+      else if (passo === n) { Sistemas.novaPartida(); Jogador.definirCamera(prefs.camera); }
+      else if (passo === n + 1) {
+        var faltam = Pedacos.prepararUmPouco(p.x, p.z, 24);
+        faltavam = Math.max(faltavam, faltam);
+        if (faltam) { mais = passo; andarBarra(0.5 + 0.4 * (1 - faltam / faltavam)); }
+      } else if (passo === n + 2) {
+        Jogador.redesenhar();
+        if (typeof Efeitos !== 'undefined' && typeof Efeitos.preparar === 'function') Efeitos.preparar();
+        andarBarra(0.95);
+      } else {
+        Palco.aquecer();          // o que ainda está escondido compila agora, não no primeiro tiro
+        carregado = true;
+        $('carregando').style.display = 'none';
+        if (precisaPorta()) { abrirPorta(); Jogador.cameraVitrine(0); redesenharParado(); } else atravessar();
+        return;
+      }
+    } catch (e) { mostrarErro(e && e.message ? e.message : String(e)); return; }
+    depois(function () { montarVale(mais); });
   }
 
   function info() {
@@ -597,6 +609,15 @@ var Jogo = (function () {
       pedacos: function () { return { total: Pedacos.total, gerados: Pedacos.gerados, descartados: Pedacos.descartados, pendentes: Pedacos.pendentes, formas: Colisao.total }; },
       sistemas: function () { return Sistemas.nomes(); },
       amostrar: function () { return Palco.amostrar(); },
+      /** Mede o jogo sem uma parte: desligar('agua') tira da tela as malhas com esse nome e para o sistema de mesmo nome.
+       *  desligar('agua', false) devolve. Malha que nascer depois não entra: chame de novo. Nomes: quemDesenha() e sistemas(), mais 'hud' e 'toque'. */
+      desligar: function (nome, sim) {
+        var n = 0, fora = sim !== false;
+        if (nome === 'hud' || nome === 'toque') { $(nome).style.visibility = fora ? 'hidden' : ''; return 1; }
+        Palco.cena.traverse(function (o) { if ((o.name || (o.parent && o.parent.name) || '').indexOf(nome) === 0 || (o.material && o.material.name === nome)) { if (fora) o.layers.set(31); else o.layers.set(0); n++; } });
+        if (Sistemas.nomes().indexOf(nome) >= 0) Sistemas.calar(nome, fora);
+        return n;
+      },
       // Quem gasta as chamadas de desenho neste quadro: { nome: [vezes, triângulos] }.
       quemDesenha: function () {
         var R = {}, guardados = [];
