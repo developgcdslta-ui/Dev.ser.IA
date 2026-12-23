@@ -1,5 +1,6 @@
 // O contrato com o Console. Definido aqui, ainda no script síncrono, antes de qualquer carregamento:
 // a ponte do Console só chama depois que a página terminou de rodar este script.
+var SEM_DECK = { enabled: false, unlocked: [], current: '' }; // um objeto só: o Console consulta sempre
 window.PulsyGame = {
   onButton: protegido(function (botao, apertado) { Entrada.console(String(botao), !!apertado); }, 'onButton'),
   onAxis: protegido(function (x, y) { Entrada.eixo(x, y); }, 'onAxis'),
@@ -13,10 +14,13 @@ window.PulsyGame = {
     try { return Jogo.retomarSessao(); } catch (e) { return false; }
   },
   newSession: protegido(function () { Jogo.novaSessao(); }, 'newSession'),
+  // Deck de armas nativo: só aparece na cabine, onde este jogo não é jogado. A troca é nos botões do jogo.
+  getWeaponControls: function () { return SEM_DECK; },
+  selectWeapon: function () { return false; },
 };
 
 Entrada.aoApertar(protegido(Jogo.aoBotao, 'botao'));
-Toque.ligar(); // no Console, só aparece na tela cheia (veja Jogo.aplicarToque)
+Toque.ligar(); // os botões do jogo aparecem com a partida (veja Jogo.mostrarHud)
 
 document.addEventListener('visibilitychange', protegido(function () { Jogo.pausaDaAba(document.visibilityState === 'hidden'); }, 'visibilidade'));
 window.addEventListener('pagehide', protegido(function () { Jogo.gravarAoSair(); }, 'pagehide'));

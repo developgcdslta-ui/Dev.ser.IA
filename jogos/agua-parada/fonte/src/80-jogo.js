@@ -1,65 +1,120 @@
-// O jogo: estados, laço, HUD, pausa, tela cheia e a sessão do Console (Salvar e sair / Continuar / Novo jogo).
+// O jogo: estados, laço, porta da tela cheia, pausa, morte e a sessão do Console (Salvar e sair /
+// Continuar / Novo jogo).
 //
-// Estados: carregando → titulo → jogando ⇄ pausa (menu) / aguardando ("Ⓐ para seguir").
+// O jogo é jogado em TELA CHEIA, com os botões dele. O Console sempre abre o cartucho na cabine e só dá a
+// tela cheia depois de um toque de verdade: por isso a primeira tela é a PORTA ("Toque para jogar").
+//
+// Estados: carregando → porta → titulo → jogando ⇄ pausa / aguardando ("Toque para seguir") / morte.
+// Voltar à cabine no meio do jogo grava, para e mostra a porta outra vez. Sem ponte de tela (app antigo) ou
+// se o Console não abrir a tela cheia, vale a RESERVA: joga-se na área que houver, com os mesmos botões.
+//
 // O laço (requestAnimationFrame) só roda quando há o que mexer; nos menus desenha a 20 qps.
 // O laço não conhece os sistemas pelo nome: chama Sistemas.atualizar(dt) e cada um faz a sua parte.
 var Jogo = (function () {
   var estado = 'carregando';
   var prefs = null;
   var partida = { dia: 1, hora: 8 };
+  var viva = false;           // há uma partida em andamento atrás da tela atual
+  var carregado = false;      // o mundo está pronto
+  var reserva = false;        // sem tela cheia: joga na cabine mesmo
   var pausaConsole = false;   // onPause(true) do Console (⚙, ⌂, app em segundo plano)
   var pausaOculta = false;    // aba/WebView oculta
-  var pedido = null;          // 'retomar' | 'novo' chegou antes de terminar de carregar
-  var raf = 0, ultimo = 0, tMundo = 0, ultimoMenu = 0, hudAte = 0, desdeSave = 0;
+  var pedido = null;          // 'retomar' | 'novo' chegou antes de o jogo poder atender (carregando ou na porta)
+  var morreu = false;         // o jogador morreu neste passo: tratado depois de todos os sistemas
+  var fim = null;             // o que a tela da morte mostra
+  var raf = 0, ultimo = 0, tMundo = 0, ultimoMenu = 0, desdeSave = 0, medidorAte = 0, esperaTela = 0;
   var SALVAR_A_CADA = 120;    // segundos de jogo
+  var RETORNO_X = -760, RETORNO_Z = 700;  // ponto de retorno do capítulo 1: junto ao comboio (plano 30 §12.1)
+  // Relógio provisório, até existir `Clima`: 14 h de dia em 16 min. Ainda não há noite na luz, então às
+  // 20h o relógio salta para as 6h do dia seguinte: melhor que marcar 2h da manhã com sol.
+  var AMANHECE = 6, ANOITECE = 20, HORAS_POR_SEGUNDO = 14 / 960;
 
-  // ── HUD ─────────────────────────────────────────────────────────────────────────────────
-  var hudLigado = false;
-  var hudZona = -1, hudX = 1e9, hudZ = 1e9;
-  function mostrarHud(v) {
-    hudLigado = !!v;
-    $('hud').style.display = v ? 'block' : 'none';
-    aplicarToque();
+  // ── tela cheia, porta e reserva ─────────────────────────────────────────────────────────
+  function temPonte() { return NO_CONSOLE && typeof window.__pulsyScreen === 'function'; }
+  function precisaPorta() { return temPonte() && Palco.tela !== 'full' && !reserva; }
+
+  function abrirPorta() {
+    estado = 'porta';
+    Som.pausar(true);
+    mostrarHud(viva);
+    $('seguir').style.display = 'none';
+    $('carregando').style.display = 'none';
+    $('medidor').style.display = 'none';
+    var volta = viva || pedido === 'retomar';
+    Telas.mostrar({
+      tipo: 'porta', classe: viva ? 'volta' : '',
+      corpo: '<div class="toque-aqui"><span class="dedo">' + Telas.icone('dedo') + '</span><strong>' + Telas.escapar(t(volta ? 'portaVoltar' : 'portaJogar')) + '</strong></div>'
+        + '<p class="miudo" id="porta-texto">' + Telas.escapar(t(volta ? 'portaGuardada' : 'portaTela')) + '</p>',
+      tocar: pedirTelaCheia,
+      lembrar: function () { var c = $('tela').querySelector('.toque-aqui'); if (c) c.style.animationName = c.style.animationName === 'lembrar-a' ? 'lembrar-b' : 'lembrar-a'; },
+    });
   }
-  /**
-   * Dois modos de controle. Na cabine, quem controla é o joystick do Console. Na TELA CHEIA (e no
-   * navegador) não há controle: os botões de toque do jogo aparecem e o jogo vira o controle.
-   * (O Console esconde [data-pulsy-touch-controls] com !important; a classe com-toque vence no CSS.)
-   */
-  function aplicarToque() {
-    var cheia = NO_CONSOLE && Palco.tela === 'full';
-    document.body.classList.toggle('com-toque', hudLigado && (!NO_CONSOLE || cheia));
-    // ⛶ só na cabine; na tela cheia sai-se pelo Voltar do Android ou pela pausa.
-    $('cheia').style.display = hudLigado && NO_CONSOLE && !cheia && typeof window.__pulsyScreen === 'function' ? 'inline-block' : 'none';
+  /** Só pode ser chamada dentro de um toque de verdade: o Console exige. */
+  function pedirTelaCheia() {
+    if (esperaTela) return;
+    var el = $('porta-texto');
+    if (el) el.textContent = t('portaAbrindo');
+    esperaTela = setTimeout(protegido(function () {
+      esperaTela = 0;
+      if (Palco.tela === 'full') return;
+      reserva = true;                         // o Console não abriu: joga-se aqui mesmo
+      if (estado === 'porta') { atravessar(); Hud.aviso(t('cheiaNegada'), 5); }
+    }, 'tela-cheia'), 1500);
+    window.__pulsyScreen('full');
   }
-  /** onScreen do Console (o modo JÁ aplicado): re-mede, troca os botões e refaz a pausa aberta. */
+  /** Passou pela porta (ou não precisou dela): segue para onde o jogador estava indo. */
+  function atravessar() {
+    if (!carregado) { estado = 'carregando'; Telas.esconder(); $('carregando').style.display = 'flex'; return; }
+    var p = pedido; pedido = null;
+    if (p === 'retomar') aplicarRetomada();
+    else if (p === 'novo' || !viva) irTitulo();
+    else if (fim) telaMorte();
+    else { Telas.esconder(); mostrarHud(true); aguardar(); }
+    if (pausado()) aplicarPausaExterna();
+  }
+  /** onScreen do Console (o modo JÁ aplicado): re-mede, e abre ou fecha a porta. */
   function mudouTela(modo) {
     Palco.modoTela(modo);
     Entrada.soltarTudo();
-    aplicarToque();
-    if (estado === 'pausa') abrirPausa();
-    else if (estado === 'aguardando') Palco.desenhar();
+    if (modo === 'full') {
+      if (esperaTela) { clearTimeout(esperaTela); esperaTela = 0; }
+      reserva = false;
+      if (estado === 'porta') atravessar();
+      else if (viva) mostrarHud(true);
+    } else if (precisaPorta() && estado !== 'porta' && estado !== 'carregando' && estado !== 'erro') {
+      gravarPartidaAgora();
+      if (estado === 'jogando') Sistemas.aoPausar(true);
+      abrirPorta();
+    }
+    redesenharParado();
   }
-  function atualizarHud(forcar) {
-    var agoraMs = agora();
-    if (!forcar && agoraMs < hudAte) return;
-    hudAte = agoraMs + 250; // DOM a cada 250 ms, nunca a cada quadro, e só quando o texto muda
-    var p = Jogador.pos;
-    var z = Mundo.zona(p.x, p.z);
-    if (z !== hudZona) { hudZona = z; $('regiao').textContent = Mundo.nomeZona(z); }
-    var x = Math.round(p.x), zz = Math.round(p.z);
-    if (x !== hudX || zz !== hudZ) { hudX = x; hudZ = zz; $('coords').textContent = x + ', ' + zz; }
+  // Com o laço parado, a tela nova (outro tamanho) precisa de um desenho.
+  function redesenharParado() { if (carregado && estado !== 'jogando') { enquadrar(); Palco.desenhar(); } }
+  /** No título o personagem fica no terço da direita: a esquerda é do letreiro e do menu. */
+  function enquadrar() {
+    var c = Palco.camera, w = window.innerWidth, h = window.innerHeight;
+    if (!c) return;
+    if (!viva && estado === 'porta') c.setViewOffset(w, h, w * 0.3, -h * 0.12, w, h);   // na porta, só o vale
+    else if (!viva && w > h * 1.3) c.setViewOffset(w, h, -w * 0.2, -h * 0.05, w, h); else c.clearViewOffset();
+  }
+
+  // ── HUD e medidor ───────────────────────────────────────────────────────────────────────
+  // Os botões de toque aparecem sempre que há partida, dentro ou fora do Console (ele esconde
+  // [data-pulsy-touch-controls] com !important; a classe com-toque vence no CSS).
+  function mostrarHud(v) {
+    document.body.classList.toggle('com-toque', !!v);
+    Hud.mostrar(v);
+    if (v) aplicarControles();  // com os botões à mostra dá para medir: o canhoto espelha pela medida
   }
   function atualizarMedidor() {
     var el = $('medidor');
-    if (!prefs.medidor) { el.style.display = 'none'; return; }
-    var i = Palco.info();
+    if (!prefs.medidor || !viva) { el.style.display = 'none'; return; }
+    var i = Palco.info(), p = Jogador.pos;
     el.style.display = 'block';
-    el.textContent = i.qps + ' qps · ' + i.ms + ' ms\n' + i.desenhos + ' desenhos · ' + (i.triangulos / 1000).toFixed(1) + 'k tri\n'
-      + 'qualidade ' + i.qualidade + (i.escolha === 'auto' ? ' (auto)' : '') + ' · pr ' + i.pr + ' · ' + i.tela + '\n'
-      + Pedacos.total + ' pedaços · ' + i.geometrias + ' geo';
+    $('coords').textContent = Math.round(p.x) + ', ' + Math.round(p.z);
+    $('medidor-texto').textContent = i.qps + ' qps · ' + i.ms + ' ms\n' + i.desenhos + ' desenhos · ' + (i.triangulos / 1000).toFixed(1) + 'k tri\n'
+      + i.qualidade + (i.escolha === 'auto' ? ' (auto)' : '') + ' · pr ' + i.pr + '\n' + Pedacos.total + ' pedaços · ' + i.geometrias + ' geo';
   }
-  var medidorAte = 0;
 
   // ── laço ────────────────────────────────────────────────────────────────────────────────
   function pausado() { return pausaConsole || pausaOculta; }
@@ -93,42 +148,50 @@ var Jogo = (function () {
 
   function passo(dt) {
     tMundo += dt;
+    if (typeof Clima === 'undefined') andarRelogio(dt);
     Sistemas.atualizar(dt); // cada sistema em try/catch (veja 00-base.js)
-    atualizarHud(false);
+    if (morreu) { morreu = false; morrer(); return; }
     desdeSave += dt;
     if (desdeSave >= SALVAR_A_CADA) gravarPartidaAgora();
+  }
+  function andarRelogio(dt) {
+    var antes = Math.floor(partida.hora);
+    partida.hora += dt * HORAS_POR_SEGUNDO;
+    if (partida.hora >= ANOITECE) { partida.dia++; partida.hora = AMANHECE; Hud.aviso(tn('amanheceu', partida.dia), 4); }
+    if (Math.floor(partida.hora) !== antes) Eventos.emitir('tempo', partida.hora, partida.dia, 0, 'dia');
   }
 
   // ── partida ─────────────────────────────────────────────────────────────────────────────
   function fotografia() {
-    return { versao: 1, semente: Mundo.semente, relogio: { dia: partida.dia, hora: partida.hora }, sistemas: Sistemas.salvar() };
+    return { versao: 1, semente: Mundo.semente, relogio: { dia: partida.dia, hora: Math.round(partida.hora * 100) / 100 }, sistemas: Sistemas.salvar() };
   }
+  // Morto não grava: o save certo (já acordado no dia seguinte) foi escrito no instante da morte.
   function gravarPartidaAgora() {
-    if (estado === 'jogando' || estado === 'pausa' || estado === 'aguardando') { desdeSave = 0; Saves.gravarPartida(fotografia()); }
+    if (viva && !fim) { desdeSave = 0; Saves.gravarPartida(fotografia()); }
   }
-  function resumo() {
-    var p = Jogador.pos;
-    return t('dia') + ' ' + partida.dia + ' · ' + Mundo.nomeZona(Mundo.zona(p.x, p.z));
-  }
+  function resumoDe(dia, x, z) { return t('dia') + ' ' + dia + ' · ' + Mundo.nomeZona(Mundo.zona(x, z)); }
+  function resumo() { return fim ? resumoDe(partida.dia + 1, RETORNO_X, RETORNO_Z) : resumoDe(partida.dia, Jogador.pos.x, Jogador.pos.z); }
 
   function comecar(pausadoAoEntrar) {
     var p = Jogador.pos;
+    viva = true; fim = null; morreu = false;
     Pedacos.preparar(p.x, p.z); // o chão em volta existe antes do 1º quadro
+    enquadrar();
     Jogador.redesenhar();
     Telas.esconder();
     mostrarHud(true);
-    atualizarHud(true);
-    Palco.zerarMedida();
+    Hud.refazer();
+    atualizarMedidor();
+    Som.submergir(false);
     desdeSave = 0;
-    if (pausadoAoEntrar) aguardar();
-    else { estado = 'jogando'; Entrada.exigirSoltar(); Som.pausar(false); Sistemas.aoPausar(false); }
-    garantirLaco();
+    if (pausadoAoEntrar) aguardar(); else retomarLaco();
   }
 
   function novoJogo() {
     Saves.apagarPartida();
     partida = { dia: 1, hora: 8 };
     Sistemas.novaPartida();
+    Sobrevivencia.definirDificuldade(prefs.dificuldade);
     Jogador.definirCamera(prefs.camera);
     comecar(false);
   }
@@ -136,80 +199,24 @@ var Jogo = (function () {
   function continuarPartida(p) {
     partida = { dia: p.relogio.dia, hora: p.relogio.hora };
     Sistemas.novaPartida();
+    Sobrevivencia.definirDificuldade(prefs.dificuldade);
     Sistemas.carregar(p.sistemas);
-    comecar(true); // volta PAUSADO: "Ⓐ para seguir"
+    if (p.acordar) porNoRetorno();
+    comecar(true); // volta PAUSADO: "Toque para seguir"
   }
 
   function aguardar() {
     estado = 'aguardando';
     Som.pausar(true);
     Sistemas.aoPausar(true);
-    $('seguir').textContent = t('seguir');
-    $('seguir').style.display = 'block';
+    $('seguir-texto').textContent = t(NO_CONSOLE ? 'seguir' : 'seguirTeclado');
+    $('seguir').style.display = 'flex';
+    document.body.classList.add('parado');
     Palco.desenhar();
   }
-  function seguir() {
-    $('seguir').style.display = 'none';
-    estado = 'jogando';
-    Entrada.exigirSoltar(); // o Ⓐ que despausou não vira pulo
-    Som.pausar(false);
-    Sistemas.aoPausar(false);
-    Palco.zerarMedida();
-    garantirLaco();
-  }
-
-  // ── telas ───────────────────────────────────────────────────────────────────────────────
-  function irTitulo() {
-    estado = 'titulo';
-    mostrarHud(false);
-    $('seguir').style.display = 'none';
-    $('medidor').style.display = 'none';
-    Som.pausar(pausado());
-    var existe = !!Saves.lerPartida();
-    var itens = [];
-    if (existe) itens.push({ rotulo: t('continuar'), acao: function () { var p = Saves.lerPartida(); if (p) continuarPartida(p); else novoJogo(); } });
-    itens.push({ rotulo: t('novo'), confirmar: existe, acao: novoJogo });
-    itens.push({ rotulo: t('comoJogar'), acao: function () { ajuda(irTitulo); } });
-    itens.push({ rotulo: t('som'), valor: function () { return Som.ligado() ? t('ligado') : t('desligado'); }, acao: function () { alternarSom(); } });
-    Telas.mostrar({
-      titulo: t('titulo'), grande: true, sub: t('subtitulo'),
-      texto: [existe ? t('comPartida') : t('semPartida')],
-      itens: itens, legenda: t('legendaMenu'), trava: 350,
-      aoMais: function () { itens[0].acao(); }, // + começa (Continuar ou Novo jogo, o 1º da lista)
-    });
-    garantirLaco();
-  }
-
-  function ajuda(voltar) {
-    Telas.mostrar({ titulo: t('comoJogar'), texto: t('ajuda'), itens: [{ rotulo: t('voltar'), acao: voltar }], legenda: t('legendaMenu'), voltar: voltar });
-  }
-
-  var ROTULO_Q = { auto: 'auto', alta: 'alta', media: 'media', baixa: 'baixa' };
-  function abrirPausa() {
-    if (estado === 'jogando' || estado === 'aguardando') gravarPartidaAgora();
-    if (estado === 'jogando') Sistemas.aoPausar(true);
-    estado = 'pausa';
-    $('seguir').style.display = 'none';
-    Som.pausar(true);
-    var cheia = NO_CONSOLE && Palco.tela === 'full';
-    var itens = [
-      { rotulo: t('continuar'), acao: fecharPausa },
-      { rotulo: t('som'), valor: function () { return Som.ligado() ? t('ligado') : t('desligado'); }, acao: function () { alternarSom(); } },
-      { rotulo: t('qualidade'), valor: function () { return t(ROTULO_Q[Palco.escolha]); }, acao: trocarQualidade },
-      { rotulo: t('medidor'), valor: function () { return prefs.medidor ? t('ligado') : t('desligado'); }, acao: alternarMedidor },
-      { rotulo: t('comoJogar'), acao: function () { ajuda(abrirPausa); } },
-      { rotulo: t('recomecar'), confirmar: true, acao: novoJogo },
-      { rotulo: t('menu'), confirmar: true, acao: function () { gravarPartidaAgora(); irTitulo(); } },
-    ];
-    // Na tela cheia não há controle: o jogador sai por aqui (ou pelo Voltar). A pausa continua aberta.
-    if (cheia) itens.splice(1, 0, { rotulo: t('sairCheia'), acao: function () { window.__pulsyScreen('cabin'); } });
-    Telas.mostrar({
-      titulo: t('pausa'), sub: resumo(), legenda: cheia ? '' : t('legendaJogo'), itens: itens,
-      voltar: fecharPausa, aoMais: fecharPausa,
-    });
-  }
-  function fecharPausa() {
-    Telas.esconder();
+  // Volta a rodar. O botão que retomou só vale de novo depois de solto: não vira tiro nem pulo.
+  function retomarLaco() {
+    document.body.classList.remove('parado');
     estado = 'jogando';
     Entrada.exigirSoltar();
     Som.pausar(false);
@@ -217,28 +224,220 @@ var Jogo = (function () {
     Palco.zerarMedida();
     garantirLaco();
   }
-  function trocarQualidade() {
-    var ordem = ['auto', 'alta', 'media', 'baixa'];
-    prefs.qualidade = ordem[(ordem.indexOf(Palco.escolha) + 1) % ordem.length];
-    Palco.escolher(prefs.qualidade);
+  function seguir() {
+    $('seguir').style.display = 'none';
+    retomarLaco();
+  }
+
+  // ── morte e retorno (plano 30 §12.1) ────────────────────────────────────────────────────
+  Eventos.ouvir('jogador-morto', function () { morreu = true; });
+
+  /** Chão livre mais perto de (x, z), longe de tronco, pedra e parede. O pedaço tem de estar gerado. */
+  function chaoLivre(x, z) {
+    for (var r = 0; r <= 16; r += 1) {
+      var n = r ? 8 + r * 2 : 1;
+      for (var i = 0; i < n; i++) {
+        var a = i / n * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+        if (Colisao.livre(px, pz, 0.8)) return [px, pz];
+      }
+    }
+    return [x, z];
+  }
+  function porNoRetorno() {
+    Jogador.teleportar(RETORNO_X, RETORNO_Z);
+    var p = chaoLivre(RETORNO_X, RETORNO_Z);
+    Jogador.posicionar(p[0], p[1], Math.PI);
+  }
+
+  function morrer() {
+    var dias = Math.max(1, partida.dia - Sobrevivencia.nasceu + 1), antes = prefs.diasMax;
+    // Grava JÁ como vai acordar: fechar o jogo na tela da morte não desfaz nada nem perde a partida.
+    var f = fotografia(), j = f.sistemas.jogador;
+    f.relogio = { dia: partida.dia + 1, hora: AMANHECE };
+    if (j) { j.p = [RETORNO_X, Mundo.altura(RETORNO_X, RETORNO_Z), RETORNO_Z]; j.r = Math.PI; j.yaw = Math.PI * 2; j.pitch = 0.22; }
+    f.sistemas.sobrevivencia = Sobrevivencia.dadosDeAcordar(partida.dia + 1);
+    f.acordar = true;
+    Saves.gravarPartida(f);
+    fim = { dia: partida.dia, causa: Sobrevivencia.causa, dias: dias, recorde: Math.max(antes, dias), novo: dias > antes && antes > 0 };
+    prefs.diasMax = fim.recorde;
+    prefs.camera = Jogador.cam;
     Saves.gravarPrefs(prefs);
-    Telas.redesenhar();
+    Entrada.soltarTudo();
+    Sistemas.aoPausar(true);
+    telaMorte();
+  }
+  function telaMorte() {
+    estado = 'morte';
+    var causas = t('causas');
+    function linha(nome, valor, extra) { return '<div><dt>' + Telas.escapar(nome) + '</dt><dd>' + Telas.escapar(valor) + (extra ? ' <em>' + Telas.escapar(extra) + '</em>' : '') + '</dd></div>'; }
+    Telas.mostrar({
+      tipo: 'morte', titulo: t('morteTitulo'), trava: 500, sub: causas[fim.causa] || causas.desconhecida,
+      corpo: '<dl>' + linha(t('dia'), fim.dia) + linha(t('diasVivos'), fim.dias, fim.novo ? t('novoRecorde') : '') + linha(t('recorde'), fim.recorde) + '</dl>'
+        + '<p>' + Telas.escapar(tn('morteAcorda', fim.dia + 1) + ' ' + t('nadaPerdido')) + '</p>',
+      itens: [{ rotulo: t('acordar'), acao: acordar }, { rotulo: t('menu'), confirmar: true, acao: function () { irTitulo(); } }],
+      aoMais: acordar,
+    });
+  }
+  function acordar() {
+    partida.dia = fim.dia + 1; partida.hora = AMANHECE;
+    if (typeof Afogados !== 'undefined') Afogados.limpar();   // o vale recomeça: os próximos nascem a 45 m ou mais
+    Sobrevivencia.acordar(partida.dia);
+    porNoRetorno();
+    Hud.limparDanos();
+    comecar(true);
+    gravarPartidaAgora();
+  }
+
+  // ── telas ───────────────────────────────────────────────────────────────────────────────
+  // Na reserva (o Console recusou uma vez) o título e a pausa oferecem o ⛶ para tentar de novo.
+  function cantoCheia() { return temPonte() && Palco.tela !== 'full' ? function () { window.__pulsyScreen('full'); } : null; }
+
+  function irTitulo(foco) {
+    estado = 'titulo';
+    viva = false; fim = null;
+    document.body.classList.remove('parado');
+    mostrarHud(false);
+    $('seguir').style.display = 'none';
+    $('medidor').style.display = 'none';
+    Som.submergir(false);
+    Som.pausar(pausado());
+    var p = Saves.lerPartida(), itens = [];
+    if (p) itens.push({ rotulo: t('continuar'), valor: function () { var s = p.sistemas.jogador.p; return resumoDe(p.relogio.dia, s[0], s[2]); }, acao: function () { var q = Saves.lerPartida(); if (q) continuarPartida(q); else novoJogo(); } });
+    itens.push({ rotulo: t('novo'), confirmar: !!p, confirmarRotulo: 'novoConfirmar', acao: novoJogo });
+    itens.push({ rotulo: t('opcoes'), acao: function () { opcoes(function () { irTitulo(itens.length - 2); }); } });
+    itens.push({ rotulo: t('comoJogar'), acao: function () { ajuda(function () { irTitulo(itens.length - 1); }); } });
+    Telas.mostrar({
+      tipo: 'titulo', sub: t('subtitulo'), itens: itens, trava: 350, foco: Number.isFinite(foco) ? foco : 0, cheia: cantoCheia(),
+      aoMais: function () { itens[0].acao(); }, // + começa (Continuar ou Novo jogo, o 1º da lista)
+    });
+    enquadrar();
+    garantirLaco();
+  }
+
+  // Como jogar: o desenho de cada botão do jogo ao lado do que ele faz. Fora do Console mostra também a tecla.
+  var ICONE_DA_ACAO = { andar: 'manche', olhar: 'olhar', correr: 'correr', agachar: 'agachar', pular: 'pular', camera: 'camera', atirar: 'atirar', mirar: 'mirar', recarregar: 'recarregar', 'trocar-arma': 'trocar', interagir: 'usar' };
+  var TECLA_DA_ACAO = { andar: 'W A S D', correr: 'Shift', agachar: 'C', camera: 'V', recarregar: 'R', 'trocar-arma': '1 2 3 4', interagir: 'E' };
+  function ajuda(voltar, pagina) {
+    var P = t('ajudaPaginas'), n = Number.isFinite(pagina) ? pagina : 0, d = P[n], como = t('comoFaz'), h = '';
+    if (d.acoes) {
+      h += '<div class="acoes">';
+      d.acoes.forEach(function (a) {
+        var tecla = NO_CONSOLE ? '' : a[0] === 'pular' ? t('teclaEspaco') : TECLA_DA_ACAO[a[0]];
+        h += '<div class="acao"><span class="bola">' + Telas.icone(ICONE_DA_ACAO[a[0]]) + '</span><span><strong>' + Telas.escapar(a[1]) + '</strong>'
+          + (como[a[0]] ? '<small>' + Telas.escapar(como[a[0]]) + '</small>' : '') + '</span>' + (tecla ? '<kbd>' + tecla + '</kbd>' : '') + '</div>';
+      });
+      h += '</div>';
+    }
+    if (d.linhas) { h += '<div class="acoes linhas">'; d.linhas.forEach(function (a) { h += '<div class="acao">' + Telas.icone(a[0]) + '<span>' + Telas.escapar(a[1]) + '</span></div>'; }); h += '</div>'; }
+    if (d.texto) h += '<p class="nota">' + Telas.escapar(d.texto) + '</p>';
+    h += '<div class="paginas"><button data-virar="-1" aria-label="‹">' + Telas.icone('voltar') + '</button><span>' + (n + 1) + ' / ' + P.length + '</span><button data-virar="1" aria-label="›">' + Telas.icone('avancar') + '</button></div>';
+    Telas.mostrar({
+      classe: 'ajuda', titulo: d.titulo, corpo: h, voltar: voltar, botaoVoltar: true,
+      virar: function (passo) { ajuda(voltar, (n + P.length + passo) % P.length); },
+    });
+  }
+
+  function girar(lista, atual, passo) { return lista[(lista.indexOf(atual) + lista.length + passo) % lista.length]; }
+  function simNao(v) { return t(v ? 'sim' : 'nao'); }
+  var NA_ORDEM = { qualidade: ['auto', 'baixa', 'media', 'alta'], dificuldade: ['leve', 'normal', 'dura'], mao: ['direita', 'esquerda'], manche: ['flutuante', 'fixo'], mirarModo: ['alternar', 'segurar'], ima: ['auto', 'desligado', 'leve', 'forte'] };
+
+  // Cada linha muda a preferência, aplica na hora e grava. `aplicar` roda depois da mudança.
+  function linhaNivel(rotulo, campo, min, aplicar) {
+    function por(v) { prefs[campo] = limitar(v, min, 10); aplicar(); Saves.gravarPrefs(prefs); }
+    return { rotulo: t(rotulo), nivel: function () { return prefs[campo] / 10; }, valor: function () { return String(prefs[campo]); },
+      mudar: function (p) { por(prefs[campo] + p); }, porNivel: function (k) { por(Math.ceil(k * 10)); } };
+  }
+  function linhaLista(rotulo, campo, aplicar) {
+    return { rotulo: t(rotulo), valor: function () { return campo === 'ima' && prefs.ima === 'auto' ? t('imaAuto') : t(prefs[campo]); },
+      mudar: function (p) { prefs[campo] = girar(NA_ORDEM[campo], prefs[campo], p); aplicar(); Saves.gravarPrefs(prefs); } };
+  }
+  function linhaSimNao(rotulo, campo, aplicar) {
+    return { rotulo: t(rotulo), valor: function () { return simNao(prefs[campo]); }, mudar: function () { prefs[campo] = !prefs[campo]; aplicar(); Saves.gravarPrefs(prefs); } };
+  }
+  function nada() {}
+
+  function opcoes(voltar, aba, foco) {
+    var naPartida = viva, itens = [], k = aba === 1 ? 1 : 0;
+    if (k === 0) {
+      itens.push(linhaNivel('sens', 'sens', 1, aplicarControles), linhaNivel('sensMira', 'sensMira', 1, aplicarControles), linhaSimNao('inverterY', 'inverterY', aplicarControles), linhaLista('ima', 'ima', aplicarControles));
+      itens.push(linhaLista('mao', 'mao', aplicarControles), linhaLista('manche', 'manche', aplicarControles), linhaLista('mirarModo', 'mirarModo', aplicarControles), linhaSimNao('atirar2', 'atirar2', aplicarControles));
+    } else {
+      itens.push({ rotulo: t('camera'), valor: function () { return t((naPartida ? Jogador.cam : prefs.camera) === 1 ? 'pessoa1' : 'pessoa3'); },
+        mudar: function () { prefs.camera = (naPartida ? Jogador.cam : prefs.camera) === 1 ? 3 : 1; if (naPartida) { Jogador.definirCamera(prefs.camera); Palco.desenhar(); } Saves.gravarPrefs(prefs); } });
+      itens.push(linhaLista('qualidade', 'qualidade', function () { Palco.escolher(prefs.qualidade); Palco.desenhar(); }));
+      if (typeof Palco.sombra !== 'undefined') itens.push(linhaSimNao('sombras', 'sombra', function () { aplicarSombra(); Palco.desenhar(); }));
+      itens.push(linhaSimNao('medidor', 'medidor', nada));
+      itens.push({ rotulo: t('som'), valor: function () { return t(Som.ligado() ? 'ligado' : 'desligado'); }, mudar: function () { alternarSom(); } });
+      itens.push(linhaNivel('volume', 'vol', 0, function () { Som.volume(prefs.vol); }));
+      // Dificuldade: livre fora da partida (vale para a próxima); durante, só desce, e pede confirmação.
+      if (naPartida) {
+        var i = NA_ORDEM.dificuldade.indexOf(Sobrevivencia.dificuldade.nome), n = itens.length;
+        itens.push({ rotulo: t('dificuldade'), valor: function () { return t(Sobrevivencia.dificuldade.nome); }, apagado: i <= 0, confirmar: true, confirmarRotulo: 'difBaixar',
+          acao: function () { Sobrevivencia.definirDificuldade(NA_ORDEM.dificuldade[i - 1]); gravarPartidaAgora(); opcoes(voltar, 1, n); } });
+      } else itens.push(linhaLista('dificuldade', 'dificuldade', nada));
+      itens.push({ rotulo: t('opcoesPadrao'), confirmar: true, acao: function () { restaurarPadroes(); opcoes(voltar, 1, itens.length - 1); } });
+    }
+    Telas.mostrar({
+      classe: 'opcoes', titulo: t('opcoes'), abas: [t('abaControles'), t('abaJogo')], aba: k, irAba: function (a) { opcoes(voltar, (a + 2) % 2); },
+      itens: itens, voltar: voltar, botaoVoltar: true, foco: foco || 0, legenda: k ? t(naPartida ? 'difSoBaixa' : 'difProximo') : '',
+    });
+  }
+  function restaurarPadroes() {
+    var novo = Saves.prefsPadrao();
+    novo.diasMax = prefs.diasMax;               // o recorde não é preferência
+    prefs = novo;
+    if (Som.ligado() !== prefs.som) Som.alternar();
+    Som.volume(prefs.vol);
+    Palco.escolher(prefs.qualidade); aplicarSombra(); aplicarControles();
+    if (viva) Jogador.definirCamera(prefs.camera);
+    Saves.gravarPrefs(prefs);
     Palco.desenhar();
+  }
+  // Sensibilidade, inverter Y, canhoto, manche, mira e ímã: quem aplica é a Entrada (e o Toque).
+  function aplicarControles() { if (typeof Entrada.configurar === 'function') Entrada.configurar(prefs); }
+  function aplicarSombra() {
+    if (typeof Palco.sombra === 'function') Palco.sombra(prefs.sombra);
+    else if (typeof Palco.definirSombra === 'function') Palco.definirSombra(prefs.sombra);
+    else if (typeof Palco.sombra !== 'undefined') Palco.sombra = prefs.sombra;
+  }
+
+  function abrirPausa(foco) {
+    if (estado === 'jogando' || estado === 'aguardando') gravarPartidaAgora();
+    if (estado === 'jogando') Sistemas.aoPausar(true);
+    estado = 'pausa';
+    Entrada.soltarTudo();
+    $('seguir').style.display = 'none';
+    $('medidor').style.display = 'none';
+    document.body.classList.remove('parado');
+    Som.pausar(true);
+    var itens = [
+      { rotulo: t('continuar'), acao: fecharPausa },
+      { rotulo: t('opcoes'), acao: function () { opcoes(function () { abrirPausa(1); }); } },
+      { rotulo: t('comoJogar'), acao: function () { ajuda(function () { abrirPausa(2); }); } },
+      { rotulo: t('recomecar'), confirmar: true, acao: novoJogo },
+      { rotulo: t('menu'), confirmar: true, acao: function () { gravarPartidaAgora(); irTitulo(); } },
+    ];
+    var dicas = t('dicas'), obj = Hud.objetivoAtual, dica = dicas[partida.dia % dicas.length];
+    Telas.mostrar({
+      classe: 'pausa', titulo: t('pausa'), carimbo: t('dia') + ' ' + partida.dia, sub: Mundo.nomeZona(Mundo.zona(Jogador.pos.x, Jogador.pos.z)),
+      notas: obj ? [[t('objetivo'), obj], [t('aviso'), dica]] : [[t('aviso'), dica]],
+      itens: itens, voltar: fecharPausa, aoMais: fecharPausa, foco: Number.isFinite(foco) ? foco : 0, cheia: cantoCheia(),
+    });
+  }
+  function fecharPausa() {
+    Telas.esconder();
+    atualizarMedidor();
+    retomarLaco();
   }
   function alternarSom() {
     prefs.som = Som.alternar();
     Saves.gravarPrefs(prefs);
     if (Telas.aberta) Telas.redesenhar();
-  }
-  function alternarMedidor() {
-    prefs.medidor = !prefs.medidor;
-    Saves.gravarPrefs(prefs);
-    atualizarMedidor();
-    if (Telas.aberta) Telas.redesenhar();
+    else if (viva) Hud.aviso(t(prefs.som ? 'somLigado' : 'somDesligado'), 1.5);
   }
 
   function mostrarErro(msg) {
-    estado = 'erro';
+    estado = 'erro'; viva = false;
     $('carregando').style.display = 'none';
     mostrarHud(false);
     Telas.mostrar({ titulo: t('erro'), texto: [msg] });
@@ -248,12 +447,13 @@ var Jogo = (function () {
   // Só o que vale com o laço parado (menus, pausa, som). Pular, correr e câmera são AÇÕES lidas
   // pelo Jogador a cada quadro. B nunca pausa.
   function aoBotao(b) {
-    if (b === 'select') { if (estado !== 'carregando') alternarSom(); return; } // − em qualquer tela
     if (estado === 'carregando' || estado === 'erro') return;
+    if (b === 'select' && estado !== 'porta') { alternarSom(); return; } // − em qualquer tela
     if (Telas.aberta) { Telas.botao(b); return; }
     if (estado === 'aguardando') { if (b === 'a' || b === 'start') seguir(); return; }
     if (estado === 'jogando' && b === 'start') abrirPausa();
   }
+  $('seguir').addEventListener('pointerup', protegido(function (ev) { ev.stopPropagation(); if (estado === 'aguardando' && !pausado()) seguir(); }, 'seguir'));
 
   // ── pausa de fora (Console ou aba oculta) ───────────────────────────────────────────────
   function aplicarPausaExterna() {
@@ -262,7 +462,7 @@ var Jogo = (function () {
       Som.pausar(true);
       if (estado === 'jogando') { gravarPartidaAgora(); aguardar(); }
     } else {
-      // Voltou: o jogo continua PARADO até Ⓐ ou + ("Ⓐ para seguir"). Menus voltam a tocar.
+      // Voltou: o jogo continua PARADO até o jogador tocar ("Toque para seguir"). O título volta a tocar.
       if (estado === 'titulo') Som.pausar(false);
       garantirLaco();
     }
@@ -270,14 +470,16 @@ var Jogo = (function () {
   function pausaExterna(p) { pausaConsole = !!p; aplicarPausaExterna(); }
   function pausaDaAba(oculta) { pausaOculta = !!oculta; aplicarPausaExterna(); }
 
-  // ── sessão do Console ───────────────────────────────────────────────────────────────────
+  // ── sessão do Console: aceita também na cabine; o pedido espera a tela cheia ─────────────
   function salvarSessao() {
-    if (prefs) { if (estado === 'jogando' || estado === 'pausa' || estado === 'aguardando') prefs.camera = Jogador.cam; Saves.gravarPrefs(prefs); }
-    if (estado === 'jogando' || estado === 'pausa' || estado === 'aguardando') {
+    if (viva) prefs.camera = Jogador.cam;
+    if (prefs) Saves.gravarPrefs(prefs);
+    if (viva) {
       gravarPartidaAgora();
-      return { exact: true, summary: resumo() };
+      return { exact: !fim, summary: resumo() }; // morto: volta acordado, que não é o mesmo ponto
     }
-    return { exact: true, summary: t('menu') };
+    var p = Saves.lerPartida();
+    return { exact: true, summary: p ? resumoDe(p.relogio.dia, p.sistemas.jogador.p[0], p.sistemas.jogador.p[2]) : t('menu') };
   }
   function aplicarRetomada() {
     var p = Saves.lerPartida();
@@ -285,28 +487,36 @@ var Jogo = (function () {
   }
   function retomarSessao() {
     if (Saves.existePartida() && !Saves.lerPartida()) return false; // save corrompido: o Console avisa
-    if (estado === 'carregando') { pedido = 'retomar'; return true; }
     if (estado === 'erro') return false;
+    if (!carregado || precisaPorta()) { pedido = 'retomar'; if (estado === 'porta') abrirPorta(); return true; }
     aplicarRetomada();
     return true;
   }
   function novaSessao() {
     Saves.apagarPartida(); // a partida; as preferências ficam
-    if (estado === 'carregando') { pedido = 'novo'; return; }
-    if (estado !== 'erro') { Sistemas.novaPartida(); irTitulo(); }
+    if (estado === 'erro') return;
+    viva = false; fim = null;
+    if (carregado) Sistemas.novaPartida();
+    if (!carregado || precisaPorta()) { pedido = 'novo'; if (estado === 'porta') { abrirPorta(); redesenharParado(); } return; }
+    irTitulo();
   }
 
   // ── início ──────────────────────────────────────────────────────────────────────────────
   function iniciar() {
     prefs = Saves.lerPrefs();
-    Som.iniciar(prefs.som);
-    $('carregando-texto').textContent = t('carregando');
+    Som.iniciar(prefs.som, prefs.vol);
+    $('carregando-marca').innerHTML = Telas.letreiro;
+    $('carregando-texto').textContent = t('dicas')[Math.floor(Math.random() * t('dicas').length)];
     if (!Palco.criar($('jogo'))) { mostrarErro(t('semWebgl')); return; }
+    window.addEventListener('resize', protegido(redesenharParado, 'jogo-resize')); // depois do Palco, que re-mede antes
+    if (window.__pulsyConsole && window.__pulsyConsole.screen === 'full') Palco.modoTela('full');
     Palco.escolher(prefs.qualidade);
+    aplicarSombra();
+    if (precisaPorta()) abrirPorta();           // o vale carrega atrás da porta
 
     var barra = $('carregando-barra');
     Ativos.textura('texturas/chao.png', { repetir: true }).then(function (tex) {
-      barra.style.width = '60%';
+      barra.style.transform = 'scaleX(.6)';
       Mundo.texChao = tex;
       Sistemas.iniciar();       // uma vez, depois de o Palco existir
       Sistemas.novaPartida();
@@ -314,20 +524,14 @@ var Jogo = (function () {
       var p0 = Jogador.pos;
       Pedacos.preparar(p0.x, p0.z);
       Jogador.redesenhar();
+      carregado = true;
       $('carregando').style.display = 'none';
-      estado = 'titulo';
-      var p = pedido; pedido = null;
-      if (p === 'retomar') aplicarRetomada(); else irTitulo();
-      if (pausado()) aplicarPausaExterna();
+      if (estado === 'porta') { Jogador.cameraVitrine(0); redesenharParado(); } else atravessar();
     }).catch(function (e) {
       // Promessa rejeitada sem catch vira "Uncaught (in promise)" = "cartucho travou" no Console.
       mostrarErro(e && e.message ? e.message : String(e));
     });
   }
-
-  $('cheia').addEventListener('pointerup', protegido(function () {
-    if (typeof window.__pulsyScreen === 'function') window.__pulsyScreen(Palco.tela === 'full' ? 'cabin' : 'full');
-  }, 'cheia'));
 
   function info() {
     var i = Palco.info();
@@ -339,11 +543,16 @@ var Jogo = (function () {
   return {
     iniciar: iniciar, aoBotao: aoBotao, mudouTela: mudouTela, pausaExterna: pausaExterna, pausaDaAba: pausaDaAba,
     salvarSessao: salvarSessao, retomarSessao: retomarSessao, novaSessao: novaSessao, info: info,
-    gravarAoSair: function () { gravarPartidaAgora(); if (prefs) { if (estado !== 'carregando' && estado !== 'erro') prefs.camera = Jogador.cam; Saves.gravarPrefs(prefs); } },
+    gravarAoSair: function () { gravarPartidaAgora(); if (prefs) { if (viva) prefs.camera = Jogador.cam; Saves.gravarPrefs(prefs); } },
+    /** { dia, hora }: só leitura. */
+    get relogio() { return partida; },
     get estado() { return estado; },
     // Só para testes automáticos (window.__PULSY_TEST__ definido antes da página carregar).
     teste: {
-      teleportar: function (x, z) { Jogador.teleportar(x, z); atualizarHud(true); Palco.desenhar(); },
+      teleportar: function (x, z) { Jogador.teleportar(x, z); Hud.refazer(); atualizarMedidor(); Palco.desenhar(); },
+      relogio: function (dia, hora) { if (Number.isFinite(dia)) partida.dia = dia; if (Number.isFinite(hora)) partida.hora = hora; return { dia: partida.dia, hora: partida.hora }; },
+      prefs: function () { return JSON.parse(JSON.stringify(prefs)); },
+      chaoLivre: chaoLivre, reserva: function () { return reserva; },
       avancar: function (segundos) { var n = Math.round(segundos * 30); for (var i = 0; i < n && estado === 'jogando'; i++) passo(1 / 30); Palco.desenhar(); },
       olharPara: function (yaw, pitch, cam) { if (cam) Jogador.definirCamera(cam); Jogador.olharPara(yaw, pitch); Palco.desenhar(); },
       qualidade: function (nome) { Palco.escolher(nome); Palco.desenhar(); },
@@ -370,4 +579,26 @@ var Jogo = (function () {
       },
     },
   };
+})();
+
+// Objetivos provisórios, até existir a História: dois lugares de verdade do capítulo 1, com marca na bússola.
+if (typeof Historia === 'undefined') (function () {
+  var PASSOS = [{ texto: 'objSitio', x: -700, z: 524, raio: 14 }, { texto: 'objVila', x: -420, z: 260, raio: 120 }];
+  var n = 0, espera = 0, mostrado = -1;
+  function mostrar() { mostrado = n; if (n < PASSOS.length) Hud.objetivo(t(PASSOS[n].texto), PASSOS[n].x, PASSOS[n].z); else Hud.objetivo(''); }
+  Sistemas.registrar({
+    nome: 'objetivo-provisorio', ordem: 78,
+    novaPartida: function () { n = 0; espera = 0; mostrado = -1; },
+    atualizar: function (dt) {
+      espera -= dt;
+      if (espera > 0) return;
+      espera = 0.5;
+      if (mostrado !== n) mostrar();
+      if (n >= PASSOS.length) return;
+      var p = PASSOS[n], dx = Jogador.pos.x - p.x, dz = Jogador.pos.z - p.z;
+      if (dx * dx + dz * dz < p.raio * p.raio) { n++; Hud.aviso(t('objFeito'), 3); mostrar(); }
+    },
+    salvar: function () { return n; },
+    carregar: function (d) { n = Number.isFinite(d) ? limitar(Math.floor(d), 0, PASSOS.length) : 0; },
+  });
 })();

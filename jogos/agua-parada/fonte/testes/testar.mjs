@@ -1,167 +1,84 @@
 #!/usr/bin/env node
 /**
  * Abre o cartucho do Água Parada num Chrome de verdade (sem janela), nas condições do Console, e
- * joga pelo contrato PulsyGame. Não substitui o teste no aparelho: o WebGL aqui é o SwiftShader
- * (CPU), então qps e temperatura NÃO valem; vale tudo o que quebra: CSP, rede, erro, sessão, controle.
+ * joga pelo contrato PulsyGame e pelo toque. Não substitui o teste no aparelho: o WebGL aqui é o
+ * SwiftShader (CPU), então qps e temperatura NÃO valem; vale tudo o que quebra: CSP, rede, erro, sessão.
  *
  *     (a partir de modelo-3d/)  node ../jogos/agua-parada/fonte/testes/testar.mjs
  *     node testar.mjs --capturas ./capturas        CHROME=/caminho/do/chrome node testar.mjs
  *
- * Confere: contrato, CSP, rede, erros, pausa, "Ⓐ para seguir", sessão (Salvar e sair / Continuar),
- * tela cheia da ponte v4 (botões de toque e arrasto para olhar) e, da etapa 1: o mundo por pedaços,
- * a câmera em 1ª/3ª pessoa e o save pelos sistemas.
+ * Confere: contrato, porta da tela cheia, volta à cabine, reserva (sem tela cheia), CSP, rede, erros,
+ * pausa, "Toque para seguir", sessão (Salvar e sair / Continuar), botões de toque, mundo por pedaços,
+ * câmera em 1ª/3ª pessoa e o save pelos sistemas. HUD, morte e opções: testar-hud.mjs.
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
+import { abrir, conferir, esperar, terminar, CABINE } from './comum.mjs';
 
-const AQUI = path.dirname(fileURLToPath(import.meta.url));
-const KIT = path.resolve(AQUI, '../../../../modelo-3d');
-// O playwright-core mora no node_modules do kit (modelo-3d), não nesta pasta.
-const { chromium } = createRequire(path.join(KIT, 'package.json'))('playwright-core');
-
-const args = process.argv.slice(2);
-const opcao = (nome) => { const i = args.indexOf(nome); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
-const ARQUIVO = path.resolve(opcao('--cartucho') || path.join(AQUI, '../../cartucho.html'));
-const CAPTURAS = opcao('--capturas') ? path.resolve(opcao('--capturas')) : null;
-const ORIGEM = 'https://save-teste.pulsy.game/';
-const IDIOMA = 'pt-BR'; // fixo: as conferências procuram texto em português
-
-function acharChrome() {
-  const candidatos = [
-    process.env.CHROME,
-    'C:/Program Files/Google/Chrome/Application/chrome.exe',
-    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-  ].filter(Boolean);
-  const achado = candidatos.find((c) => fs.existsSync(c));
-  if (!achado) { console.error('✗ Chrome não encontrado. Defina CHROME=/caminho/do/chrome'); process.exit(2); }
-  return achado;
-}
-
-let falhas = 0;
-let passos = 0;
-function conferir(cond, msg, extra) {
-  passos++;
-  if (cond) console.log(`  ✓ ${msg}`);
-  else { falhas++; console.log(`  ✗ ${msg}${extra !== undefined ? ` → ${JSON.stringify(extra)}` : ''}`); }
-}
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const html = fs.readFileSync(ARQUIVO, 'utf8');
-const navegador = await chromium.launch({
-  executablePath: acharChrome(), headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
-});
-
-// A ponte simulada: o mínimo que o Console injeta antes do cartucho (o resto é dele, não do jogo).
-const PONTE = `
-  window.__pulsyConsole = { version: 4, sessions: true, weaponDeck: true, screen: 'cabin', teste: true };
-  window.__pulsyScreen = function (m) { if (m !== 'full' && m !== 'cabin') return false; window.__ultimoPedidoDeTela = m; return true; };
-  window.__pulsyCross = function () { return 'padrao'; };
-  window.__PULSY_TEST__ = {};
-  // Como no aparelho: "esconder os botões do jogo" vem LIGADO por padrão.
-  document.addEventListener('DOMContentLoaded', function () {
-    var s = document.createElement('style');
-    s.textContent = '[data-pulsy-touch-controls]{display:none !important}';
-    document.head.appendChild(s);
-  });
-  // O que a cabine faz depois de aplicar o modo (__pulsyScreenChanged na ponte real).
-  window.__simTela = function (m) {
-    window.__pulsyConsole.screen = m;
-    if (window.PulsyGame && window.PulsyGame.onScreen) window.PulsyGame.onScreen(m);
-    window.dispatchEvent(new CustomEvent('pulsy-screen', { detail: { mode: m } }));
-    window.dispatchEvent(new Event('resize'));
-  };
-`;
-const VIGIAS = `
-  window.__violacoes = [];
-  document.addEventListener('securitypolicyviolation', function (e) { window.__violacoes.push(e.violatedDirective + ' ' + e.blockedURI); });
-`;
-
-async function abrir(contexto, { console: noConsole }) {
-  const pagina = await contexto.newPage();
-  const erros = [];
-  const rede = [];
-  pagina.on('pageerror', (e) => erros.push(String(e && e.message ? e.message : e)));
-  pagina.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') erros.push(m.text()); });
-  pagina.on('request', (r) => { if (r.url() !== ORIGEM && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) rede.push(r.url()); });
-  await pagina.addInitScript(VIGIAS + (noConsole ? PONTE : 'window.__PULSY_TEST__ = {};'));
-  await pagina.goto(ORIGEM, { waitUntil: 'load' });
-  return { pagina, erros, rede };
-}
-// Avisos do próprio navegador sobre o WebGL por software não são erros do jogo.
-const errosDoJogo = (erros) => erros.filter((e) => !/GPU stall|swiftshader|Automatic fallback to software|GroupMarkerNotSet/i.test(e));
-
-async function esperarEstado(pagina, quais, ms = 60000) {
-  const fim = Date.now() + ms;
-  let ultimo = null;
-  while (Date.now() < fim) {
-    ultimo = await pagina.evaluate(() => (window.__aguaParada ? window.__aguaParada.estado() : 'sem-diagnostico')).catch(() => null);
-    if (quais.includes(ultimo)) return ultimo;
-    await esperar(150);
-  }
-  return ultimo;
-}
 const pg = (pagina, codigo, arg) => pagina.evaluate(codigo, arg);
-const botao = async (pagina, b, segurar = 90) => {
-  await pg(pagina, (x) => window.PulsyGame.onButton(x, true), b);
-  await esperar(segurar);
-  await pg(pagina, (x) => window.PulsyGame.onButton(x, false), b);
-};
 const T = (pagina, nome, ...a) => pg(pagina, ([n, aa]) => window.__aguaParada.teste[n](...aa), [nome, a]);
 const estadoDe = (pagina) => pg(pagina, () => window.__aguaParada.estado());
-async function capturar(pagina, nome) {
-  if (!CAPTURAS) return;
-  fs.mkdirSync(CAPTURAS, { recursive: true });
-  await pagina.screenshot({ path: path.join(CAPTURAS, nome) });
+const textoDaTela = (pagina) => pg(pagina, () => document.getElementById('tela').textContent);
+let jogo = null; // o cartucho aberto na seção atual
+const esperarEstado = (pagina, quais, ms) => jogo.estado(quais, ms);
+const botao = (pagina, b, ms) => jogo.botao(b, ms);
+const capturar = (pagina, nome) => jogo.capturar(nome);
+const visivelEm = (pagina) => (seletor) => pg(pagina, (s) => getComputedStyle(document.querySelector(s)).display, seletor);
+async function limpo() {
+  const v = await jogo.violacoes(), e = jogo.erros(), r = jogo.rede();
+  conferir(v.length === 0, 'nenhuma violação da CSP do Console', v);
+  conferir(r.length === 0, 'nenhuma requisição de rede', r);
+  conferir(e.length === 0, 'nenhum erro nem aviso no console do navegador', e);
 }
 
-console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);
-
-// ── 1. dentro do Console (cabine do S10: ~420×370 CSS, dpr 1,75) ─────────────────────────────
+// ── 1. dentro do Console: a porta e o jogo em tela cheia (S10: 828×411, dpr 1,75) ─────────────
 {
-  console.log('\n[Console · cabine 420×370]');
-  const contexto = await navegador.newContext({ viewport: { width: 420, height: 370 }, deviceScaleFactor: 1.75, locale: IDIOMA });
-  await contexto.route('**/*', (rota) => (rota.request().url() === ORIGEM
-    ? rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html })
-    : rota.abort()));
-  const { pagina, erros, rede } = await abrir(contexto, { console: true });
+  console.log('\n[Console · porta na cabine e jogo em tela cheia 828×411]');
+  jogo = await abrir();
+  const pagina = jogo.pagina, visivel = visivelEm(pagina);
 
   const contrato = await pg(pagina, () => {
     const g = window.PulsyGame || {};
     return ['onButton', 'onAxis', 'onAxisRight', 'onPause', 'onScreen', 'saveSession', 'resumeSession', 'newSession'].filter((m) => typeof g[m] !== 'function');
   });
   conferir(contrato.length === 0, 'window.PulsyGame com o contrato completo', contrato);
+  conferir(await pg(pagina, () => { const d = window.PulsyGame.getWeaponControls(); return d.enabled === false && Array.isArray(d.unlocked) && window.PulsyGame.selectWeapon('pistol') === false; }), 'o deck de armas nativo fica desligado');
 
+  const estado = await esperarEstado(pagina, ['porta', 'titulo', 'erro']);
+  conferir(estado === 'porta' && /Toque para jogar/.test(await textoDaTela(pagina)), 'na cabine a primeira tela é a porta "Toque para jogar"', estado);
+  await capturar(pagina, 'porta-cabine.png');
+  for (const b of ['a', 'start', 'b', 'down', 'select']) await botao(pagina, b, 60);
+  conferir(await estadoDe(pagina) === 'porta' && !(await pg(pagina, () => window.__ultimoPedidoDeTela)), 'botão do Console não passa da porta nem pede a tela cheia');
+  conferir(/^lembrar-/.test(await pg(pagina, () => document.querySelector('.toque-aqui').style.animationName)), 'e faz a porta lembrar que é para tocar');
+  await pagina.mouse.click(60, 330);
+  conferir((await pg(pagina, () => window.__ultimoPedidoDeTela)) === 'full' && await estadoDe(pagina) === 'porta', 'tocar em qualquer lugar pede a tela cheia e espera o Console responder');
+  await jogo.telaCheia(true);
   const t0 = Date.now();
-  const estado = await esperarEstado(pagina, ['titulo', 'erro']);
-  conferir(estado === 'titulo', `carregou e abriu o título (${Date.now() - t0} ms no SwiftShader)`, estado);
+  conferir(await esperarEstado(pagina, ['titulo', 'erro']) === 'titulo', `onScreen("full") abre o título (${Date.now() - t0} ms no SwiftShader)`);
   const temTeste = await pg(pagina, () => !!(window.__aguaParada && window.__aguaParada.teste));
   conferir(temTeste, 'diagnóstico window.__aguaParada com os ganchos de teste');
 
-  if (temTeste && estado === 'titulo') {
+  if (temTeste) {
     await esperar(400); // a trava do título
-    conferir(/Água Parada/.test(await pg(pagina, () => document.title + ' ' + document.getElementById('tela').textContent)), 'título "Água Parada"');
+    conferir(/Água Parada/.test(await pg(pagina, () => document.title)) && /ÁGUA PARADA/.test(await textoDaTela(pagina)), 'título "Água Parada"');
     const amostra = await T(pagina, 'amostrar');
     conferir(amostra && amostra.coresDistintas >= 12, 'o 3D desenha (cores variadas na tela)', amostra);
-    await capturar(pagina, 'titulo-cabine.png');
+    await capturar(pagina, 'titulo.png');
     const sistemas = await T(pagina, 'sistemas');
-    conferir(['mundo', 'pedacos', 'jogador'].every((n) => sistemas.includes(n)) && sistemas.indexOf('mundo') < sistemas.indexOf('jogador'), 'sistemas registrados na ordem dos arquivos', sistemas);
+    conferir(['mundo', 'pedacos', 'jogador', 'sobrevivencia', 'hud'].every((n) => sistemas.includes(n)) && sistemas.indexOf('mundo') < sistemas.indexOf('jogador'), 'sistemas registrados na ordem dos arquivos', sistemas);
 
     await botao(pagina, 'down');
     conferir(await estadoDe(pagina) === 'titulo', 'direção não começa partida');
     await botao(pagina, 'up');
-    await botao(pagina, 'a');
-    conferir(await esperarEstado(pagina, ['jogando'], 3000) === 'jogando', 'Ⓐ no título começa a partida');
+    await pagina.click('#tela li[data-i="0"]');
+    conferir(await esperarEstado(pagina, ['jogando'], 6000) === 'jogando', 'tocar em "Novo jogo" começa a partida');
+    // o jogo é medido sem visita: Afogado que morde no meio da conta de passos estraga a conferência
+    await pg(pagina, () => { const a = window.__PULSY_TEST__.afogados; if (a) { a.ambiente(false); a.limpar(); } });
 
     // mundo: começo na Rodovia, função determinística, regiões do glossário
     const inicio = await T(pagina, 'posicao');
     conferir(Math.abs(inicio[0] + 760) < 2 && Math.abs(inicio[2] - 700) < 2, 'o jogador começa em (-760, 700)', inicio);
-    const hud = await pg(pagina, () => ({ regiao: document.getElementById('regiao').textContent, coords: document.getElementById('coords').textContent }));
-    conferir(/Rodovia/.test(hud.regiao) && /-760,\s*700/.test(hud.coords), 'o HUD mostra a região e as coordenadas', hud);
+    await esperar(700);
+    const hud = await pg(pagina, () => ({ regiao: document.getElementById('regiao').textContent, visivel: document.getElementById('regiao-placa').className, relogio: document.getElementById('relogio-texto').textContent, medidor: getComputedStyle(document.getElementById('medidor')).display }));
+    conferir(/Rodovia/.test(hud.regiao) && hud.visivel === 'visivel' && /^Dia 1 +08:\d0$/.test(hud.relogio) && hud.medidor === 'none', 'o HUD mostra o nome da região ao entrar e o relógio; as coordenadas ficam só no medidor', hud);
     const zonas = await pg(pagina, () => [[-700, 620], [-420, 260], [300, 120], [560, 640], [620, -420], [-300, -700], [0, 900]].map((p) => window.__aguaParada.teste.mundo(p[0], p[1]).zona));
     conferir(JSON.stringify(zonas) === '[1,2,3,4,5,6,0]', 'Mundo.zona segue os centros do glossário', zonas);
     const relevo = await pg(pagina, () => { const m = window.__aguaParada.teste.mundo; return { serra: m(-300, -900).altura, rodovia: m(-700, 620).altura, de_novo: m(-300, -900).altura }; });
@@ -185,7 +102,7 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     const ped1 = await T(pagina, 'pedacos');
     conferir(Math.hypot(longe[0] - inicio[0], longe[2] - inicio[2]) > 50, 'andou dezenas de metros', longe);
     conferir(ped1.gerados > ped0.gerados && ped1.descartados > 0 && ped1.total <= 25, 'o mundo gera e descarta pedaços ao andar', { ped0, ped1 });
-    await capturar(pagina, 'jogando-cabine.png');
+    await capturar(pagina, 'jogando.png');
     const g0 = (await pg(pagina, () => window.__aguaParada.info())).geometrias;
     await T(pagina, 'teleportar', 300, 120);
     await T(pagina, 'teleportar', -760, 700);
@@ -206,7 +123,7 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     const casa = await pg(pagina, () => window.__PULSY_TEST__.construcoes());
     conferir(semCasa.ativas === 0 && casa.ativas === 1 && casa.noPedaco && casa.triangulos > 300 && casa.triangulos < 3000 && Math.abs(casa.y - casa.chao - 0.1) < 0.01,
       'a casa do sítio é uma malha fundida, assentada no chão, criada e descartada com o pedaço', { semCasa, casa });
-    await capturar(pagina, 'casa-sitio-cabine.png');
+    await capturar(pagina, 'casa-sitio.png');
     await T(pagina, 'teleportar', -760, 700);
     conferir(pior.desenhos <= 40 && pior.triangulos <= 44000, `orçamento: pior giro com ${pior.desenhos} chamadas e ${pior.triangulos} triângulos (teto 40 e 44 mil)`, pior);
 
@@ -273,7 +190,7 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     await pg(pagina, () => window.PulsyGame.onButton('y', false));
     const c1 = await T(pagina, 'olhar');
     conferir(c0.cam === 3 && c1.cam === 1 && c1.corpoVisivel === false, 'Ⓨ segurado troca para a 1ª pessoa e esconde o corpo', { c0, c1 });
-    await capturar(pagina, 'primeira-pessoa-cabine.png');
+    await capturar(pagina, 'primeira-pessoa.png');
     await pg(pagina, () => window.PulsyGame.onAxisRight(1, 0.6));
     await T(pagina, 'avancar', 0.5);
     await pg(pagina, () => window.PulsyGame.onAxisRight(0, 0));
@@ -287,10 +204,10 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     await botao(pagina, 'start');
     conferir(await esperarEstado(pagina, ['pausa'], 2000) === 'pausa', '+ pausa');
     const pausaTxt = await pg(pagina, () => document.getElementById('tela').textContent);
-    conferir(/Medidor/.test(pausaTxt) && /Recomeçar/.test(pausaTxt) && /Ⓨ pula/.test(pausaTxt), 'a pausa tem o medidor, as opções e a legenda dos botões', pausaTxt);
-    await capturar(pagina, 'pausa-cabine.png');
+    conferir(['Continuar', 'Opções', 'Como jogar', 'Recomeçar', 'Menu', 'Rodovia', 'Dia 1'].every((x) => pausaTxt.includes(x)) && !/[Ⓐ-Ⓩ]|tela cheia/i.test(pausaTxt), 'a pausa tem os itens, o dia e a região, e não fala dos botões do Console', pausaTxt);
+    await capturar(pagina, 'pausa.png');
     const cabe = await pg(pagina, () => { const c = document.querySelector('#tela .caixa'); return { rola: c.scrollHeight - c.clientHeight, alto: c.getBoundingClientRect().bottom, tela: innerHeight }; });
-    conferir(cabe.rola <= 1 && cabe.alto <= cabe.tela, 'a pausa cabe inteira na cabine', cabe);
+    conferir(cabe.rola <= 1 && cabe.alto <= cabe.tela, 'a pausa cabe inteira na tela', cabe);
     await botao(pagina, 'down');
     conferir(await pg(pagina, () => document.querySelector('#tela li.foco').getAttribute('data-i')) === '1', '↓ navega na pausa');
     await botao(pagina, 'b');
@@ -306,29 +223,24 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     conferir(await estadoDe(pagina) === 'aguardando', 'onPause(true) congela o jogo');
     await pg(pagina, () => window.PulsyGame.onPause(false));
     await esperar(300);
-    conferir(await estadoDe(pagina) === 'aguardando', 'onPause(false) volta PAUSADO ("Ⓐ para seguir")');
-    conferir(/Ⓐ para seguir/.test(await pg(pagina, () => { const e = document.getElementById('seguir'); return getComputedStyle(e).display !== 'none' ? e.textContent : ''; })), 'a dica "Ⓐ para seguir" aparece');
-    await capturar(pagina, 'seguir-cabine.png');
+    conferir(await estadoDe(pagina) === 'aguardando', 'onPause(false) volta PAUSADO ("Toque para seguir")');
+    conferir(/^Toque para seguir$/.test(await pg(pagina, () => { const e = document.getElementById('seguir'); return getComputedStyle(e).display !== 'none' ? e.textContent : ''; })), '"Toque para seguir" aparece');
+    await capturar(pagina, 'seguir.png');
     await botao(pagina, 'b');
-    conferir(await estadoDe(pagina) === 'aguardando', 'Ⓑ não retoma');
+    conferir(await estadoDe(pagina) === 'aguardando', 'o B não retoma');
     await botao(pagina, 'a');
-    conferir(await esperarEstado(pagina, ['jogando'], 2000) === 'jogando', 'Ⓐ segue');
+    conferir(await esperarEstado(pagina, ['jogando'], 2000) === 'jogando', 'o A de um controle físico segue');
+    await pg(pagina, () => { window.PulsyGame.onPause(true); window.PulsyGame.onPause(false); });
+    await esperarEstado(pagina, ['aguardando'], 2000);
+    await pagina.mouse.click(420, 300);
+    conferir(await esperarEstado(pagina, ['jogando'], 2000) === 'jogando', 'um toque na tela segue');
 
-    // Tela cheia (ponte v4): a cabine some e o jogo vira o controle. O Console esconde os botões do
-    // jogo com !important (o padrão do aparelho); o jogo tem de trazê-los de volta só na tela cheia.
-    const visivel = (seletor) => pg(pagina, (s) => getComputedStyle(document.querySelector(s)).display, seletor);
-    conferir(await visivel('#toque') === 'none' && await visivel('#cheia') !== 'none', 'na cabine: botões de toque escondidos e o ⛶ à mostra');
-    await pagina.click('#cheia');
-    conferir((await pg(pagina, () => window.__ultimoPedidoDeTela)) === 'full', 'o ⛶ pede a tela cheia ao Console');
-    await pagina.setViewportSize({ width: 828, height: 411 });
-    await pg(pagina, () => window.__simTela('full'));
-    await esperar(250);
-    const cheia = { toque: await visivel('#toque'), botaoCheia: await visivel('#cheia'), tela: (await pg(pagina, () => window.__aguaParada.info())).tela };
-    conferir(cheia.toque === 'block' && cheia.botaoCheia === 'none' && cheia.tela === 'full', 'tela cheia: os botões de toque voltam e o ⛶ some', cheia);
+    // os botões de toque: o Console esconde os do cartucho com !important; o jogo tem de vencer
+    conferir(await visivel('#toque') === 'block', 'os botões de toque do jogo aparecem, mesmo com o Console mandando esconder');
     const alvos = await pg(pagina, () => [...document.querySelectorAll('#toque .botao')].map((b) => { const r = b.getBoundingClientRect(); return { b: b.getAttribute('data-pulsy-button'), acao: b.getAttribute('data-acao'), x1: r.left, y1: r.top, x2: r.right, y2: r.bottom, fonte: parseFloat(getComputedStyle(b).fontSize), visivel: r.width > 0 }; }));
     const aVista = alvos.filter((a) => a.visivel);
-    conferir(aVista.length >= 9 && aVista.every((a) => Math.min(a.x2 - a.x1, a.y2 - a.y1) >= 44 && a.fonte >= 12) && ['a', 'b', 'y', 'l', 'r', 'start', 'select'].every((b) => aVista.some((a) => a.b === b)) && ['pular', 'agachar', 'mirar', 'recarregar', 'trocar-arma', 'camera', 'mochila'].every((n) => aVista.some((a) => a.acao === n)),
-      'botões de toque a pé (atirar, mirar, recarregar, agachar, pular, arma, câmera, mochila, pausa) com 44 px ou mais e texto de 12 px', aVista);
+    conferir(aVista.length >= 8 && aVista.every((a) => Math.min(a.x2 - a.x1, a.y2 - a.y1) >= 44 && a.fonte >= 12) && ['a', 'b', 'y', 'l', 'start', 'select'].every((b) => aVista.some((a) => a.b === b)) && ['pular', 'agachar', 'mirar', 'recarregar', 'camera', 'mochila'].every((n) => aVista.some((a) => a.acao === n)),
+      'botões de toque a pé (atirar, mirar, recarregar, agachar, pular, câmera, mochila, pausa) com 44 px ou mais e texto de 12 px', aVista);
     const colisoes = [];
     for (let i = 0; i < aVista.length; i++) for (let j = i + 1; j < aVista.length; j++) { const p = aVista[i], q = aVista[j]; if (p.x1 < q.x2 + 8 && q.x1 < p.x2 + 8 && p.y1 < q.y2 + 8 && q.y1 < p.y2 + 8) colisoes.push([p.acao || p.b, q.acao || q.b]); }
     conferir(colisoes.length === 0 && aVista.every((a) => a.x1 >= 0 && a.y1 >= 0 && a.x2 <= 828 && a.y2 <= 411), 'em 828 × 411 os botões de toque não se sobrepõem (8 px de folga) e cabem na tela', colisoes);
@@ -368,17 +280,23 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     await T(pagina, 'avancar', 1.5);
     await pagina.click('#toque .botao.mais');
     conferir(await esperarEstado(pagina, ['pausa'], 2000) === 'pausa', 'tela cheia: o + de toque pausa');
-    const itemSair = await pg(pagina, () => [...document.querySelectorAll('#tela li[data-i]')].findIndex((li) => /tela cheia/i.test(li.textContent)));
-    conferir(itemSair >= 0, 'a pausa da tela cheia oferece "Sair da tela cheia"', itemSair);
-    if (itemSair >= 0) await pagina.click(`#tela li[data-i="${itemSair}"]`);
-    conferir((await pg(pagina, () => window.__ultimoPedidoDeTela)) === 'cabin', '"Sair da tela cheia" pede a cabine ao Console');
-    await pagina.setViewportSize({ width: 420, height: 370 });
-    await pg(pagina, () => window.__simTela('cabin'));
-    await esperar(250);
-    const volta = { toque: await visivel('#toque'), estado: await estadoDe(pagina), tela: (await pg(pagina, () => window.__aguaParada.info())).tela };
-    conferir(volta.toque === 'none' && volta.estado === 'pausa' && volta.tela === 'cabin', 'de volta à cabine: botões escondidos e a pausa continua', volta);
-    await botao(pagina, 'b');
-    conferir(await esperarEstado(pagina, ['jogando'], 2000) === 'jogando', 'Ⓑ fecha a pausa na cabine');
+    conferir(!/tela cheia/i.test(await textoDaTela(pagina)), 'a pausa não oferece sair da tela cheia (o Voltar do Android faz isso)');
+    await pagina.click('#tela li[data-i="0"]');
+    conferir(await esperarEstado(pagina, ['jogando'], 2000) === 'jogando', '"Continuar" tocado fecha a pausa');
+
+    // voltar à cabine no meio do jogo: grava, para, mostra a porta; de volta, espera um toque
+    await pg(pagina, () => localStorage.removeItem('agua-parada.partida.v1'));
+    await jogo.telaCheia(false);
+    const cabine = { estado: await estadoDe(pagina), texto: await textoDaTela(pagina), gravou: await pg(pagina, () => !!localStorage.getItem('agua-parada.partida.v1')), cabe: await pg(pagina, () => { const r = document.querySelector('.toque-aqui').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }) };
+    conferir(cabine.estado === 'porta' && /Toque para voltar ao jogo/.test(cabine.texto) && cabine.gravou && cabine.cabe, 'voltar à cabine grava, para o jogo e mostra "Toque para voltar ao jogo"', cabine);
+    await capturar(pagina, 'porta-volta-cabine.png');
+    await botao(pagina, 'a');
+    conferir(await estadoDe(pagina) === 'porta', 'o A do Console não retoma na cabine');
+    await pagina.mouse.click(200, 200);
+    await jogo.telaCheia(true);
+    conferir(await esperarEstado(pagina, ['aguardando'], 3000) === 'aguardando' && await visivel('#seguir') !== 'none', 'de volta à tela cheia fica em "Toque para seguir"');
+    await pagina.mouse.click(420, 300);
+    conferir(await esperarEstado(pagina, ['jogando'], 2000) === 'jogando', 'e um toque segue');
 
     // − liga e desliga o som e nunca começa nem pausa
     await botao(pagina, 'select');
@@ -400,19 +318,21 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     conferir(salvo.d.versao === 1 && salvo.d.semente === 20261211 && salvo.d.sistemas && salvo.d.sistemas.jogador && Math.abs(salvo.d.sistemas.jogador.p[0] + 415) < 1 && salvo.d.sistemas.jogador.cam === 1 && salvo.bytes < 60000,
       'o save guarda a posição, o rumo e a câmera pelos sistemas', salvo);
 
-    // "Salvar e sair" → reabrir → "Continuar": o Console chama resumeSession logo depois de carregar.
+    // "Salvar e sair" → reabrir → "Continuar": o Console chama resumeSession na cabine, logo depois de carregar.
+    await pagina.setViewportSize(CABINE);
     await pagina.reload({ waitUntil: 'load' });
-    const retomou = await pg(pagina, () => window.PulsyGame.resumeSession());
-    conferir(retomou === true, 'resumeSession() aceita mesmo antes de terminar de carregar');
-    conferir(await esperarEstado(pagina, ['aguardando', 'erro']) === 'aguardando', 'Continuar volta pausado com "Ⓐ para seguir"');
+    conferir(await pg(pagina, () => window.PulsyGame.resumeSession()) === true, 'resumeSession() aceita na cabine, mesmo antes de terminar de carregar');
+    await esperar(1500);
+    conferir(await estadoDe(pagina) === 'porta' && /Toque para voltar ao jogo/.test(await textoDaTela(pagina)), 'e o pedido espera na porta', await textoDaTela(pagina));
+    conferir(await jogo.entrar(['aguardando']) === 'aguardando', 'Continuar volta pausado com "Toque para seguir"');
     const depois = { pos: await T(pagina, 'posicao'), olhar: await T(pagina, 'olhar') };
     conferir(Math.hypot(depois.pos[0] - antesSalvar.pos[0], depois.pos[2] - antesSalvar.pos[2]) < 0.05 && depois.olhar.cam === 1
       && Math.abs(depois.olhar.yaw - antesSalvar.olhar.yaw) < 0.02 && Math.abs(depois.olhar.rumo - antesSalvar.olhar.rumo) < 0.02,
     'retomou no mesmo ponto, com o mesmo rumo e a mesma câmera', { antesSalvar, depois });
     conferir((await T(pagina, 'pedacos')).total === 25, 'o mundo em volta do ponto salvo já está gerado');
-    await capturar(pagina, 'retomada-cabine.png');
-    await botao(pagina, 'a');
-    conferir(await esperarEstado(pagina, ['jogando'], 2000) === 'jogando', 'Ⓐ segue depois de retomar');
+    await capturar(pagina, 'retomada.png');
+    await pagina.mouse.click(420, 300);
+    conferir(await esperarEstado(pagina, ['jogando'], 2000) === 'jogando', 'um toque segue depois de retomar');
 
     // save corrompido é recusado; newSession apaga a partida e mantém as preferências
     await pg(pagina, () => window.PulsyGame.saveSession());
@@ -421,28 +341,58 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     await pg(pagina, () => window.PulsyGame.newSession());
     const depoisNovo = await pg(pagina, () => Object.keys(localStorage));
     conferir(depoisNovo.some((k) => /prefs/.test(k)) && !depoisNovo.some((k) => /partida/.test(k)) && await estadoDe(pagina) === 'titulo', 'newSession() apaga a partida e mantém as preferências', depoisNovo);
+    // newSession() na cabine: o pedido também espera a porta
+    await pagina.setViewportSize(CABINE);
+    await pagina.reload({ waitUntil: 'load' });
+    await pg(pagina, () => window.PulsyGame.newSession());
+    conferir(await jogo.entrar() === 'titulo' && !/Continuar/.test(await textoDaTela(pagina)), 'newSession() na cabine leva ao título sem partida');
 
     console.log(`  · desenho: ${info.desenhos} chamadas, ${info.triangulos} triângulos, ${info.pedacos} pedaços, qualidade ${info.qualidade}, pr ${info.pr}`);
   }
-
-  const violacoes = await pg(pagina, () => window.__violacoes || []);
-  conferir(violacoes.length === 0, 'nenhuma violação da CSP do Console', violacoes);
-  conferir(rede.length === 0, 'nenhuma requisição de rede', rede);
-  conferir(errosDoJogo(erros).length === 0, 'nenhum erro nem aviso no console do navegador', errosDoJogo(erros));
-  await contexto.close();
+  await limpo();
+  await jogo.fechar();
 }
 
-// ── 2. no navegador comum (sem Console): toque, mouse e teclado ──────────────────────────────
+// ── 2. a reserva: o Console não tem ou não abre a tela cheia ─────────────────────────────────
+for (const caso of [
+  { nome: 'app antigo, sem __pulsyScreen', ponte: 'delete window.__pulsyScreen; window.__pulsyConsole.version = 3;', porta: false },
+  { nome: 'o Console não responde ao pedido', ponte: '', porta: true },
+]) {
+  console.log(`\n[Reserva · ${caso.nome} · 420×370]`);
+  jogo = await abrir({ ponte: caso.ponte });
+  const pagina = jogo.pagina;
+  if (caso.porta) {
+    await esperarEstado(pagina, ['porta', 'erro']);
+    await esperar(1500);
+    await pagina.mouse.click(200, 200);
+    await esperar(700);
+    conferir(await estadoDe(pagina) === 'porta', 'espera o Console por 1,5 s');
+  }
+  conferir(await esperarEstado(pagina, ['titulo', 'erro'], 8000) === 'titulo', 'abre o título na área que tem', await estadoDe(pagina));
+  await esperar(400);
+  await capturar(pagina, `reserva-titulo-${caso.porta ? 'recusada' : 'antigo'}.png`);
+  await pagina.click('#tela li[data-i="0"]');
+  conferir(await esperarEstado(pagina, ['jogando'], 6000) === 'jogando', 'dá para começar por toque');
+  const r = await pg(pagina, () => {
+    const b = [...document.querySelectorAll('#toque .botao')].map((x) => x.getBoundingClientRect()).filter((x) => x.width > 0);
+    return { toque: getComputedStyle(document.getElementById('toque')).display, n: b.length, cabem: b.every((x) => x.left >= 0 && x.top >= 0 && x.right <= innerWidth && x.bottom <= innerHeight), menor: Math.min(...b.map((x) => Math.min(x.width, x.height))) };
+  });
+  conferir(r.toque === 'block' && r.n >= 8 && r.cabem && r.menor >= 40, 'os botões do jogo aparecem dentro do Console, encolhidos e inteiros na tela', r);
+  await capturar(pagina, `reserva-jogando-${caso.porta ? 'recusada' : 'antigo'}.png`);
+  await pagina.click('#toque .botao.mais');
+  conferir(await esperarEstado(pagina, ['pausa'], 2000) === 'pausa', 'e a pausa abre');
+  await limpo();
+  await jogo.fechar();
+}
+
+// ── 3. no navegador comum (sem Console): toque, mouse e teclado ──────────────────────────────
 {
   console.log('\n[Navegador · 800×450, sem Console]');
-  const contexto = await navegador.newContext({ viewport: { width: 800, height: 450 }, deviceScaleFactor: 1, locale: IDIOMA });
-  await contexto.route('**/*', (rota) => (rota.request().url() === ORIGEM
-    ? rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html })
-    : rota.abort()));
-  const { pagina, erros, rede } = await abrir(contexto, { console: false });
-  const estado = await esperarEstado(pagina, ['titulo', 'erro']);
-  conferir(estado === 'titulo', 'abriu o título fora do Console', estado);
-  if (estado === 'titulo' && await pg(pagina, () => !!(window.__aguaParada && window.__aguaParada.teste))) {
+  jogo = await abrir({ largura: 800, altura: 450, escala: 1, console: false });
+  const pagina = jogo.pagina;
+  const estado = await esperarEstado(pagina, ['titulo', 'porta', 'erro']);
+  conferir(estado === 'titulo', 'fora do Console não há porta: abre direto no título', estado);
+  if (estado === 'titulo') {
     await esperar(400);
     await pagina.keyboard.press('Space');
     conferir(await esperarEstado(pagina, ['jogando'], 3000) === 'jogando', 'Espaço começa (teclado)');
@@ -473,13 +423,7 @@ console.log(`\nCartucho: ${path.relative(process.cwd(), ARQUIVO)} (${(Buffer.byt
     await pagina.keyboard.down('Space'); await T(pagina, 'avancar', 0.25); await pagina.keyboard.up('Space');
     conferir((await T(pagina, 'posicao'))[1] > tecY + 0.4, 'Espaço pula (teclado)');
   }
-  const violacoes = await pg(pagina, () => window.__violacoes || []);
-  conferir(violacoes.length === 0, 'nenhuma violação da CSP', violacoes);
-  conferir(rede.length === 0, 'nenhuma requisição de rede', rede);
-  conferir(errosDoJogo(erros).length === 0, 'nenhum erro nem aviso', errosDoJogo(erros));
-  await contexto.close();
+  await limpo();
+  await jogo.fechar();
 }
-
-await navegador.close();
-console.log(`\n${falhas ? '✗' : '✓'} ${passos - falhas}/${passos} conferências${CAPTURAS ? ` · capturas em ${CAPTURAS}` : ''}\n`);
-process.exitCode = falhas ? 1 : 0;
+terminar('testar');
