@@ -476,6 +476,14 @@ var Pedacos = (function () {
     var aberto = 1 - Mundo.plano(mx, mz) * 0.6, fechada = mata(mx, mz);
     var grupos = 1 + Math.floor(sorte() * 2.4 + fechada * 2.4 * aberto), feitas = 0, i, k, x, z, y, e, tom, v;
     esvaziarVaga(ped.vaga);
+    // As árvores marcadas no mapa (a praça) entram no mesmo lote das outras: a copa de folhas só fica certa com o material dela.
+    var fixas = typeof Cenario !== 'undefined' && Cenario.arvores ? Cenario.arvores(ped.cx, ped.cz) : null;
+    for (i = 0; fixas && i < fixas.length; i++) {
+      var f = fixas[i], L = P.arvores[Math.min(f.v, P.arvores.length - 1)];
+      y = Mundo.altura(f.x, f.z);
+      tmpP.set(f.x, y - 0.14 * f.escala, f.z); tmpQ.setFromEuler(tmpE.set(0, f.rumo, 0)); tmpS.set(f.escala, f.escala, f.escala); tmpM.compose(tmpP, tmpQ, tmpS);
+      if (porNoLote(L, ped.vaga, f.x, y, f.z, f.escala, 1, 1, 1)) { novoCorpo(ped, L.geoSombra, tmpM.elements); feitas++; }
+    }
     for (i = 0; i < grupos; i++) {
       var gx = x0 + 6 + sorte() * (TAM - 12), gz = z0 + 6 + sorte() * (TAM - 12);
       var n = 1 + Math.floor(sorte() * (2.6 + fechada * 4.5) * aberto), esp = 3.5 + sorte() * 4;

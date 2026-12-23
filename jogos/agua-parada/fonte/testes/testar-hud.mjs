@@ -217,7 +217,7 @@ console.log('\n[Morte]');
   }, PARTIDA);
   conferir(r.e === 'morte', 'a morte abre a tela e ignora os botões na hora', r.e);
   conferir(/Você afundou/.test(r.t) && /Pego por um andarilho/.test(r.t) && /acorda no dia 4/.test(r.t), 'mostra a causa, os dias e onde acorda', r.t);
-  conferir(r.s.relogio.dia === 4 && r.s.relogio.hora === 16.5 && r.s.acordar === true && r.s.sistemas.sobrevivencia.v === 60 && r.s.sistemas.jogador.p[0] === -760, 'o save é gravado no instante da morte, já acordando no dia seguinte', r.s);
+  conferir(r.s.relogio.dia === 4 && r.s.relogio.hora === 6 && r.s.acordar === true && r.s.sistemas.sobrevivencia.v === 60 && r.s.sistemas.jogador.p[0] === -760, 'o save é gravado no instante da morte, já acordando no dia seguinte', r.s);
   conferir(r.som.submerso === true, 'o som afunda junto', r.som);
   await esperar(250); await jogo.botao('a', 40);
   conferir(await jogo.estado(['morte'], 300) === 'morte', 'antes de 500 ms o A ainda não vale');

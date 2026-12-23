@@ -48,10 +48,10 @@
   SomReceitas['trovao-longe'] = function (m, s, t) { return ribombo(m, s, t, { vol: 0.5, estalo: 0, atraso: 0, ondas: 8, passo: 0.36, corte: 520 }); };
   SomReceitas['vento-chuva'] = function (m, s, t) { var g = manta(m, s, 'bandpass', 520, 0.9, 0.5, t, 3.4, 1.4); g.gain.setTargetAtTime(0.2, t + 1.8, 0.5); manta(m, s, 'bandpass', 2600, 0.5, 0.12, t + 0.4, 2.8, 1.2); return t + 3.5; };
 
-  // nome: [alcance, volume, prioridade, duração, barramento] e quantas variantes assar
+  // nome: [alcance, volume, prioridade, duração, barramento, taxa] e quantas variantes assar
   var FICHAS = {
-    chuva: [[1e9, 0.5, 1, 3.1, 'ambiente'], 2], 'chuva-telhado': [[1e9, 1.0, 1, 3.1, 'ambiente'], 2],
-    trovao: [[1e9, 1.0, 3, 4.2], 2], 'trovao-longe': [[1e9, 0.9, 2, 4.4], 2], 'vento-chuva': [[1e9, 0.5, 1, 3.6, 'ambiente'], 1],
+    chuva: [[1e9, 0.5, 1, 3.1, 'ambiente', 16000], 2], 'chuva-telhado': [[1e9, 1.0, 1, 3.1, 'ambiente', 12000], 2],
+    trovao: [[1e9, 0.62, 3, 4.2, undefined, 12000], 2], 'trovao-longe': [[1e9, 0.6, 2, 4.4, undefined, 8000], 2], 'vento-chuva': [[1e9, 0.5, 1, 3.6, 'ambiente', 12000], 1],
   };
   if (typeof Som.registrar === 'function') for (var n in FICHAS) Som.registrar(n, FICHAS[n][0], FICHAS[n][1]);
 })();

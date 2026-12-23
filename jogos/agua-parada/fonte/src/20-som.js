@@ -111,22 +111,22 @@ var Som = (function () {
     }, 12);
   }
   function assarUm(nome, k) {
-    var L = k < 0 ? LACOS[nome] : null, taxa = L ? L[1] : TAXA, sobra = L ? 0.6 : 0, seg = L ? L[0] + sobra : LISTA[nome][3];
+    var L = k < 0 ? LACOS[nome] : null, taxa = L ? L[1] : LISTA[nome][5] || TAXA, sobra = L ? 0.6 : 0, seg = L ? L[0] + sobra : LISTA[nome][3];
     var c = new OAC(1, Math.ceil(seg * taxa), taxa), m = { c: c, branco: ruidoBranco(c) };
     SomReceitas[nome](m, c.destination, L ? 0 : 0.001, L ? L[0] : undefined);
     var p = c.startRendering();
     return p && p.then ? p.then(function (b) {
       var d = b.getChannelData(0);
       if (L) { lacos[nome].b = emendar(c, d, Math.floor(L[0] * taxa), taxa); if (ambiente) entrarLaco(ambiente, nome); return; }
-      (assados[nome] || (assados[nome] = [])).push(aparar(c, d));
+      (assados[nome] || (assados[nome] = [])).push(aparar(c, d, taxa));
     }) : null;
   }
   /** Corta o silêncio do fim (-54 dB do pico) e fecha em 5 ms, sem clique. */
-  function aparar(c, d) {
+  function aparar(c, d, taxa) {
     var i, n = d.length, pico = 0, a;
     for (i = 0; i < n; i++) { a = d[i] < 0 ? -d[i] : d[i]; if (a > pico) pico = a; }
     var piso = pico * 0.002; while (n > 240 && Math.abs(d[n - 1]) < piso) n--;
-    return guardar(c, d, Math.min(d.length, n), TAXA, 120);
+    return guardar(c, d, Math.min(d.length, n), taxa, taxa / 200);
   }
   function guardar(c, d, n, taxa, fecho) {
     var b = c.createBuffer(1, n, taxa), s = b.getChannelData(0), i;
@@ -405,6 +405,9 @@ var Som = (function () {
     /** Pausa de fora (Console, aba oculta): suspende o áudio inteiro. Para a pausa do jogador use `mundo(0)`. */
     pausar: function (p) { pausado = !!p; aplicar(); },
     mundo: mundo,
+    /** Ficha nova na lista (os arquivos 22 a 24 acrescentam as deles). `variantes`: menos, para som longo.
+     *  O sexto número da ficha é a taxa de amostras: som comprido e grave cabe em metade da memória. */
+    registrar: function (nome, ficha, variantes) { LISTA[nome] = ficha; if (variantes) UMA_SO[nome] = variantes; },
     submergir: submergir, tocar: tocar,
     menu: function () { tocar('menu', 1); },
     confirmar: function () { tocar('confirmar', 1); },

@@ -255,6 +255,14 @@ var Estradas = (function () {
     return NOMES[t];
   }
 
+  /** Quanto a pista fica acima do terreno em (x, z): é onde o pé e a roda encostam. Na beirada desce em 30 cm. */
+  function capa(x, z) {
+    if (!E.pronto) preparar();
+    var lista = daCelula(x, z), k = 0;
+    if (lista) for (var i = 0; i < lista.length && k < 1; i++) if (lista[i].tipo >= 0) k = Math.max(k, Math.min(1, (lista[i].larg / 2 - distanciaAoEixo(lista[i], x, z)) / 0.3));
+    return k * ALTO;
+  }
+
   // ── fatias: cada estação de 4 m tem um pedaço dono ─────────────────────────────────────────
   function chave(cx, cz) { return (cx + 512) * 1024 + cz + 512; }
   function donoDe(x, z) { return chave(Math.floor(x / 64), Math.floor(z / 64)); }
@@ -572,5 +580,5 @@ var Estradas = (function () {
     ocupa: ocupa, tipoEm: tipoEm,
   };
 
-  return { ajustar: ajustar, ocupa: ocupa, tipoEm: tipoEm, mapa: mapa, get ativas() { return E.ativas.length; } };
+  return { ajustar: ajustar, ocupa: ocupa, tipoEm: tipoEm, capa: capa, mapa: mapa, get ativas() { return E.ativas.length; } };
 })();
