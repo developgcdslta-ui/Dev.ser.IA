@@ -52,7 +52,6 @@ var Jogador = (function () {
     J.boneco.modo = passada;
     J.boneco.tingir(0, 0xffffff);   // com cor de lote ele pode escurecer na sombra
     J.sombra = Mundo.criarSombra(0.6);
-    Palco.cena.add(J.sombra);
     J.pronto = true;
     posicionar(INICIO_X, INICIO_Z, RUMO_INICIAL);
   }
@@ -640,7 +639,7 @@ var Jogador = (function () {
     tranco: tranco, encaixar: encaixar, encarar: encarar, registrarInteracao: registrarInteracao, raioDaCamera: raioDaCamera,
     /** 'desligado' | 'leve' (padrão) | 'forte' | 'auto' (forte na cabine, leve na tela cheia). */
     ajudaDeMira: function (nome) { ajuda = AJUDAS[nome] || nome === 'auto' ? nome : 'leve'; return ajuda; },
-    get boneco() { return J.boneco; },
+    get boneco() { return J.boneco; }, get sombra() { return J.sombra; },
     get pos() { return J.pos; }, get rumo() { return J.rumo; }, get modo() { return J.modo; },
     /** No veículo é sempre 3: quem desenha arma na mão em 1ª pessoa (56-armas) fica quieto. A de lá é `Veiculos.camera`. */
     get cam() { return dono ? 3 : J.cam; }, get yaw() { return J.yaw; }, get pitch() { return J.pitch; },
