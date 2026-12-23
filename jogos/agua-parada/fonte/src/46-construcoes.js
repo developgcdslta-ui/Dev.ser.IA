@@ -3,7 +3,7 @@
 // parede, janela (a bala passa pelo vão), piso, laje, telhado e móvel. As portas têm malha própria
 // (uma InstancedMesh para todas as próximas), abrem, fecham e ficam guardadas na partida.
 // A luz de dentro (janela, sobra, mancha de sol) é calculada na montagem e pintada nos vértices; móvel que
-// guarda coisa vira recipiente de saque; o texto das fachadas é de 47-letreiros.js.
+// guarda coisa vira recipiente de saque; o texto das fachadas é de 51-letreiros.js.
 //
 // Como ler uma planta: caractere em posição par/ímpar é ARESTA da grade de 2 m; os espaços no meio
 // das células são só o piso. A primeira linha é a FRENTE do prédio.
@@ -711,7 +711,7 @@ var Construcoes = (function () {
     }
     function fachada() {
       var i;
-      if (A.letreiro) { // a tábua do letreiro; o nome é de 47-letreiros.js
+      if (A.letreiro) { // a tábua do letreiro; o nome é de 51-letreiros.js
         var lt = letreiroDe(p); por(0, bloco(1, 1, 1, F.nome ? lt.cor : 0x6a6558), lt.x, lt.y - lt.h / 2, -0.2, 0, null, lt.w, lt.h, 0.1);
         por(0, bloco(1, 1, 1, pal.detalhe), lt.x, lt.y + lt.h / 2, -0.2, 0, SO_PERTO, lt.w + 0.12, 0.05, 0.16);
       }

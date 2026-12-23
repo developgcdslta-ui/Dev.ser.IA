@@ -50,6 +50,7 @@ var Pedacos = (function () {
     o.rocha = limitar((inclinacao - 0.3) * 2.6 + (serra - 0.45) * 0.55, -0.5, 1);
     o.terra = cidade * 0.16 + pl * 0.03 + limitar(inclinacao - 0.22, 0, 0.5) * 0.35;
     o.palha = pl * 0.05 - serra * 0.12;
+    if (typeof Agua !== 'undefined') { var la = Agua.lama(x, z); o.terra += la * 0.5; o.palha -= la * 0.2; o.rocha -= la * 0.4; } // barranco de barro
     // cidade puxa para o cinza, a serra esfria
     o.tr = 1 - cidade * 0.14 - serra * 0.2; o.tg = 1 - cidade * 0.1 - serra * 0.1; o.tb = 1 + cidade * 0.16 + serra * 0.16;
   }
@@ -290,12 +291,12 @@ var Pedacos = (function () {
   }
 
   /** `geoLonge` (opcional) = a mesma coisa com menos triângulos, para além de `arvorePerto`. */
-  function criarLote(geo, geoLonge, mat, porVaga, longe) {
+  function criarLote(geo, geoLonge, mat, porVaga, longe, geoSombra) {
     var total = porVaga * VAGAS;
     if (!geo.boundingSphere) geo.computeBoundingSphere();
     var b = geo.boundingSphere;
     var L = {
-      geo: geo, geoSombra: geoLonge || geo, porVaga: porVaga, longe: longe, versao: 0, marca: -1, quantos: new Uint8Array(VAGAS),
+      geo: geo, geoSombra: geoSombra || geoLonge || geo, porVaga: porVaga, longe: longe, versao: 0, marca: -1, quantos: new Uint8Array(VAGAS),
       cy: b.center.y, raio: b.radius + Math.sqrt(b.center.x * b.center.x + b.center.z * b.center.z),
       mestre: new Float32Array(total * 16), cor: new Float32Array(total * 3), esfera: new Float32Array(total * 4),
       nivel: new Uint8Array(total), // 0 cheia, 1 de longe, 2 ainda não decidido
@@ -392,8 +393,8 @@ var Pedacos = (function () {
     iniciarSombra();
     P.material = materialDoChao();
     var mat = Malhas.material('cenario'), i; // geometrias do cache de Malhas: não levam dispose aqui
-    var arv = variacoes('arvore', 8), lon = variacoes('arvore-longe', 8), ped = variacoes('pedra', 2), tro = variacoes('tronco-caido', 1);
-    for (i = 0; i < arv.length; i++) P.arvores.push(criarLote(arv[i], i === IPE ? null : lon[i] || null, mat, ARV, 1e3)); // o ipê de longe perde os galhos finos e as copas boiam: usa o cheio
+    var arv = variacoes('arvore', 8), lon = variacoes('arvore-longe', 8), som = variacoes('arvore-sombra', 8), matArv = Malhas.materialDeArvore(Mundo.texSolo), ped = variacoes('pedra', 2), tro = variacoes('tronco-caido', 1);
+    for (i = 0; i < arv.length; i++) P.arvores.push(criarLote(arv[i], lon[i] || null, matArv, ARV, 1e3, som[i])); // a sombra pintada vem de tufos cheios, não dos cartões
     for (i = 0; i < ped.length; i++) P.pedras.push(criarLote(ped[i], null, mat, PED, 75));
     if (tro.length) P.tronco = criarLote(tro[0], null, mat, 1, 60);
     Palco.aoDesenhar(cortar);

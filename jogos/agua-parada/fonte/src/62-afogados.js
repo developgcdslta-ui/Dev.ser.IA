@@ -70,7 +70,7 @@ var Afogados = (function () {
     if (lote) return true;
     if (typeof Palco === 'undefined' || !Palco.cena) return false;
     lote = Bonecos.criar(MAX, Palco.cena, 'afogado');
-    roupas = typeof Malhas.aparencias === 'function' ? Malhas.aparencias('afogado') : null;
+    roupas = typeof Malhas.aparencias === 'function' ? IDS.map(function (id) { return Malhas.aparencias('afogado', id); }) : null;
     // a pose própria de cada momento, ou a mais parecida que Malhas souber
     var p = Bonecos.temPose;
     POSES = {
@@ -108,10 +108,11 @@ var Afogados = (function () {
   var _cor = new THREE.Color(), _tom = new THREE.Color();
   function pintar(i, luz) {
     var T = dados(i);
-    if (roupas) { if (TIPO[i] === 0) _cor.setScalar(1); else _cor.set(T.cor || '#ffffff').lerp(_tom.setScalar(1), 0.35); }
+    if (roupas) { if (TIPO[i] === 0) _cor.setScalar(1); else _cor.set(T.cor || '#ffffff').lerp(_tom.setScalar(1), 0.7); }   // a roupa já é a do tipo: a cor dele só tinge
     else if (TIPO[i] === 0) _cor.set(CORES[MODO[i] % CORES.length]); else _cor.set(T.cor || '#9fb09a');
     _cor.multiplyScalar(luz * (0.86 + (MODO[i] % 7) * 0.035));
-    lote.tingir(i, _cor, roupas ? roupas[MODO[i] % roupas.length] : null);
+    lote.tingir(i, _cor, roupas ? roupas[TIPO[i]][MODO[i] % roupas[TIPO[i]].length] : null);
+    if (lote.vestir && Malhas.pecasDoAfogado) lote.vestir(i, Malhas.pecasDoAfogado(IDS[TIPO[i]], MODO[i]));
   }
 
   /** Põe um Afogado em (x, z). Devolve o id (0..39) ou -1 se o teto de 40 está cheio de gente de pé. */
@@ -123,7 +124,7 @@ var Afogados = (function () {
       if (EST[i] === CAIDO && VIDA[i] <= 0 && TEMPO[i] > 2 && (velho < 0 || TEMPO[i] > TEMPO[velho])) velho = i;
     }
     if (i >= MAX) { if (velho < 0) return -1; liberar(velho); i = velho; } // o caído mais antigo dá o lugar
-    var T = TIPOS[tipo], E = T.escala || [1, 1, 1];
+    var T = TIPOS[tipo], E = T.escala || UM, V = Malhas.formaDoAfogado ? Malhas.formaDoAfogado(tipo) : UM;
     TIPO[i] = t; X[i] = x; Z[i] = z; RUMO[i] = sorte() * DOIS_PI; VIDA[i] = T.vida * dificuldade('vidaAfogado'); FASE[i] = sorte();
     AX[i] = x; AZ[i] = z; EX[i] = 0; EZ[i] = 0; HORDA[i] = 0; VE[i] = 0; VISTO[i] = 9; ATRASO[i] = 0;
     DOR[i] = DORS[i] = MANCO[i] = QUIETO[i] = LADEIRA[i] = TONTO[i] = IMUNE[i] = CORRIDA[i] = GRITO[i] = PRESO[i] = DESVIO[i] = DESVIOT[i] = 0; TOMBO[i] = 0;
@@ -131,7 +132,7 @@ var Afogados = (function () {
     MODO[i] = Math.floor(sorte() * 210);
     JEITO[i] = 0.88 + sorte() * 0.24; TAM[i] = 0.93 + sorte() * 0.13;
     PISO[i] = Colisao.pisoEm(x, z, Mundo.altura(x, z) + 0.6);
-    lote.formar(i, E[0] * (0.95 + sorte() * 0.12), E[1], E[2]); lote.saltar(i); lote.sombrear(i, x, z, -1, PISO[i]); pintar(i, 1);
+    lote.formar(i, E[0] * V[0] * (0.95 + sorte() * 0.12), E[1] * V[1], E[2] * V[2]); lote.saltar(i); lote.sombrear(i, x, z, -1, PISO[i]); pintar(i, 1);
     mudar(i, estado || (sorte() < 0.6 ? PARADO : VAGANDO));
     if (EST[i] === PARADO) AUX[i] = 20 + sorte() * 20;
     else if (EST[i] === VAGANDO) { AX[i] = x + (sorte() - 0.5) * 30; AZ[i] = z + (sorte() - 0.5) * 30; }
@@ -705,7 +706,7 @@ var Afogados = (function () {
       mortos: function () { return contaMortos; },
       surgir: function (tipo, n, x, z) { return surgir(tipo, n, x, z); },
       /** Um só, no ponto exato, olhando para `rumo`, no estado pedido (nome). */
-      por: function (tipo, x, z, rumo, estado, modo) { var i = criar(tipo, x, z, NOMES.indexOf(estado || 'parado')); if (i >= 0) { MODO[i] = modo || 0; RUMO[i] = rumo || 0; JEITO[i] = 1; TAM[i] = 1; if (EST[i] === PARADO) AUX[i] = 1e6; AX[i] = Jogador.pos.x; AZ[i] = Jogador.pos.z; lote.saltar(i); lote.por(i, POSES.parados[MODO[i] % POSES.parados.length], 0, X[i], PISO[i], Z[i], RUMO[i], 1); } return i; },
+      por: function (tipo, x, z, rumo, estado, modo) { var i = criar(tipo, x, z, NOMES.indexOf(estado || 'parado')); if (i >= 0) { MODO[i] = modo || 0; RUMO[i] = rumo || 0; JEITO[i] = 1; TAM[i] = 1; pintar(i, 1); if (EST[i] === PARADO) AUX[i] = 1e6; AX[i] = Jogador.pos.x; AZ[i] = Jogador.pos.z; lote.saltar(i); lote.por(i, POSES.parados[MODO[i] % POSES.parados.length], 0, X[i], PISO[i], Z[i], RUMO[i], 1); } return i; },
       horda: function (x, z, n, direcao) { return surgirHorda(x, z, n, direcao); },
       lista: function () {
         var l = [];

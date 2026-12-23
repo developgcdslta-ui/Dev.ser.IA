@@ -1,4 +1,4 @@
-// Malhas · personagem: o sobrevivente e o Afogado em 10 partes rígidas, as poses e a montagem.
+// Malhas · personagem: o sobrevivente em 10 partes rígidas (o Afogado: 38), as poses e a montagem.
 //
 //   Malhas.partes(variante)     'sobrevivente' (padrão) | 'afogado' → { geometrias, medidas, dispose }
 //   Malhas.aparencias(variante) lista de tons por parte (hex, na ordem de medidas.ordem) para a cor
@@ -33,8 +33,6 @@
   var TOM = {
     pele: 0xb58560, cabelo: 0x2a211b, jaqueta: 0x46606b, jaquetaEscura: 0x33474f, gola: 0x7b6a4e, calca: 0x5a5346,
     bota: 0x3b2c21, sola: 0x1d1a17, lona: 0x8a7046, lonaEscura: 0x64502f, alca: 0x3d3527, camisa: 0x9c9482, manta: 0x7d4636,
-    // o Afogado é pálido de propósito: a cor da instância dá a roupa e a pele de cada um
-    aPele: 0xa9b3a0, aPeleEscura: 0x7f8c7c, aCabelo: 0x2c302b, aCamisa: 0xc6c5b8, aCalca: 0xa5a49c, aAlga: 0x3f4f2c, aOlho: 0xe6ecd8, aPano: 0x8e8d80,
   };
 
   // ── cabeça ───────────────────────────────────────────────────────────────────────────────
@@ -52,49 +50,39 @@
     var e = sobra || 0.002, q = queda || 0;
     folha(o, [x0, y0, zEm(x0, y0) + e, x1, y0 + q, zEm(x1, y0) + e, x1, y1 + q, zEm(x1, y1) + e, x0, y1, zEm(x0, y1) + e], cor, 0, 0, 1);
   }
-  function cabeca(af) {
-    var o = new Obra(), s, i, pele = af ? TOM.aPele : TOM.pele, cab = af ? TOM.aCabelo : TOM.cabelo, L = [], f;
+  function cabeca() {
+    var o = new Obra(), s, i, pele = TOM.pele, cab = TOM.cabelo, L = [], f;
     o.variacao = 0.015;
-    if (af) K.transformar(o, 0, -0.016, 0.03, 0.15, 0, 0.06);          // pescoço vencido, cabeça caída
-    torno(o, 'y', af ? 5 : 6, [[-0.05, 0, -0.012, 0.066, 0.068, pele, 2], [0.105, 0, -0.014, 0.056, 0.058, pele, 2]], { tampas: 0, suave: 1.2, giro: 0.52 });
-    for (i = 0; i < (af ? 7 : 6); i++) { f = FACE[i]; if (af && (i === 0 || i === 4)) continue; L.push([f[0], 0, f[1], f[2] * (af && i === 2 ? 0.9 : 1), f[3], af && i > 4 ? cab : pele, 2.3]); }
+    torno(o, 'y', 6, [[-0.05, 0, -0.012, 0.066, 0.068, pele, 2], [0.105, 0, -0.014, 0.056, 0.058, pele, 2]], { tampas: 0, suave: 1.2, giro: 0.52 });
+    for (i = 0; i < 6; i++) { f = FACE[i]; L.push([f[0], 0, f[1], f[2], f[3], pele, 2.3]); }
     torno(o, 'y', 8, L, {
-      giro: Math.PI / 2, tampas: af ? 2 : 1, suave: 0.85,
-      ajustar: function (a, k, p) {
-        if (Math.abs(p[1] - 0.206) < 0.001 && p[2] > 0.03 && Math.abs(p[0]) > 0.01) p[2] -= af ? 0.014 : 0.006;   // órbita
-        if (af && p[1] > 0.25) { p[1] += 0.014 * (K.acaso(k + a) - 0.5); if (p[2] < 0.03) { p[0] *= 1.07; p[2] -= 0.01; } }
-      },
+      giro: Math.PI / 2, tampas: 1, suave: 0.85,
+      ajustar: function (a, k, p) { if (Math.abs(p[1] - 0.206) < 0.001 && p[2] > 0.03 && Math.abs(p[0]) > 0.01) p[2] -= 0.01; },   // órbita
     });
+    // barba por fazer e face encovada, na cor do vértice
+    var barba = K.rgb(0x6b5546);
+    for (i = 0; i < o.p.length; i += 3) if (o.p[i + 1] > 0.07) {
+      var k0 = o.p[i + 1] < 0.12 ? 0.42 : (o.p[i + 1] < 0.17 && o.p[i + 2] < 0.075 ? 0.24 : 0);
+      for (s = 0; s < 3; s++) o.c[i + s] += (barba[s] - o.c[i + s]) * k0;
+    }
     // nariz: cunha
     var n0 = zEm(0, 0.21), n1 = zEm(0, 0.158), P = [0, 0.216, n0 + 0.004], Q = [0, 0.166, n1 + 0.022], B = [0, 0.153, n1 + 0.003];
     for (s = -1; s <= 1; s += 2) {
       var A = [s * 0.017, 0.157, zEm(0.017, 0.157) + 0.001];
-      folha(o, P.concat(Q, A), pele, s, 0, 0.6); folha(o, Q.concat(A, B), pele, s * 0.3, -1, 0.3);
-      if (af) {
-        mancha(o, s * 0.018, s * 0.05, 0.196, 0.216, TOM.aOlho, 0.005, -0.003);
-        mancha(o, 0, s * 0.026, 0.117, 0.139, 0x34382f, 0.002, -0.004);              // boca entreaberta
-      } else {
-        mancha(o, s * 0.018, s * 0.049, 0.196, 0.211, 0xcfc8ba, 0.002);
-        mancha(o, s * 0.026, s * 0.04, 0.195, 0.212, 0x2b1c12, 0.0032);
-        mancha(o, s * 0.012, s * 0.056, 0.22, 0.23, cab, 0.003, 0.002);              // sobrancelha
-        mancha(o, 0, s * 0.025, 0.127, 0.134, 0x7d4d3c, 0.002);
-        folha(o, [s * 0.075, 0.172, 0.006, s * 0.092, 0.178, -0.016, s * 0.095, 0.218, -0.02, s * 0.077, 0.222, 0.006], pele, s, 0, 0.6);  // orelha
-        folha(o, [s * 0.076, 0.172, -0.03, s * 0.092, 0.178, -0.016, s * 0.095, 0.218, -0.02], pele, s, 0, -0.6);
-      }
+      folha(o, P.concat(Q, A), pele, s, 0, 0.6); folha(o, Q.concat(A, B), 0x9a6d4f, s * 0.3, -1, 0.3);
+      mancha(o, s * 0.013, s * 0.054, 0.191, 0.216, 0x85604a, 0.0014, -0.002);       // sombra da órbita
+      mancha(o, s * 0.02, s * 0.048, 0.197, 0.209, 0xcfc8ba, 0.0026);
+      mancha(o, s * 0.028, s * 0.039, 0.196, 0.2095, 0x2b1c12, 0.0038);
+      mancha(o, s * 0.012, s * 0.057, 0.216, 0.229, cab, 0.0045, 0.003);              // sobrancelha
+      mancha(o, 0, s * 0.026, 0.126, 0.134, 0x7d4d3c, 0.002, 0.002);
+      folha(o, [s * 0.075, 0.172, 0.006, s * 0.092, 0.178, -0.016, s * 0.095, 0.218, -0.02, s * 0.077, 0.222, 0.006], pele, s, 0, 0.6);  // orelha
+      folha(o, [s * 0.076, 0.172, -0.03, s * 0.092, 0.178, -0.016, s * 0.095, 0.218, -0.02], pele, s, 0, -0.6);
     }
-    if (af) {
-      // cabelo molhado escorrido na testa e um fio de alga
-      var M = [[-0.05, 0.022], [0.018, 0.03], [0.058, 0.012]];
-      for (i = 0; i < 3; i++) { var x = M[i][0]; folha(o, [x - 0.02, 0.29, zEm(Math.abs(x), 0.28) + 0.004, x + 0.02, 0.29, zEm(Math.abs(x), 0.28) + 0.004, x + 0.006, 0.235 - M[i][1], zEm(Math.abs(x), 0.23) + 0.009], cab, 0, 0, 1); }
-      K.folhaDupla(o, [0.062, 0.31, 0.02, 0.09, 0.28, -0.005, 0.1, 0.12, 0.012], TOM.aAlga, 1, 0, 0.3);
-    } else {
-      // cabelo: calota com a franja desencontrada e a parte de trás até a nuca
-      torno(o, 'y', 8, [[0.246, 0, -0.01, 0.087, 0.105, cab, 2.3], [0.3, 0, -0.014, 0.087, 0.105, cab, 2.3], [0.348, 0, -0.02, 0.05, 0.062, cab, 2.1]], { giro: Math.PI / 2, tampas: 2, suave: 0.9,
-        ajustar: function (a, k, p) { if (a === 0 && p[2] > 0.02) p[1] += k === 0 ? 0.026 : 0.012; else if (a) p[1] += 0.014 * (K.acaso(k * 3 + a) - 0.4); } });
-      torno(o, 'y', 8, [[0.128, 0, -0.016, 0.066, 0.074, cab, 2.2], [0.25, 0, -0.01, 0.0875, 0.105, cab, 2.2]], { giro: Math.PI / 2, tampas: 0, arco: [2, 6], suave: 0.9, ajustar: function (a, k, p) { if (!a && (k === 2 || k === 6)) { p[1] = 0.19; p[0] *= 1.27; p[2] += 0.01; } } });
-    }
-    K.semTransformar(o);
-    K.acabar(o, { tom: 0.05, escala: 0.06, oc: 0.07, forca: 0.55 });
+    // cabelo: calota com a franja desencontrada e a parte de trás até a nuca
+    torno(o, 'y', 8, [[0.246, 0, -0.01, 0.087, 0.105, cab, 2.3], [0.3, 0, -0.014, 0.087, 0.105, cab, 2.3], [0.348, 0, -0.02, 0.05, 0.062, cab, 2.1]], { giro: Math.PI / 2, tampas: 2, suave: 0.9,
+      ajustar: function (a, k, p) { if (a === 0 && p[2] > 0.02) p[1] += k === 0 ? 0.026 : 0.012; else if (a) p[1] += 0.014 * (K.acaso(k * 3 + a) - 0.4); } });
+    torno(o, 'y', 8, [[0.128, 0, -0.016, 0.066, 0.074, cab, 2.2], [0.25, 0, -0.01, 0.0875, 0.105, cab, 2.2]], { giro: Math.PI / 2, tampas: 0, arco: [2, 6], suave: 0.9, ajustar: function (a, k, p) { if (!a && (k === 2 || k === 6)) { p[1] = 0.19; p[0] *= 1.27; p[2] += 0.01; } } });
+    K.acabar(o, { tom: 0.05, escala: 0.06, oc: 0.07, forca: 0.5 });
     var g = K.geometria(o);
     g.scale(1.05, 1.05, 1.05); g.computeBoundingBox(); g.computeBoundingSphere();
     return g;
@@ -114,20 +102,9 @@
     for (i = 0; i < pts.length; i += 2) L.push(pts[i], pts[i + 1], frenteDe(aneis, pts[i], pts[i + 1], sobra));
     folha(o, L, cor, 0, 0.1, 1);
   }
-  function tronco(af) {
+  function tronco() {
     var o = new Obra(), s, i, g = Math.PI / 8, R;
     o.variacao = 0.015;
-    if (af) {
-      var C = TOM.aCamisa;
-      R = [[-0.05, 0, 0.0, 0.182, 0.136, C, 2.5], [0.16, 0, 0.0, 0.148, 0.106, C, 2.5], [0.46, 0, -0.014, 0.198, 0.112, C, 2.5], [0.562, 0, -0.01, 0.115, 0.08, C, 2.3]];
-      torno(o, 'y', 8, R, { giro: g, tampas: 2, suave: 1.1, ajustar: function (a, k, p) { if (a === 0) p[1] -= 0.08 * K.acaso(k * 7 + 3); } }); // barra rasgada
-      colado(o, R, [0.03, 0.37, 0.085, 0.33, 0.075, 0.2, 0.045, 0.17], TOM.aPele); // rasgo com a pele à mostra
-      colado(o, R, [-0.05, 0.05, -0.012, 0.075, -0.02, -0.02], TOM.aPano);
-      K.folhaDupla(o, [-0.14, 0.5, -0.03, -0.085, 0.545, 0.03, -0.095, 0.27, 0.125], TOM.aAlga, -0.3, 0.5, 1);   // alga no ombro
-      K.acabar(o, { tom: 0.16, escala: 0.16, oc: 0.16, forca: 0.55 });
-      molhar(o, 0.3, 0.45);
-      return K.geometria(o);
-    }
     var J = TOM.jaqueta, D = TOM.jaquetaEscura;
     torno(o, 'y', 8, [[-0.1, 0, 0, 0.12, 0.088, TOM.calca, 2.4], [0.0, 0, 0, 0.16, 0.112, TOM.calca, 2.5]], { giro: g, tampas: 1, suave: 0.9 });
     R = [[-0.055, 0, 0, 0.186, 0.142, J, 2.5], [0.13, 0, 0.002, 0.158, 0.118, J, 2.5], [0.33, 0, 0.004, 0.193, 0.132, J, 2.5], [0.485, 0, -0.008, 0.192, 0.106, J, 2.5], [0.59, 0, -0.012, 0.078, 0.07, J, 2.2]];
@@ -152,64 +129,37 @@
     K.acabar(o, { tom: 0.1, escala: 0.14, oc: 0.16, forca: 0.65 });
     return K.geometria(o);
   }
-  // Roupa encharcada: escurece de baixo para cima (y no referencial da parte).
-  function molhar(o, ate, quanto) {
-    for (var i = 0; i < o.p.length; i += 3) { var k = Math.max(0, Math.min(1, (ate - o.p[i + 1]) / 0.35)) * quanto, f = 1 - k; o.c[i] *= f * (1 - 0.08 * k); o.c[i + 1] *= f; o.c[i + 2] *= f; }
-  }
-
   // ── braços (feitos para o lado E, +X; o D é espelhado) ───────────────────────────────────
-  function braco(af) {
-    var o = new Obra(), C = af ? TOM.aCamisa : TOM.jaqueta;
+  function braco() {
+    var o = new Obra(), C = TOM.jaqueta;
     o.variacao = 0.015;
-    if (af) {
-      torno(o, 'y', 5, [[0.044, -0.05, -0.004, 0.018, 0.034, C, 2], [-0.015, -0.004, 0, 0.062, 0.064, C, 2], [-0.18, 0.004, 0, 0.055, 0.056, C, 2]], { tampas: 0, giro: 0.3, suave: 1.2, ajustar: function (a, k, p) { if (a === 2) p[1] -= 0.08 * K.acaso(k * 5 + 1); } });
-      torno(o, 'y', 4, [[-0.15, 0, 0, 0.044, 0.044, TOM.aPele, 2], [-0.3, 0, 0, 0.037, 0.038, TOM.aPele, 2]], { tampas: 0, giro: 0.3, suave: 1.7 });
-    } else torno(o, 'y', 6, [[0.046, -0.04, -0.004, 0.024, 0.034, C, 2], [0.02, -0.01, -0.002, 0.056, 0.06, C, 2], [-0.06, 0, 0, 0.066, 0.069, C, 2], [-0.29, 0.002, -0.002, 0.051, 0.055, C, 2]], { tampas: 0, suave: 1.2 });
+    torno(o, 'y', 6, [[0.046, -0.04, -0.004, 0.024, 0.034, C, 2], [0.02, -0.01, -0.002, 0.056, 0.06, C, 2], [-0.06, 0, 0, 0.066, 0.069, C, 2], [-0.29, 0.002, -0.002, 0.051, 0.055, C, 2]], { tampas: 0, suave: 1.2 });
     K.acabar(o, { tom: 0.1, escala: 0.1, oc: 0.1, forca: 0.5 });
     return K.geometria(o);
   }
-  function antebraco(af) {
-    var o = new Obra(), P = af ? TOM.aPele : TOM.pele, D = af ? TOM.aPeleEscura : TOM.pele, C = TOM.jaqueta;
+  function antebraco() {
+    var o = new Obra(), P = TOM.pele, C = TOM.jaqueta;
     o.variacao = 0.015;
-    if (af) torno(o, 'y', 5, [[0.012, 0, -0.002, 0.041, 0.043, P, 2], [-0.24, 0, 0, 0.027, 0.032, P, 2]], { tampas: 0, giro: 0.3, suave: 1.3 });
-    else {
-      torno(o, 'y', 6, [[0.035, 0, -0.004, 0.028, 0.03, C, 2], [-0.005, 0.001, -0.004, 0.053, 0.056, C, 2], [-0.19, 0, 0, 0.041, 0.045, TOM.jaquetaEscura, 2], [-0.243, 0, 0, 0.041, 0.045, 0x20282b, 2]], { tampas: 2, suave: 1.2 });
-    }
+    torno(o, 'y', 6, [[0.035, 0, -0.004, 0.028, 0.03, C, 2], [-0.005, 0.001, -0.004, 0.053, 0.056, C, 2], [-0.19, 0, 0, 0.041, 0.045, TOM.jaquetaEscura, 2], [-0.243, 0, 0, 0.041, 0.045, 0x2c363a, 2]], { tampas: 2, suave: 1.2 });
     // mão: a palma olha para dentro (−X no lado E), o polegar para a frente, os dedos meio fechados
-    torno(o, 'y', 4, af ? [[-0.23, 0, 0, 0.028, 0.036, D, 2.6], [-0.33, -0.004, 0.004, 0.022, 0.05, D, 2.6], [-0.43, -0.052, 0.008, 0.01, 0.034, D, 2.6]]
-      : [[-0.225, 0, 0, 0.03, 0.036, P, 2.6], [-0.27, 0.002, 0.002, 0.027, 0.052, P, 2.6], [-0.345, -0.004, 0.004, 0.023, 0.053, P, 2.6], [-0.415, -0.036, 0.004, 0.013, 0.04, P, 2.6]], { giro: Math.PI / 4, tampas: 2, suave: 0.6 });
-    K.galho(o, [[-0.004, -0.268, 0.036, 0.018], [-0.026, -0.348, 0.066, 0.01]], af ? 3 : 4, D, { tampas: 2, suave: 0.9 });
+    torno(o, 'y', 4, [[-0.225, 0, 0, 0.03, 0.036, P, 2.6], [-0.27, 0.002, 0.002, 0.027, 0.052, P, 2.6], [-0.345, -0.004, 0.004, 0.023, 0.053, P, 2.6], [-0.415, -0.036, 0.004, 0.013, 0.04, P, 2.6]], { giro: Math.PI / 4, tampas: 2, suave: 0.6 });
+    K.galho(o, [[-0.004, -0.268, 0.036, 0.018], [-0.026, -0.348, 0.066, 0.01]], 4, P, { tampas: 2, suave: 0.9 });
     K.acabar(o, { tom: 0.09, escala: 0.09, oc: 0.07, forca: 0.5 });
     return K.geometria(o);
   }
 
   // ── pernas ───────────────────────────────────────────────────────────────────────────────
-  function perna(af) {
-    var o = new Obra(), C = af ? TOM.aCalca : TOM.calca;
+  function perna() {
+    var o = new Obra(), C = TOM.calca;
     o.variacao = 0.015;
-    if (af) torno(o, 'y', 5, [[0.03, -0.012, 0, 0.07, 0.085, C, 2], [-0.44, 0, 0.004, 0.06, 0.066, C, 2]], { tampas: 0, giro: 0.95, suave: 1.3 });
-    else {
-      torno(o, 'y', 6, [[0.05, -0.016, 0, 0.052, 0.068, C, 2], [-0.07, 0.002, 0, 0.09, 0.098, C, 2], [-0.425, 0, 0.006, 0.066, 0.071, C, 2]], { tampas: 0, suave: 1.2 });
-      folha(o, [0.0965, -0.17, 0.038, 0.0965, -0.17, -0.038, 0.09, -0.28, -0.034, 0.09, -0.28, 0.034], 0x4a4439, 1, 0, 0);  // bolso lateral
-    }
+    torno(o, 'y', 6, [[0.05, -0.016, 0, 0.052, 0.068, C, 2], [-0.07, 0.002, 0, 0.09, 0.098, C, 2], [-0.425, 0, 0.006, 0.066, 0.071, C, 2]], { tampas: 0, suave: 1.2 });
+    folha(o, [0.0965, -0.17, 0.038, 0.0965, -0.17, -0.038, 0.09, -0.28, -0.034, 0.09, -0.28, 0.034], 0x5d5649, 1, 0, 0);  // bolso lateral
     K.acabar(o, { tom: 0.12, escala: 0.13, oc: 0.12, forca: 0.45 });
-    if (af) molhar(o, 0.05, 0.3);
     return K.geometria(o);
   }
-  function canela(af, lado) {
-    var o = new Obra(), C = af ? TOM.aCalca : TOM.calca, i, k, po = K.rgb(COR.sujeira);
+  function canela() {
+    var o = new Obra(), C = TOM.calca, i, k, po = K.rgb(COR.sujeira);
     o.variacao = 0.015;
-    if (af) {
-      var cp = lado ? TOM.aPeleEscura : 0x3a352e;
-      if (lado) {                                       // perna rasgada no joelho, pé descalço
-        torno(o, 'y', 5, [[0.052, 0, 0.002, 0.036, 0.04, C, 2], [0.0, 0, 0.004, 0.061, 0.067, C, 2], [-0.11, 0, 0, 0.064, 0.068, C, 2]], { tampas: 0, giro: 0.95, suave: 1.2, ajustar: function (a, q, p) { if (a > 1) p[1] -= 0.09 * K.acaso(q * 9 + 2); } });
-        torno(o, 'y', 4, [[-0.08, 0, -0.004, 0.05, 0.054, TOM.aPele, 2], [-0.4, 0, -0.012, 0.032, 0.038, TOM.aPele, 2]], { tampas: 0, giro: 0.78, suave: 1.7 });
-      } else torno(o, 'y', 5, [[0.052, 0, 0.002, 0.036, 0.04, C, 2], [0.0, 0, 0.004, 0.061, 0.067, C, 2], [-0.375, 0, -0.008, 0.056, 0.062, C, 2]], { tampas: 0, giro: 0.95, suave: 1.2, ajustar: function (a, q, p) { if (a > 1) p[1] -= 0.035 * K.acaso(q * 9 + 2); } });
-      K.perfil(o, [-0.07, -0.43, 0.16, -0.43, 0.15, -0.4, 0.035, -0.35, -0.06, -0.35], -0.038, 0.042, 'x', cp, cp, [false]);
-      K.acabar(o, { tom: 0.12, escala: 0.13, oc: 0.1, forca: 0.55 });
-      molhar(o, -0.05, 0.4);
-      return K.geometria(o);
-    }
     // joelho sugerido (o anel de cima avança); barra da calça dentro da bota
     // e fecha por cima com uma calota no centro da junta: dobrado, não abre buraco
     torno(o, 'y', 6, [[0.062, 0, 0.004, 0.026, 0.03, C, 2], [0.034, 0, 0.007, 0.055, 0.06, C, 2], [-0.012, 0, 0.01, 0.0655, 0.072, C, 2], [-0.12, 0, -0.008, 0.066, 0.071, C, 2], [-0.255, 0, -0.004, 0.058, 0.062, C, 2]], { tampas: 0, suave: 1.2 });
@@ -224,34 +174,22 @@
     return K.geometria(o);
   }
 
-  function partes(variante) {
-    var af = variante === 'afogado';
-    return K.guardar('partes|' + (af ? 'afogado' : 'sobrevivente'), function () {
-      var b = braco(af), a = antebraco(af), p = perna(af), c = canela(af, false), h = cabeca(af), t = tronco(af), cd = af ? canela(true, true) : c;
-      var L = [h, t, b, Malhas.espelhada(b), p, Malhas.espelhada(p), a, Malhas.espelhada(a), c, Malhas.espelhada(cd)];
-      if (cd !== c) cd.dispose();
+  // O 'afogado' é feito em 38-malhas-afogado.js, com as mesmas medidas e a mesma ordem de partes.
+  function partes() {
+    return K.guardar('partes|sobrevivente', function () {
+      var b = braco(), a = antebraco(), p = perna(), c = canela(), h = cabeca(), t = tronco();
+      var L = [h, t, b, Malhas.espelhada(b), p, Malhas.espelhada(p), a, Malhas.espelhada(a), c, Malhas.espelhada(c)];
       return {
-        variante: af ? 'afogado' : 'sobrevivente', geometrias: L, medidas: BONECO,
+        variante: 'sobrevivente', geometrias: L, medidas: BONECO,
         cabeca: L[0], tronco: L[1], braco: L[2], perna: L[4], antebraco: L[6], canela: L[8],
         dispose: function () { for (var i = 0; i < L.length; i++) L[i].dispose(); },
       };
     });
   }
 
-  // Tons por parte, na ordem de BONECO.ordem: [cabeça, tronco, braços, pernas, antebraços, canelas].
-  function traje(pele, camisa, calca) { return [pele, camisa, camisa, camisa, calca, calca, pele, pele, calca, calca]; }
-  var APARENCIAS = {
-    sobrevivente: [traje(0xffffff, 0xffffff, 0xffffff)],
-    afogado: [
-      traje(0xe9f2e4, 0xa88f7a, 0x6f7c86),   // camisa de barro, jeans
-      traje(0xd3e2dc, 0x7f94a0, 0x8a7a66),   // azul desbotado, cáqui
-      traje(0xf2efdc, 0xd8d3c2, 0x5c5f62),   // branca encardida, calça escura
-      traje(0xc3d4c0, 0x7d8560, 0x7b7368),   // uniforme verde
-      traje(0xdfe0ea, 0x9a5f52, 0x64686f),   // vermelho gasto
-      traje(0xccd9c4, 0x5f6466, 0xa19a86),   // moletom cinza
-    ],
-  };
-  function aparencias(variante) { return APARENCIAS[variante] || APARENCIAS.sobrevivente; }
+  // Tons por parte, na ordem de BONECO.ordem (os dos Afogados: 38-malhas-afogado.js).
+  var APARENCIAS = [[0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff]];
+  function aparencias() { return APARENCIAS; }
 
   // ── poses ────────────────────────────────────────────────────────────────────────────────
   // `fase` vai de 0 a 1 (um ciclo de passada, um golpe inteiro, ou do em pé ao chão). Não aloca.
@@ -657,7 +595,7 @@
     return saida;
   }
 
-  K.TOM = TOM;
+  K.TOM = TOM; K.frenteDe = frenteDe;
   Malhas.BONECO = BONECO;
   Malhas.partes = partes;
   Malhas.aparencias = aparencias;

@@ -8,12 +8,14 @@
 //   longe      distância em que a névoa fecha (m)
 //   capim      raio do capim (m); capimTeto = quantos tufos podem ir para a GPU de uma vez
 //   arvorePerto  até aqui a árvore é a cheia; adiante, a 'arvore-longe' (m)
+//   pocas      quantas poças desenhar, das mais perto para as mais longe
+//   ar         neblina baixa, urubus, folhas e insetos (49-ar): 1 = todos, 0 = nada
 //   sombra     sombra do sol em tempo real: SEMPRE false aqui; só o jogador liga (Palco.sombra(true))
 //   mapaSombra lado do mapa dela quando ligada; 0 = esta qualidade não aceita
 var QUALIDADES = {
-  alta: { nome: 'alta', pr: 2, prCheia: 1.75, longe: 120, capim: 36, capimTeto: 4200, arvorePerto: 35, sombra: false, mapaSombra: 1024 },
-  media: { nome: 'media', pr: 1.5, prCheia: 1.3, longe: 95, capim: 28, capimTeto: 2000, arvorePerto: 24, sombra: false, mapaSombra: 0 },
-  baixa: { nome: 'baixa', pr: 1, prCheia: 1, longe: 70, capim: 19, capimTeto: 700, arvorePerto: 14, sombra: false, mapaSombra: 0 },
+  alta: { nome: 'alta', pr: 2, prCheia: 1.75, longe: 120, capim: 36, capimTeto: 4200, arvorePerto: 35, pocas: 60, ar: 1, sombra: false, mapaSombra: 1024 },
+  media: { nome: 'media', pr: 1.5, prCheia: 1.3, longe: 95, capim: 28, capimTeto: 2000, arvorePerto: 24, pocas: 36, ar: 0.6, sombra: false, mapaSombra: 0 },
+  baixa: { nome: 'baixa', pr: 1, prCheia: 1, longe: 70, capim: 19, capimTeto: 700, arvorePerto: 14, pocas: 14, ar: 0, sombra: false, mapaSombra: 0 },
 };
 var ORDEM_QUALIDADE = ['baixa', 'media', 'alta'];
 var COR_NEBLINA = 0xa4aca5; // média da névoa: só o fundo antes de o céu existir
@@ -48,21 +50,31 @@ var Palco = (function () {
   // compilar. Vale para todo material com `fog` (os de Malhas inclusive), sem ninguém fazer nada.
   // O three mistura a névoa DEPOIS do tom e do sRGB, então estas cores são de tela, iguais às que o
   // céu escreve: por isso o longe some no horizonte sem costura. `nevoaCor(d)` é também a base do céu.
-  // [direção do sol, cor contra o sol, cor do lado oposto, cor do alto, brilho em volta do sol]
-  var nevoa = { value: new Float32Array(15) };
+  // O que está longe some na cor do que há ATRÁS dele: ao norte é a serra, não o céu. Por isso `nevoaCor`
+  // é o céu (`ceuCor`) com a massa da serra por cima, e a serra do céu se pinta a partir dela. Rente ao
+  // chão a névoa continua clara (a neblina da baixada), e nada fica mais claro que o fundo.
+  // [direção do sol, cor contra o sol, cor do lado oposto, cor do alto, brilho em volta do sol, serra]
+  var nevoa = { value: new Float32Array(18) };
   function deTela(hex, i) { nevoa.value[i] = (hex >> 16 & 255) / 255; nevoa.value[i + 1] = (hex >> 8 & 255) / 255; nevoa.value[i + 2] = (hex & 255) / 255; }
   function acertarNevoa() {
     nevoa.value[0] = direcaoSol.x; nevoa.value[1] = direcaoSol.y; nevoa.value[2] = direcaoSol.z;
-    deTela(0xc9bd9c, 3); deTela(0x8fa0a6, 6); deTela(0x5f7a94, 9); deTela(0xffc27a, 12);
+    deTela(0xc9bd9c, 3); deTela(0x8fa0a6, 6); deTela(0x5f7a94, 9); deTela(0xffc27a, 12); deTela(0x71828b, 15);
   }
   var NEVOA_GLSL = [
-    'uniform vec3 nevoa[ 5 ];',
-    'vec3 nevoaCor( vec3 d ) {',
+    'uniform vec3 nevoa[ 6 ];',
+    'vec3 ceuCor( vec3 d ) {',
     '  vec3 c = mix( nevoa[ 2 ], nevoa[ 1 ], smoothstep( -0.55, 1.0, dot( d.xz, nevoa[ 0 ].xz ) * 1.15 ) );',
     '  c = mix( c, nevoa[ 3 ], smoothstep( 0.02, 0.8, d.y ) );',
     '  float g = max( dot( d, nevoa[ 0 ] ), 0.0 ); g *= g; g *= g;',
     '  float g4 = g * g * g * g;',
     '  return min( c + nevoa[ 4 ] * ( g * 0.13 + g4 * 0.17 ), vec3( 1.0 ) );',
+    '}',
+    'vec3 nevoaCor( vec3 d ) {',
+    '  vec3 c = ceuCor( d );',
+    '  float n = 0.5 - 0.5 * d.z / max( length( d.xz ), 0.001 );',
+    '  float s = smoothstep( 0.1, 0.62, n ) * smoothstep( -0.004, 0.055, d.y ) * ( 1.0 - smoothstep( 0.16, 0.36, d.y ) );',
+    '  vec3 serra = mix( nevoa[ 5 ], nevoa[ 1 ] * 0.8, smoothstep( 0.0, 0.9, dot( d.xz, nevoa[ 0 ].xz ) * 1.15 ) );', // do lado do sol, a serra é dourada
+    '  return mix( c, serra, s * 0.82 );',
     '}',
   ].join('\n');
   function trocarTrechos() {
@@ -255,6 +267,9 @@ var Palco = (function () {
     if (!P.renderer || P.perdido) return;
     tempo.value = (agora() / 1000) % 3600;
     P.camera.updateMatrixWorld();
+    // Câmera exatamente na horizontal e em cima de um vértice do chão: o vértice cai com w = 0 e há GPU que
+    // perde o triângulo (chão liso ou buraco aos pés). Uma inclinação de 0,1° resolve e não se vê.
+    if (Math.abs(P.camera.matrixWorld.elements[9]) < 0.0015) { P.camera.rotateX(-0.002); P.camera.updateMatrixWorld(); }
     for (var i = 0; i < antesDeDesenhar.length; i++) {
       try { antesDeDesenhar[i](P.camera, P.q); } catch (e) { if (window.console && console.warn) console.warn('[desenhar]', e && e.message ? e.message : e); }
     }
