@@ -254,7 +254,7 @@ Object.assign(gestos, await pg(() => {
     if (limpa) limpa();
     L.passo(0.8); o.sobra = T.passada().gestoK; o.mao = +o.mao.toFixed(2); r[nome] = o;
   };
-  provar('comer', 56, () => { T.sobrevivencia.barras(20, 20); T.inventario.dar('manga', 1); T.inventario.usar('manga'); });
+  provar('comer', 72, () => { T.sobrevivencia.barras(20, 20); T.inventario.dar('manga', 1); T.inventario.usar('manga'); });
   provar('beber', 50, () => { T.sobrevivencia.barras(20, 20); T.inventario.dar('agua-limpa', 1); T.inventario.usar('agua-limpa'); });
   provar('enfaixar com Afogado perto', 100, () => { L.af.por('andarilho', L.PX, L.PZ + 18, 0, 'parado', 0); T.inventario.dar('atadura', 1); T.sobrevivencia.definir(40, 100); T.inventario.usar('atadura'); });
   provar('pegar do chão', 28, () => T.gesticular('pegar', 0.75, 0));
@@ -262,6 +262,15 @@ Object.assign(gestos, await pg(() => {
   provar('fechar a porta', 22, () => T.gesticular('porta', 0.6, 0));
   return r;
 }));
+const maos = await pg(() => {
+  const L = window.__lab, G = L.G, r = {}; // com arma longa, a palma esquerda fica no cano, esteja o corpo como estiver
+  for (const id of ['fuzil', 'escopeta', 'besta']) {
+    L.T.armas.dar(id);
+    for (const [n, f] of [['parado', () => {}], ['andando', () => G.onAxis(0, -0.8)], ['correndo', () => { G.onAxis(0, -1); G.onButton('b', true); }], ['mirando', () => L.toque('l')]]) { L.zerar(3, id); f(); L.passo(0.8); const m = L.T.maoNaArma(); r[id + ' ' + n] = [+(Math.hypot(m[0], m[1]) * 100).toFixed(1), +(-m[2] * 100).toFixed(0)]; }
+  }
+  L.zerar(3); return r;
+});
+conferir(Object.values(maos).every((d) => d[0] < 5 && d[1] > 12), `arma longa segura com as duas mãos (a esquerda a no máximo ${Math.max(...Object.values(maos).map((d) => d[0]))} cm do cano)`, maos);
 Object.assign(QUAL, { comer: 'comer', beber: 'beber', 'enfaixar com Afogado perto': 'enfaixar', 'pegar do chão': 'pegar', 'abrir a porta': 'porta', 'fechar a porta': 'porta' });
 for (const k of Object.keys(QUAL)) { const m = gestos[k]; conferir(m.visto === QUAL[k] && m.mao > 0.2 && m.pior <= 32 && m.sobra <= 0, `${k}: as mãos andam ${m.mao} m, sem estalo (${m.pior}°, ${m.quem})${m.sobra === 0 ? ', e voltam' : ''}`, m); }
 

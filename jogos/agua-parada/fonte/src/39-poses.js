@@ -431,11 +431,11 @@
     } else if (nome === 'comer') {       // três mordidas
       q = 0.5 - 0.5 * Math.cos(u * Math.PI * 6);
       s.cabeca = mescla(s.cabeca, 0.24 - 0.12 * q + 0.03 * Math.sin(t * 19), k); s.tronco += k * 0.05;
-      alcancar(s, 'E', 0.1 - 0.08 * q, 0.38 + 0.27 * q, 0.31 - 0.125 * q, 0.6, k);
+      alcancar(s, 'E', 0.1 - 0.09 * q, 0.38 + 0.29 * q, 0.31 - 0.175 * q, 0.6, k);
     } else if (nome === 'beber' || nome === 'engolir') {   // leva à boca, joga a cabeça para trás, limpa e abaixa
       q = curva(nome === 'beber' ? VIRA_COPO : VIRA_PILULA, u);
       s.cabeca = mescla(s.cabeca, 0.12 - 0.66 * q, k); s.tronco -= k * 0.12 * q;
-      alcancar(s, 'E', 0.09 - 0.07 * q, 0.42 + 0.27 * q, 0.3 - 0.16 * q, 0.42 + 0.5 * q, k);
+      alcancar(s, 'E', 0.09 - 0.08 * q, 0.42 + 0.31 * q, 0.3 - 0.235 * q, 0.42 + 0.5 * q, k);
     } else if (nome === 'beber-agua') {  // no poço ou na beira: as duas mãos em concha
       q = positivo(Math.sin(t * 4.2 - 0.9));
       s.tronco = mescla(s.tronco, 0.66 - 0.34 * q, k); s.cabeca = mescla(s.cabeca, 0.16 - 0.3 * q, k);
@@ -553,6 +553,31 @@
     return saida;
   }
 
+  var _ombroD = new THREE.Matrix4(), _cotoveloD = [null, null, null, null, null, null, null, new THREE.Matrix4()], _cano = new THREE.Matrix4(), _tronco = new THREE.Matrix4(), _segura = new THREE.Vector3();
+  /**
+   * Leva a mão esquerda à arma longa `id`, esteja a direita onde estiver. `k` = 0..1. O braço nem sempre chega ao
+   * guarda-mão: a mão então desliza pelo cano até onde alcança e, se nem assim, o braço direito traz a arma mais para
+   * a frente do peito. Apontando, só desliza: a mira não sai do lugar. Chame por último, com o braço direito já pronto.
+   */
+  function segurar(s, id, k) {
+    var info = k > 0.001 && id ? Malhas.armaInfo(id) : null, A, R = (A1 + A2) * 0.985, n, x, y, z, dx, dy, dz, a, b, c, t, falta;
+    if (!info || !info.apoio) return;
+    A = info.apoio;
+    for (n = 0; n < 4; n++) {
+      parteEm(_tronco, -BONECO.ombroX, BONECO.ombro, 0, s.bracoD, s.bracoDy, s.bracoDz, _ombroD);
+      parteEm(_ombroD, 0, -BONECO.braco, 0, s.antebracoD, 0, 0, _cotoveloD[7]);
+      armaNaMao(s, _cotoveloD, _cano, id);
+      _segura.set(A.x, A.y - 0.02, A.z).applyMatrix4(_cano); x = _segura.x - BONECO.ombroX; y = _segura.y - BONECO.ombro; z = _segura.z;
+      _segura.set(A.x, A.y - 0.02, A.z * 0.55).applyMatrix4(_cano); dx = _segura.x - BONECO.ombroX - x; dy = _segura.y - BONECO.ombro - y; dz = _segura.z - z;
+      a = dx * dx + dy * dy + dz * dz; b = x * dx + y * dy + z * dz; c = x * x + y * y + z * z - R * R;
+      if (c <= 0) t = 0; else { t = b * b - a * c; t = t > 0 && b < 0 ? Math.min(1, (-b - Math.sqrt(t)) / a) : prender(-b / a, 0, 1); }
+      x += dx * t; y += dy * t; z += dz * t; falta = Math.sqrt(x * x + y * y + z * z) - R;
+      if (falta < 0.004 || n === 3) break;
+      s.bracoDy += falta * 2.4 * k;
+    }
+    alcancar(s, 'E', x + BONECO.ombroX, y + BONECO.ombro, z, -0.3, k);
+  }
+  Malhas.segurar = segurar;
   Malhas.pose = pose;
   Malhas.poseDupla = poseDupla;
   Malhas.boneco = boneco;

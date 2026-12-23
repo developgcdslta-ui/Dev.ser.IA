@@ -30,10 +30,11 @@ var Jogador = (function () {
     pouso: 9, dor: 9, dorF: 0, dorL: 0, trocando: 9, olhaY: 0, olhaX: 0, livre: 1, vivo: 0, quedaRumo: 0, ladeira: 0,
     ombro: 1, ombroQuer: 1, ombroEspera: 0, some: 0,
     // o peso: inclinação na curva, arranco e freada, tamanho do tombo, falta de ar, perna ruim, água funda
-    baque: 0, curva: 0, rumoAntes: RUMO_INICIAL, velSolta: 0, acel: 0, ofego: 0, arT: 0, manca: 0, fundo: 0, nivel: 0, frio: 0,
+    baque: 0, curva: 0, rumoAntes: RUMO_INICIAL, velSolta: 0, acel: 0, ofego: 0, arT: 0, manca: 0, fundo: 0, nivel: 0, frio: 0, segura: 0,
   };
   // As mãos fora da arma: vasculhar, usar item, pegar do chão, porta. `k` entra e sai sozinho; `vez` é o que toca uma vez só.
   var gesto = { nome: '', t: 0, k: 0, alto: 1, dura: 0, vez: '', vezDura: 0, vezAlto: 1, x: 0, z: 0, vira: false };
+  var CURTAS = { pistola: 1, revolver: 1, maos: 1 };
   var naChuva = false;   // só o teste liga; no jogo quem diz é Clima.exposto
   var ALTURA_DO_MOVEL = { armario: 2, estante: 2, geladeira: 2, mala: 0, caixote: 0, corpo: 0, saco: 0 };   // os outros ficam na cintura
   var ENFAIXA = { atadura: 1, 'kit-medico': 1, tala: 1, 'pomada-de-ervas': 1 }, GUARDA_A_ARMA = { vasculhar: 1, enfaixar: 1, 'beber-agua': 1 };
@@ -99,12 +100,13 @@ var Jogador = (function () {
     // falta de ar: ombros e peito sobem e descem depressa
     if (J.ofego > 0.02) { q = Math.sin(J.arT) * J.ofego; pose.tronco += (0.1 + 0.055 * Math.sin(J.arT)) * J.ofego * livre; pose.cabeca -= 0.05 * J.ofego + 0.05 * Math.sin(J.arT - 0.7) * J.ofego; pose.bracoEz += (0.06 + 0.07 * q) * livre; pose.bracoDz -= (0.06 + 0.07 * q) * livre; }
     // chuva em cima: ombros encolhidos, queixo no peito, braços junto do corpo
-    if (J.frio > 0.02) { q = J.frio * livre * (1 - 0.7 * Math.min(1, Math.abs(J.velSolta))) * (1 - gesto.k); pose.tronco += 0.1 * q; pose.cabeca += 0.2 * q; pose.bracoEz -= 0.09 * q; pose.bracoDz += 0.09 * q; pose.bracoE -= 0.22 * q; pose.antebracoE -= 0.75 * q; pose.troncoZ += 0.012 * Math.sin(J.arT * 4.5) * q; }
+    if (J.frio > 0.02) { q = J.frio * livre * (1 - 0.7 * Math.min(1, Math.abs(J.velSolta))) * (1 - gesto.k); pose.tronco += 0.1 * q; pose.cabeca += 0.2 * q; pose.bracoDz += 0.09 * q; Malhas.alcancar(pose, 'E', -0.07, 0.25, 0.2, 0.2, q); pose.troncoZ += 0.012 * Math.sin(J.arT * 4.5) * q; }
     if (J.fundo > 0.02) { q = J.fundo; pose.bracoEz += 0.4 * q * livre; pose.bracoDz -= 0.35 * q * livre; pose.bracoE -= 0.5 * q * livre; pose.antebracoE -= 0.35 * q * livre; pose.bracoD -= 0.45 * q * livre; pose.antebracoD -= 0.5 * q * livre; pose.troncoY *= 1 + 0.8 * q; pose.tronco += 0.08 * q; }   // braços acima da água
     if (J.vivo > 0.01) { Malhas.viver(pose, J.tempo, 3, J.vivo * J.vivo * (3 - 2 * J.vivo)); if (J.noChao) Malhas.assentar(pose, true); }
     // a cabeça acompanha para onde a câmera olha
     pose.cabecaY += J.olhaY * livre * 0.7; pose.troncoY += J.olhaY * livre * 0.18; pose.cabeca += J.olhaX * livre * 0.45;
     if (temArmas() && Armas.ajustar) Armas.ajustar(pose, J.pitch - J.coice);
+    if (J.segura > 0.01) Malhas.segurar(pose, armaAgora.id, J.segura);
     // trocar de arma: a mão direita vai ao quadril, larga uma e volta com a outra
     if (J.trocando < 0.42) {
       q = Math.sin(J.trocando / 0.42 * Math.PI); q = q * q * (3 - 2 * q);
@@ -172,7 +174,7 @@ var Jogador = (function () {
   // Comeu ou bebeu com a mochila aberta (o mundo parado): o gesto vem quando ela fecha. O que levou tempo já teve o seu.
   Eventos.ouvir('item-usado', function (id, n, z, tipo) {
     if (gesto.nome === 'enfaixar' || gesto.nome === 'engolir' || gesto.nome === 'beber-agua') return;
-    if (tipo === 'comer') gesticular('comer', 1.7, 1); else if (tipo === 'beber') gesticular('beber', 1.5, 1); else if (tipo === 'curar') gesticular(ENFAIXA[id] ? 'enfaixar' : 'engolir', ENFAIXA[id] ? 1.6 : 1.1, 1);
+    if (tipo === 'comer') gesticular('comer', 2.2, 1); else if (tipo === 'beber') gesticular('beber', 1.5, 1); else if (tipo === 'curar') gesticular(ENFAIXA[id] ? 'enfaixar' : 'engolir', ENFAIXA[id] ? 1.6 : 1.1, 1);
   });
 
   // ── a passada ────────────────────────────────────────────────────────────────────────────
@@ -435,6 +437,8 @@ var Jogador = (function () {
     J.ofego = misturar(J.ofego, vivo ? ar : 0, suave(ar > J.ofego ? 3 : 0.9, dt)); if (J.ofego < 0.01) J.ofego = 0;
     J.arT += dt * (4 + 4.5 * J.ofego); if (J.arT > 628) J.arT -= Math.PI * 200;
     J.frio = misturar(J.frio, vivo && (naChuva || (typeof Clima !== 'undefined' && Clima.exposto)) ? 1 : 0, suave(1.6, dt)); if (J.frio < 0.01) J.frio = 0;
+    // arma longa: a esquerda no guarda-mão, menos quando recarrega ou troca
+    J.segura = misturar(J.segura, vivo && !armaAgora.corpo && !CURTAS[armaAgora.id] && !(armaAgora.recarregando > 0) && J.trocando > 0.42 ? 1 : 0, suave(12, dt));
     J.manca = misturar(J.manca, vivo && S && S.manco ? 1 : 0, suave(4, dt)); if (J.manca < 0.01) J.manca = 0;
   }
 
@@ -651,6 +655,11 @@ var Jogador = (function () {
     /** A passada de agora, para testar-animacao.mjs; `ouvir(fn)` é chamado a cada pé que pousa. */
     window.__PULSY_TEST__.passada = function () { return { fase: J.fase, sentido: J.sentido, giro: J.giro, passo: passada.passo, corrida: passada.corrida, passos: passos, some: J.some, ombro: J.ombro, ombroQuer: J.ombroQuer, morteT: J.morteT, curva: J.curva, ofego: J.ofego, manca: J.manca, fundo: J.fundo, baque: J.baque, gesto: gesto.nome, gestoK: gesto.k, gestoAlto: gesto.alto }; };
     window.__PULSY_TEST__.gesticular = gesticular;
+    /** Onde está a mão esquerda no espaço da arma: x e y perto de zero = segurando o cano; z = a que distância do cabo. */
+    window.__PULSY_TEST__.maoNaArma = function () {
+      var M = [], g = new THREE.Matrix4(), v = new THREE.Vector3(0, -0.33, 0), i; for (i = 0; i < 10; i++) M.push(new THREE.Matrix4());
+      Malhas.boneco(J.boneco.pose, 0, 0, 0, 0, 1, M); Malhas.armaNaMao(J.boneco.pose, M, g, armaAgora.id); v.applyMatrix4(M[6]).applyMatrix4(g.invert()); return [v.x, v.y, v.z];
+    };
     window.__PULSY_TEST__.naChuva = function (v) { naChuva = !!v; };
     window.__PULSY_TEST__.cairDe = function (h) { posicionar(J.pos.x, J.pos.z, J.rumo, J.pos.y + h); };
     window.__PULSY_TEST__.aoPisar = function (fn) { aoPisar = fn; };
