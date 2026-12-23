@@ -846,7 +846,7 @@ var Afogados = (function () {
   }
 
   return {
-    assentar: assentar,
+    assentar: assentar, /** 'andarilho' | 'corredor' | … de quem está na vaga i. */ tipoDe: function (i) { return IDS[TIPO[i]]; },
     perto: perto, ferirEm: ferirEm, surgir: surgir, surgirHorda: surgirHorda, limpar: limpar, tipos: TIPOS,
     raio: raio, alvoNaMira: alvoNaMira, noArco: noArco, lugar: lugar, desprevenido: desprevenido, afastar: afastar,
     get ativos() { return nAtivos; }, get perseguindo() { return cacando; },

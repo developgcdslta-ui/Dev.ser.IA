@@ -18,7 +18,7 @@
 (function () {
   var K = Malhas.kit, COR = Malhas.CORES, TOM = K.TOM, Obra = K.Obra, cl = K.cl, cil = K.cil, galho = K.galho, folha = K.folha;
   var ACO = 0x474d51, ACO_CLARO = 0x81898c, ACO_ESCURO = 0x2b2f32, GASTO = 0x9ba2a3, PRETO = 0x0d0e0f, PLASTICO = 0x232627;
-  var NOGUEIRA = 0x5f4e3c, NOGUEIRA_ESCURA = 0x3f3226, NOGUEIRA_CLARA = 0x7f684f, LATAO = 0xb8913f, CARTUCHO = 0x8e3a2c, FITA = 0x2b2823, LUVA = 0x4b4034, COSTURA = 0x7d6c52;
+  var NOGUEIRA = 0x5f4e3c, NOGUEIRA_ESCURA = 0x3f3226, NOGUEIRA_CLARA = 0x7f684f, LATAO = 0xb8913f, CARTUCHO = 0x8e3a2c, FITA = 0x2b2823, LUVA = 0x4b4034, MANGA = 0x2c6a90 /* o azul da jaqueta sob a luz quente da mão */, COSTURA = 0x7d6c52;
   var D_CANTO = 63 - 8;                                 // caixa apoiada em cima de outra: sem o fundo
 
   // Contorno lateral convexo (z, y) com as quinas chanfradas: coronha, caixa, ferrolho, cabo.
@@ -637,7 +637,7 @@
   function manga(o, P, Q) {                            // punho da jaqueta em P até perto do cotovelo em Q, com as pregas
     function em(t, r) { return [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t, P[2] + (Q[2] - P[2]) * t, r]; }
     galho(o, [em(-0.03, 0.0285), em(0.03, 0.0335), em(0.07, 0.035)], 8, 0x22292c, { tampas: 1, suave: 0.9 });
-    galho(o, [em(0.06, 0.036), em(0.085, 0.041), em(0.18, 0.0385), em(0.26, 0.044), em(0.38, 0.0415), em(0.5, 0.048), em(1, 0.062)], 8, TOM.jaqueta, { tampas: 1, suave: 1.0 });
+    galho(o, [em(0.06, 0.036), em(0.085, 0.041), em(0.18, 0.0385), em(0.26, 0.044), em(0.38, 0.0415), em(0.5, 0.048), em(1, 0.062)], 8, MANGA, { tampas: 1, suave: 1.0 });
   }
   var _g = new THREE.Matrix4(), _h = new THREE.Matrix4(), _b = new THREE.Matrix4();
   /** Matriz da mão: punho em p; `z` = para onde apontam os dedos (ao contrário), `y` = costas da mão. lado −1 espelha. */

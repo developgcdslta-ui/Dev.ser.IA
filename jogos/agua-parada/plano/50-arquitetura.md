@@ -57,8 +57,9 @@ Um arquivo tem **um dono por tarefa**. Quem precisa de algo de outro módulo ped
 | `46-construcoes.js` | `Construcoes` | Prédios do mapa feitos de peças, portas, interiores | 3 |
 | `47-agua.js` | `Agua` | Rio, represa, açudes e poças | 3 |
 | `48-colisao.js` | `Colisao` | Grade espacial, mover com colisão, raio para tiros | 1 |
-| `49-ar.js` | `Ar` | Urubus, folhas, insetos e neblina baixa | 3 |
-| `53-clima.js` (a fazer) | `Clima` | Relógio do dia, luz, chuva, neblina | 6 |
+| `49-ar.js` | `Ar` | Urubus, folhas, papel, redemoinho, fumaça, insetos e neblina baixa | 3 |
+| `53-clima.js` | `Clima` | Relógio do dia, luz e céu de cada hora, chuva, tempestade, lanterna e farol. Leia as cores e a luz em `Palco.luzes/nevoa/clima/ceuDados` | 6 |
+| `55-malhas-dirigiveis.js` | `Malhas` | Sedã, picape, moto e bicicleta de dirigir (os de cenário ficam no `37`) | 4 |
 | `50-jogador.js` | `Jogador` | Movimento, estados, câmera em 1ª e 3ª pessoa | 1 |
 | `51-letreiros.js` | `Letreiros` | Todo texto escrito no mundo, numa malha só | 3 |
 | `52-sobrevivencia.js` | `Sobrevivencia` | Vida, fome, sede, fôlego, efeitos | 2 e 5 |
@@ -68,7 +69,10 @@ Um arquivo tem **um dono por tarefa**. Quem precisa de algo de outro módulo ped
 | `59-fabricacao.js` (a fazer) | `Fabricacao` | Receitas e bancadas | 5 |
 | `60-saves.js` | `Saves` | Partida e preferências, migração | 1 |
 | `62-afogados.js` | `Afogados` | Reserva de instâncias, IA, surgimento por zona, hordas | 2 |
+| `61-veiculo-visual.js` | `VeiculoVisual` | Desenho, rodas, vidros, luzes e sombra dos dirigíveis | 4 |
+| `63-bichos.js` | `Bichos` | Cão, galinha, boi, cavalo, passarinho e garça, numa malha só. `Bichos.susto(x, z, raio)` | 6 |
 | `64-veiculos.js` | `Veiculos` | Direção arcade, combustível, dano, porta-malas | 4 |
+| `65-sombras.js` | `Sombras` | Sombra de contato do jogador e dos Afogados, numa chamada | 2 |
 | `66-base.js` | `Base` | Modo construção, peças do jogador, estruturas funcionais | 5 |
 | `68-saque.js` | `Saque` | Contêineres do mundo e tabelas de saque determinísticas | 3 |
 | `70-telas.js` | `Telas` | Menus navegáveis (título, pausa, opções, ajuda, fim) | 1 |
@@ -155,6 +159,10 @@ Colisao.livre(x, z, raio) → boolean
 Pedacos.aoGerar(fn)   // fn(cx, cz, grupo, sorte): outros módulos povoam o pedaço
 Pedacos.aoDescartar(fn)                 Pedacos.pronto(cx, cz) → boolean
 Pedacos.preparar(x, z)                  // gera de uma vez em volta do ponto (carregar, retomar, teleportar)
+Pedacos.prepararUmPouco(x, z, ms) → quantas tarefas faltam   // a mesma coisa em fatias: é assim que o jogo carrega
+Estradas.capa(x, z) → quanto o asfalto fica acima do terreno (Colisao.pisoEm já soma)
+Som.registrar(nome, ficha, variantes)   // som novo; o 6º número da ficha é a taxa de amostras
+Clima.noite / .fase / .chuva (0..1) / .estado / .exposto / .lanterna      Clima.avancar(horas)      Clima.secar()
 Pedacos.TAM → 64
 
 Jogador.pos (Vector3, só leitura)       Jogador.rumo → radianos
@@ -180,9 +188,10 @@ Afogados.surgirHorda(x, z, n, direcao)          // História e Base disparam hor
 - Convenções de `Malhas`: geometria sem índice, só `position/normal/color`. Célula de `(0,0,0)` a `(2,3,2)` com a origem no canto; parede ao longo de X em `z = 0`, e `colocada(geo, x, y, z, 1)` gira para a aresta em Z. Personagens, objetos e veículos olham para **+Z**; armas apontam para −Z. O que `peca/objeto/partes/veiculo/arma` devolvem fica em cache e é do módulo: **não** dê `dispose` nisso, só na geometria que você fundiu.
 - Geometria só por `Malhas`. Um material por família (`Malhas.material('cenario')`, `'personagem'`, `'veiculo'`), todos Lambert com cor por vértice: fundir geometrias diferentes não aumenta as chamadas.
 - Cenário fixo de um pedaço = **1 malha fundida**. Objetos repetidos = `InstancedMesh` global com reserva (árvores, postes, sucata).
-- Personagens: `Bonecos` (em `41-bonecos.js`) desenha o lote inteiro em **uma** chamada: as 10 partes são uma geometria só, e o shader lê matriz, cor, ângulo do pé e peças vestidas de uma textura de números.
+- Personagens: `Bonecos` (em `41-bonecos.js`) desenha o lote inteiro em **uma** chamada por nível: perto (até 10 ou 11 m, só na média e na alta, no máximo 4 ou 6) e longe. A pele é uma malha só, com índice; o shader mistura as matrizes de pai e filho em cada junta (atributos `parte`, `feitio`, `peca`) e lê matriz, cor e peças vestidas de uma textura de números. Quantos usam o corpo de perto está em `PERTO`, no `41`.
 - Estradas: uma malha só para todos os pedaços; o índice é refeito quando muda o conjunto de pedaços à vista (eram 9 a 12 chamadas na Vila).
-- Para saber quem gasta: `__aguaParada.teste.quemDesenha()` devolve chamadas e triângulos por nome.
+- Para saber quem gasta: `__aguaParada.teste.quemDesenha()` devolve chamadas e triângulos por nome, e `teste.desligar(nome)` mede o jogo sem uma parte (malha, sistema, `'hud'` ou `'toque'`).
+- A carga é em fatias (`Jogo.montarVale`) e a porta "Toque para jogar" só aparece no fim dela: com a página ocupada, o Console recusava o toque.
 - Quem cria geometria ou textura é quem chama `dispose`.
 
 ## 5. Entrada: ações, não botões

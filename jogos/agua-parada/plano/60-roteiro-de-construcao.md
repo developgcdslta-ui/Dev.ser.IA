@@ -139,12 +139,19 @@ Atualize a cada onda fechada.
 | 2026-12-23 | Etapa 3 fechada: `54-inventario`, `68-saque`, `74-mochila`, fome e sede | Pronta: 198 recipientes de id estável, mochila de 4 abas, lista de saque, ferimentos, mochila caída na morte. Faltam a aba de mapa e os nomes de itens em en e es |
 | 2026-12-23 | Água e ar (`47-agua`, `49-ar`) | Pronta: rio, represa, 5 açudes, poças, urubus, folhas. Faltam andar mais devagar na água e o modelo das pontes |
 | 2026-12-23 | Vídeo | Programas compilados no carregamento (`Palco.aquecer`); estradas numa chamada só |
+| 2026-12-23 | 1C: medição no Galaxy S10+ (0.3.0, issue 1) | **Feita.** 59 a 60 fps nas nove cenas e nas três qualidades, 40 Afogados com p95 de 16,8 ms, 10 min andando sem queda. Em aberto: perto de 1% de quadros soltos perdidos, sem causa achada (meça com `teste.desligar`) |
+| 2026-12-23 | Porta e carga | Pronta: a porta só aparece com o vale carregado; toque recusado pede outro toque |
+| 2026-12-23 | Corpo novo de Afogados e jogador | Pronta: pele contínua, trama, rasgo e lama por pixel, 4 rostos, roupas por indivíduo, peças vestidas no corpo. Faltam as mãos da 1ª pessoa (`34`) e detalhe na baixa |
+| 2026-12-23 | Animações, segunda rodada | Pronta: gestos de vasculhar, usar, pegar e abrir; um jeito por tipo de Afogado; peso do corpo; água funda. Faltam item na mão, golpe por tipo e recarga em 3ª pessoa |
+| 2026-12-23 | Clima (`53`, `24`) | Pronta: dia de 24 min, noite, chuva, tempestade, lanterna; muda visão, audição, velocidade e número dos Afogados. A pilha da lanterna ainda não gasta |
+| 2026-12-23 | Bichos e ar (`63`, `22`, `49`) | Pronta: 6 espécies, vento no capim, papel, fumaça. Falta varal, placa e portão batendo |
+| 2026-12-23 | Etapa 4: sedã, picape, moto e bicicleta (`55`, `61`, `64`, `23`) | Pronta. Faltam mangueira, guardar no porta-malas e teste de rampa e água |
 
-Medida de 2026-12-23, pior giro em seis lugares, sem Afogados (Chrome, não é o celular): alta 40 chamadas e 55 mil triângulos; média 38 e 47,7 mil; baixa 30 e 36,3 mil. O aperto agora é de **triângulos** na baixa (teto de 38 mil, dentro do sobrado) e não mais de chamadas.
+Medida da 0.4.0, pior giro em seis lugares, sem Afogados: alta 43 chamadas e 56,6 mil triângulos; média 41 e 48,1 mil; baixa 33 e 37,8 mil. O aperto continua nos **triângulos da baixa** (teto de 38 mil, dentro do sobrado). O aparelho aguentou 65 mil na alta com folga.
 
-Provisório: relógio do dia só no HUD (16:30 a 18:30, depois pula para o dia seguinte); objetivos fixos até existir `78-historia`; granada, garrafa e isca só têm a malha; `pouca-municao` e `tiro-besta` tocam sons emprestados; `testes/galeria-malhas.js` ainda desenha árvores e Afogados com o material antigo.
+Provisório: objetivos fixos até existir `78-historia`; granada, garrafa e isca só têm a malha; `testes/galeria-malhas.js` ainda desenha com o material antigo.
 
 ### O que a próxima sessão deve fazer primeiro
-1. Onda 1C no aparelho (pedido na issue 1 do repositório). Sem ela, o orçamento de desenho é só estimativa.
-2. Etapa 4 (bicicleta, sedã, moto): as malhas e a colisão com rumo já existem.
-3. Etapa 5: construir a base e fabricar.
+1. Ler na issue 1 a medição da 0.4.0 no aparelho e achar os quadros soltos.
+2. Etapa 5: construir a base e fabricar.
+3. Mãos da 1ª pessoa no estilo do corpo novo; item na mão ao comer e beber.
