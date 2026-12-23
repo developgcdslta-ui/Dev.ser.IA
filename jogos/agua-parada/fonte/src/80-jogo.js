@@ -273,6 +273,8 @@ var Jogo = (function () {
     Jogador.posicionar(p[0], p[1], Math.PI);
   }
 
+  /** A câmera preferida é a de quem anda a pé: a do volante não muda a escolha. */
+  function lembrarCamera() { if (viva && Jogador.modo === 'ape') prefs.camera = Jogador.cam; }
   function morrer() {
     var dias = Math.max(1, partida.dia - Sobrevivencia.nasceu + 1), antes = prefs.diasMax;
     // Grava JÁ como vai acordar: fechar o jogo na tela da morte não desfaz nada nem perde a partida.
@@ -284,7 +286,7 @@ var Jogo = (function () {
     Saves.gravarPartida(f);
     fim = { dia: partida.dia, causa: Sobrevivencia.causa, dias: dias, recorde: Math.max(antes, dias), novo: dias > antes && antes > 0 };
     prefs.diasMax = fim.recorde;
-    prefs.camera = Jogador.cam;
+    lembrarCamera();
     Saves.gravarPrefs(prefs);
     Entrada.soltarTudo();
     caindo = QUEDA;           // o laço continua (estado 'jogando') e quem está morto não lê a entrada
@@ -502,7 +504,7 @@ var Jogo = (function () {
 
   // ── sessão do Console: aceita também na cabine; o pedido espera a tela cheia ─────────────
   function salvarSessao() {
-    if (viva) prefs.camera = Jogador.cam;
+    lembrarCamera();
     if (prefs) Saves.gravarPrefs(prefs);
     if (viva) {
       gravarPartidaAgora();
@@ -576,7 +578,7 @@ var Jogo = (function () {
     salvarSessao: salvarSessao, /** Pede a mochila (fonte vazia) ou a lista de um recipiente; abre no fim do passo. */
     abrirMochila: function (fonte) { pedeMochila = { fonte: fonte || null }; },
     retomarSessao: retomarSessao, novaSessao: novaSessao, info: info,
-    gravarAoSair: function () { gravarPartidaAgora(); if (prefs) { if (viva) prefs.camera = Jogador.cam; Saves.gravarPrefs(prefs); } },
+    gravarAoSair: function () { gravarPartidaAgora(); if (prefs) { lembrarCamera(); Saves.gravarPrefs(prefs); } },
     /** { dia, hora }: só leitura. */
     get relogio() { return partida; },
     get estado() { return estado; },
