@@ -82,6 +82,20 @@ var Vegetacao = (function () {
     return t;
   }
 
+  // ── vento ────────────────────────────────────────────────────────────────────────────────
+  // `rajadaEm(xz, t)` = força da rajada (0..1) num ponto: frentes de vento de uns 30 m que atravessam o campo a
+  // 9 m/s, para leste e um pouco para o sul. É a mesma conta no capim, nas folhas e nos papéis (49-ar), então a
+  // folha corre junto com a onda que se vê passar. `vento` (uniform, 1 = normal) é para o clima apertar ou soltar.
+  var VENTO_GLSL = [
+    'uniform float vento;',
+    'float rajadaEm( vec2 p, float t ) {',
+    '  float s = dot( p, vec2( 0.89, 0.45 ) ), l = dot( p, vec2( -0.45, 0.89 ) );',
+    '  float larga = sin( s * 0.047 - t * 0.42 + 1.3 * sin( l * 0.031 + t * 0.06 ) );',
+    '  float fina = sin( s * 0.19 - t * 1.7 + 1.6 * sin( l * 0.083 - t * 0.11 ) );',
+    '  return smoothstep( 0.05, 1.0, larga ) * ( 0.45 + 0.55 * smoothstep( -0.5, 0.9, fina ) ) * vento;',
+    '}'].join('\n');
+  var vento = { value: 1 };
+
   // ── material ─────────────────────────────────────────────────────────────────────────────
   // A luz é por vértice (sol com sombra pintada + céu), o recorte por pixel. Perto do sol, a lâmina
   // acende por trás. O tufo encolhe até sumir no fim do alcance; os de prioridade alta somem antes,
@@ -90,7 +104,7 @@ var Vegetacao = (function () {
     var m = new THREE.ShaderMaterial({
       name: arbusto ? 'arbusto' : 'capim', side: THREE.DoubleSide, fog: true,
       defines: arbusto ? { ARBUSTO: 1 } : {},
-      uniforms: Palco.uniformes({ mapa: { value: tex }, texSombra: { value: Pedacos.texSombra }, foco: V.foco, raio: raio }),
+      uniforms: Palco.uniformes({ mapa: { value: tex }, texSombra: { value: Pedacos.texSombra }, foco: V.foco, raio: raio, vento: vento }),
       vertexShader: [
         'attribute vec4 aPos;', // x, y, z do pé; giro
         'attribute vec4 aDado;', // largura, altura, prioridade, coluna do atlas
@@ -98,7 +112,7 @@ var Vegetacao = (function () {
         'uniform vec3 luzSol; uniform vec3 luzCeu; uniform vec3 luzChao; uniform vec3 solDir; uniform float tempo;',
         'uniform sampler2D texSombra; uniform vec3 foco; uniform float raio;',
         'varying vec2 vUv; varying vec3 vCor; varying float vLonge;',
-        '#include <fog_pars_vertex>',
+        '#include <fog_pars_vertex>', VENTO_GLSL,
         'void main() {',
         '  vec3 pe = aPos.xyz;',
         '  float dist = distance( pe.xz, cameraPosition.xz );',
@@ -109,11 +123,11 @@ var Vegetacao = (function () {
         '  vec3 n = vec3( c * normal.x + s * normal.z, normal.y, c * normal.z - s * normal.x );',
         '  float y2 = position.y * position.y;',
         '  float onda = sin( tempo * 1.5 + pe.x * 0.32 + pe.z * 0.21 ) + 0.45 * sin( tempo * 3.7 + pe.x * 1.7 + pe.z * 1.1 );',
-        '  float rajada = 0.55 + 0.45 * sin( tempo * 0.31 + pe.x * 0.021 );',
+        '  float frente = rajadaEm( pe.xz, tempo ), rajada = 0.5 + 0.7 * frente;',
         '#ifdef ARBUSTO',
-        '  p.xz += vec2( 0.035, 0.02 ) * onda * rajada * y2 * aDado.y;',
+        '  p.xz += ( vec2( 0.035, 0.02 ) * onda * rajada + vec2( 0.09, 0.045 ) * frente ) * y2 * aDado.y;',
         '#else',
-        '  p.xz += vec2( 0.13, 0.07 ) * ( onda * rajada + 0.5 ) * y2 * aDado.y;',
+        '  p.xz += ( vec2( 0.13, 0.07 ) * ( onda * rajada + 0.3 ) + vec2( 0.52, 0.26 ) * frente ) * y2 * aDado.y; p.y *= 1.0 - 0.2 * frente * position.y;',
         '  vec2 fuga = pe.xz - foco.xz; float df = length( fuga );', // o jogador abre o capim ao passar
         '  float q = max( 0.0, 1.0 - df / 0.95 ) * step( abs( pe.y - foco.y ), 1.5 );',
         '  p.xz += fuga / max( df, 0.05 ) * q * 0.34 * position.y; p.y *= 1.0 - 0.55 * q;',
@@ -129,7 +143,7 @@ var Vegetacao = (function () {
         '#ifdef ARBUSTO',
         '  luz *= 0.5 + 0.7 * position.y;',
         '#else',
-        '  luz *= mix( 0.72, 1.3, position.y );',
+        '  luz *= mix( 0.72, 1.3, position.y ) * ( 0.95 + 0.38 * frente * position.y );', // deitada, a lâmina mostra o lado claro: é a onda que se vê
         '#endif',
         '  luz += luzSol * tras * 0.55 * position.y * aberto;',
         '  vCor = aCor.rgb * aCor.rgb * luz;',
@@ -438,6 +452,7 @@ var Vegetacao = (function () {
     W.ambienteGiro = function () {
       var fora = [], r = { desenhos: 0, triangulos: 0, tufos: 0 }, nossos = Pedacos.lotes.reduce(function (t, L) { return t.concat(L.saidas.map(function (x) { return x.inst; })); }, []).concat([V.capim, V.arb, Mundo.ceu]), i;
       Palco.cena.traverse(function (o) { if ((o.isMesh || o.isPoints || o.isSprite) && o.visible && o.name !== 'chao' && nossos.indexOf(o) < 0 && o.name !== 'agua' && o.name !== 'ar') { fora.push(o); o.visible = false; } });
+      var bichos = W.bichos ? W.bichos.malha() : null; if (bichos) bichos.layers.disable(0);      // aqui só o ambiente; os bichos têm teto próprio em testar-bichos
       for (i = 0; i < 24; i++) {
         Jogador.olharPara(i * Math.PI / 12, 0.1);
         for (var f = 0; f < fora.length; f++) fora[f].visible = false; // o olhar pode religar o boneco
@@ -446,6 +461,7 @@ var Vegetacao = (function () {
         r.desenhos = Math.max(r.desenhos, q.desenhos); r.triangulos = Math.max(r.triangulos, q.triangulos); r.tufos = Math.max(r.tufos, V.capim.geometry.instanceCount);
       }
       for (i = 0; i < fora.length; i++) fora[i].visible = true;
+      if (bichos) bichos.layers.enable(0);
       return r;
     };
     W.sombraReal = function (v) { return Palco.sombra(v); };
@@ -475,5 +491,5 @@ var Vegetacao = (function () {
     };
   }
 
-  return { diagnostico: diagnostico, get tufosNaTela() { return V.capim ? V.capim.geometry.instanceCount : 0; } };
+  return { VENTO_GLSL: VENTO_GLSL, vento: vento, diagnostico: diagnostico, get tufosNaTela() { return V.capim ? V.capim.geometry.instanceCount : 0; } };
 })();

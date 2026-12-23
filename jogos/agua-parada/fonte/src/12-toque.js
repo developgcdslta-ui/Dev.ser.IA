@@ -11,7 +11,7 @@ var Toque = (function () {
   var CONJUNTOS = {
     ape: { a: 'Atirar', mirar: 'Mirar', recarregar: 'Recarregar', agachar: 'Agachar', pular: 'Pular', interagir: 'Interagir',
       camera: 'Câmera', mochila: 'Mochila', start: 'Pausar' },
-    veiculo: { a: 'Acelerar', agachar: 'Frear', camera: 'Câmera', start: 'Pausar' },
+    veiculo: { acelerar: 'Acelerar', frear: 'Frear', 'freio-de-mao': 'Freio de mão', buzina: 'Buzina', 'olhar-tras': 'Olhar para trás', sair: 'Sair', camera: 'Câmera', mochila: 'Mochila', start: 'Pausar' },
     construcao: { a: 'Colocar', camera: 'Câmera', start: 'Pausar' },
   };
   var CORRER_EM = 80, ACOMPANHA = 90, CURSO = 52, ZONA_MORTA = 6; // px de desenho (× k)
@@ -33,6 +33,8 @@ var Toque = (function () {
       botoes[i].style.display = nome ? '' : 'none';
       if (nome) botoes[i].setAttribute('aria-label', nome);
     }
+    if (manche) manche.classList.toggle('volante', m === 'veiculo');
+    if (camada) { soltarDedos(); if (opcoes.esquerda) espelhar(); }
     mostrarBarra();
   }
   /** Ação contextual: com rótulo o botão aparece; sem alvo ('' ou nada) ele não existe e a área volta a ser de olhar. */
@@ -73,6 +75,7 @@ var Toque = (function () {
   var botoesMouse = 0, andouMouse = 0, mouseX = 0, mouseY = 0;
   function lerMouse(ev) {
     var b = ev.buttons;
+    if (modo === 'veiculo') { if ((b & 2) !== (botoesMouse & 2)) Entrada.acaoDireta('olhar-tras', !!(b & 2)); botoesMouse = b; return; }
     if ((b & 1) !== (botoesMouse & 1)) Entrada.acaoDireta('atirar', !!(b & 1));
     if ((b & 2) !== (botoesMouse & 2)) Entrada.prender('mirar', !!(b & 2));
     botoesMouse = b;
@@ -107,7 +110,18 @@ var Toque = (function () {
     manche.style.display = 'block'; bolinha.style.transform = '';
     if (opcoes.fixo) moverManche(ev);
   }
+  // No veículo o manche é um volante: só o eixo X, curso de 64 px. A base acompanha o dedo que passa do fim, para a
+  // volta responder na hora.
+  function girarVolante(ev) {
+    var curso = 64 * k, dx = ev.clientX - pau.x, m = ZONA_MORTA * k;
+    if (Math.abs(dx) > curso * 1.12) { pau.x += dx - (dx < 0 ? -1 : 1) * curso * 1.12; dx = ev.clientX - pau.x; por(pau.x, pau.y); }
+    dx = limitar(dx, -curso, curso);
+    var u = Math.max(0, (Math.abs(dx) - m) / (curso - m));
+    Entrada.mancheToque((dx < 0 ? -1 : 1) * Math.pow(u, 1.25), 0);
+    bolinha.style.transform = 'translate(' + dx + 'px,0)';
+  }
   function moverManche(ev) {
+    if (modo === 'veiculo') { girarVolante(ev); return; }
     var dx = ev.clientX - pau.x, dy = ev.clientY - pau.y, d = Math.sqrt(dx * dx + dy * dy);
     pau.fora = d > CORRER_EM * k;
     if (!pau.fora) { pau.tempo = 0; pau.armado = true; }
@@ -129,7 +143,7 @@ var Toque = (function () {
   }
   function soltarDedos() {
     if (pau.id !== null) soltarManche();
-    olhar.id = null; soltarMouse();
+    olhar.id = null; Entrada.segurarOlhar(false); soltarMouse();
     if (!camada) return;
     var el = camada.querySelectorAll('.apertado');
     for (var i = 0; i < el.length; i++) el[i].classList.remove('apertado');
@@ -168,6 +182,40 @@ var Toque = (function () {
     + '.t-atirar2{position:absolute;left:calc(16px*var(--k) + env(safe-area-inset-left));top:calc(160px*var(--k));width:calc(56px*var(--k));height:calc(56px*var(--k));border-radius:50%;padding:0;'
     + 'border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.28);color:#fff;touch-action:none}.t-atirar2.apertado{border-color:#fff;transform:scale(1.08)}'
     + '.t-folga{position:absolute;inset:-9px;border-radius:50%}';
+
+  // ── botões do veículo ────────────────────────────────────────────────────────────────────
+  // Nascem aqui, com as medidas do plano 40 §2.4: pedais do lado do polegar, o resto num arco acima deles. Mesma cara
+  // dos da casca (classe `botao`). Na bicicleta o freio de mão vira "pedalar forte".
+  var PEDAL = '<path d="M8 3h8l1.5 17a1.5 1.5 0 0 1-1.500 1.500h-8A1.500 1.500 0 0 1 6.500 20z"/><path d="M9 8h6M8.700 12h6.600M8.400 16h7.200"/>', FREIO = '<rect x="3" y="7" width="18" height="11" rx="2"/><path d="M8 10v5M12 10v5M16 10v5"/>';
+  var DO_VEICULO = [
+    ['acelerar', 've', PEDAL, 42, 57, 84, 42], ['frear', 've', FREIO, 156, 35, 66, 36], ['freio-de-mao', 've', '', 164, 112, 50, 28],
+    ['buzina', 've', '<path d="M4 9.500v5h3.500L13 19V5L7.500 9.500z"/><path d="M16 9a4.500 4.500 0 0 1 0 6M18.700 6.500a8 8 0 0 1 0 11"/>', 12, 157, 48, 27], ['olhar-tras', 've', '<path d="M4 6.500h16v8.500H4z"/><path d="M12 15v3M9 9.500h6M9 9.500l2-1.700M9 9.500l2 1.700"/>', 82, 157, 48, 27],
+    ['sair', 've ve-sair', '<path d="M13 4H6v16h7M10.500 12H20M16.500 8.500L20 12l-3.500 3.500"/>', 188, 167, 0, 22],
+  ];
+  var MAO = '<circle cx="12" cy="12" r="6.500"/><path d="M10.500 15.200V8.800h2.200a1.900 1.900 0 0 1 0 3.900h-2.200M3.800 6.500a10 10 0 0 0 0 11M20.200 6.500a10 10 0 0 1 0 11"/>', FORTE = '<path d="M5 13l7-7 7 7M5 19l7-7 7 7"/>';
+  var ESTILO_VE = '#toque .botao.ve svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}'
+    + '#toque .botao.ve.apertado svg{filter:none}#toque .botao.ve-sair{border-radius:6px;gap:calc(7px*var(--k));font-size:calc(16px*var(--k));font-family:var(--letra);font-weight:800;}'
+    + '#toque .botao.ve-sair .anel-sair{position:absolute;left:0;bottom:-2px;height:4px;width:0;background:var(--placa)}#toque .botao.ve-sair.pular.apertado{color:var(--tinta);background:var(--creme)}#toque .botao.ve-sair.pular.apertado .anel-sair{width:100%;transition:width .6s linear}'
+    + '#manche.volante{width:calc(196px*var(--k));height:calc(60px*var(--k));margin:calc(-30px*var(--k)) 0 0 calc(-98px*var(--k));border-radius:calc(30px*var(--k));background:linear-gradient(90deg,rgba(8,14,12,.42),rgba(8,14,12,.12) 50%,rgba(8,14,12,.42))}'
+    + '#manche.volante::before{content:"";position:absolute;left:50%;top:18%;bottom:18%;width:2px;margin-left:-1px;background:rgba(240,233,212,.4)}';
+  function criarBotoesDoVeiculo() {
+    var css = document.createElement('style'), i; css.textContent = ESTILO_VE; document.head.appendChild(css);
+    for (i = 0; i < DO_VEICULO.length; i++) {
+      var D = DO_VEICULO[i], el = novo('button', 'botao ' + D[1], camada), lado = D[5] ? 'calc(' + D[5] + 'px*var(--k))' : '';
+      el.setAttribute('data-acao', D[0]);
+      el.style.cssText = 'right:calc(' + D[3] + 'px*var(--k) + env(safe-area-inset-right));bottom:calc(' + D[4] + 'px*var(--k) + env(safe-area-inset-bottom));width:' + (lado || 'calc(120px*var(--k))') + ';height:' + (lado || 'calc(48px*var(--k))') + (i === 0 ? ';border-width:3px;border-color:rgba(240,233,212,.7)' : '');
+      el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:calc(' + D[6] + 'px*var(--k));height:calc(' + D[6] + 'px*var(--k))">' + (D[2] || MAO) + '</svg>' + (D[0] === 'sair' ? '<span data-texto>Sair</span><i class="anel-sair"></i>' : '');
+    }
+  }
+  /** Entrou num veículo: na bicicleta o botão do freio de mão é o de pedalar forte. */
+  function veiculo(id, sair, forte) {
+    var el = camada && camada.querySelector('.botao[data-acao="freio-de-mao"]'); if (!el) return;
+    el.querySelector('svg').innerHTML = id === 'bicicleta' ? FORTE : MAO; el.setAttribute('aria-label', id === 'bicicleta' ? forte : 'Freio de mão'); rotuloSair(sair);
+  }
+  function rotuloSair(s) {
+    var el = camada && camada.querySelector('.botao[data-acao="sair"]'); if (!el) return;
+    el.querySelector('[data-texto]').textContent = s; el.setAttribute('aria-label', s); el.classList.toggle('pular', typeof Veiculos !== 'undefined' && Veiculos.velocidade > 2);
+  }
 
   function criarBarra() {
     var css = document.createElement('style'); css.textContent = ESTILO; document.head.appendChild(css);
@@ -240,6 +288,7 @@ var Toque = (function () {
     var b = el.getAttribute('data-pulsy-button'), nome = el.getAttribute('data-acao'), miraNele = b === 'a' && !nome;
     var dedo = { id: null, x: 0, y: 0, t: 0 };
     function definir(v) {
+      if (modo === 'veiculo' && nome) { Entrada.acaoDireta(nome, v); el.classList.toggle('apertado', v); return; }
       if (nome === 'mirar' && modo === 'ape' && opcoes.segurarMira) Entrada.prender('mirar', v);
       // fora do conjunto a pé, o botão com ação própria vale o botão lógico (conjuntos provisórios)
       else if (nome && (modo === 'ape' || !b)) Entrada.acaoDireta(nome, v);
@@ -273,7 +322,7 @@ var Toque = (function () {
   /** Canhoto: cada botão vai para a mesma distância da outra borda (lê o CSS da casca). Os do topo ficam. */
   function espelhar() {
     var L = camada.querySelectorAll('.botao'), i;
-    for (i = 0; i < L.length; i++) { L[i].style.left = ''; L[i].style.right = ''; }
+    for (i = 0; i < L.length; i++) { if (L[i].posto === undefined) L[i].posto = L[i].style.right; L[i].style.left = ''; L[i].style.right = L[i].posto; }
     if (atirar2) { atirar2.style.left = ''; atirar2.style.right = ''; }
     if (!opcoes.esquerda) return;
     var w = window.innerWidth;
@@ -312,7 +361,7 @@ var Toque = (function () {
       var w = window.innerWidth, x = opcoes.esquerda ? w - ev.clientX : ev.clientX;
       if (ev.clientX < 10 || ev.clientX > w - 10) return;            // palma e gesto do sistema na borda
       if (x < w * 0.45 && ev.clientY > 150 * k) { if (pau.id !== null) return; pegarManche(ev); }
-      else { if (olhar.id !== null) return; nascer(olhar, ev); }
+      else { if (olhar.id !== null) return; nascer(olhar, ev); Entrada.segurarOlhar(true); }
       try { camada.setPointerCapture(ev.pointerId); } catch (e) { /* sem captura: segue */ }
     }, 'toque'));
     camada.addEventListener('pointermove', protegido(function (ev) {
@@ -332,7 +381,7 @@ var Toque = (function () {
         lerMouse(ev);
         if (ev.type === 'pointerup' && ev.button === 0 && andouMouse < 6) prenderPonteiro();
       } else if (ev.pointerId === pau.id) soltarManche();
-      else if (ev.pointerId === olhar.id) olhar.id = null;
+      else if (ev.pointerId === olhar.id) { olhar.id = null; Entrada.segurarOlhar(false); }
     }
     camada.addEventListener('pointerup', protegido(soltar, 'toque'));
     camada.addEventListener('pointercancel', protegido(soltar, 'toque'));
@@ -340,10 +389,12 @@ var Toque = (function () {
     camada.addEventListener('contextmenu', protegido(function (ev) { ev.preventDefault(); }, 'toque'));
     camada.addEventListener('wheel', protegido(function (ev) {
       ev.preventDefault();
+      if (modo !== 'ape') return;
       var nome = ev.deltaY > 0 ? 'trocar-arma' : 'arma-anterior';
       Entrada.acaoDireta(nome, true); Entrada.acaoDireta(nome, false);
     }, 'toque'), { passive: false });
 
+    criarBotoesDoVeiculo();
     var botoes = camada.querySelectorAll('.botao');
     for (var i = 0; i < botoes.length; i++) if (!/^atalho-/.test(chave(botoes[i]) || '')) ligarBotao(botoes[i]);
     criarBarra();
@@ -373,5 +424,5 @@ var Toque = (function () {
     aoPausar: function (p) { if (p) { soltarDedos(); soltarPonteiro(); } },
   });
 
-  return { ligar: ligar, trocar: trocar, contexto: contexto, configurar: configurar, soltarPonteiro: soltarPonteiro, get modo() { return modo; } };
+  return { veiculo: veiculo, rotuloSair: rotuloSair, ligar: ligar, trocar: trocar, contexto: contexto, configurar: configurar, soltarPonteiro: soltarPonteiro, get modo() { return modo; } };
 })();

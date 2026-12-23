@@ -1,0 +1,6 @@
+[
+  { "id": "bicicleta", "nome": "Bicicleta", "velMax": 7, "velForte": 9, "re": 0, "acel": 3, "terra": 0.9, "foraDaEstrada": 0.7, "tanque": 0, "consumo": 0, "barulhoParado": 0, "barulhoAndando": 4, "carga": 8, "vida": 60, "lugares": 1, "atropela": { "dano": 0, "perdeVida": 0, "perdeVel": 1 }, "protege": false, "atiraDentro": false },
+  { "id": "moto", "nome": "Moto", "velMax": 26, "re": 0, "acel": 5, "terra": 0.9, "foraDaEstrada": 0.75, "tanque": 12, "consumo": 0.5, "barulhoParado": 25, "barulhoAndando": 55, "carga": 15, "vida": 120, "lugares": 1, "atropela": { "dano": 8, "perdeVida": 12, "perdeVel": 0.4 }, "protege": false, "atiraDentro": false },
+  { "id": "sedan", "nome": "Sedã", "velMax": 24, "re": 6, "acel": 8, "terra": 0.8, "foraDaEstrada": 0.5, "tanque": 40, "consumo": 1, "barulhoParado": 18, "barulhoAndando": 40, "carga": 80, "vida": 300, "lugares": 4, "atropela": { "dano": 12, "perdeVida": 6, "perdeVel": 0.15 }, "protege": true, "atiraDentro": false },
+  { "id": "picape", "nome": "Picape", "velMax": 20, "re": 5, "acel": 10, "terra": 0.95, "foraDaEstrada": 0.85, "tanque": 60, "consumo": 1.6, "barulhoParado": 22, "barulhoAndando": 50, "carga": 250, "vida": 450, "lugares": 2, "atropela": { "dano": 12, "perdeVida": 6, "perdeVel": 0.15 }, "protege": true, "atiraDentro": false }
+]

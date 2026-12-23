@@ -60,13 +60,13 @@ var Jogador = (function () {
     J.boneco.modo = passada;
     J.boneco.tingir(0, 0xffffff);   // com cor de lote ele pode escurecer na sombra
     J.sombra = Mundo.criarSombra(0.6);
-    Palco.cena.add(J.sombra);
     J.pronto = true;
     posicionar(INICIO_X, INICIO_Z, RUMO_INICIAL);
   }
 
   /** Põe o jogador em (x, z). Com y acima do chão (save no meio do pulo), ele continua caindo dali. */
   function posicionar(x, z, rumo, y) {
+    if (dono) largarDono();   // [VEÍCULOS]
     x = limitar(x, -1020, 1020); z = limitar(z, -1020, 1020);
     var alto = Number.isFinite(y) ? y + 0.4 : Mundo.altura(x, z) + 1;
     var chao = Colisao.pisoEm(x, z, alto);
@@ -124,6 +124,7 @@ var Jogador = (function () {
   function guardaDaArma() { return temArmas() && Armas.emGuarda ? 1 : 0; }
 
   function aplicarTransformacao() {
+    if (dono) { dono.corpo(); return; }   // [VEÍCULOS]
     var tipo = 'parado', fase = J.respiro;
     if (J.morteT > 0) { tipo = 'caindo'; fase = J.morteT / MORTE.queda; }
     else if (!J.noChao && (J.voo > 0.12 || J.vy > 2)) { tipo = 'pulando'; fase = limitar(0.5 - J.vy / PULO * 0.5, 0, 0.999); }
@@ -228,6 +229,7 @@ var Jogador = (function () {
   }
 
   function definirCamera(cam) {
+    if (dono) { dono.definirCamera(cam); return; }   // [VEÍCULOS]
     J.cam = cam === 1 ? 1 : 3;
     J.pitch = limitarPitch(J.pitch);
     J.corpoPerto = false; J.some = 0; J.ombro = J.ombroQuer = 1;
@@ -236,6 +238,30 @@ var Jogador = (function () {
     aplicarTransformacao();
     apontarCamera(true, 0);
   }
+
+  // ── [VEÍCULOS] outro módulo dirige o corpo e a câmera (64-veiculos.js). Todo o resto deste arquivo só pergunta
+  // se há `dono`. dono = { modo, passo(dt), corpo(), camera(imediato, dt), definirCamera(cam), largar() }.
+  var dono = null, volta = { k: 1, de: new THREE.Vector3(), olha: new THREE.Quaternion() };
+  function entregar(d) {
+    dono = d; J.modo = d.modo; J.vx = J.vz = J.vy = 0; J.noChao = true; J.agachado = false; J.abaixo = 0; J.coice = J.coiceAlvo = J.coiceLado = J.coiceLadoAlvo = 0; J.some = 0; alvoId = -1; ima.t = 0;
+    rotular(''); Entrada.desligar('mirar'); Entrada.desligar('correr');
+    J.boneco.some.value = 0; Eventos.emitir('modo', 0, 0, 0, d.modo);
+  }
+  function semDono() { dono = null; J.modo = 'ape'; J.sombra.visible = true; Eventos.emitir('modo', 0, 0, 0, 'ape'); }
+  function largarDono() { var d = dono; semDono(); d.largar(); }
+  /** O corpo volta a andar sozinho em (x, z); a câmera vem de onde está em 0,3 s. */
+  function receber(x, z, rumo, y, yaw, cam) {
+    volta.de.copy(Palco.camera.position); volta.olha.copy(Palco.camera.quaternion);
+    semDono(); if (cam) J.cam = cam === 1 ? 1 : 3;
+    posicionar(x, z, rumo, y); J.yaw = yaw; J.pitch = 0.12; if (J.cam === 1) J.rumo = yaw + Math.PI;
+    aplicarTransformacao(); volta.k = 0; apontarCamera(false, 0);
+  }
+  function voltarDaCamera(cam, dt) {
+    volta.k = Math.min(1, volta.k + dt / 0.3); var k = volta.k * volta.k * (3 - 2 * volta.k);
+    _p.copy(cam.position); cam.position.lerpVectors(volta.de, _p, k); cam.quaternion.slerp(volta.olha, 1 - k);
+  }
+  /** Sombra de disco do corpo: some no veículo (que tem a dele); com lugar, vai para lá (caiu da moto). */
+  function semSombra(x, y, z) { J.sombra.visible = x !== undefined; if (x !== undefined) { J.sombra.position.set(x, y + 0.05, z); J.sombra.scale.set(1, 1, 1); } }
 
   // ── ajuda de mira ────────────────────────────────────────────────────────────────────────
   function ajudaAgora() {
@@ -342,6 +368,7 @@ var Jogador = (function () {
 
   // ── um passo da simulação (dt em segundos, no máximo 1/30) ───────────────────────────────
   function atualizar(dt) {
+    if (dono) { dono.passo(dt); return; }   // [VEÍCULOS]
     var armas = temArmas(), vivo = !morto(), mirando = armas && Armas.mirando;
     Entrada.mover(mov);
     var fov = J.fovBase > 0 ? Math.tan(Palco.camera.fov * GRAU / 2) / Math.tan(J.fovBase * GRAU / 2) : 1;
@@ -509,6 +536,7 @@ var Jogador = (function () {
 
   // Para onde se olha: (-sen yaw · cos pitch, -sen pitch, -cos yaw · cos pitch). Pitch positivo = para baixo.
   function apontarCamera(imediato, dt) {
+    if (dono) { dono.camera(imediato, dt); return; }   // [VEÍCULOS]
     var pitch = J.pitch - J.coice + J.susto * J.susto * 0.035, yaw = J.yaw - J.coiceLado, cp = Math.cos(pitch), sp = Math.sin(pitch);
     var ox = -Math.sin(yaw) * cp, oy = -sp, oz = -Math.cos(yaw) * cp;
     var rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -553,6 +581,7 @@ var Jogador = (function () {
     cam.lookAt(alvo);
     if (J.susto > 0) cam.rotateZ(J.susto * J.susto * 0.05 * J.sustoLado);
     if (J.morteT > 0 && J.cam === 1) cam.rotateZ(Math.min(1, J.morteT / 0.8) * 1.1);
+    if (volta.k < 1) voltarDaCamera(cam, imediato ? 1 : dt);   // [VEÍCULOS]
     fecharCampo(cam, armas ? misturar(1, Armas.fovMira / 60, m) : 1, dt, imediato);
     cam.updateMatrixWorld();
     if (armas && Armas.arrumar) Armas.arrumar(cam, J.boneco);
@@ -614,6 +643,7 @@ var Jogador = (function () {
 
   /** Vira o corpo para a mira e refaz a pose já (o tiro sai da arma levantada). */
   function encarar() {
+    if (dono) return;   // [VEÍCULOS]
     if (J.cam === 3) J.rumo = J.yaw + Math.PI;
     if (!J.pronto) return;
     aplicarTransformacao();
@@ -694,15 +724,19 @@ var Jogador = (function () {
   });
 
   return {
+    // [VEÍCULOS]
+    entregar: entregar, receber: receber, semSombra: semSombra, fecharCampo: fecharCampo,
+    levar: function (vx, vz) { J.vx = vx; J.vz = vz; }, olhou: function (yaw, pitch) { J.yaw = yaw; J.pitch = pitch; },
     posicionar: posicionar, teleportar: teleportar, mira: mira, cameraVitrine: cameraVitrine, definirCamera: definirCamera,
     redesenhar: function () { if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
-    olharPara: function (yaw, pitch) { J.yaw = yaw; J.pitch = limitarPitch(pitch); if (J.cam === 1) J.rumo = J.yaw + Math.PI; if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
+    olharPara: function (yaw, pitch) { if (dono) return; J.yaw = yaw; J.pitch = limitarPitch(pitch); if (J.cam === 1) J.rumo = J.yaw + Math.PI; if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
     tranco: tranco, encaixar: encaixar, encarar: encarar, registrarInteracao: registrarInteracao, raioDaCamera: raioDaCamera,
     /** 'desligado' | 'leve' (padrão) | 'forte' | 'auto' (forte na cabine, leve na tela cheia). */
     ajudaDeMira: function (nome) { ajuda = AJUDAS[nome] || nome === 'auto' ? nome : 'leve'; return ajuda; },
-    get boneco() { return J.boneco; },
+    get boneco() { return J.boneco; }, get sombra() { return J.sombra; },
     get pos() { return J.pos; }, get rumo() { return J.rumo; }, get modo() { return J.modo; },
-    get cam() { return J.cam; }, get yaw() { return J.yaw; }, get pitch() { return J.pitch; },
+    /** No veículo é sempre 3: quem desenha arma na mão em 1ª pessoa (56-armas) fica quieto. A de lá é `Veiculos.camera`. */
+    get cam() { return dono ? 3 : J.cam; }, get yaw() { return J.yaw; }, get pitch() { return J.pitch; },
     get vx() { return J.vx; }, get vz() { return J.vz; }, get noChao() { return J.noChao; }, 
     /** Fase da passada em radianos: 0 e π são os instantes em que um pé pousa (o ponto mais baixo do balanço). */
     get passada() { return (J.fase - J.desloc) * Math.PI * 2; },

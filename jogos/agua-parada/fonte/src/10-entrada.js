@@ -22,7 +22,7 @@ var Entrada = (function () {
   //   'alterna' cada aperto liga ou desliga (mirar);
   //   'toque'   dispara AO SOLTAR antes de TOQUE s;
   //   'segurar' dispara depois de N s apertado e vale enquanto continuar apertado.
-  // Plano 40-controles-e-telas.md §0 e §1.1. Veículo e construção ainda usam o mapa provisório.
+  // Plano 40-controles-e-telas.md §0, §1.1 e §1.3. A construção ainda usa o mapa provisório.
   var TOQUE = 0.3;
   var ACOES = {
     ape: {
@@ -33,7 +33,11 @@ var Entrada = (function () {
       'trocar-arma': ['r', 'toque'], 'arma-anterior': ['r', 'segurar', 0.4],
       pausa: ['start', 'direta'], mochila: ['select', 'direta'],
     },
-    veiculo: { acelerar: ['a', 'direta'], frear: ['b', 'direta'], sair: ['x', 'direta'], camera: ['y', 'direta'], pausa: ['start', 'direta'] },
+    // No volante o Ⓡ é freio de mão; na bicicleta, pedalar forte (quem decide é 64-veiculos).
+    veiculo: {
+      acelerar: ['a', 'direta'], frear: ['b', 'direta'], sair: ['x', 'direta'], buzina: ['y', 'toque'], camera: ['y', 'segurar', 0.5],
+      'olhar-tras': ['l', 'direta'], 'freio-de-mao': ['r', 'direta'], pausa: ['start', 'direta'], mochila: ['select', 'direta'],
+    },
     construcao: { interagir: ['a', 'direta'], camera: ['y', 'direta'], pausa: ['start', 'direta'] },
   };
   // Por modo, os botões de duas funções: { b, toque, segurar, limite } (montado uma vez, sem alocar por quadro).
@@ -65,9 +69,12 @@ var Entrada = (function () {
   }
   Eventos.ouvir('modo', function (a, b, c, novo) { if (ACOES[novo]) { modo = novo; limparAcoes(); } });
 
+  // No veículo, W e S são os pedais. Só o teclado: no Console o direcional vem junto com o analógico, que é o volante.
+  function pedal(nome) { return modo === 'veiculo' && ((nome === 'acelerar' && estado.teclado.up) || (nome === 'frear' && estado.teclado.down)); }
   /** A ação vale agora? (direta: botão apertado; segurar: passou do limite; alterna: ligada) */
   function acao(nome) {
     var d = ACOES[modo][nome];
+    if (pedal(nome)) return true;
     if (direta[nome] && !(d && d[1] === 'alterna')) return true; // na que alterna, manda o ligado, não o dedo
     if (!d) return false;
     if (d[1] === 'alterna') return !!ligada[nome] || !!presa[nome];
@@ -139,7 +146,7 @@ var Entrada = (function () {
     eixoConsoleD.x = eixoConsoleD.y = 0;
     eixoToque.x = eixoToque.y = 0;
     arrasteCamera = 0; arrastePitch = 0; arrasteMouse = 0; arrasteMousePitch = 0; giroCheio = 0;
-    bloqueado = {};
+    bloqueado = {}; olhando = false;
     limparAcoes();
   }
 
@@ -163,6 +170,17 @@ var Entrada = (function () {
     if (x && y) { x *= 0.7071; y *= 0.7071; }
     saida.x = x; saida.y = y;
     return saida;
+  }
+
+  /**
+   * Volante, -1 (esquerda) a 1 (direita). O manche e o analógico valem só no eixo X, com o meio mais fino que as
+   * pontas; tecla e direcional são tudo ou nada, e quem amacia é o veículo. `m` = o que `mover` acabou de devolver.
+   */
+  function volante(m) {
+    if (Math.abs(eixoToque.x) > 0.02) return eixoToque.x;
+    var x = eixoConsole.x;
+    if (Math.abs(x) > 0.08) { var u = (Math.abs(x) - 0.08) / 0.92; return (x < 0 ? -1 : 1) * Math.pow(u, 1.4); }
+    return Math.abs(eixoConsole.y) > 0.2 ? 0 : (segurado('right') ? 1 : 0) - (segurado('left') ? 1 : 0);
   }
 
   // ── olhar ────────────────────────────────────────────────────────────────────────────────
@@ -208,7 +226,7 @@ var Entrada = (function () {
   // ── o Console ────────────────────────────────────────────────────────────────────────────
   // Guarda do losango: Ⓧ e Ⓑ que chegam com o Ⓐ ainda apertado são o polegar escorregando.
   function doConsole(b, v) {
-    if (v && (b === 'x' || b === 'b') && estado.console.a) return;
+    if (v && (b === 'x' || (b === 'b' && modo !== 'veiculo')) && estado.console.a) return;   // dirigindo, Ⓐ e Ⓑ juntos é frear acelerando
     definir('console', b, v);
   }
   function num(v) { var n = Number(v); return Number.isFinite(n) ? limitar(n, -1, 1) : 0; }
@@ -228,23 +246,29 @@ var Entrada = (function () {
     KeyR: ['recarregar', ''], KeyQ: ['trocar-arma', ''], Tab: ['mochila', ''], KeyI: ['mochila', ''],
     Digit1: ['atalho-1', ''], Digit2: ['atalho-2', ''], Digit3: ['atalho-3', ''], Digit4: ['atalho-4', ''],
   };
+  // No veículo a mesma tecla faz outra coisa (plano 40 §1.3): E sai, H buzina, Espaço é freio de mão, B olha para trás.
+  var TECLAS_VEICULO = {
+    KeyE: ['sair', ''], KeyF: ['sair', ''], KeyH: ['buzina', ''], Space: ['freio-de-mao', 'a'], ShiftLeft: ['forte', ''], ShiftRight: ['forte', ''], KeyB: ['olhar-tras', ''],
+    KeyV: ['camera', ''], KeyC: ['camera', ''], Tab: ['mochila', ''], KeyI: ['mochila', ''],
+  };
+  function teclaDeAcao(codigo) { return modo === 'veiculo' ? TECLAS_VEICULO[codigo] || (TECLAS_ACAO[codigo] ? ['', ''] : undefined) : TECLAS_ACAO[codigo]; }
   window.addEventListener('keydown', protegido(function (ev) {
     var b = TECLAS[ev.code];
-    var t = TECLAS_ACAO[ev.code];
+    var t = teclaDeAcao(ev.code);
     // Esc: volta nos menus (Ⓑ) e pausa no jogo (⊕).
     if (ev.code === 'Escape') b = Telas.aberta ? 'b' : 'start';
     if (!b && !t) return;
     ev.preventDefault();
     if (ev.repeat) return;
     if (b) definir('teclado', b, true);
-    else { acaoDireta(t[0], true); if (t[1] && ouvinte) ouvinte(t[1]); }
+    else { if (t[0]) acaoDireta(t[0], true); if (t[1] && ouvinte) ouvinte(t[1]); }
   }, 'keydown'));
   window.addEventListener('keyup', protegido(function (ev) {
     if (ev.code === 'Escape') { definir('teclado', 'b', false); definir('teclado', 'start', false); return; }
     var b = TECLAS[ev.code];
-    var t = TECLAS_ACAO[ev.code];
+    var t = teclaDeAcao(ev.code);
     if (b) definir('teclado', b, false);
-    else if (t) acaoDireta(t[0], false);
+    else if (t && t[0]) acaoDireta(t[0], false);
   }, 'keyup'));
   window.addEventListener('blur', protegido(soltarTudo, 'blur'));
 
@@ -253,13 +277,16 @@ var Entrada = (function () {
   function mancheToque(x, y) { eixoToque.x = x; eixoToque.y = y; }
   function arrastar(dYaw, dPitch) { arrasteCamera += dYaw; arrastePitch += dPitch; fonteOlhar = 'toque'; }
   function arrastarMouse(dYaw, dPitch) { arrasteMouse += dYaw; arrasteMousePitch += dPitch; fonteOlhar = 'mouse'; }
+  var olhando = false;            // há um dedo parado na área de olhar (a câmera do veículo não volta ao centro)
+  function segurarOlhar(v) { olhando = !!v; }
   function pausar() { if (ouvinte) ouvinte('start'); }
 
   function aoApertar(fn) { ouvinte = fn; }
 
   return {
     console: doConsole, eixo: eixo, eixoDireito: eixoDireito, segurado: segurado,
-    mover: movimento, olhar: camera, acao: acao, apertou: apertou, soltarTudo: soltarTudo, exigirSoltar: exigirSoltar, aoApertar: aoApertar, toque: doToque, mancheToque: mancheToque, arrastar: arrastar, acaoDireta: acaoDireta, tique: tique,
+    segurarOlhar: segurarOlhar, get olhando() { return olhando; },
+    mover: movimento, volante: volante, olhar: camera, acao: acao, apertou: apertou, soltarTudo: soltarTudo, exigirSoltar: exigirSoltar, aoApertar: aoApertar, toque: doToque, mancheToque: mancheToque, arrastar: arrastar, acaoDireta: acaoDireta, tique: tique,
     arrastarMouse: arrastarMouse, prender: prender, desligar: desligar, pausar: pausar,
     configurar: configurar, ajustarOlhar: ajustarOlhar, get fonteOlhar() { return fonteOlhar; },
   };

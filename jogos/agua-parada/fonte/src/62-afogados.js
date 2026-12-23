@@ -834,7 +834,19 @@ var Afogados = (function () {
     };
   }
 
+  /** Onde cada um encosta no chão, para o 65-sombras: em pé, sob os pés; caído, sob o tronco. */
+  function assentar(fn) {
+    if (!lote || !nAtivos) return;
+    var M = lote.lugares[1];
+    for (var i = 0; i < MAX; i++) {
+      if (EST[i] === LIVRE) continue;
+      var o = i * 16, deitado = limitar(1 - (M[o + 13] - PISO[i] - 0.25) / 0.6, 0, 1), some = VIDA[i] <= 0 ? limitar((SOME - TEMPO[i]) / 2, 0, 1) : 1;
+      fn(X[i] + (M[o + 12] - X[i]) * deitado, PISO[i], Z[i] + (M[o + 14] - Z[i]) * deitado, (0.56 + 0.3 * deitado) * TAM[i], some);
+    }
+  }
+
   return {
+    assentar: assentar,
     perto: perto, ferirEm: ferirEm, surgir: surgir, surgirHorda: surgirHorda, limpar: limpar, tipos: TIPOS,
     raio: raio, alvoNaMira: alvoNaMira, noArco: noArco, lugar: lugar, desprevenido: desprevenido, afastar: afastar,
     get ativos() { return nAtivos; }, get perseguindo() { return cacando; },

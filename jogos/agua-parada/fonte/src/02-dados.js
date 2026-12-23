@@ -9,7 +9,7 @@ var Dados = (function () {
     armas: { txt: ['nome', 'tipo'], num: ['peso', 'dano', 'barulho'], livres: [] },
     afogados: { txt: ['nome'], num: ['vida', 'velVagar', 'velPerseguir', 'dano', 'intervalo', 'alcance', 'visaoDia', 'visaoNoite', 'ouvido', 'tetoOuvido', 'cap'], livres: ['horda'] },
     itens: { txt: ['nome', 'cat'], num: ['peso', 'pilha'], livres: [] },
-    receitas: { txt: [], num: [], livres: [] }, veiculos: { txt: ['nome'], num: [], livres: [] },
+    receitas: { txt: [], num: [], livres: [] }, veiculos: { txt: ['nome'], num: ['velMax', 're', 'acel', 'terra', 'foraDaEstrada', 'tanque', 'consumo', 'barulhoParado', 'barulhoAndando', 'carga', 'vida', 'lugares'], livres: [] },
     pecas: { txt: ['nome'], num: [], livres: [] }, saque: { txt: [], num: [], livres: [] },
   };
   var NUM_ARMA = {
@@ -24,6 +24,13 @@ var Dados = (function () {
     ],
     afogados: [
       { id: 'andarilho', nome: 'Andarilho', vida: 60, velVagar: 0.8, velPerseguir: 2.6, dano: 10, intervalo: 1.4, alcance: 1.3, visaoDia: 24, visaoNoite: 12, ouvido: 1, tetoOuvido: 100, cap: 1, escala: [1, 1, 1], cor: '#9fb09a' },
+    ],
+    // Os quatro inteiros: a frota nasce ao iniciar, antes de a tabela chegar.
+    veiculos: [
+      {id: "bicicleta", nome: "Bicicleta", velMax: 7, velForte: 9, re: 0, acel: 3, terra: 0.9, foraDaEstrada: 0.7, tanque: 0, consumo: 0, barulhoParado: 0, barulhoAndando: 4, carga: 8, vida: 60, lugares: 1, atropela: {dano: 0, perdeVida: 0, perdeVel: 1}, protege: false, atiraDentro: false},
+      {id: "moto", nome: "Moto", velMax: 26, re: 0, acel: 5, terra: 0.9, foraDaEstrada: 0.75, tanque: 12, consumo: 0.5, barulhoParado: 25, barulhoAndando: 55, carga: 15, vida: 120, lugares: 1, atropela: {dano: 8, perdeVida: 12, perdeVel: 0.4}, protege: false, atiraDentro: false},
+      {id: "sedan", nome: "Sedã", velMax: 24, re: 6, acel: 8, terra: 0.8, foraDaEstrada: 0.5, tanque: 40, consumo: 1, barulhoParado: 18, barulhoAndando: 40, carga: 80, vida: 300, lugares: 4, atropela: {dano: 12, perdeVida: 6, perdeVel: 0.15}, protege: true, atiraDentro: false},
+      {id: "picape", nome: "Picape", velMax: 20, re: 5, acel: 10, terra: 0.95, foraDaEstrada: 0.85, tanque: 60, consumo: 1.6, barulhoParado: 22, barulhoAndando: 50, carga: 250, vida: 450, lugares: 2, atropela: {dano: 12, perdeVida: 6, perdeVel: 0.15}, protege: true, atiraDentro: false},
     ],
   };
   var tabelas = Object.create(null);   // nome → { lista: [], ids: { id: objeto } }
@@ -59,6 +66,7 @@ var Dados = (function () {
       for (i = 0; i < L.length; i++) if (!Number.isFinite(o[L[i]])) return o.id + ': ' + L[i] + ' não é número';
     }
     if (nome === 'saque') return defeitoDoSaque(o);
+    if (nome === 'veiculos' && !(o.velMax > 0 && o.vida > 0 && o.acel > 0 && o.atropela && Number.isFinite(o.atropela.dano))) return o.id + ': velocidade, vida ou atropelamento torto';
     if (nome === 'itens' && (o.peso < 0 || o.pilha < 1 || (o.uso && USOS.indexOf(o.uso.tipo) < 0))) return o.id + ': peso, pilha ou uso torto';
     // número escondido em campo opcional: NaN e infinito não existem em JSON, mas texto no lugar de número sim
     for (k in o) if (typeof o[k] === 'number' && !Number.isFinite(o[k])) return o.id + ': ' + k + ' não é número';
@@ -119,6 +127,7 @@ var Dados = (function () {
 
   por('armas', PADRAO.armas);
   por('afogados', PADRAO.afogados);
+  por('veiculos', PADRAO.veiculos);
   // Começa sozinho assim que o script inteiro rodou (Ativos vem depois deste arquivo).
   Promise.resolve().then(carregar).catch(function (e) { avisar(e && e.message ? e.message : String(e)); });
 
