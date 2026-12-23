@@ -13,7 +13,7 @@ const { pg } = jogo;
 await pg(() => {
   const T = window.__PULSY_TEST__, t = window.__aguaParada.teste;
   if (T.afogados) { T.afogados.ambiente(false); T.afogados.limpar(); }
-  window.ir = (x, z) => { t.teleportar(x, z); T.cenario.terminar(); t.avancar(0.1); };
+  window.ir = (x, z) => { t.teleportar(x, z); T.cenario.terminar(); t.avancar(0.3); };
   window.predio = (id) => T.predios.lista().find((p) => p.id === id);
   // do espaço do prédio (origem no canto da frente à esquerda) para o mundo
   window.mundo = (p, lx, lz) => { const c = Math.cos(p.rumo), s = Math.sin(p.rumo), a = lx - p.hx, b = lz - p.hz; return [p.x + a * c + b * s, p.z - a * s + b * c]; };
@@ -194,11 +194,12 @@ await pg(() => window.ir(-700, 540));
 
   const c = await pg(() => {
     const T = window.__PULSY_TEST__, saida = {};
-    for (const [n, x, z] of [['começo', -760, 700], ['sítio', -697, 540], ['posto', -575, 662], ['vila', -450, 252], ['vila oeste', -575, 260]]) { window.ir(x, z); const g = window.__aguaParada.teste.varrer('alta'); saida[n] = { desenhos: g.desenhos, triangulos: g.triangulos, vazio: null }; T.cenario.mostrar(false); const v = window.__aguaParada.teste.varrer('alta'); T.cenario.mostrar(true); saida[n].d = g.desenhos - v.desenhos; saida[n].t = g.triangulos - v.triangulos; }
+    for (const [n, x, z] of [['começo', -760, 700], ['sítio', -697, 540], ['posto', -575, 662], ['vila', -450, 252], ['vila oeste', -575, 260], ['dentro do sobrado', -570, 273]]) { for (const q of ['alta', 'media', 'baixa']) { const t = window.__aguaParada.teste; t.qualidade(q); window.ir(x, z); const g = t.varrer(q); T.cenario.mostrar(false); const v = t.varrer(q); T.cenario.mostrar(true); saida[n + ' (' + q + ')'] = { desenhos: g.desenhos, triangulos: g.triangulos, d: g.desenhos - v.desenhos, t: g.triangulos - v.triangulos }; } }
+    window.__aguaParada.teste.qualidade('alta');
     return saida;
   });
   for (const n in c) console.log(`  · ${n}: pior giro ${c[n].desenhos} chamadas, ${c[n].triangulos} triângulos; destes, deste conjunto: ${c[n].d} e ${c[n].t}`);
-  conferir(Object.values(c).every((o) => o.d <= 20 && o.t <= 30000), 'estradas, cenário e prédios cabem em 20 chamadas e 30 mil triângulos no pior giro');
+  conferir(Object.keys(c).every((n) => c[n].d <= 20 && c[n].t <= (n.indexOf('alta') > 0 ? 30000 : 18000)), 'estradas, cenário e prédios cabem em 20 chamadas e 30 mil triângulos na alta, 18 mil na média, no pior giro');
 }
 
 const e = jogo.erros();
