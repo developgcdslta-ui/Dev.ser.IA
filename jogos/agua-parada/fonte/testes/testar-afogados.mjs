@@ -4,93 +4,23 @@
  * Console (ponte simulada, rede barrada), começa a partida e confere surgimento, perseguição,
  * ataque, barulho, queda e o teto de desenho com 40 ativos.
  *
- *     (a partir de modelo-3d/)  CHROME=/caminho/do/chrome node ../jogos/agua-parada/fonte/testes/testar-afogados.mjs
+ *     (a partir de modelo-3d/)  node ../jogos/agua-parada/fonte/testes/testar-afogados.mjs
  *     opções: --cartucho <arquivo>   --capturas <pasta>
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
+import { abrir, conferir, terminar } from './comum.mjs';
 
-const AQUI = path.dirname(fileURLToPath(import.meta.url));
-const KIT = path.resolve(AQUI, '../../../../modelo-3d');
-const { chromium } = createRequire(path.join(KIT, 'package.json'))('playwright-core');
-
-const args = process.argv.slice(2);
-const opcao = (nome) => { const i = args.indexOf(nome); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
-const ARQUIVO = path.resolve(opcao('--cartucho') || path.join(AQUI, '../../cartucho.html'));
-const CAPTURAS = opcao('--capturas') ? path.resolve(opcao('--capturas')) : null;
-const ORIGEM = 'https://save-teste.pulsy.game/';
-
-function acharChrome() {
-  const candidatos = [process.env.CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-    'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
-  const achado = candidatos.find((c) => fs.existsSync(c));
-  if (!achado) { console.error('✗ Chrome não encontrado. Defina CHROME=/caminho/do/chrome'); process.exit(2); }
-  return achado;
-}
-
-let falhas = 0;
-function conferir(cond, msg, extra) {
-  if (cond) console.log(`  ✓ ${msg}`);
-  else { falhas++; console.log(`  ✗ ${msg}${extra !== undefined ? ` → ${JSON.stringify(extra)}` : ''}`); }
-}
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const html = fs.readFileSync(ARQUIVO, 'utf8');
-const navegador = await chromium.launch({
-  executablePath: acharChrome(), headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
-});
-const PONTE = `
-  window.__pulsyConsole = { version: 4, sessions: true, weaponDeck: true, screen: 'cabin', teste: true };
-  window.__pulsyScreen = function (m) { return m === 'full' || m === 'cabin'; };
-  window.__pulsyCross = function () { return 'padrao'; };
-  window.__PULSY_TEST__ = {};
-  window.__violacoes = [];
-  document.addEventListener('securitypolicyviolation', function (e) { window.__violacoes.push(e.violatedDirective + ' ' + e.blockedURI); });
-`;
-
-const contexto = await navegador.newContext({ viewport: { width: 420, height: 370 }, deviceScaleFactor: 1.75, locale: 'pt-BR' });
-await contexto.route('**/*', (rota) => (rota.request().url() === ORIGEM
-  ? rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html })
-  : rota.abort()));
-const pagina = await contexto.newPage();
-const erros = [];
-pagina.on('pageerror', (e) => erros.push(String(e && e.message ? e.message : e)));
-pagina.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') erros.push(m.text()); });
-await pagina.addInitScript(PONTE);
-await pagina.goto(ORIGEM, { waitUntil: 'load' });
-const errosDoJogo = () => erros.filter((e) => !/GPU stall|swiftshader|Automatic fallback to software|GroupMarkerNotSet/i.test(e));
-
-const pg = (codigo, arg) => pagina.evaluate(codigo, arg);
-async function esperarEstado(quais, ms = 60000) {
-  const fim = Date.now() + ms;
-  let ultimo = null;
-  while (Date.now() < fim) {
-    ultimo = await pg(() => (window.__aguaParada ? window.__aguaParada.estado() : 'sem-diagnostico')).catch(() => null);
-    if (quais.includes(ultimo)) return ultimo;
-    await esperar(150);
-  }
-  return ultimo;
-}
-async function capturar(nome) {
-  if (!CAPTURAS) return;
-  fs.mkdirSync(CAPTURAS, { recursive: true });
-  await pagina.screenshot({ path: path.join(CAPTURAS, nome) });
-}
-
-console.log(`\nCartucho: ${ARQUIVO} (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)\n[Afogados]`);
-conferir(await esperarEstado(['titulo', 'erro']) === 'titulo', 'carregou e abriu o título');
-await esperar(500);
-await pg(() => window.PulsyGame.onButton('a', true)); await esperar(90); await pg(() => window.PulsyGame.onButton('a', false));
-conferir(await esperarEstado(['jogando'], 4000) === 'jogando', 'Ⓐ começa a partida');
+console.log('\n[Afogados]');
+const jogo = await abrir({ largura: 828, altura: 411 });
+const { pg, capturar } = jogo;
+conferir(await jogo.comecar(), 'começa a partida');
+await jogo.telaCheia(true);
 conferir(await pg(() => !!(window.__PULSY_TEST__.afogados) && window.__aguaParada.teste.sistemas().includes('afogados')), 'sistema "afogados" registrado, com gancho de teste');
+await pg(() => { window.requestAnimationFrame = () => 1; });
 
 // Tudo daqui em diante roda com o laço na mão (teste.avancar), sem o surgimento de ambiente.
 await pg(() => { const a = window.__PULSY_TEST__.afogados; a.ambiente(false); a.limpar(); window.__danos = 0; window.__mortos = 0; });
 
-// 1. surgem a 10–25 m, de pé no chão, 6 partes desenhadas
+// 1. surgem a 10–25 m, de pé no chão
 const surg = await pg(() => {
   const a = window.__PULSY_TEST__.afogados, t = window.__aguaParada.teste, p = t.posicao(), o = t.olhar();
   // à frente da câmera (a câmera olha para yaw; o corpo, para rumo)
@@ -102,7 +32,7 @@ const surg = await pg(() => {
   return { n, lote: a.lote(), dist: l.map((e) => Math.hypot(e.x - p[0], e.z - p[2])), chao: l.every((e) => Math.abs(e.y - t.mundo(e.x, e.z).altura) < 0.01), info: window.__aguaParada.info() };
 });
 conferir(surg.n === 8 && surg.dist.every((d) => d >= 8 && d <= 27), 'surgem 8 Afogados entre 10 e 25 m do jogador', surg.dist.map((d) => +d.toFixed(1)));
-conferir(surg.lote.partes === 6 && surg.lote.capacidade === 40 && surg.lote.visivel && surg.lote.ativos === 8 && surg.chao, 'lote de 40 com 6 partes desenhadas, pés no chão', surg.lote);
+conferir(surg.lote.partes === 10 && surg.lote.capacidade === 40 && surg.lote.visivel && surg.lote.ativos === 8 && surg.chao, `lote de 40 com ${surg.lote.partes} partes desenhadas, pés no chão`, surg.lote);
 await capturar('afogados-surgidos.png');
 
 // 2. jogador parado: eles chegam e o dano dispara
@@ -153,11 +83,54 @@ const queda = await pg(() => {
   const caido = a.lista()[0];
   t.avancar(1);
   const aindaLa = a.lista().length;
-  t.avancar(7);
+  t.avancar(8); a.lista(); t.avancar(6);
   return { vida1: vivo.vida, estado: caido.estado, vida: caido.vida, aindaLa, depois: a.lista().length, mortos: a.mortos ? a.mortos() : -1 };
 });
 conferir(queda.vida1 === 35 && queda.estado === 'caido' && queda.vida === 0 && queda.aindaLa === 1 && queda.depois === 0, 'ferirEm tira vida; ao zerar cai e some depois de alguns segundos', queda);
 conferir(queda.mortos === 1, 'o evento afogado-morto dispara uma vez', queda);
+
+// 4b. reações, com cada um posto a dedo no mesmo lugar aberto
+await pg(() => {
+  const af = window.__PULSY_TEST__.afogados, t = window.__aguaParada.teste;
+  window.R = { af, t, X: -760, Z: 660, v: (i) => af.lista().find((e) => e.id === i) || { estado: 'livre', vida: -1 },
+    zerar() { af.limpar(); t.teleportar(-760, 660); t.olharPara(0, 0, 1); t.avancar(0.5); } };
+});
+const ataque = await pg(() => {
+  R.zerar(); const i = R.af.por('andarilho', R.X, R.Z - 1.0, 0, 'perseguindo'); let k = 0; while (R.v(i).estado !== 'atacando' && k++ < 60) R.t.avancar(1 / 30);
+  const d0 = R.af.danos(); let preparo = 0; while (R.af.danos() === d0 && preparo < 2) { R.t.avancar(1 / 30); preparo += 1 / 30; }
+  R.zerar(); const j = R.af.por('andarilho', R.X, R.Z - 1.0, 0, 'perseguindo'); k = 0; while (R.v(j).estado !== 'atacando' && k++ < 60) R.t.avancar(1 / 30);
+  const d1 = R.af.danos(); R.t.avancar(0.15); R.t.teleportar(R.X, R.Z + 1.5); R.t.avancar(0.5); return { preparo, esquivou: R.af.danos() === d1 };
+});
+conferir(ataque.preparo >= 0.33 && ataque.preparo <= 0.5 && ataque.esquivou, 'o golpe tem 0,4 s de preparo à vista, e quem recua não leva', ataque);
+const reage = await pg(() => {
+  R.zerar(); let i = R.af.por('andarilho', R.X, R.Z - 6, 0, 'perseguindo'); R.t.avancar(0.3); const z0 = R.v(i).z; R.t.avancar(0.3); const livre = R.v(i).z - z0;
+  const z1 = R.v(i).z; R.af.ferir(i, 28, 0, -1, 'tronco'); const tonto = R.v(i).tonto; R.t.avancar(0.3); const freou = R.v(i).z - z1;
+  R.af.ferir(i, 5, 0, -1, 'pernas', true); const caiu = R.v(i).estado; R.t.avancar(3.6); const levantou = R.v(i).estado;
+  R.zerar(); i = R.af.por('andarilho', R.X, R.Z - 6, 0, 'perseguindo'); R.af.ferir(i, 99, 0, -1, 'tronco'); R.t.avancar(1); const costas = R.af.cabeca(i)[2] - R.v(i).z, b1 = R.v(i).brucos;
+  R.zerar(); i = R.af.por('andarilho', R.X, R.Z - 6, 0, 'perseguindo'); R.af.ferir(i, 99, 1, 0, 'tronco'); R.t.avancar(1); const lado = R.af.cabeca(i)[0] - R.v(i).x;
+  return { livre, tonto, freou, caiu, levantou, costas, b1, lado };
+});
+conferir(reage.livre > 0.15 && reage.tonto && reage.freou < 0, 'tiro empurra e trava quem vinha andando', reage);
+conferir(reage.caiu === 'caido' && (reage.levantou === 'perseguindo' || reage.levantou === 'atacando'), 'derrubado, levanta e volta a perseguir', reage);
+conferir(reage.costas < -0.8 && !reage.b1 && reage.lado > 0.8, 'o corpo cai na direção do impacto (para trás e de lado)', reage);
+const cadeia = await pg(() => {
+  R.zerar(); const a = R.af.por('andarilho', R.X, R.Z - 10, 0, 'parado'), b = R.af.por('andarilho', R.X + 6, R.Z - 18, Math.PI, 'parado'), c = R.af.por('andarilho', R.X + 20, R.Z - 40, Math.PI, 'parado');
+  let k = 0; while (R.v(a).estado !== 'perseguindo' && k++ < 60) R.t.avancar(1 / 30); const b0 = R.v(b).estado; R.t.avancar(1.5); return { a: R.v(a).estado, b0, b: R.v(b).estado, c: R.v(c).estado };
+});
+conferir(cadeia.a === 'perseguindo' && cadeia.b0 === 'parado' && cadeia.b !== 'parado' && cadeia.c === 'parado', 'quem vê chama os vizinhos, com atraso; quem está longe não ouve', cadeia);
+const vistas = await pg(() => { R.zerar(); let m = 0; for (let k = 0; k < 30; k++) R.af.por('andarilho', R.X - 8 + (k % 10) * 1.6, R.Z - 14 - Math.floor(k / 10) * 2, 0, 'parado'); for (let k = 0; k < 45; k++) { R.t.avancar(1 / 30); m = Math.max(m, R.af.vistasPorQuadro()); } return { m, viram: R.af.lista().filter((e) => e.estado === 'perseguindo').length }; });
+conferir(vistas.m > 0 && vistas.m <= 6 && vistas.viram === 30, 'linha de visão: no máximo 6 consultas por quadro, e todos acabam vendo', vistas);
+const separa = await pg(() => { R.zerar(); for (let k = 0; k < 8; k++) R.af.por('andarilho', R.X, R.Z - 8 - k * 0.1, 0, 'perseguindo'); R.t.avancar(6); const l = R.af.lista(); let m = 9; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) m = Math.min(m, Math.hypot(l[i].x - l[j].x, l[i].z - l[j].z)); return m; });
+conferir(separa > 0.45, `8 em cima do jogador não se empilham (menor distância ${separa.toFixed(2)} m)`, separa);
+await capturar('afogados-cercado.png');
+const tipos = await pg(() => {
+  const r = {};
+  R.zerar(); let i = R.af.por('blindado', R.X, R.Z - 10, 0, 'parado'), v = R.v(i).vida; R.af.ferir(i, 50, 0, -1, 'cabeca'); r.capacete = v - R.v(i).vida; R.af.ferir(i, 50, 0, -1, 'tronco'); r.colete = v - R.v(i).vida;
+  R.zerar(); i = R.af.por('inchado', R.X, R.Z - 3, 0, 'parado'); R.af.ferir(i, 999, 0, 0.2, 'tronco'); r.manchas = window.__PULSY_TEST__.efeitos().manchas;
+  R.zerar(); i = R.af.por('corredor', R.X, R.Z - 22, 0, 'perseguindo'); R.t.avancar(1); r.corredor = R.v(i).z - (R.Z - 22);
+  R.zerar(); i = R.af.por('sirene', R.X, R.Z - 14, 0, 'perseguindo'); const j = R.af.por('andarilho', R.X + 10, R.Z - 50, Math.PI, 'parado'); R.t.avancar(3); r.chamado = R.v(j).estado; return r;
+});
+conferir(tipos.capacete === 0 && Math.abs(tipos.colete - 20) < 0.01 && tipos.manchas >= 1 && tipos.corredor > 3 && tipos.chamado === 'investigando', 'especiais: capacete e colete do blindado, poça do inchado, corredor rápido, grito da sirene', tipos);
 
 // 5. teto: 40 ativos, chamadas de desenho dentro do orçamento
 const cheio = await pg(() => {
@@ -171,13 +144,20 @@ const cheio = await pg(() => {
   return { pedidos: n, ativos: a.lista().length, perto: a.perto(p[0], p[2], 60), varrer: v, info: window.__aguaParada.info() };
 });
 conferir(cheio.pedidos === 40 && cheio.ativos === 40 && cheio.perto === 40, 'o teto é 40: pedir 45 surge 40', { pedidos: cheio.pedidos, ativos: cheio.ativos, perto: cheio.perto });
-conferir(cheio.varrer.desenhos <= 40, `com 40 ativos: ${cheio.varrer.desenhos} chamadas de desenho e ${cheio.varrer.triangulos} triângulos no pior giro (teto 40)`, cheio.varrer);
+const corte = await pg(() => {
+  const a = window.__PULSY_TEST__.afogados, t = window.__aguaParada.teste, r = {};
+  R.zerar(); const semNinguem = window.__aguaParada.info().triangulos;
+  for (let k = 0; k < 6; k++) a.por('andarilho', R.X - 3 + k, R.Z - 10, 0, 'parado');
+  for (let k = 0; k < 6; k++) a.por('andarilho', R.X - 3 + k, R.Z + 12, 0, 'parado');
+  t.avancar(1 / 30); t.olharPara(0, 0, 1); r.frente = a.lote().desenhados; r.tri = window.__aguaParada.info().triangulos - semNinguem;
+  t.olharPara(Math.PI, 0, 1); r.tras = a.lote().desenhados; t.olharPara(Math.PI / 2, 0.3, 1); r.lado = a.lote().desenhados; r.ativos = a.lote().ativos; return r;
+});
+conferir(corte.ativos === 12 && corte.frente === 6 && corte.tras === 6 && corte.lado < 4, 'só vai à placa quem está na vista: 12 no mundo, 6 desenhados de cada lado', corte);
+conferir(cheio.varrer.desenhos <= 50, `com 40 ativos: ${cheio.varrer.desenhos} chamadas de desenho e ${cheio.varrer.triangulos} triângulos no pior giro (teto 50)`, cheio.varrer);
 await capturar('afogados-40.png');
 
-const fim = errosDoJogo();
+const fim = jogo.erros();
 conferir(fim.length === 0, 'nenhum erro nem aviso no console', fim.slice(0, 5));
-conferir((await pg(() => window.__violacoes)).length === 0, 'nenhuma violação de CSP');
-
-await navegador.close();
-console.log(falhas ? `\n✗ ${falhas} falha(s)\n` : '\n✓ Afogados: tudo certo\n');
-process.exit(falhas ? 1 : 0);
+conferir((await jogo.violacoes()).length === 0, 'nenhuma violação de CSP');
+await jogo.fechar();
+terminar('Afogados');

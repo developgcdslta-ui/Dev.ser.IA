@@ -1,75 +1,178 @@
-// Bonecos: um lote de personagens de 6 partes rígidas (as de `Malhas.partes()`), cada parte numa
-// InstancedMesh com o material 'personagem'. O jogador usa um lote de 1; os Afogados usarão o mesmo
-// esquema com 40. As geometrias são do cache de Malhas: `descartar` não dá dispose nelas.
+// Bonecos: um lote de personagens de partes rígidas (as de `Malhas.partes()`), cada parte numa
+// InstancedMesh com o material 'personagem'. O jogador usa um lote de 1; os Afogados, um de 40. Quantas
+// partes e em que ordem quem diz é Malhas. As geometrias são do cache dela: `descartar` não dá dispose.
 var Bonecos = (function () {
-  var NADA = new THREE.Matrix4().makeScale(0, 0, 0);
-  var cor = new THREE.Color();
+  var cor = new THREE.Color(), tom = new THREE.Color();
+  var _w = new THREE.Matrix4(), _r = new THREE.Matrix4(), _eixo = new THREE.Vector3();
+  var conhecidas = Object.create(null);
 
-  function criar(capacidade, cena) {
-    var P = Malhas.partes(), mat = Malhas.material('personagem');
+  /** Malhas sabe fazer a pose `tipo`? (As desconhecidas saem iguais a 'parado'.) */
+  function temPose(tipo) {
+    if (conhecidas[tipo] === undefined) {
+      var a = {}, b = {}, igual = true, k, f;
+      for (f = 0; f <= 1; f += 0.25) {
+        Malhas.pose(tipo, f, a); Malhas.pose('parado', f, b);
+        for (k in a) if (typeof a[k] === 'number' && Math.abs(a[k] - (b[k] || 0)) > 1e-4) igual = false;
+      }
+      conhecidas[tipo] = !igual;
+    }
+    return conhecidas[tipo];
+  }
+
+  function criar(capacidade, cena, variante) {
+    var P = Malhas.partes(variante), mat = Malhas.material('personagem'), PARTES = P.geometrias.length;
     var n = Math.max(1, Math.floor(Number.isFinite(capacidade) ? capacidade : 1)), k, i;
-    var B = { capacidade: n, malhas: [], matrizes: [], pose: {}, cena: cena, visivel: true };
-    for (k = 0; k < 6; k++) {
+    var B = { capacidade: n, malhas: [], matrizes: [], pose: {}, cena: cena, visivel: true, ordem: P.medidas.ordem, lugares: [], desenhados: 0 };
+    // As matrizes e os tons de cada boneco ficam aqui, pelo número dele; `compor` leva à placa só os que se veem.
+    var aceso = new Uint8Array(n), tons3 = [], P3 = new Float32Array(n * 3), luz = new Float32Array(n).fill(1), temTom = false;
+    var forma = new Float32Array(n * 3).fill(1), queda = new Float32Array(n * 2);
+    for (k = 0; k < PARTES; k++) {
       var inst = new THREE.InstancedMesh(P.geometrias[k], mat, n);
       inst.name = 'boneco-' + P.medidas.ordem[k];
-      for (i = 0; i < n; i++) inst.setMatrixAt(i, NADA);
+      inst.count = 0;
+      B.lugares.push(new Float32Array(n * 16)); tons3.push(new Float32Array(n * 3).fill(1));
       inst.frustumCulled = false; // as instâncias andam pelo mundo: uma esfera fixa ficaria velha
       inst.matrixAutoUpdate = false;
+      inst.castShadow = true;     // só vale quando o Palco liga a sombra do sol
       B.malhas.push(inst);
       B.matrizes.push(new THREE.Matrix4());
       cena.add(inst);
     }
 
-    /** Põe o boneco `i` de pés em (x, y, z), olhando para `rumo`, na pose `tipo` em `fase` (0..1). Não aloca. */
-    B.por = function (i, tipo, fase, x, y, z, rumo, escala) {
+    /**
+     * Põe o boneco `i` de pés em (x, y, z), olhando para `rumo`, na pose `tipo` em `fase` (0..1).
+     * `ajuste(pose, i)` (opcional) mexe na pose antes de montar: tranco, mira, mancar. Não aloca.
+     */
+    B.por = function (i, tipo, fase, x, y, z, rumo, escala, ajuste) {
       if (i < 0 || i >= n) return;
-      Malhas.boneco(Malhas.pose(tipo, fase, B.pose), x, y, z, rumo, escala || 1, B.matrizes);
-      for (var q = 0; q < 6; q++) { B.malhas[q].setMatrixAt(i, B.matrizes[q]); B.malhas[q].instanceMatrix.needsUpdate = true; }
+      var s = Malhas.pose(tipo, fase, B.pose), e = escala || 1, tombo = 0;
+      if (ajuste) ajuste(s, i);
+      // O tombo é nosso, não de Malhas: assim o corpo cai para onde o golpe empurrou, não só de costas.
+      if (s.tombo && (queda[i * 2] !== 0 || queda[i * 2 + 1] !== 0)) { tombo = Math.abs(s.tombo); s.tombo = 0; }
+      Malhas.boneco(s, 0, 0, 0, 0, 1, B.matrizes);
+      _w.makeTranslation(x, y + (tombo && s.chao === undefined ? 0.1 * Math.sin(tombo) * e : 0), z);
+      if (tombo) { _eixo.set(queda[i * 2 + 1], 0, -queda[i * 2]); _r.makeRotationAxis(_eixo, tombo); _w.multiply(_r); }
+      _r.makeRotationY(rumo || 0); _w.multiply(_r);
+      _r.makeScale(forma[i * 3] * e, forma[i * 3 + 1] * e, forma[i * 3 + 2] * e); _w.multiply(_r);
+      for (var q = 0; q < PARTES; q++) { B.matrizes[q].premultiply(_w); B.matrizes[q].toArray(B.lugares[q], i * 16); }
+      P3[i * 3] = x; P3[i * 3 + 1] = y + 0.9; P3[i * 3 + 2] = z; aceso[i] = 1;
+      if (n === 1) B.compor(null);
     };
     B.esconder = function (i) {
       if (i < 0 || i >= n) return;
-      for (var q = 0; q < 6; q++) { B.malhas[q].setMatrixAt(i, NADA); B.malhas[q].instanceMatrix.needsUpdate = true; }
+      aceso[i] = 0;
+      if (n === 1) B.compor(null);
     };
-    /** Tom do boneco `i` (multiplica a cor do vértice). */
-    B.tingir = function (i, hex) {
+    /** Corpo do boneco `i`: largura, altura e fundo em relação ao modelo. */
+    B.formar = function (i, lx, ly, lz) { forma[i * 3] = lx; forma[i * 3 + 1] = ly; forma[i * 3 + 2] = lz; };
+    /** Para que lado o boneco `i` tomba (direção no chão, unitária). (0, 0) = de costas, o padrão. */
+    B.cairPara = function (i, fx, fz) { queda[i * 2] = fx; queda[i * 2 + 1] = fz; };
+    /** Tom do boneco `i` (multiplica a cor do vértice). `tons` (opcional) = um hex por parte, vezes o tom. */
+    B.tingir = function (i, hex, tons) {
       if (i < 0 || i >= n) return;
-      cor.set(hex);
-      for (var q = 0; q < 6; q++) { B.malhas[q].setColorAt(i, cor); B.malhas[q].instanceColor.needsUpdate = true; }
+      for (var q = 0; q < PARTES; q++) {
+        cor.set(hex);
+        if (tons && tons[q] !== undefined) cor.multiply(tom.set(tons[q]));
+        cor.toArray(tons3[q], i * 3);
+        if (!temTom) B.malhas[q].setColorAt(0, cor);   // cria o atributo de cor do lote
+      }
+      temTom = true;
+    };
+    /** Escurece o boneco `i` conforme a sombra do sol no chão em (x, z), aos poucos. Chame antes de `por`. */
+    B.sombrear = function (i, x, z, dt) {
+      if (typeof Pedacos === 'undefined' || typeof Pedacos.sombraEm !== 'function') return;
+      luz[i] = misturar(luz[i], 1 - 0.42 * Pedacos.sombraEm(x, z), dt < 0 ? 1 : suave(9, dt));
+    };
+    /** Leva à placa só quem está de pé no lote e, com `camera`, dentro da vista e antes da névoa fechar. */
+    B.compor = function (camera) {
+      var k = 0, j, q, a, longe = 1e9, tg = 0, folga = 0;
+      if (camera) {
+        var W = camera.matrixWorld.elements;
+        tg = Math.tan(camera.fov * Math.PI / 360) * Math.sqrt(1 + camera.aspect * camera.aspect) / (camera.zoom || 1);
+        folga = 1.5 * Math.sqrt(1 + tg * tg);
+        longe = (cena.fog && Number.isFinite(cena.fog.far) ? cena.fog.far : camera.far) + 2;
+      }
+      for (j = 0; j < n; j++) {
+        if (!aceso[j]) continue;
+        if (camera) {
+          var dx = P3[j * 3] - W[12], dy = P3[j * 3 + 1] - W[13], dz = P3[j * 3 + 2] - W[14], d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 > longe * longe) continue;
+          var fundo = -(dx * W[8] + dy * W[9] + dz * W[10]);
+          // atrás da câmera, só quem está a 4 m (a sombra dele ainda aparece)
+          if (d2 > 16 && Math.sqrt(Math.max(0, d2 - fundo * fundo)) > fundo * tg + folga) continue;
+        }
+        for (q = 0; q < PARTES; q++) {
+          var de = B.lugares[q], para = B.malhas[q].instanceMatrix.array;
+          for (a = 0; a < 16; a++) para[k * 16 + a] = de[j * 16 + a];
+          if (temTom) { de = tons3[q]; para = B.malhas[q].instanceColor.array; para[k * 3] = de[j * 3] * luz[j]; para[k * 3 + 1] = de[j * 3 + 1] * luz[j]; para[k * 3 + 2] = de[j * 3 + 2] * luz[j]; }
+        }
+        k++;
+      }
+      B.desenhados = k;
+      for (q = 0; q < PARTES; q++) {
+        B.malhas[q].count = k; B.malhas[q].visible = B.visivel && k > 0;
+        B.malhas[q].instanceMatrix.needsUpdate = true; if (temTom) B.malhas[q].instanceColor.needsUpdate = true;
+      }
     };
     /** Liga ou desliga o desenho do lote inteiro. */
     B.mostrar = function (sim) {
       B.visivel = !!sim;
-      for (var q = 0; q < 6; q++) B.malhas[q].visible = B.visivel;
+      for (var q = 0; q < PARTES; q++) B.malhas[q].visible = B.visivel && B.desenhados > 0;
     };
     B.descartar = function () {
-      for (var q = 0; q < 6; q++) { B.cena.remove(B.malhas[q]); B.malhas[q].dispose(); }
+      for (var q = 0; q < PARTES; q++) { B.cena.remove(B.malhas[q]); B.malhas[q].dispose(); }
       B.malhas.length = 0;
     };
     return B;
   }
 
-  return { criar: criar };
+  return { criar: criar, temPose: temPose };
 })();
 
-// Jogador: o boneco de Malhas (6 partes rígidas), andar, correr, pular e a câmera em 1ª e 3ª pessoa.
-// Lê AÇÕES da Entrada, nunca botões. Em 1ª pessoa o corpo não é desenhado.
+// Jogador: o boneco de Malhas, andar, correr, pular, agachar e a câmera em 1ª e 3ª pessoa, com mira,
+// tranco do tiro e ajuda de mira. Lê AÇÕES da Entrada, nunca botões. O que está na mão é das Armas.
+// Números: plano/30-sistemas.md (velocidades) e plano/40-controles-e-telas.md §6 e §7 (câmera e ajuda).
 var Jogador = (function () {
   var INICIO_X = -760, INICIO_Z = 700, RUMO_INICIAL = Math.PI; // de frente para o norte, rumo à Vila
-  var ANDAR = 4.2, CORRER = 7.4, PULO = 6.6, GRAVIDADE = -20, OLHO = 1.62;
+  var ANDAR = 3.2, CORRER = 5.6, AGACHADO = 1.5, MIRANDO = 1.6, PULO = 6.6, GRAVIDADE = -20;
+  var OLHO = 1.62, OLHO_BAIXO = 1.05;
   var CICLO = 3.9 / (Math.PI * 2); // ciclos de passada por metro (o som do passo usa a mesma conta)
+  var GRAU = Math.PI / 180;
+  var CAM = { dist: 3.2, distMira: 1.5, alto: 1.55, lado: 0.75, ladoMira: 0.6, distDentro: 2 };
+  var PITCH1 = [-1.4, 1.4], PITCH3 = [-0.87, 1.13];
+  // Ajuda de mira (só controle e toque): freio e cone do freio, arrasto, cone do encaixe ao mirar e ao atirar.
+  var AJUDAS = {
+    desligado: { freio: 1, cone: 0, arrasto: 0, encaixe: 0, encaixeTiro: 0 },
+    leve: { freio: 0.7, cone: 4 * GRAU, arrasto: 0.3, encaixe: 6 * GRAU, encaixeTiro: 0 },
+    forte: { freio: 0.5, cone: 6 * GRAU, arrasto: 0.6, encaixe: 12 * GRAU, encaixeTiro: 8 * GRAU },
+  };
+  var ROTULOS = { 'pt-BR': ['ABRIR', 'FECHAR'], en: ['OPEN', 'CLOSE'], es: ['ABRIR', 'CERRAR'] };
   var J = {
     boneco: null, sombra: null, respiro: 0,
     pos: new THREE.Vector3(INICIO_X, 0, INICIO_Z), vx: 0, vz: 0, vy: 0, noChao: true, rumo: RUMO_INICIAL,
-    yaw: RUMO_INICIAL + Math.PI, pitch: 0.22, cam: 3, dist: 5.2, passoT: 0, modo: 'ape', pronto: false,
+    yaw: RUMO_INICIAL + Math.PI, pitch: 0.12, cam: 3, passoT: 0, modo: 'ape', pronto: false,
+    agachado: false, correndo: false, abaixo: 0, voo: 0, forca: 0, morteT: 0,
+    coice: 0, coiceAlvo: 0, coiceLado: 0, coiceLadoAlvo: 0, coiceEspera: 0, susto: 0, sustoLado: 0,
+    dist: CAM.dist, lado: CAM.lado, mira: 0, piso: 0, fovBase: 0, fovPosto: 0, corpoPerto: false, rotulo: '',
   };
+  var ajuda = 'leve';
+  var alvoId = -1, alvoYaw = 0, alvoRelogio = 0, freioAgora = 1, ima = { t: 0, yaw: 0, pitch: 0 };
   var corpo = { x: 0, y: 0, z: 0, raio: 0.4, altura: 1.8 };
   var mov = { x: 0, y: 0 };
   var giro = { yaw: 0, pitch: 0 };
-  var alvo = new THREE.Vector3();
-  var desejada = new THREE.Vector3();
+  var alvo = new THREE.Vector3(), desejada = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
+  var batida = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 }, batida2 = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 };
+  var achado = { id: -1, x: 0, y: 0, z: 0, dist: 0, yaw: 0, pitch: 0 };
+  var interacoes = [], contato = null, contatoPorta = null, portaAberta = false, interacaoRelogio = 0;
+
+  function som(nome, v, x, z) { if (typeof Som !== 'undefined' && typeof Som.tocar === 'function') Som.tocar(nome, v, x, z); }
+  function morto() { return typeof Sobrevivencia !== 'undefined' && !!Sobrevivencia.morto; }
+  function temArmas() { return typeof Armas !== 'undefined'; }
+  function limitarPitch(p) { var L = J.cam === 1 ? PITCH1 : PITCH3; return limitar(p, L[0], L[1]); }
 
   function iniciar() {
     J.boneco = Bonecos.criar(1, Palco.cena);
+    J.boneco.tingir(0, 0xffffff);   // com cor de lote ele pode escurecer na sombra
     J.sombra = Mundo.criarSombra(0.6);
     Palco.cena.add(J.sombra);
     J.pronto = true;
@@ -79,24 +182,46 @@ var Jogador = (function () {
   /** Põe o jogador em (x, z). Com y acima do chão (save no meio do pulo), ele continua caindo dali. */
   function posicionar(x, z, rumo, y) {
     x = limitar(x, -1020, 1020); z = limitar(z, -1020, 1020);
-    var chao = Mundo.altura(x, z);
+    var alto = Number.isFinite(y) ? y + 0.4 : Mundo.altura(x, z) + 1;
+    var chao = Colisao.pisoEm(x, z, alto);
     J.pos.set(x, chao, z);
-    J.vx = 0; J.vz = 0; J.vy = 0; J.noChao = true; J.passoT = 0;
+    J.vx = 0; J.vz = 0; J.vy = 0; J.noChao = true; J.passoT = 0; J.piso = chao; J.morteT = 0;
+    J.coice = J.coiceAlvo = J.coiceLado = J.coiceLadoAlvo = 0; ima.t = 0; alvoId = -1; J.susto = 0;
     J.rumo = Number.isFinite(rumo) ? rumo : RUMO_INICIAL;
-    if (Number.isFinite(y) && y > chao + 0.05) { J.pos.y = y; J.noChao = false; }
+    if (Number.isFinite(y) && y > chao + 0.05) { J.pos.y = y; J.piso = y; J.noChao = false; }
     J.yaw = J.rumo + Math.PI;
     if (!J.pronto) return;
     aplicarTransformacao();
     apontarCamera(true, 0);
   }
 
+  /** Pose que o corpo tem embaixo da arma: Armas mexe nos braços por cima dela. */
+  function ajustarPose(pose) {
+    if (J.abaixo > 0.01 && !Bonecos.temPose('agachado')) {
+      // sem pose própria: quadril baixo, tronco à frente e uma perna atrás da outra
+      var k = J.abaixo;
+      pose.altura -= 0.2 * k; pose.tronco += 0.42 * k; pose.cabeca -= 0.3 * k;
+      pose.pernaE = pose.pernaE * (1 - 0.4 * k) - 0.62 * k; pose.pernaD = pose.pernaD * (1 - 0.4 * k) + 0.6 * k;
+    }
+    if (temArmas() && Armas.ajustar) Armas.ajustar(pose, J.pitch - J.coice);
+  }
+
   function aplicarTransformacao() {
-    var vel = Math.sqrt(J.vx * J.vx + J.vz * J.vz);
-    var tipo = vel < 0.4 ? 'parado' : (vel > (ANDAR + CORRER) / 2 ? 'correndo' : 'andando');
-    var fase = tipo === 'parado' ? J.respiro : J.passoT * CICLO;
-    J.boneco.por(0, tipo, fase - Math.floor(fase), J.pos.x, J.pos.y, J.pos.z, J.rumo, 1);
-    J.boneco.mostrar(J.cam === 3);
-    var chao = Mundo.altura(J.pos.x, J.pos.z);
+    var vel = Math.sqrt(J.vx * J.vx + J.vz * J.vz), tipo, fase;
+    if (J.morteT > 0) { tipo = 'caido'; fase = Math.min(1, J.morteT / 0.9); }
+    else {
+      tipo = vel < 0.3 ? 'parado' : (vel > (ANDAR + CORRER) / 2 ? 'correndo' : 'andando');
+      if (J.abaixo > 0.5 && Bonecos.temPose('agachado')) tipo = vel < 0.3 || !Bonecos.temPose('agachado-andando') ? 'agachado' : 'agachado-andando';
+      if (!J.noChao && J.voo > 0.12 && Bonecos.temPose('pulando')) tipo = 'pulando';
+      fase = tipo === 'parado' ? J.respiro : J.passoT * CICLO;
+      // andando para trás em relação ao corpo, a passada também anda para trás
+      if (tipo !== 'parado' && J.vx * Math.sin(J.rumo) + J.vz * Math.cos(J.rumo) < -0.2) fase = -fase;
+      if (tipo === 'pulando') fase = limitar(0.5 - J.vy / PULO * 0.5, 0, 0.999);
+      fase -= Math.floor(fase);
+    }
+    J.boneco.por(0, tipo, fase, J.pos.x, J.pos.y, J.pos.z, J.rumo, 1, ajustarPose);
+    J.boneco.mostrar(J.cam === 3 && !J.corpoPerto);
+    var chao = Colisao.pisoEm(J.pos.x, J.pos.z, J.pos.y + 0.5);
     J.sombra.position.set(J.pos.x, chao + 0.05, J.pos.z);
     var s = limitar(1 - (J.pos.y - chao) * 0.12, 0.45, 1);
     J.sombra.scale.set(s, 1, s);
@@ -104,47 +229,165 @@ var Jogador = (function () {
 
   function definirCamera(cam) {
     J.cam = cam === 1 ? 1 : 3;
-    J.pitch = limitar(J.pitch, J.cam === 1 ? -1.25 : -0.3, J.cam === 1 ? 1.25 : 1.1);
+    J.pitch = limitarPitch(J.pitch);
+    J.corpoPerto = false;
     if (J.cam === 1) J.rumo = J.yaw + Math.PI;
     if (!J.pronto) return;
     aplicarTransformacao();
     apontarCamera(true, 0);
   }
 
-  /** Um passo da simulação (dt em segundos, no máximo 1/30). */
+  // ── ajuda de mira ────────────────────────────────────────────────────────────────────────
+  function ajudaAgora() {
+    if (Entrada.fonteOlhar === 'mouse') return AJUDAS.desligado;
+    if (ajuda === 'auto') return Palco.tela === 'full' ? AJUDAS.leve : AJUDAS.forte;
+    return AJUDAS[ajuda] || AJUDAS.leve;
+  }
+  /** O Afogado mais central num cone em volta do retículo, com a linha livre. Preenche `achado`. */
+  function procurarAlvo(cone, alcance) {
+    if (typeof Afogados === 'undefined' || !Afogados.alvoNaMira || cone <= 0) return false;
+    raioDaCamera(_o, _d);
+    if (!Afogados.alvoNaMira(_o.x, _o.y, _o.z, _d.x, _d.y, _d.z, cone, alcance, J.pos.x, J.pos.z, achado)) return false;
+    // yaw e pitch que põem o alvo no retículo. Em 3ª pessoa a câmera olha paralela, deslocada para o lado.
+    var alto = J.pos.y + (J.cam === 1 ? OLHO - J.abaixo * (OLHO - OLHO_BAIXO) : CAM.alto - J.abaixo * (OLHO - OLHO_BAIXO) * 0.8);
+    var vx = achado.x - J.pos.x, vz = achado.z - J.pos.z, D = Math.sqrt(vx * vx + vz * vz) || 1;
+    var lado = J.cam === 1 ? 0 : temArmas() && Armas.mirando ? CAM.ladoMira : CAM.lado;
+    achado.yaw = Math.atan2(-vx, -vz) + Math.asin(limitar(lado / D, -0.8, 0.8));
+    achado.pitch = -Math.atan2(achado.y - alto, Math.sqrt(Math.max(0.01, D * D - lado * lado)));
+    return true;
+  }
+  /** Gira a mira para o alvo mais central em 0,15 s (ao mirar e, na ajuda forte, ao atirar). */
+  function encaixar(aoAtirar) {
+    var A = ajudaAgora(), cone = aoAtirar ? A.encaixeTiro : A.encaixe;
+    if (!cone || !procurarAlvo(cone, 30)) return false;
+    var dy = achado.yaw - J.yaw;
+    ima.yaw = dy - Math.round(dy / (Math.PI * 2)) * Math.PI * 2;
+    ima.pitch = achado.pitch - J.pitch; ima.t = 0.15;
+    return true;
+  }
+  function ajudarMira(dt, mexendo) {
+    var A = ajudaAgora(), armado = temArmas() && Armas.deFogo;
+    if (ima.t > 0) {
+      var f = Math.min(1, dt / ima.t);
+      J.yaw += ima.yaw * f; J.pitch = limitarPitch(J.pitch + ima.pitch * f);
+      ima.yaw *= 1 - f; ima.pitch *= 1 - f; ima.t -= dt;
+    }
+    if (!armado || !A.cone) { alvoId = -1; freioAgora = 1; return; }
+    alvoRelogio -= dt;
+    if (alvoRelogio <= 0) { // no máximo 10 buscas por segundo
+      alvoRelogio = 0.1;
+      var antes = alvoId;
+      if (procurarAlvo(A.cone, Armas.alcance)) {
+        alvoId = achado.id;
+        if (antes === alvoId && mexendo && ima.t <= 0) {
+          var dy = achado.yaw - alvoYaw; dy -= Math.round(dy / (Math.PI * 2)) * Math.PI * 2;
+          J.yaw += limitar(dy, -0.05, 0.05) * A.arrasto;   // o alvo anda de lado, a mira acompanha um pouco
+        }
+        alvoYaw = achado.yaw;
+      } else alvoId = -1;
+      freioAgora = alvoId >= 0 ? A.freio : 1;
+    }
+  }
+
+  // ── interação contextual ─────────────────────────────────────────────────────────────────
+  /**
+   * Outros módulos oferecem o que fazer ali: fn(x, y, z, dx, dz) → null ou { rotulo, dist, usar() }.
+   * Devolva sempre o MESMO objeto (preenchido de novo): roda 8 vezes por segundo. Vence o de menor `dist`.
+   */
+  function registrarInteracao(fn) { if (typeof fn === 'function') interacoes.push(fn); }
+  function rotular(novo) {
+    if (novo === J.rotulo) return;
+    J.rotulo = novo;
+    if (typeof Toque !== 'undefined') Toque.contexto(novo);
+  }
+  function procurarInteracao(dt) {
+    interacaoRelogio -= dt;
+    if (interacaoRelogio > 0) return;
+    interacaoRelogio = 0.12;
+    var melhor = 1e9, fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw), rotulo = '', i;
+    contato = null; contatoPorta = null;
+    if (typeof Construcoes !== 'undefined' && typeof Construcoes.portaPerto === 'function') {
+      var porta = Construcoes.portaPerto(J.pos.x + fx * 0.6, J.pos.y + 1, J.pos.z + fz * 0.6, 1.5);
+      if (porta) { contatoPorta = porta; portaAberta = porta.aberta; rotulo = (ROTULOS[IDIOMA] || ROTULOS['pt-BR'])[porta.aberta ? 1 : 0]; melhor = 1.5; }
+    }
+    for (i = 0; i < interacoes.length; i++) {
+      var c = null;
+      try { c = interacoes[i](J.pos.x, J.pos.y, J.pos.z, fx, fz); } catch (e) { if (window.console && console.warn) console.warn('[interação]', e && e.message ? e.message : e); }
+      if (!c || !c.rotulo) continue;
+      var d = Number.isFinite(c.dist) ? c.dist : 1;
+      if (d <= melhor) { melhor = d; contato = c; contatoPorta = null; rotulo = c.rotulo; }
+    }
+    rotular(rotulo);
+  }
+  function interagir() {
+    // Construcoes também ouve este botão e roda antes: se a porta à mão acabou de mudar, já foi atendida.
+    var feita = contatoPorta && contatoPorta.aberta !== portaAberta;
+    interacaoRelogio = 0; procurarInteracao(0);
+    if (feita) return true;
+    Entrada.desligar('mirar');
+    if (contatoPorta) Construcoes.usarPorta(contatoPorta);   // o barulho e o som são dela
+    else if (contato && typeof contato.usar === 'function') contato.usar();
+    else return false;
+    interacaoRelogio = 0;
+    return true;
+  }
+
+  // ── um passo da simulação (dt em segundos, no máximo 1/30) ───────────────────────────────
   function atualizar(dt) {
+    var armas = temArmas(), vivo = !morto(), mirando = armas && Armas.mirando;
     Entrada.mover(mov);
+    var fov = J.fovBase > 0 ? Math.tan(Palco.camera.fov * GRAU / 2) / Math.tan(J.fovBase * GRAU / 2) : 1;
+    Entrada.ajustarOlhar(mirando, fov, freioAgora);
     Entrada.olhar(dt, giro);
+    if (!vivo) {
+      if (J.morteT === 0) { J.vx *= 0.3; J.vz *= 0.3; rotular(''); }
+      J.morteT += dt; mov.x = 0; mov.y = 0; giro.yaw = 0; giro.pitch = 0;
+    } else J.morteT = 0;
     J.yaw += giro.yaw;
     if (J.yaw > 1000 || J.yaw < -1000) J.yaw = J.yaw % (Math.PI * 2);
-    J.pitch = limitar(J.pitch + giro.pitch, J.cam === 1 ? -1.25 : -0.3, J.cam === 1 ? 1.25 : 1.1);
-    if (Entrada.apertou('camera')) { definirCamera(J.cam === 1 ? 3 : 1); Som.menu(); }
-    if (Entrada.apertou('pular')) pular();
+    J.pitch = limitarPitch(J.pitch + giro.pitch);
+    J.forca = Math.min(1, Math.sqrt(mov.x * mov.x + mov.y * mov.y));
+    if (vivo) {
+      ajudarMira(dt, J.forca > 0.05 || giro.yaw !== 0 || giro.pitch !== 0);
+      if (Entrada.apertou('camera')) { definirCamera(J.cam === 1 ? 3 : 1); Som.menu(); }
+      if (Entrada.apertou('pular')) pular();
+      if (Entrada.apertou('agachar')) { J.agachado = !J.agachado || J.correndo; if (J.agachado) Entrada.desligar('correr'); }
+      if (Entrada.apertou('interagir')) interagir();
+      procurarInteracao(dt);
+    }
+    andarCoice(dt);
 
-    var forca = Math.min(1, Math.sqrt(mov.x * mov.x + mov.y * mov.y));
-    if (Entrada.apertou('agachar')) J.agachado = !J.agachado;
-    if (Entrada.acao('correr')) J.agachado = false; // correr levanta
-    var vmax = Entrada.acao('correr') ? CORRER : (J.agachado ? ANDAR * 0.5 : ANDAR);
+    var podeCorrer = typeof Sobrevivencia === 'undefined' || Sobrevivencia.podeCorrer !== false;
+    if (vivo && mirando && Entrada.apertou('mirar') && Entrada.acao('correr')) Entrada.desligar('correr'); // mirar sai da corrida
+    J.correndo = vivo && podeCorrer && !(armas && Armas.disparando) && Entrada.acao('correr') && J.forca > 0.05;
+    if (J.correndo) { J.agachado = false; if (mirando) { Entrada.desligar('mirar'); mirando = false; } } // correr levanta e sai da mira
+    J.abaixo = misturar(J.abaixo, J.agachado && vivo ? 1 : 0, suave(12, dt));
+    if (J.abaixo < 0.002) J.abaixo = 0;
+    corpo.altura = J.agachado ? 1.2 : 1.8;
+    var vmax = J.correndo ? CORRER : mirando ? MIRANDO : J.agachado ? AGACHADO : ANDAR;
     // frente de quem olha = (-sen yaw, -cos yaw); direita = (cos yaw, -sen yaw)
     var fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw);
     var rx = Math.cos(J.yaw), rz = -Math.sin(J.yaw);
     var dx = rx * mov.x - fx * mov.y;
     var dz = rz * mov.x - fz * mov.y;
-    var k = suave(10, dt);
+    var k = suave(J.noChao ? 11 : 3, dt);
     J.vx = misturar(J.vx, dx * vmax, k);
     J.vz = misturar(J.vz, dz * vmax, k);
-    if (J.cam === 1) J.rumo = J.yaw + Math.PI;                       // 1ª pessoa: o corpo acompanha o olhar
-    else if (forca > 0.05) J.rumo = anguloMisturar(J.rumo, Math.atan2(dx, dz), suave(12, dt));
+    if (J.cam === 1 && vivo) J.rumo = J.yaw + Math.PI;               // 1ª pessoa: o corpo acompanha o olhar
+    else if (vivo && armas && Armas.emGuarda) J.rumo = anguloMisturar(J.rumo, J.yaw + Math.PI, suave(20, dt)); // vira para a mira
+    else if (J.forca > 0.05) J.rumo = anguloMisturar(J.rumo, Math.atan2(dx, dz), suave(12, dt));
 
     corpo.x = J.pos.x; corpo.y = J.pos.y; corpo.z = J.pos.z;
     Colisao.mover(corpo, J.vx * dt, J.vz * dt);
+    if (typeof Afogados !== 'undefined' && Afogados.afastar && vivo && Afogados.afastar(corpo, dt)) Colisao.mover(corpo, 0, 0); // não atravessa quem está na frente
     J.pos.x = corpo.x; J.pos.z = corpo.z;
 
-    var chao = Colisao.pisoEm(J.pos.x, J.pos.z, J.pos.y + 1);
+    var chao = Colisao.pisoEm(J.pos.x, J.pos.z, J.pos.y + 0.5);
     var pousou = false;
     if (J.noChao) {
       if (J.pos.y - chao > 0.6) J.noChao = false; else J.pos.y = chao; // desce rampa sem "voar"; sobe sempre
     }
+    J.voo = J.noChao ? 0 : J.voo + dt;
     if (!J.noChao) {
       J.vy += GRAVIDADE * dt;
       J.pos.y += J.vy * dt;
@@ -154,59 +397,159 @@ var Jogador = (function () {
     var vel = Math.sqrt(J.vx * J.vx + J.vz * J.vz);
     if (vel > 0.4) {
       J.passoT += dt * vel;
-      if (J.noChao && Math.sin(J.passoT * 3.9) * Math.sin((J.passoT - dt * vel) * 3.9) < 0) Som.passo();
+      if (J.noChao && Math.sin(J.passoT * 3.9) * Math.sin((J.passoT - dt * vel) * 3.9) < 0) {
+        if (J.abaixo < 0.5) Som.passo();
+        Eventos.emitir('barulho', J.pos.x, J.pos.z, J.correndo ? 14 : J.agachado || J.forca < 0.5 ? 2 : 6, 'passo');
+      }
     } else J.passoT = 0;
     J.respiro += dt * 0.3;
     if (J.respiro > 1) J.respiro -= 1;
+    J.boneco.sombrear(0, J.pos.x, J.pos.z, dt);
     aplicarTransformacao();
-    if (pousou) Som.pouso();
+    if (pousou) { Som.pouso(); Eventos.emitir('barulho', J.pos.x, J.pos.z, 10, 'queda'); }
     apontarCamera(false, dt);
   }
 
   function pular() {
     if (!J.noChao) return false;
+    if (typeof Sobrevivencia !== 'undefined' && Sobrevivencia.gastarFolego && !Sobrevivencia.gastarFolego(8)) return false;
+    Entrada.desligar('mirar'); J.agachado = false;
     J.vy = PULO; J.noChao = false; J.pos.y += 0.02;
     Som.pulo();
     return true;
   }
 
+  // ── tranco: o tiro sobe a mira, que volta sozinha em ~0,25 s. O golpe levado sacode. ─────
+  /** Tranco de `graus` para cima e `lado` graus para o lado (sinal livre). */
+  function tranco(graus, lado) {
+    J.coiceAlvo = Math.min(J.coiceAlvo + graus * GRAU, 12 * GRAU);
+    J.coiceLadoAlvo = limitar(J.coiceLadoAlvo + (lado || 0) * GRAU, -4 * GRAU, 4 * GRAU);
+    J.coiceEspera = 0.05;
+  }
+  function andarCoice(dt) {
+    J.coiceEspera -= dt;
+    if (J.coiceEspera <= 0) { var v = Math.exp(-dt / 0.075); J.coiceAlvo *= v; J.coiceLadoAlvo *= v; if (J.coiceAlvo < 1e-4) J.coiceAlvo = 0; if (Math.abs(J.coiceLadoAlvo) < 1e-4) J.coiceLadoAlvo = 0; }
+    var k = suave(45, dt);
+    J.coice = misturar(J.coice, J.coiceAlvo, k); J.coiceLado = misturar(J.coiceLado, J.coiceLadoAlvo, k);
+    if (J.coice < 1e-4 && !J.coiceAlvo) J.coice = 0;
+    if (J.susto > 0) J.susto = Math.max(0, J.susto - dt * 3.6);
+  }
+  Eventos.ouvir('dano-jogador', function (q, x, z, tipo) {
+    if (tipo === 'fome' || tipo === 'sede') return;
+    J.susto = 1;
+    J.sustoLado = Math.cos(J.yaw) * (x - J.pos.x) - Math.sin(J.yaw) * (z - J.pos.z) > 0 ? 1 : -1; // de que lado veio
+  });
+
   // Para onde se olha: (-sen yaw · cos pitch, -sen pitch, -cos yaw · cos pitch). Pitch positivo = para baixo.
   function apontarCamera(imediato, dt) {
-    var cp = Math.cos(J.pitch), sp = Math.sin(J.pitch);
-    var ox = -Math.sin(J.yaw) * cp, oy = -sp, oz = -Math.cos(J.yaw) * cp;
-    var cam = Palco.camera;
+    var pitch = J.pitch - J.coice + J.susto * J.susto * 0.035, yaw = J.yaw - J.coiceLado, cp = Math.cos(pitch), sp = Math.sin(pitch);
+    var ox = -Math.sin(yaw) * cp, oy = -sp, oz = -Math.cos(yaw) * cp;
+    var rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    var cam = Palco.camera, armas = temArmas();
+    var m = armas ? Armas.mira : 0;                       // 0..1: quanto já fechou na mira
+    // o piso é suavizado: degrau e meio-fio não dão soco na câmera
+    J.piso = imediato || Math.abs(J.piso - J.pos.y) > 1.2 || !J.noChao ? J.pos.y : misturar(J.piso, J.pos.y, suave(18, dt));
+    var baixou = J.abaixo * (OLHO - OLHO_BAIXO), balanco = 0, balancoLado = 0;
     if (J.cam === 1) {
-      cam.position.set(J.pos.x, J.pos.y + OLHO, J.pos.z);
-      alvo.set(cam.position.x + ox, cam.position.y + oy, cam.position.z + oz);
+      var vel = Math.sqrt(J.vx * J.vx + J.vz * J.vz);
+      if (J.noChao && vel > 0.4) {
+        var amp = (J.correndo ? 0.05 : 0.03) * (1 - m * 0.75) * Math.min(1, vel / ANDAR), f = J.passoT * 3.9;
+        balanco = (Math.abs(Math.sin(f)) - 0.5) * amp; balancoLado = Math.cos(f) * amp * 0.5;
+      }
+      var cai = J.morteT > 0 ? Math.min(1, J.morteT / 0.7) : 0;
+      cam.position.set(J.pos.x + rx * balancoLado, J.piso + (OLHO - baixou) * (1 - cai) + 0.3 * cai + balanco, J.pos.z + rz * balancoLado);
+      J.corpoPerto = false;
     } else {
-      alvo.set(J.pos.x, J.pos.y + 1.5, J.pos.z);
-      desejada.set(alvo.x - ox * J.dist, alvo.y - oy * J.dist, alvo.z - oz * J.dist);
-      var chao = Mundo.altura(desejada.x, desejada.z) + 0.5;
-      if (desejada.y < chao) desejada.y = chao;
-      if (imediato) cam.position.copy(desejada); else cam.position.lerp(desejada, suave(14, dt));
+      var dentro = typeof Construcoes !== 'undefined' && Construcoes.dentro && Construcoes.dentro(J.pos.x, J.pos.y + 1, J.pos.z);
+      var querD = misturar(dentro ? CAM.distDentro : CAM.dist, CAM.distMira, m), lado = misturar(CAM.lado, CAM.ladoMira, m);
+      alvo.set(J.pos.x, J.piso + CAM.alto - baixou * 0.8, J.pos.z);
+      desejada.set(alvo.x + rx * lado - ox * querD, alvo.y - oy * querD, alvo.z + rz * lado - oz * querD);
+      // um raio do pescoço até a câmera: se bate, ela para antes. Aproxima na hora, afasta aos poucos.
+      _p.subVectors(desejada, alvo);
+      var L = _p.length() || 1; _p.multiplyScalar(1 / L);
+      var livre = L;
+      if (Colisao.raio(alvo.x, alvo.y, alvo.z, _p.x, _p.y, _p.z, L + 0.2, batida)) livre = Math.max(0.15, batida.dist - 0.2);
+      livre = Math.min(livre, L);
+      var fr = livre / L;
+      J.dist = imediato || fr < J.dist ? fr : misturar(J.dist, fr, suave(9, dt));
+      cam.position.copy(alvo).addScaledVector(_p, L * J.dist);
+      var chao = Mundo.altura(cam.position.x, cam.position.z) + 0.25;
+      if (cam.position.y < chao) cam.position.y = chao;
+      J.corpoPerto = L * J.dist < 0.8;                    // colada no corpo: ele some para não tapar a tela
+      J.boneco.mostrar(!J.corpoPerto);
     }
+    alvo.set(cam.position.x + ox, cam.position.y + oy, cam.position.z + oz);
     cam.lookAt(alvo);
+    if (J.susto > 0) cam.rotateZ(J.susto * J.susto * 0.05 * J.sustoLado);
+    if (J.morteT > 0 && J.cam === 1) cam.rotateZ(Math.min(1, J.morteT / 0.8) * 1.1);
+    fecharCampo(cam, armas ? misturar(1, Armas.fovMira / 60, m) : 1, dt, imediato);
+    cam.updateMatrixWorld();
+    if (armas && Armas.arrumar) Armas.arrumar(cam, J.boneco);
+  }
+  // O Palco decide o campo de visão ao medir a tela; aqui só se multiplica em cima dele (mira e corrida).
+  function fecharCampo(cam, vezes, dt, imediato) {
+    if (cam.fov !== J.fovPosto) J.fovBase = cam.fov;      // alguém de fora mudou: é a base nova
+    var quer = J.fovBase * vezes + (J.correndo && Math.abs(J.vx) + Math.abs(J.vz) > 4 ? 4 : 0);
+    var f = imediato || Math.abs(quer - cam.fov) < 0.02 ? quer : misturar(cam.fov, quer, suave(18, dt));
+    if (f !== cam.fov) { cam.fov = f; cam.updateProjectionMatrix(); }
+    J.fovPosto = f;
   }
 
   /** Câmera do título: gira devagar em volta do personagem parado, sempre em 3ª pessoa. */
   function cameraVitrine(t) {
-    var cam = J.cam, yaw = J.yaw, pitch = J.pitch;
-    J.cam = 3; J.yaw = J.rumo + Math.PI + Math.sin(t * 0.15) * 0.9; J.pitch = 0.28;
+    var cam = Palco.camera, yaw = J.rumo + Math.PI + Math.sin(t * 0.15) * 0.9, pitch = 0.2, d = 4.2;
     J.boneco.mostrar(true);
-    apontarCamera(true, 0);
-    J.cam = cam; J.yaw = yaw; J.pitch = pitch;
+    alvo.set(J.pos.x, J.pos.y + 1.2, J.pos.z);
+    cam.position.set(alvo.x + Math.sin(yaw) * Math.cos(pitch) * d, alvo.y + Math.sin(pitch) * d, alvo.z + Math.cos(yaw) * Math.cos(pitch) * d);
+    var chao = Mundo.altura(cam.position.x, cam.position.z) + 0.4;
+    if (cam.position.y < chao) cam.position.y = chao;
+    cam.lookAt(alvo);
+    fecharCampo(cam, 1, 0, true);
+    cam.updateMatrixWorld();
+    if (temArmas() && Armas.arrumar) Armas.arrumar(cam, J.boneco, true);
   }
 
-  /** De onde e para onde sai o tiro (os olhos e a direção do olhar). */
+  // ── de onde e para onde sai o tiro ───────────────────────────────────────────────────────
+  /** O raio do retículo: da câmera, na direção em que ela olha (já com o tranco). */
+  function raioDaCamera(o, d) {
+    var cam = Palco.camera;
+    o.copy(cam.position);
+    d.set(0, 0, -1).applyQuaternion(cam.quaternion);
+  }
+  /**
+   * Origem e direção do tiro. Em 1ª pessoa são os olhos. Em 3ª, o ponto que está SOB O RETÍCULO da câmera
+   * e, dele, a linha que sai do ombro: assim a bala vai onde a tela mostra e não sai de trás da parede
+   * nem acerta o que está entre a câmera e o corpo.
+   */
   function mira(saidaOrigem, saidaDirecao) {
-    var cp = Math.cos(J.pitch);
-    saidaOrigem.set(J.pos.x, J.pos.y + OLHO, J.pos.z);
-    saidaDirecao.set(-Math.sin(J.yaw) * cp, -Math.sin(J.pitch), -Math.cos(J.yaw) * cp);
+    raioDaCamera(saidaOrigem, saidaDirecao);
+    if (J.cam === 1) return;
+    var rx = Math.cos(J.yaw), rz = -Math.sin(J.yaw), alto = J.pos.y + CAM.alto - 0.12 - J.abaixo * (OLHO - OLHO_BAIXO) * 0.8;
+    // começa a procurar depois do corpo: o que está atrás dele não conta
+    var pula = Math.max(0, (J.pos.x - saidaOrigem.x) * saidaDirecao.x + (alto - saidaOrigem.y) * saidaDirecao.y + (J.pos.z - saidaOrigem.z) * saidaDirecao.z) + 0.3;
+    var ix = saidaOrigem.x + saidaDirecao.x * pula, iy = saidaOrigem.y + saidaDirecao.y * pula, iz = saidaOrigem.z + saidaDirecao.z * pula, longe = 150;
+    if (Colisao.raio(ix, iy, iz, saidaDirecao.x, saidaDirecao.y, saidaDirecao.z, longe, batida)) longe = batida.dist;
+    if (typeof Afogados !== 'undefined' && Afogados.raio && Afogados.raio(ix, iy, iz, saidaDirecao.x, saidaDirecao.y, saidaDirecao.z, longe, batida2)) longe = batida2.dist;
+    var tx = ix + saidaDirecao.x * longe, ty = iy + saidaDirecao.y * longe, tz = iz + saidaDirecao.z * longe;
+    // o ombro fica dentro do cilindro do corpo (raio 0,4): nunca do outro lado de uma parede
+    saidaOrigem.set(J.pos.x + rx * 0.22, alto, J.pos.z + rz * 0.22);
+    _p.set(tx - saidaOrigem.x, ty - saidaOrigem.y, tz - saidaOrigem.z);
+    var L = _p.length();
+    if (L > 0.6 && _p.dot(saidaDirecao) > 0) saidaDirecao.copy(_p).multiplyScalar(1 / L);
+  }
+
+  /** Vira o corpo para a mira e refaz a pose já (o tiro sai da arma levantada). */
+  function encarar() {
+    if (J.cam === 3) J.rumo = J.yaw + Math.PI;
+    if (!J.pronto) return;
+    aplicarTransformacao();
+    if (temArmas()) Armas.arrumar(Palco.camera, J.boneco);
   }
 
   function teleportar(x, z) {
     posicionar(x, z, J.rumo);
     Pedacos.preparar(J.pos.x, J.pos.z);
+    if (J.boneco) J.boneco.sombrear(0, x, z, -1);
     posicionar(x, z, J.rumo);
   }
 
@@ -228,7 +571,16 @@ var Jogador = (function () {
     r.base = Math.round(r.base * 100) / 100; r.topo = Math.round(r.topo * 100) / 100;
     return r;
   }
-  if (window.__PULSY_TEST__) window.__PULSY_TEST__.jogador = diagnostico;
+  if (window.__PULSY_TEST__) {
+    window.__PULSY_TEST__.jogador = diagnostico;
+    window.__PULSY_TEST__.mira = function () {
+      var o = new THREE.Vector3(), d = new THREE.Vector3(), c = Palco.camera;
+      mira(o, d);
+      return { o: [o.x, o.y, o.z], d: [d.x, d.y, d.z], camera: [c.position.x, c.position.y, c.position.z], fov: c.fov, coice: J.coice / GRAU, vel: Math.sqrt(J.vx * J.vx + J.vz * J.vz), alvo: alvoId, contexto: J.rotulo };
+    };
+    window.__PULSY_TEST__.configurar = function (p) { Entrada.configurar(p); };
+    window.__PULSY_TEST__.ajuda = function (n) { ajuda = n; };
+  }
 
   function num(v, padrao, min, max) { return Number.isFinite(v) ? limitar(v, min, max) : padrao; }
 
@@ -236,7 +588,7 @@ var Jogador = (function () {
     nome: 'jogador', ordem: 50,
     iniciar: iniciar,
     novaPartida: function () {
-      J.pitch = 0.22;
+      J.pitch = 0.12; J.agachado = false; J.abaixo = 0;
       posicionar(INICIO_X, INICIO_Z, RUMO_INICIAL);
     },
     atualizar: atualizar,
@@ -249,7 +601,7 @@ var Jogador = (function () {
       if (!d || !Array.isArray(d.p) || d.p.length !== 3 || !Number.isFinite(d.p[0]) || !Number.isFinite(d.p[2])) return; // save antigo: fica no começo
       posicionar(num(d.p[0], INICIO_X, -1020, 1020), num(d.p[2], INICIO_Z, -1020, 1020), num(d.r, RUMO_INICIAL, -1e4, 1e4), num(d.p[1], NaN, -500, 500));
       J.yaw = num(d.yaw, J.rumo + Math.PI, -1e4, 1e4);
-      J.pitch = num(d.pitch, 0.22, -1.25, 1.25);
+      J.pitch = num(d.pitch, 0.12, -1.4, 1.4);
       definirCamera(d.cam === 1 ? 1 : 3);
     },
   });
@@ -257,9 +609,15 @@ var Jogador = (function () {
   return {
     posicionar: posicionar, teleportar: teleportar, mira: mira, cameraVitrine: cameraVitrine, definirCamera: definirCamera,
     redesenhar: function () { if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
-    olharPara: function (yaw, pitch) { J.yaw = yaw; J.pitch = limitar(pitch, J.cam === 1 ? -1.25 : -0.3, J.cam === 1 ? 1.25 : 1.1); if (J.cam === 1) J.rumo = J.yaw + Math.PI; if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
+    olharPara: function (yaw, pitch) { J.yaw = yaw; J.pitch = limitarPitch(pitch); if (J.cam === 1) J.rumo = J.yaw + Math.PI; if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
+    tranco: tranco, encaixar: encaixar, encarar: encarar, registrarInteracao: registrarInteracao, raioDaCamera: raioDaCamera,
+    /** 'desligado' | 'leve' (padrão) | 'forte' | 'auto' (forte na cabine, leve na tela cheia). */
+    ajudaDeMira: function (nome) { ajuda = AJUDAS[nome] || nome === 'auto' ? nome : 'leve'; return ajuda; },
     get boneco() { return J.boneco; },
     get pos() { return J.pos; }, get rumo() { return J.rumo; }, get modo() { return J.modo; },
     get cam() { return J.cam; }, get yaw() { return J.yaw; }, get pitch() { return J.pitch; },
+    get vx() { return J.vx; }, get vz() { return J.vz; }, get noChao() { return J.noChao; }, get passada() { return J.passoT * 3.9; },
+    get agachado() { return J.agachado; }, get correndo() { return J.correndo; },
+    get contexto() { return J.rotulo; }, get alvo() { return alvoId; },
   };
 })();
