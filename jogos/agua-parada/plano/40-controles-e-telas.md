@@ -2,6 +2,16 @@
 
 Os dois modos de controle, o HUD, a mochila e todas as telas. Quem manda: [`00-plano-mestre.md`](00-plano-mestre.md). Ids: [`05-glossario.md`](05-glossario.md). Ações: [`50-arquitetura.md`](50-arquitetura.md) §5. Números de armas, itens, veículos e peças: `30-sistemas.md` (este documento não define nenhum).
 
+> **Decisão do dono do projeto (2026-12-23): o jogo é jogado só em tela cheia, com os próprios botões, sem depender dos do Console.** Ela vale acima de tudo o que este documento diz em contrário. Na prática:
+>
+> - **Porta de entrada:** na cabine só existe a tela "Toque para jogar". O toque pede `__pulsyScreen('full')`; o título aparece quando `onScreen('full')` chega. Na cabine não se joga.
+> - **Voltar do Android** devolve a cabine: o jogo pausa, grava e mostra "Toque para voltar ao jogo".
+> - **Reserva:** sem `__pulsyScreen`, ou se a tela cheia não vier em 1,5 s, o jogo roda na área que tiver, com os botões próprios encolhidos.
+> - **Cada ação tem o seu botão.** Nada importante depende de segurar um botão de duas funções. Atalhos de arma, câmera e mochila são botões próprios.
+> - **Interface sem glifos do Console:** "Toque para seguir", menus com alvos de 44 px ou mais.
+> - **Deixam de valer:** o HUD da cabine (§3.2), o convite e "Ficar na cabine" (§4.2), a mochila em 420 × 370 (§5.2, que passa a ser desenhada para 828 × 411) e o deck nativo (§8).
+> - **Continuam só como apoio:** a coluna do controle do Console em §1 (contrato `PulsyGame` e controle físico) e a do teclado (navegador).
+
 ## 0. Regras gerais
 
 - Três fontes de entrada, um estado só: **controle do Console** (cabine, ~420 × 370), **toque próprio** (tela cheia, ~828 × 411, e navegador em celular) e **teclado e mouse** (navegador).

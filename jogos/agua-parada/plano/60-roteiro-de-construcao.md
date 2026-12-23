@@ -14,13 +14,13 @@ Tamanho de uma tarefa: o que um agente termina e testa em 20 a 40 minutos. Maior
 ### Critério de pronto de qualquer tarefa
 - `node --check` no arquivo, montar, validar e testar passando.
 - Conferências novas no `fonte/testes/testar.mjs` para o que a tarefa entrega.
-- Uma captura da cabine (420 × 370) e uma da tela cheia (828 × 411) mostrando o resultado.
+- Capturas em tela cheia (828 × 411) mostrando o resultado.
 - Chamadas de desenho e triângulos medidos e dentro do orçamento do plano mestre.
-- Funciona pelo controle do Console, pelo toque da tela cheia e pelo teclado.
+- Joga-se inteiro só com os botões de toque do jogo, em tela cheia. O teclado funciona no navegador.
 - Nada alocado por quadro; nenhum erro no console do navegador.
 
 ## Etapa 1 · Protótipo técnico
-Objetivo: andar pelo mapa em 1ª e 3ª pessoa, a 60 qps, nos dois modos de controle.
+Objetivo: andar pelo mapa em 1ª e 3ª pessoa, a 60 qps, com os controles de toque próprios.
 
 | Onda | Tarefa | Arquivos do dono | Depende de |
 |---|---|---|---|
@@ -112,7 +112,6 @@ Pronto quando: o jogo é zerável do capítulo 1 a um dos finais, com save retom
 | Risco | Sinal | Resposta |
 |---|---|---|
 | Não segura 60 qps no S10 | Medição da onda 1C | Encurtar a neblina, cair a qualidade padrão, reduzir o teto de Afogados visíveis |
-| Cabine de 420 × 370 apertada demais para mochila e construção | Capturas da etapa 3 | Mochila em telas menores; construção só oferecida na tela cheia |
 | Cartucho passa de 2,5 MB | Orçamento do montador | Ligar `--minificar` (fonte legível fica no repositório); mover textos para dados com gzip |
 | Geração de pedaço trava o quadro ao dirigir | Pior quadro acima de 33 ms | Fatiar mais fino; gerar o pedaço da frente antes; reduzir detalhe de construção distante |
 | Save cresce demais | Acima de 60 KB | Compactar bases; limitar veículos lembrados |

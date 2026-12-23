@@ -53,7 +53,7 @@ As três primeiras estão marcadas como provisórias no plano mestre. As outras 
 1. **O jogo se chama "Água Parada" (slug `agua-parada`)?** Opções: manter; trocar. Os documentos assumiram "Água Parada" em chaves de save, pastas e títulos.
 2. **A história é a da água contaminada pela mineradora?** Opções: manter; outra premissa. Os documentos assumiram a água (pilar 1, todos os capítulos, sede e chuva como sistemas).
 3. **Construção por peças (parede, piso, porta) ou por blocos cúbicos?** Os documentos assumiram peças, em grade de 2 m por 3 m, e as casas do mapa usam o mesmo kit.
-4. **O − abre a mochila em jogo?** Opções: (a) sim, com som e opções na aba Ajustes; (b) − fica só para som e opções, e a mochila vai para outro lugar (por exemplo, um item da pausa ou Ⓨ segurado). Os documentos assumiram (a), que foge da convenção escrita do Console (contradição 2).
+4. ~~**O − abre a mochila em jogo?**~~ **Resolvida em 2026-12-23:** o jogo é só em tela cheia com botões próprios, então a mochila tem o seu botão na tela. A contradição 2 deixa de existir.
 5. **Qual é o primeiro veículo a motor e em que capítulo?** Opções: (a) `sedan` no capítulo 3, e o mapa tira ou trava os motores da rodovia e da Vila; (b) `moto` no capítulo 2; (c) livre: quem achar `pneu` e gasolina dirige no capítulo 1. A história e a nota do mapa assumiram (a); a tabela de veículos e a progressão de `30` assumiram (b); a posição dos veículos no mapa permite (c).
 6. **Na dificuldade `leve` existe "Voltar ao último ponto salvo" na pausa?** Opções: sim, só em `leve`; não, em nenhuma. `30` assumiu sim; `40` assumiu não.
 7. **Farol do veículo: automático ou com botão?** `30` assumiu automático, sem botão; `40` assumiu manual em Ⓡ.

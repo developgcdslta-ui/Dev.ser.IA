@@ -199,7 +199,7 @@ Duas chaves, como manda `docs/04-saves.md`:
 - Campos a mais pedidos pelo plano de sistemas (`30-sistemas.md` §13.8), que cada sistema inclui no seu `salvar()`: em `sobrevivencia`, `e` (estados ativos com o tempo restante) e `d` (dificuldade); em `inventario`, `r` (roupa vestida) e `c` (mochila caída: x, z, dia, itens); em `base`, os baús e o estado das estruturas junto das peças; em `saque`, a lista de até 600 peças do mapa desmontadas.
 - Meta de tamanho: **abaixo de 60 KB**. Cada terreno de base tem teto de 400 peças (~4 KB em texto compacto).
 - Afogados não são salvos: voltam pela densidade da zona. Ao retomar, nenhum surge a menos de 30 m.
-- Deck de armas nativo: `unlocked` lista só os tipos das armas que estão nos 4 atalhos (é o que L/R, Y e o toque alternam), não tudo o que há na mochila.
+- (Fora de uso desde que o jogo é só em tela cheia; o deck só aparece na cabine.) Deck de armas nativo: `unlocked` lista só os tipos das armas que estão nos 4 atalhos (é o que L/R, Y e o toque alternam), não tudo o que há na mochila.
 - `saveSession()` devolve `exact: true` e um resumo como `Dia 3 · Vila do Entroncamento · Cap. 2`.
 - Grava: ao pausar, ao dormir, no `pagehide`, em `saveSession()` e a cada 2 min de jogo. Nunca por quadro.
 - Mudou o formato: sobe a versão e **migra** na leitura.
@@ -208,7 +208,7 @@ Duas chaves, como manda `docs/04-saves.md`:
 - `testes/comum.mjs` tem o que todo teste repete (abrir o cartucho nas condições do Console, começar, conferir, capturar). Cada módulo grande tem o seu `testes/testar-<nome>.mjs` sobre ele. `testes/fotos.mjs` tira as fotos padrão para comparar o visual.
 - `window.__aguaParada` (sempre): `estado()`, `info()` (qps, chamadas, triângulos, pedaços, afogados).
 - `window.__aguaParada.teste` (só com `window.__PULSY_TEST__`): hoje `teleportar` e `avancar(segundos)`. Cada etapa acrescenta os seus: `dar(idItem, qtd)`, `surgir(tipo, n)`, `hora(h)`, `chuva(bool)`.
-- `fonte/testes/testar.mjs`: abre o cartucho no Chrome com a CSP do Console e a ponte simulada (cabine 420×370 e tela cheia 828×411, idioma fixo em pt-BR) e confere contrato, pausa, sessão, tela cheia, CSP, rede e erros. Cada etapa acrescenta as suas conferências.
+- `fonte/testes/testar.mjs`: abre o cartucho no Chrome com a CSP do Console e a ponte simulada (a porta na cabine e o jogo em tela cheia 828×411, idioma fixo em pt-BR) e confere contrato, pausa, sessão, tela cheia, CSP, rede e erros. Cada etapa acrescenta as suas conferências.
 - O teste usa GPU por software: os números de desempenho dele servem para comparar versões, não para prever o celular. Desempenho de verdade só no aparelho, com o medidor.
 
 ## 8. Como trabalhar em paralelo

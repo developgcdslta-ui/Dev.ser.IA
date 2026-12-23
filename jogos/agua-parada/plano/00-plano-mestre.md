@@ -23,10 +23,10 @@ Regras do Console: `AGENTS.md` da raiz e `docs/01` a `docs/08`. O que mais pesa 
 | Um HTML só, até 6 MB, sem rede | Geometria, texturas e sons **gerados por código**. Meta do cartucho: **abaixo de 2,5 MB** (three 0,66 + código ~1,2 + dados ~0,3) |
 | Sem WebAssembly, sem Workers | Geração do mundo fatiada: no máximo 3 ms por quadro |
 | ES2019 | Nada de `?.`, `??`, campos de classe (o montador recusa) |
-| Abre sempre na cabine (~420×370); tela cheia (~828×411) só a pedido, depois de um toque | **Dois modos de controle completos**: controle do Console na cabine e controles próprios na tela cheia. O jogo convida para a tela cheia no começo, mas é jogável inteiro na cabine |
+| Abre sempre na cabine; a tela cheia (~828×411) só é aceita depois de um toque real | **O jogo é jogado só em tela cheia, com os próprios botões de toque** (decisão do dono do projeto). Na cabine existe apenas a porta "Toque para jogar". Os botões do Console não são necessários em nenhum momento |
 | Save só em `localStorage`, ~250 KB | Mundo nasce de uma **semente fixa**; o save guarda só diferenças |
 | 40–50 chamadas de desenho e ~50 mil triângulos | Personagens em **partes rígidas instanciadas** (ver §6), cenário fundido por pedaço, neblina |
-| Convenção de botões | B nunca pausa nem destrói; + pausa; − abre a mochila (opções e som ficam lá) |
+| Convenção de botões | Vale para o contrato `PulsyGame`, que continua completo (pausa, salvar, continuar) e aceita controle físico, mas não é o caminho principal. Cada ação tem botão próprio na tela |
 
 **Por que tudo por código:** quem constrói este jogo são agentes de IA, que não usam Blender. Malhas feitas por funções (`Malhas.*`) pesam quase nada, são editáveis em texto e saem coerentes entre si. Modelos `.glb` continuam possíveis mais tarde para peças de destaque, se alguém modelar.
 
@@ -87,7 +87,7 @@ Tarefas, donos de arquivo e ordem em [`60-roteiro-de-construcao.md`](60-roteiro-
 
 | Etapa | Entrega | Pronto quando |
 |---|---|---|
-| 1. Protótipo técnico | Terreno por pedaços, jogador em 1ª/3ª pessoa, os dois modos de controle, pausa, save | Anda-se pelo mapa a 60 qps na cabine e na tela cheia; montar, validar e testar passam |
+| 1. Protótipo técnico | Terreno por pedaços, jogador em 1ª/3ª pessoa, controles de toque próprios, pausa, save | Anda-se pelo mapa a 60 qps em tela cheia; montar, validar e testar passam |
 | 2. Combate | Afogados (andarilho), corpo a corpo, pistola, vida, barulho, HUD | Dá para morrer e para limpar uma rua |
 | 3. Mundo | Estradas, a Vila com casas de peças, saque, inventário, mochila | Uma ida e volta de saque completa |
 | 4. Veículos | Bicicleta, sedã, moto, picape, combustível, porta-malas | Atravessa-se o mapa dirigindo |
