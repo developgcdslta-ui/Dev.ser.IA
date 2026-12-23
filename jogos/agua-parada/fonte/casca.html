@@ -62,8 +62,9 @@ button{font:inherit;color:inherit;margin:0}
 #ocupado b{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);font-size:max(12px,14px*var(--k));white-space:nowrap}
 #pegos{position:absolute;right:calc(12px*var(--k) + env(safe-area-inset-right));top:calc(66px*var(--k));width:calc(210px*var(--k));height:calc(124px*var(--k))}
 #pegos div{position:absolute;right:0;top:0;display:flex;align-items:center;gap:calc(7px*var(--k));height:calc(28px*var(--k));padding:0 calc(10px*var(--k)) 0 calc(4px*var(--k));background:rgba(10,17,15,.68);border-right:3px solid var(--placa);
-font-size:max(12px,14px*var(--k));white-space:nowrap;opacity:0;transform:translateX(24px);transition:opacity .2s,transform .25s}
+font-size:max(12px,13px*var(--k));white-space:nowrap;opacity:0;transform:translateX(24px);transition:opacity .2s,transform .25s}
 #pegos div.visivel{opacity:1}
+#pegos span{max-width:calc(142px*var(--k));overflow:hidden;text-overflow:ellipsis}
 #pegos .it{width:calc(24px*var(--k));height:calc(24px*var(--k));filter:drop-shadow(0 0 1px rgba(240,233,212,.9))}
 #pegos b{color:var(--placa);font-variant-numeric:tabular-nums}
 #marca-mochila{position:absolute;left:50%;top:calc(3px*var(--k));margin-left:calc(-7px*var(--k));opacity:0;color:var(--placa)}
@@ -123,10 +124,6 @@ font-size:calc(14px*var(--k));line-height:1.2;text-align:center;opacity:0;transi
 #golpe{opacity:0;background:radial-gradient(ellipse at center,rgba(120,24,10,0) 40%,rgba(140,28,12,.7) 100%);animation-duration:.45s;animation-timing-function:ease-out}
 @keyframes golpe-a{0%{opacity:.95}100%{opacity:0}}
 @keyframes golpe-b{0%{opacity:.95}100%{opacity:0}}
-body.canhoto #barras{left:auto;right:calc(12px*var(--k) + env(safe-area-inset-right))}
-body.canhoto #estados{left:auto;right:calc(12px*var(--k) + env(safe-area-inset-right));top:calc(64px*var(--k))}body.canhoto #pegos{right:auto;left:calc(12px*var(--k) + env(safe-area-inset-left))}
-body.canhoto #pegos div{right:auto;left:0;border-right:0;border-left:3px solid var(--placa)}
-body.canhoto #relogio{right:auto;left:calc(172px*var(--k) + env(safe-area-inset-left))}
 body.parado #danos,body.parado #mira,body.parado #barulho,body.parado #aviso,body.parado #regiao-placa{visibility:hidden}
 body.em-tela #hud,body.em-tela #seguir,body.em-tela #toque,body.em-tela #medidor{visibility:hidden}
 #medidor{position:absolute;left:calc(12px + env(safe-area-inset-left));top:64px;display:none;font:600 12px/1.35 ui-monospace,monospace;color:var(--creme);background:rgba(6,12,10,.6);padding:5px 8px;border-radius:4px;white-space:pre}
@@ -166,7 +163,6 @@ background:var(--placa);border-color:var(--tinta);color:var(--tinta)}
 #toque .t-enfaixar.visivel{display:flex}
 #toque .t-enfaixar .it{width:calc(28px*var(--k));height:calc(28px*var(--k))}
 #toque .t-enfaixar.apertado{background:var(--placa)}
-body.canhoto #toque .t-enfaixar{left:auto;right:calc(12px*var(--k) + env(safe-area-inset-right));top:calc(64px*var(--k))}
 #manche{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(240,233,212,.4);background:radial-gradient(circle,rgba(8,14,12,.1) 40%,rgba(8,14,12,.36));display:none}
 #manche.correndo{border-color:var(--placa);box-shadow:0 0 0 4px rgba(228,177,48,.22)}
 #manche i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(240,233,212,.62);box-shadow:0 2px 6px rgba(0,0,0,.4)}

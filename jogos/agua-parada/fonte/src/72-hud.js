@@ -183,7 +183,8 @@ var Hud = (function () {
     escrever('fazendo', e.fazendo, texto);
   }
 
-  function limparDanos() { if (H.e) for (var i = 0; i < 3; i++) { danos[i].ate = 0; danos[i].el.style.display = 'none'; } }
+  /** Ao acordar: nada do que se mostrava antes da morte continua na tela. */
+  function limparDanos() { limparPegos(); if (H.e) for (var i = 0; i < 3; i++) { danos[i].ate = 0; danos[i].el.style.display = 'none'; } }
 
   // ── a cada quadro ───────────────────────────────────────────────────────────────────────────
   // Fome e sede só aparecem quando contam: abaixo da metade, ou logo depois de subir (comeu, bebeu).
@@ -354,7 +355,6 @@ var Hud = (function () {
       e.aviso.className = ''; e['regiao-placa'].className = ''; e.vinheta.className = ''; e.acerto.className = ''; e.golpe.style.animationName = 'none'; e.silencio.className = '';
       e.ocupado.className = ''; e.mira.classList.remove('escondida'); e['marca-mochila'].className = ''; e.estados.className = ''; for (var i = 0; i < 4; i++) e.chips[i].className = '';
       if (e.enfaixar) e.enfaixar.classList.remove('visivel');
-      limparPegos();
       limparDanos();
       objetivo('');
     },

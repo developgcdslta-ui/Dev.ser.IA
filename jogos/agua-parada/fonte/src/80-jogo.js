@@ -165,6 +165,7 @@ var Jogo = (function () {
     Entrada.soltarTudo();
     Sistemas.aoPausar(true);
     document.body.classList.add('em-tela');
+    Som.mundo(0.35);
     Mochila.abrir(fonte, fecharMochila);
   }
   function fecharMochila() {
@@ -238,7 +239,7 @@ var Jogo = (function () {
 
   function aguardar() {
     estado = 'aguardando';
-    Som.pausar(true);
+    Som.mundo(0); Som.pausar(pausado());        // o mundo cala; o contexto só para na pausa de fora, e os menus se ouvem
     Sistemas.aoPausar(true);
     $('seguir-texto').textContent = t(NO_CONSOLE ? 'seguir' : 'seguirTeclado');
     $('seguir').style.display = 'flex';
@@ -250,7 +251,7 @@ var Jogo = (function () {
     document.body.classList.remove('parado');
     estado = 'jogando';
     Entrada.exigirSoltar();
-    Som.pausar(false);
+    Som.pausar(false); Som.mundo(1);
     Sistemas.aoPausar(false);
     Palco.zerarMedida();
     garantirLaco();
@@ -332,7 +333,7 @@ var Jogo = (function () {
     $('seguir').style.display = 'none';
     $('medidor').style.display = 'none';
     Som.submergir(false);
-    Som.pausar(pausado());
+    Som.mundo(1); Som.pausar(pausado());
     var p = Saves.lerPartida(), itens = [];
     if (p) itens.push({ rotulo: t('continuar'), valor: function () { var s = p.sistemas.jogador.p; return resumoDe(p.relogio.dia, s[0], s[2]); }, acao: function () { var q = Saves.lerPartida(); if (q) continuarPartida(q); else novoJogo(); } });
     itens.push({ rotulo: t('novo'), confirmar: !!p, confirmarRotulo: 'novoConfirmar', acao: novoJogo });
@@ -441,7 +442,7 @@ var Jogo = (function () {
     $('seguir').style.display = 'none';
     $('medidor').style.display = 'none';
     document.body.classList.remove('parado');
-    Som.pausar(true);
+    Som.mundo(0);
     var itens = [
       { rotulo: t('continuar'), acao: fecharPausa },
       { rotulo: t('opcoes'), acao: function () { opcoes(function () { abrirPausa(1); }); } },
@@ -497,7 +498,7 @@ var Jogo = (function () {
       if (estado === 'jogando') { gravarPartidaAgora(); aguardar(); } else if (estado === 'mochila') gravarPartidaAgora();   // a folha já é uma pausa: fica aberta
     } else {
       // Voltou: o jogo continua PARADO até o jogador tocar ("Toque para seguir"). O título volta a tocar.
-      if (estado === 'titulo' || estado === 'mochila') Som.pausar(false);
+      if (estado !== 'porta') Som.pausar(false);
       garantirLaco();
     }
   }

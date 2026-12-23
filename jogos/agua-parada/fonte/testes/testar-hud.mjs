@@ -153,6 +153,12 @@ for (const [l, a] of [[828, 411], [740, 360], [915, 412], [1280, 720]]) {
   conferir(!ruins.length, `${l}×${a}: pausa, opções e ajuda cabem sem rolar, com alvos de 44 px`, ruins);
 }
 await jogo.pagina.setViewportSize({ width: 828, height: 411 }); await esperar(150);
+{
+  await T('avancar', 5); await pg(() => { document.body.classList.add('canhoto'); });
+  const topo = await medirHud();   // canhoto: os botões de baixo trocam de lado (12-toque), a faixa do alto não
+  conferir(!topo.ruins.length && !topo.fora.length, 'canhoto: a faixa do alto continua sem sobreposição', topo);
+  await pg(() => { document.body.classList.remove('canhoto'); });
+}
 await pg(() => { const S = window.__PULSY_TEST__.sobrevivencia; S.sarar(); S.barras(90, 90); });
 
 // ── opções e preferências, só pelo controle e pelo toque ────────────────────────────────────
