@@ -1,0 +1,291 @@
+// HUD: barras, bússola, retículo, arma, barulho, dano, avisos, objetivo. DOM leve: por quadro só mudam
+// transform e opacity (não refazem o layout); texto só é escrito quando muda, a cada 250 ms.
+// Posições: plano/40-controles-e-telas.md §3.1 (tela cheia), no CSS da casca, vezes --k (altura / 411).
+var Hud = (function () {
+  var GRAUS = 180 / Math.PI, FITA_GRAUS = 120;
+  var H = { ligado: false, e: null };
+  var arma = { id: '', nome: '', corpo: true, pente: 0, tamanho: 0, reserva: 0, recarregando: 0, dispersao: 0, mirando: false, sobreAlvo: undefined, carga: 0 };
+  var visto = Object.create(null);   // o que já está escrito na tela: só se toca no DOM se mudou
+  var lento = 0, tempo = 0, altura = window.innerHeight;
+  var filaAvisos = [], avisoAte = 0, regiaoAte = 0, objetivoAte = 0, paradoHa = 0, regiaoVista = -1;
+  var barulho = 0, abre = 0, abreAlvo = 0, rumoVisto = 1e9, pxGrau = 1.8, meiaFita = 110;
+  var danos = [{ ate: 0, rumo: 0, visto: 1e9, el: null }, { ate: 0, rumo: 0, visto: 1e9, el: null }, { ate: 0, rumo: 0, visto: 1e9, el: null }], proxDano = 0;
+  var marca = 0, abateAte = 0, avisouMal = false, avisouFolego = -99, sobreAlvo = false;
+  var oMira = new THREE.Vector3(), dMira = new THREE.Vector3();
+  var saidaAlvo = { id: 0, dist: 0, parte: '', x: 0, y: 0, z: 0 }, saidaParede = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 };
+  var alvo = { ligado: false, x: 0, z: 0, texto: '' };
+
+  function escrever(chave, el, texto) { if (visto[chave] !== texto) { visto[chave] = texto; el.textContent = texto; } }
+  function classe(chave, el, nome, sim) { sim = !!sim; if (visto[chave] !== sim) { visto[chave] = sim; el.classList.toggle(nome, sim); } }
+  function estilo(chave, el, prop, v) { if (visto[chave] !== v) { visto[chave] = v; el.style[prop] = v; } }
+
+  function achar() {
+    if (H.e) return H.e;
+    var e = H.e = {}, i;
+    ['hud', 'barra-vida', 'barra-folego', 'barra-sede', 'barra-fome', 'fita', 'marca-objetivo', 'relogio-texto', 'objetivo', 'objetivo-texto', 'aviso', 'regiao', 'regiao-placa',
+      'mira', 'acerto', 'barulho', 'carga', 'vinheta', 'golpe', 'silencio'].forEach(function (n) { e[n] = $(n); });
+    ['vida', 'folego', 'sede', 'fome'].forEach(function (n) { e[n + '-n'] = e['barra-' + n].querySelector('b'); e[n + '-i'] = e['barra-' + n].querySelector('i'); });
+    e.tracos = e.mira.querySelectorAll('.traco');
+    e.degraus = e.barulho.querySelectorAll('i');
+    var arcos = $('danos').querySelectorAll('svg');
+    for (i = 0; i < 3; i++) danos[i].el = arcos[i];
+    e.anel = $('toque').querySelector('.botao.rec .anel circle');
+    e.agachar = $('toque').querySelector('.botao.b');
+    // a fita da bússola: de -180° a 540°, para nunca faltar rosa dos ventos na borda
+    var h = '', nomes = t('norte');
+    for (var g = -180; g <= 540; g += 15) {
+      var q = ((g % 360) + 360) % 360, nome = q % 45 === 0 ? nomes[q / 45] : '';
+      h += '<span class="' + (q % 90 === 0 ? 'ponto' : nome ? 'meio' : 'risco') + '" style="left:calc(' + (g + 180) + ' * var(--g))">' + nome + '</span>';
+    }
+    e.fita.innerHTML = h;
+    return e;
+  }
+
+  /** Relê as medidas que dependem da tela. Só ao mostrar, no resize e ao trocar de modo: nunca durante o jogo. */
+  function medir() {
+    var e = achar();
+    altura = window.innerHeight;
+    e.hud.style.setProperty('--k', String(limitar(altura / 411, 0.85, 1.3)));
+    var largura = e.fita.parentNode.clientWidth;
+    if (largura > 0) { pxGrau = largura / FITA_GRAUS; meiaFita = largura / 2; }
+    e.fita.style.setProperty('--g', pxGrau.toFixed(3) + 'px');
+    rumoVisto = 1e9;
+  }
+  window.addEventListener('resize', protegido(function () { if (H.ligado) medir(); }, 'hud'));
+
+  function mostrar(sim) {
+    H.ligado = !!sim;
+    achar().hud.style.display = sim ? 'block' : 'none';
+    if (sim) medir();
+  }
+
+  // ── avisos, região e objetivo ───────────────────────────────────────────────────────────────
+  /** Aviso curto, um por vez, em fila de até 3. Repetido não entra duas vezes. */
+  function aviso(texto, segundos) {
+    var s = String(texto || '');
+    if (!s || (visto.aviso === s && tempo < avisoAte)) return;
+    for (var i = 0; i < filaAvisos.length; i++) if (filaAvisos[i].texto === s) return;
+    if (filaAvisos.length >= 3) filaAvisos.shift();
+    filaAvisos.push({ texto: s, dur: Number.isFinite(segundos) && segundos > 0 ? segundos : 3 });
+    if (H.ligado) andarAvisos();
+  }
+  function andarAvisos() {
+    if (tempo < avisoAte) return;
+    var a = filaAvisos.shift();
+    if (a) { escrever('aviso', H.e.aviso, a.texto); avisoAte = tempo + a.dur; }
+    classe('avisoV', H.e.aviso, 'visivel', !!a);
+  }
+  function mostrarRegiao(id) {
+    achar(); regiaoVista = id;
+    escrever('regiao', H.e.regiao, Mundo.nomeZona(id));
+    regiaoAte = tempo + 4;
+    classe('regiaoV', H.e['regiao-placa'], 'visivel', true);
+  }
+  /** Objetivo atual, com marca na bússola se tiver lugar. Texto vazio: sem objetivo. */
+  function objetivo(texto, x, z) {
+    alvo.texto = String(texto || ''); alvo.ligado = !!alvo.texto && Number.isFinite(x) && Number.isFinite(z);
+    alvo.x = alvo.ligado ? x : 0; alvo.z = alvo.ligado ? z : 0;
+    objetivoAte = tempo + 7; visto.distancia = -1; rumoVisto = 1e9;
+    if (H.e) textoObjetivo();
+  }
+  function textoObjetivo() {
+    var s = alvo.texto;
+    if (alvo.ligado) {
+      var dx = alvo.x - Jogador.pos.x, dz = alvo.z - Jogador.pos.z, m = Math.round(Math.sqrt(dx * dx + dz * dz) / 5) * 5;
+      if (visto.distancia === m) return;
+      visto.distancia = m;
+      s += ' · ' + m + ' m';
+    }
+    escrever('objetivo', H.e['objetivo-texto'], s);
+  }
+
+  // ── o que o jogo conta ao HUD ───────────────────────────────────────────────────────────────
+  Eventos.ouvir('aviso', function (a, b, seg, texto) { aviso(texto, seg); });
+  Eventos.ouvir('entrou-zona', function (id) { if (id !== regiaoVista) mostrarRegiao(id); });
+  Eventos.ouvir('objetivo', function (x, z, comLugar, texto) { if (typeof texto === 'string') objetivo(texto, comLugar ? x : NaN, comLugar ? z : NaN); });
+  Eventos.ouvir('sem-folego', function () { if (tempo - avisouFolego > 6) { avisouFolego = tempo; aviso(t('semFolego'), 1.6); } });
+  Eventos.ouvir('barulho', function (x, z, raio) {
+    // só o que o próprio jogador fez: o medidor diz "até onde me ouviram"
+    var dx = x - Jogador.pos.x, dz = z - Jogador.pos.z;
+    if (dx * dx + dz * dz > 16 || !Number.isFinite(raio)) return;
+    var n = raio <= 0 ? 0 : raio <= 9 ? 1 : raio <= 20 ? 2 : raio <= 40 ? 3 : raio <= 65 ? 4 : 5;
+    if (n > barulho) barulho = n;
+  });
+  // Reinicia uma animação CSS sem forçar layout: alterna entre dois nomes iguais (…-a e …-b).
+  function alternar(el, nome) { marca = 1 - marca; el.style.animationName = nome + (marca ? '-a' : '-b'); }
+  Eventos.ouvir('dano-jogador', function (q, x, z) {
+    if (!H.e) return;
+    var dx = x - Jogador.pos.x, dz = z - Jogador.pos.z;
+    if (dx * dx + dz * dz > 0.01) {
+      var d = danos[proxDano]; proxDano = (proxDano + 1) % 3;
+      d.rumo = Math.atan2(dx, -dz); d.ate = tempo + 0.9; d.visto = 1e9;
+      d.el.style.display = 'block';
+    }
+    alternar(H.e.golpe, 'golpe');
+  });
+  Eventos.ouvir('acerto', function (a, b, c, parte) { if (H.e) { classe('cabeca', H.e.acerto, 'cabeca', parte === 'cabeca'); alternar(H.e.acerto, 'marca'); } });
+  Eventos.ouvir('afogado-morto', function () { if (H.e) { abateAte = tempo + 0.45; classe('abate', H.e.acerto, 'abate', true); alternar(H.e.acerto, 'marca'); } });
+
+  function limparDanos() { if (H.e) for (var i = 0; i < 3; i++) { danos[i].ate = 0; danos[i].el.style.display = 'none'; } }
+
+  // ── a cada quadro ───────────────────────────────────────────────────────────────────────────
+  function barra(nome, valor) {
+    var e = H.e, v = Math.ceil(valor);
+    if (visto[nome] === v) return;
+    visto[nome] = v;
+    e[nome + '-i'].style.transform = 'scaleX(' + (v / 100) + ')';
+    classe(nome + 'C', e['barra-' + nome], 'critica', v < 25);
+    if (v < 25) escrever(nome + 'N', e[nome + '-n'], String(v));
+  }
+
+  function atualizar(dt) {
+    if (!H.ligado || !H.e) return;
+    var e = H.e, i;
+    tempo += dt;
+    if (typeof Sobrevivencia !== 'undefined') {
+      barra('vida', Sobrevivencia.vida); barra('folego', Sobrevivencia.folego);
+      if (Sobrevivencia.temFomeESede) { barra('fome', Sobrevivencia.fome); barra('sede', Sobrevivencia.sede); }
+    }
+
+    // bússola: rumo em graus a partir do norte, no sentido do relógio (o yaw cresce para a esquerda)
+    var rumo = -Jogador.yaw * GRAUS; rumo -= Math.floor(rumo / 360) * 360;
+    if (Math.abs(rumo - rumoVisto) > 0.25) {
+      rumoVisto = rumo;
+      e.fita.style.transform = 'translate3d(' + (meiaFita - (rumo + 180) * pxGrau).toFixed(1) + 'px,0,0)';
+      for (i = 0; i < 3; i++) danos[i].visto = 1e9;
+      marcarObjetivo();
+    }
+
+    // retículo
+    if (abre !== abreAlvo) {
+      abre += (abreAlvo - abre) * Math.min(1, 18 * dt);
+      if (Math.abs(abre - abreAlvo) < 0.3) abre = abreAlvo;
+      for (i = 0; i < 4; i++) e.tracos[i].style.transform = 'rotate(' + (i * 90) + 'deg) translateY(-' + abre.toFixed(1) + 'px)';
+    }
+    if (abateAte && tempo > abateAte) { abateAte = 0; classe('abate', e.acerto, 'abate', false); }
+
+    // de onde veio o golpe
+    for (i = 0; i < 3; i++) {
+      var d = danos[i];
+      if (!d.ate) continue;
+      if (tempo > d.ate) { d.ate = 0; d.el.style.display = 'none'; continue; }
+      if (d.visto === 1e9) { d.visto = rumo; d.el.style.transform = 'rotate(' + Math.round(d.rumo * GRAUS - rumo) + 'deg)'; }
+      d.el.style.opacity = Math.min(1, (d.ate - tempo) * 1.8).toFixed(2);
+    }
+
+    if (barulho > 0) barulho = Math.max(0, barulho - dt * 2.2);
+    var nivel = Math.ceil(barulho - 0.05);
+    if (visto.barulho !== nivel) {
+      visto.barulho = nivel;
+      for (i = 0; i < 5; i++) e.degraus[i].className = i < nivel ? 'on' : '';
+      e.barulho.style.opacity = nivel > 0 ? '1' : '0';
+    }
+    if (tempo >= avisoAte && (filaAvisos.length || visto.avisoV)) andarAvisos();
+    if (regiaoAte && tempo > regiaoAte) { regiaoAte = 0; classe('regiaoV', e['regiao-placa'], 'visivel', false); }
+
+    lento -= dt;
+    if (lento <= 0) { lento = 0.25; devagar(); }
+    else lerArma();                            // a munição e a mira acompanham o tiro, não os 250 ms
+  }
+
+  // Munição e atalhos são do Toque (12-toque.js). Aqui: o retículo, o anel de recarga e os avisos.
+  function lerArma() {
+    var e = H.e, tem = typeof Armas !== 'undefined' && typeof Armas.estado === 'function';
+    if (tem) Armas.estado(arma);
+    tem = tem && !!(arma.id || arma.nome);
+    var corpo = !tem || !!arma.corpo;
+    classe('soPonto', e.mira, 'so-ponto', corpo);
+    classe('mirando', e.mira, 'mirando', tem && arma.mirando);
+    var carga = tem && arma.carga > 0.05 ? Math.round(arma.carga * 20) : 0;   // golpe carregado: um anel que fecha
+    if (visto.carga !== carga) { visto.carga = carga; e.carga.style.strokeDashoffset = String(100 - carga * 5); e.carga.style.opacity = carga ? 1 : 0; }
+    if (corpo) { abreAlvo = 0; return; }
+    var carregando = arma.recarregando > 0 && arma.recarregando < 1;
+    if (e.anel) { var an = carregando ? Math.round(151 * (1 - arma.recarregando)) : 151; if (visto.anelN !== an) { visto.anelN = an; e.anel.style.strokeDashoffset = String(an); } }
+    if (arma.pente > 0) visto.secaAviso = '';
+    else if (!carregando && visto.secaAviso !== arma.id) { visto.secaAviso = arma.id; aviso(t(arma.reserva > 0 ? 'recarregue' : 'semMunicao'), 1.8); }
+    // dispersão (graus, de ponta a ponta) → pixels do centro, pela abertura da câmera
+    var g = Number.isFinite(arma.dispersao) ? arma.dispersao / 2 : 0;
+    abreAlvo = limitar(Math.tan(g / GRAUS) / Math.tan(Palco.camera.fov / 2 / GRAUS) * altura / 2, 4, 64);
+  }
+
+  function temAlvo() {
+    if (typeof arma.sobreAlvo === 'boolean') return arma.sobreAlvo;   // Armas já fez a conta
+    if (typeof Afogados === 'undefined' || typeof Afogados.raio !== 'function') return false;
+    Jogador.mira(oMira, dMira);
+    var a = Afogados.raio(oMira.x, oMira.y, oMira.z, dMira.x, dMira.y, dMira.z, arma.corpo ? 2.4 : 45, saidaAlvo);
+    if (!a) return false;
+    var p = Colisao.raio(oMira.x, oMira.y, oMira.z, dMira.x, dMira.y, dMira.z, a.dist, saidaParede);
+    return !p || p.dist >= a.dist;
+  }
+
+  function marcarObjetivo() {
+    var el = H.e['marca-objetivo'];
+    classe('temMarca', el, 'visivel', alvo.ligado);
+    if (!alvo.ligado) return;
+    var dif = Math.atan2(alvo.x - Jogador.pos.x, -(alvo.z - Jogador.pos.z)) * GRAUS - rumoVisto; dif -= Math.round(dif / 360) * 360;
+    var borda = FITA_GRAUS / 2 - 3;
+    el.style.transform = 'translate3d(' + (limitar(dif, -borda, borda) * pxGrau).toFixed(1) + 'px,0,0)';
+    classe('marcaFora', el, 'fora', Math.abs(dif) > borda);
+  }
+
+  function devagar() {
+    var e = H.e, p = Jogador.pos;
+    lerArma();
+    var a = temAlvo();
+    if (a !== sobreAlvo) { sobreAlvo = a; classe('sobre', e.mira, 'sobre', a); }
+
+    // objetivo: aparece ao mudar e quando se para para olhar em volta
+    var andou = Math.abs(p.x - (visto.px || 0)) + Math.abs(p.z - (visto.pz || 0)) > 0.05;
+    visto.px = p.x; visto.pz = p.z;
+    paradoHa = andou ? 0 : paradoHa + 0.25;
+    if (paradoHa > 3 && paradoHa < 3.3) objetivoAte = Math.max(objetivoAte, tempo + 4);
+    if (alvo.texto) textoObjetivo();
+    classe('objetivoV', e.objetivo, 'visivel', !!alvo.texto && tempo < objetivoAte);
+    marcarObjetivo();
+
+    var r = Jogo.relogio, hh = Math.floor(r.hora), min = Math.floor((r.hora - hh) * 6) * 10, agoraR = r.dia * 10000 + hh * 100 + min;
+    if (visto.relogio !== agoraR) { visto.relogio = agoraR; e['relogio-texto'].textContent = t('dia') + ' ' + r.dia + '  ' + (hh < 10 ? '0' : '') + hh + ':' + (min < 10 ? '0' : '') + min; }
+
+    if (typeof Sobrevivencia !== 'undefined') {
+      var mal = Sobrevivencia.vida < 25 && !Sobrevivencia.morto;
+      classe('mal', e.vinheta, 'visivel', mal);
+      if (mal && !avisouMal) aviso(t('vidaBaixa'), 3);
+      avisouMal = mal;
+      classe('quatro', e.hud, 'quatro', Sobrevivencia.temFomeESede);
+    }
+    // estado do botão Agachar e do ícone de silêncio, se o Jogador contar
+    var ag = Jogador.agachado === true;
+    if (e.agachar) classe('agachado', e.agachar, 'aceso', ag);
+    classe('quieto', e.silencio, 'visivel', ag && !andou && barulho <= 0);
+  }
+
+  Sistemas.registrar({
+    nome: 'hud', ordem: 72,
+    novaPartida: function () {
+      filaAvisos.length = 0; avisoAte = 0; regiaoAte = 0; regiaoVista = -1; barulho = 0; avisouMal = false; tempo = 0; avisouFolego = -99; paradoHa = 0; lento = 0;
+      if (!H.e) return;
+      var e = H.e;
+      visto = Object.create(null);
+      e.aviso.className = ''; e['regiao-placa'].className = ''; e.vinheta.className = ''; e.acerto.className = ''; e.golpe.style.animationName = 'none'; e.silencio.className = '';
+      limparDanos();
+      objetivo('');
+    },
+    atualizar: atualizar,
+  });
+
+  if (window.__PULSY_TEST__) {
+    window.__PULSY_TEST__.hud = {
+      arma: function () { return { id: arma.id, pente: arma.pente, abre: abre, alvo: abreAlvo }; },
+      aviso: aviso, regiao: mostrarRegiao, objetivo: objetivo, emitir: Eventos.emitir,
+      estado: function () { return { barulho: barulho, danos: danos.map(function (d) { return d.ate > tempo ? (Math.round(d.rumo * GRAUS) + 360) % 360 : null; }), rumo: rumoVisto, aviso: visto.avisoV ? visto.aviso : '', fila: filaAvisos.length, sobreAlvo: sobreAlvo }; },
+      armasDeVerdade: function () { return typeof Armas !== 'undefined' && !window.Armas; },
+    };
+  }
+
+  return {
+    aviso: aviso, objetivo: objetivo, mostrar: mostrar, medir: medir, limparDanos: limparDanos,
+    /** Refaz tudo já (ao começar, ao voltar de uma tela, ao teleportar). */
+    refazer: function () { if (H.ligado) { lento = 0; atualizar(0); } },
+    get objetivoAtual() { return alvo.texto; },
+  };
+})();

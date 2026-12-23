@@ -3,8 +3,8 @@
  * (ponte simulada, rede barrada, pt-BR), começar a partida e conferir.
  *
  *     import { abrir, conferir, opcao, terminar } from './comum.mjs';
- *     const jogo = await abrir();            // { pagina, pg, erros, violacoes, comecar, estado, capturar, fechar }
- *     await jogo.comecar();                  // passa pelo título com Ⓐ
+ *     const jogo = await abrir();            // { pagina, pg, erros, violacoes, entrar, comecar, estado, capturar, fechar }
+ *     await jogo.comecar();                  // toca na porta, vai para a tela cheia e começa um jogo novo
  *     const x = await jogo.pg(() => window.__aguaParada.teste.posicao());
  */
 import fs from 'node:fs';
@@ -43,11 +43,17 @@ function acharChrome() {
 
 const PONTE = `
   window.__pulsyConsole = { version: 4, sessions: true, weaponDeck: true, screen: 'cabin', teste: true };
-  window.__pulsyScreen = function (m) { return m === 'full' || m === 'cabin'; };
+  window.__pulsyScreen = function (m) { window.__ultimoPedidoDeTela = m; return m === 'full' || m === 'cabin'; };
   window.__pulsyCross = function () { return 'padrao'; };
   window.__PULSY_TEST__ = {};
   window.__violacoes = [];
   document.addEventListener('securitypolicyviolation', function (e) { window.__violacoes.push(e.violatedDirective + ' ' + e.blockedURI); });
+  // Como no aparelho: "esconder os botões do jogo" vem LIGADO por padrão.
+  document.addEventListener('DOMContentLoaded', function () {
+    var s = document.createElement('style');
+    s.textContent = '[data-pulsy-touch-controls]{display:none !important}';
+    document.head.appendChild(s);
+  });
   window.__simTela = function (m) {
     window.__pulsyConsole.screen = m;
     if (window.PulsyGame && window.PulsyGame.onScreen) window.PulsyGame.onScreen(m);
@@ -55,8 +61,19 @@ const PONTE = `
   };
 `;
 
-/** Abre o cartucho (--cartucho <arquivo> ou o do jogo). `largura/altura`: 420×370 = cabine, 828×411 = tela cheia. */
-export async function abrir({ largura = 420, altura = 370, escala = 1.75, prefs = null } = {}) {
+const SEM_PONTE = `
+  window.__PULSY_TEST__ = {};
+  window.__violacoes = [];
+  document.addEventListener('securitypolicyviolation', function (e) { window.__violacoes.push(e.violatedDirective + ' ' + e.blockedURI); });
+`;
+export const CABINE = { width: 420, height: 370 };
+
+/**
+ * Abre o cartucho (--cartucho <arquivo> ou o do jogo) como o Console abre: na cabine, 420×370.
+ * `largura/altura` é a TELA CHEIA para onde `entrar()` e `comecar()` levam (828×411 = Galaxy S10).
+ * `console: false` abre como um navegador comum, sem ponte. `ponte`: código a mais, antes do cartucho.
+ */
+export async function abrir({ largura = 828, altura = 411, escala = 1.75, prefs = null, console: noConsole = true, ponte = '' } = {}) {
   const arquivo = path.resolve(opcao('--cartucho') || path.join(AQUI, '../../cartucho.html'));
   const capturas = opcao('--capturas') ? path.resolve(opcao('--capturas')) : null;
   const html = fs.readFileSync(arquivo, 'utf8');
@@ -65,15 +82,16 @@ export async function abrir({ largura = 420, altura = 370, escala = 1.75, prefs 
     executablePath: acharChrome(), headless: true,
     args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
   });
-  const contexto = await navegador.newContext({ viewport: { width: largura, height: altura }, deviceScaleFactor: escala, locale: 'pt-BR' });
+  const contexto = await navegador.newContext({ viewport: noConsole ? CABINE : { width: largura, height: altura }, deviceScaleFactor: escala, locale: 'pt-BR' });
   await contexto.route('**/*', (rota) => (rota.request().url() === ORIGEM
     ? rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html })
     : rota.abort()));
   const pagina = await contexto.newPage();
-  const brutos = [];
+  const brutos = [], rede = [];
+  pagina.on('request', (r) => { if (r.url() !== ORIGEM && !/^(data|blob):/.test(r.url())) rede.push(r.url()); });
   pagina.on('pageerror', (e) => brutos.push(String(e && e.message ? e.message : e)));
   pagina.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') brutos.push(m.text()); });
-  await pagina.addInitScript(PONTE);
+  await pagina.addInitScript(noConsole ? PONTE + ponte : SEM_PONTE + ponte);
   if (prefs) await pagina.addInitScript((p) => { try { localStorage.setItem('agua-parada.prefs.v1', JSON.stringify(p)); } catch (e) { /* segue */ } }, prefs);
   await pagina.goto(ORIGEM, { waitUntil: 'load' });
   const pg = (codigo, arg) => pagina.evaluate(codigo, arg);
@@ -95,9 +113,20 @@ export async function abrir({ largura = 420, altura = 370, escala = 1.75, prefs 
     pagina, pg, estado, botao,
     erros: () => brutos.filter((e) => !/GPU stall|swiftshader|Automatic fallback to software|GroupMarkerNotSet/i.test(e)),
     violacoes: () => pg(() => window.__violacoes),
-    async comecar() { await estado(['titulo', 'erro']); await esperar(450); await botao('a'); return (await estado(['jogando'], 6000)) === 'jogando'; },
+    rede: () => rede,
+    /** Toca na porta e entrega a tela cheia, como o Console. Termina no título (ou em `espera`). */
+    async entrar(espera = ['titulo']) {
+      if (noConsole) {
+        await estado(['porta', 'erro']);
+        await esperar(120);
+        await pagina.mouse.click(200, 200);
+        await this.telaCheia(true);
+      }
+      return estado([...espera, 'erro']);
+    },
+    async comecar() { if ((await pg(() => window.__aguaParada.estado())) !== 'titulo') await this.entrar(); await esperar(450); await botao('a'); return (await estado(['jogando'], 8000)) === 'jogando'; },
     async telaCheia(sim = true) {
-      await pagina.setViewportSize(sim ? { width: 828, height: 411 } : { width: 420, height: 370 });
+      await pagina.setViewportSize(sim ? { width: largura, height: altura } : CABINE);
       await pg((m) => window.__simTela(m), sim ? 'full' : 'cabin'); await esperar(200);
     },
     async capturar(nome) { if (!capturas) return null; fs.mkdirSync(capturas, { recursive: true }); const f = path.join(capturas, nome); await pagina.screenshot({ path: f }); return f; },
