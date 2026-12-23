@@ -189,7 +189,7 @@ var Mundo = (function () {
   function ceu() {
     var m = new THREE.ShaderMaterial({
       name: 'ceu', side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-      uniforms: Palco.uniformes({ ruido: { value: M.texSolo } }),
+      uniforms: Palco.uniformes({ ruido: { value: M.texSolo }, ceuDados: Palco.ceuDados }),
       vertexShader: [
         'varying vec3 vDir;',
         'void main() {',
@@ -198,14 +198,21 @@ var Mundo = (function () {
         '  gl_Position = p.xyww;',
         '}'].join('\n'),
       fragmentShader: [
-        'uniform sampler2D ruido;', 'uniform float tempo;', 'varying vec3 vDir;', Palco.NEVOA_GLSL,
+        'uniform sampler2D ruido;', 'uniform float tempo;', 'uniform vec4 ceuDados[ 7 ];', 'uniform vec4 clima[ 9 ];', 'varying vec3 vDir;', Palco.NEVOA_GLSL,
         'float r( vec2 p ) { return textureLod( ruido, p, 0.0 ).a; }',
         'void main() {',
         '  vec3 d = normalize( vDir );',
         '  float alt = d.y;',
         '  vec3 s = nevoa[ 0 ];',
         '  vec3 c = ceuCor( vec3( d.x, max( alt, 0.0 ), d.z ) );',
-        '  float sol = max( dot( d, s ), 0.0 ), nuvem = 0.0;',
+        '  float sol = max( dot( d, s ), 0.0 ), nuvem = 0.0, fechado = ceuDados[ 1 ].w;',
+        '  if ( ceuDados[ 0 ].w > 0.01 && alt > 0.0 ) {', // estrelas: uma por casa de uma malha no teto, poucas e desiguais
+        '    vec2 q = d.xz / ( 0.35 + alt ) * 34.0, casa = floor( q ), k = fract( sin( vec2( dot( casa, vec2( 127.1, 311.7 ) ), dot( casa, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 );',
+        '    float brilha = fract( k.x * 57.0 + k.y * 13.0 ), raio = 0.05 + 0.085 * brilha * brilha * brilha;',
+        '    float ponto = smoothstep( raio, raio * 0.25, length( fract( q ) - 0.2 - 0.6 * k ) ) * step( 0.56, k.x );',
+        '    float via = r( d.xz * 0.21 + 0.4 ) * ( 1.0 - smoothstep( 0.0, 0.34, abs( dot( d, normalize( vec3( 0.55, 0.42, -0.72 ) ) ) ) ) );', // e um rastro leitoso
+        '    c += ( vec3( 0.78, 0.86, 1.0 ) * ponto * ( 0.25 + 0.75 * brilha ) * ( 0.8 + 0.2 * sin( tempo * ( 1.5 + 3.0 * k.y ) + k.x * 40.0 ) ) + vec3( 0.075, 0.09, 0.13 ) * smoothstep( 0.3, 0.8, via ) ) * ceuDados[ 0 ].w * smoothstep( 0.04, 0.3, alt );',
+        '  }',
         '  if ( alt > 0.015 ) {',
         //   duas camadas de ruído num teto plano; a terceira leitura, um passo na direção do sol, dá o volume
         '    vec2 uv = d.xz / ( alt + 0.2 ) * 0.085;',
@@ -213,11 +220,13 @@ var Mundo = (function () {
         '    float fino = r( uv * 3.1 - v * 1.7 + 0.37 );',
         '    float n = r( uv + v ) * 0.62 + fino * 0.27 + r( uv * 9.7 + v * 2.0 + 0.11 ) * 0.11;',
         '    float n2 = r( uv + v + normalize( s.xz ) * 0.03 ) * 0.62 + fino * 0.27 + 0.055;',
-        '    nuvem = smoothstep( 0.42, 0.68, n ) * smoothstep( 0.03, 0.24, alt );',
+        '    nuvem = smoothstep( 0.42 - 0.34 * fechado, 0.68 - 0.26 * fechado, n ) * smoothstep( 0.03, 0.24, alt );',
         '    float claro = clamp( 0.42 + ( n - n2 ) * 2.6, 0.0, 1.0 );',
-        '    vec3 cn = mix( vec3( 0.44, 0.49, 0.54 ), vec3( 0.86, 0.82, 0.74 ), claro );',
+        '    vec3 cn = mix( ceuDados[ 0 ].rgb, ceuDados[ 1 ].rgb, claro );',
         '    cn += nevoa[ 4 ] * pow( sol, 7.0 ) * ( 0.32 - 0.2 * nuvem );',
-        '    c = mix( c, cn, nuvem * 0.82 );',
+        '    cn += ceuDados[ 2 ].w * vec3( 0.16, 0.2, 0.27 ) * pow( max( dot( d, ceuDados[ 4 ].xyz ), 0.0 ), 24.0 ) * ( 1.0 - 0.5 * nuvem );', // a lua acende a beira da nuvem
+        '    cn += clima[ 8 ].z * vec3( 0.5, 0.55, 0.66 ) * ( 0.25 + claro ) * ( 0.35 + 0.65 * pow( max( dot( d.xz, vec2( sin( ceuDados[ 5 ].x ), -cos( ceuDados[ 5 ].x ) ) ), 0.0 ), 3.0 ) );', // relâmpago dentro dela
+        '    c = mix( c, cn, nuvem * mix( 0.82, 0.96, fechado ) );',
         '  }',
         //   a Serra do Corisco no horizonte: alta ao norte, baixa nos lados, some ao sul (e a emenda do ângulo com ela)
         '  float norte = 0.5 - 0.5 * d.z / max( length( d.xz ), 0.001 );',
@@ -232,12 +241,26 @@ var Mundo = (function () {
         '  vec3 base = nevoaCor( d );',
         '  float frio = 1.0 - 0.75 * smoothstep( 0.0, 0.9, dot( d.xz, s.xz ) * 1.15 );', // do lado do sol a serra não fica azul
         '  float cova = r( vec2( az * 1.3, alt * 3.0 ) );', // encostas e vales na silhueta
-        '  c = mix( c, mix( base, vec3( 0.40, 0.48, 0.57 ), 0.75 * smoothstep( 0.15, 0.9, alt / h1 ) * ( 0.8 + 0.4 * cova ) * frio ), m1 );',
-        '  c = mix( c, mix( base, vec3( 0.29, 0.36, 0.39 ), 0.5 * smoothstep( 0.45, 1.0, alt / h2 ) * ( 0.8 + 0.4 * cova ) * frio ), m2 );',
+        '  c = mix( c, mix( base, ceuDados[ 2 ].rgb, 0.75 * smoothstep( 0.15, 0.9, alt / h1 ) * ( 0.8 + 0.4 * cova ) * frio ), m1 );',
+        '  c = mix( c, mix( base, ceuDados[ 3 ].rgb, 0.5 * smoothstep( 0.45, 1.0, alt / h2 ) * ( 0.8 + 0.4 * cova ) * frio ), m2 );',
         '  float livre = 1.0 - max( m1, m2 );',
-        '  float disco = smoothstep( 0.99925, 0.99955, sol ) * ( 1.0 - nuvem * 0.75 ) * livre;',
-        '  c += vec3( 1.0, 0.86, 0.6 ) * pow( sol, 260.0 ) * 0.16 * livre;',
-        '  c = mix( min( c, vec3( 1.0 ) ), vec3( 1.0, 0.99, 0.93 ), disco );',
+        '  float disco = smoothstep( 0.99925, 0.99955, sol ) * ( 1.0 - nuvem * 0.75 ) * livre * ceuDados[ 3 ].w;',
+        '  c += ceuDados[ 6 ].rgb * pow( sol, 260.0 ) * 0.16 * livre * ceuDados[ 3 ].w;',
+        '  if ( ceuDados[ 2 ].w > 0.01 ) {', // lua quase cheia: mares, borda macia e dois halos
+        '    vec3 L = ceuDados[ 4 ].xyz; float m = max( dot( d, L ), 0.0 ), pano = livre * ( 1.0 - nuvem * 0.8 ) * ceuDados[ 2 ].w;',
+        '    vec3 e = normalize( cross( L, vec3( 0.0, 1.0, 0.0 ) ) ), o = cross( e, L ); vec2 p = vec2( dot( d, e ), dot( d, o ) ) / 0.031;',
+        '    float cheia = smoothstep( 1.0, 0.93, length( p ) ) * step( 0.5, m ), sombra = smoothstep( -0.15, 0.55, length( p - vec2( 1.05, 0.5 ) ) - 0.62 );',
+        '    float mar = r( p * 0.034 + 0.31 ) * 0.7 + r( p * 0.11 + 0.7 ) * 0.3;',
+        '    c += vec3( 0.42, 0.52, 0.7 ) * ( pow( m, 900.0 ) * 0.34 + pow( m, 90.0 ) * 0.17 + pow( m, 14.0 ) * 0.07 ) * pano;',
+        '    c = mix( c, vec3( 0.93, 0.95, 0.93 ) * mix( 0.7, 1.02, smoothstep( 0.36, 0.6, mar ) ) * ( 0.25 + 0.75 * sombra ), cheia * pano );',
+        '  }',
+        '  if ( ceuDados[ 5 ].z > 0.01 && alt < 0.42 ) {', // o raio: uma linha quebrada da nuvem ao chão
+        '    float za = atan( d.x, -d.z ) - ceuDados[ 5 ].x; za -= 6.2832 * floor( za / 6.2832 + 0.5 );',
+        '    float tr = ( r( vec2( alt * 0.9, ceuDados[ 5 ].y ) ) - 0.5 ) * 0.34 + ( r( vec2( alt * 5.0, ceuDados[ 5 ].y + 0.3 ) ) - 0.5 ) * 0.07;',
+        '    float fio = abs( za - tr ), galho = abs( za - tr - ( 0.3 - alt ) * 0.6 * step( alt, 0.3 ) * step( 0.12, alt ) - ( r( vec2( alt * 4.0, ceuDados[ 5 ].y + 0.6 ) ) - 0.5 ) * 0.06 * step( alt, 0.3 ) );',
+        '    c += vec3( 0.85, 0.9, 1.0 ) * ceuDados[ 5 ].z * livre * ( smoothstep( 0.0045, 0.0008, fio ) + 0.35 * smoothstep( 0.06, 0.0, fio ) * smoothstep( 0.06, 0.0, fio ) + step( 0.12, alt ) * step( alt, 0.3 ) * 0.6 * smoothstep( 0.003, 0.0006, galho ) );',
+        '  }',
+        '  c = mix( min( c, vec3( 1.0 ) ), min( ceuDados[ 6 ].rgb * vec3( 1.0, 1.152, 1.55 ), vec3( 1.0 ) ), disco );',
         //   grão de 1 nível: sem ele o degradê faz faixas
         '  c += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 128.0;',
         '  gl_FragColor = vec4( c, 1.0 );',

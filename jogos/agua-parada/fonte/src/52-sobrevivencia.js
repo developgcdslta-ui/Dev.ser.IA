@@ -109,6 +109,7 @@ var Sobrevivencia = (function () {
     if (S.sede <= 0) minguar(4 * m, 'sede');
     if (S.est.sangramento > 0) minguar(4 * m, 'sangramento');
     if (S.est.enjoo > 0) minguar(3 * m, 'enjoo');
+    if (typeof Clima !== 'undefined' && Clima.exposto) minguar((Clima.estado === 'tempestade' ? 3 : 1.5) * m, 'chuva');   // a chuva daqui não é limpa
     for (i = 0; i < ESTADOS.length; i++) { id = ESTADOS[i]; if (S.est[id] > 0 && S.est[id] <= dt) tirarEstado(id); else if (S.est[id] > 0) S.est[id] -= dt; }
     if (S.alivio > 0) S.alivio -= dt;
     if (S.folegoLivre > 0) S.folegoLivre -= dt;

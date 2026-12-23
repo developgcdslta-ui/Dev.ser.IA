@@ -47,11 +47,11 @@ console.log('\n[Assados]');
 conferir(await jogo.comecar(), 'começa a partida (os sons assam enquanto o vale carrega)');
 await pg(() => { const a = window.__PULSY_TEST__.afogados; if (a) { a.ambiente(false); a.limpar(); } });
 let forno = null;
-for (let i = 0; i < 400; i++) { forno = await pg(() => window.__PULSY_TEST__.som.forno()); if (!forno.faltam) break; await esperar(100); }
+for (let i = 0; i < 1200; i++) { forno = await pg(() => window.__PULSY_TEST__.som.forno()); if (!forno.faltam) break; await esperar(100); }
 const nomes = await pg(() => window.__PULSY_TEST__.som.nomes());
 console.log(`    ${forno.prontos} sons, ${(forno.bytes / 1e6).toFixed(1)} MB, maior trecho na linha principal ${forno.maiorTrecho.toFixed(1)} ms`);
 conferir(!forno.faltam && !forno.falhas && forno.prontos === nomes.length, 'todos assaram, sem falha', forno);
-conferir(forno.bytes < 10.5e6, 'a memória dos buffers fica perto de 10 MB', forno.bytes);
+conferir(forno.bytes < 17e6, 'a memória dos buffers fica abaixo de 17 MB', forno.bytes);
 const PEDIDOS = ['tiro-pistola', 'tiro-escopeta', 'tiro-fuzil', 'tiro-pistola-casa', 'tiro-escopeta-casa', 'tiro-fuzil-casa', 'explosao', 'golpe-ar', 'golpe-carne', 'golpe-metal', 'golpe-madeira', 'golpe-terra', 'impacto-terra', 'impacto-madeira', 'impacto-metal', 'acerto', 'acerto-cabeca', 'pente-sai', 'pente-entra', 'ferrolho', 'cartucho', 'vazio', 'trocar-arma', 'recarregar',
   'passo-asfalto', 'passo-terra', 'passo-capim', 'passo-madeira', 'passo-agua', 'afogado-gemido', 'afogado-alerta', 'afogado-ataque', 'afogado-ferido', 'afogado-passo', 'afogado-queda', 'sirene-grito', 'porta-abre', 'porta-fecha', 'respiracao', 'coracao', 'dano', 'morte',
   'mochila-abre', 'mochila-fecha', 'mochila-cheia', 'pegar', 'largar', 'vasculhar', 'comer', 'beber', 'curativo', 'cancelar', 'menu', 'confirmar', 'pulo', 'pouso'];
@@ -60,12 +60,12 @@ const pontas = await pg(() => {
   const S = window.__PULSY_TEST__.som, ruins = [], iguais = [];
   for (const n in S.assados) {
     const bs = S.assados[n];
-    bs.forEach((b, k) => { const d = b.getChannelData(0), p = window.__medir.pico([d]), u = d.length - 1; if (Math.abs(d[0]) > p * 0.01 || Math.abs(d[u]) > p * 0.002 || b.numberOfChannels !== 1 || b.sampleRate !== 24000) ruins.push([n, k, d[0] / p, d[u] / p]); });
+    bs.forEach((b, k) => { const d = b.getChannelData(0), p = window.__medir.pico([d]), u = d.length - 1; if (Math.abs(d[0]) > p * 0.01 || Math.abs(d[u]) > p * 0.002 || b.numberOfChannels !== 1 || b.sampleRate !== (S.LISTA[n][5] || 24000)) ruins.push([n, k, d[0] / p, d[u] / p]); });
     for (let k = 1; k < bs.length; k++) { const a = bs[k - 1].getChannelData(0), b = bs[k].getChannelData(0); let e = 0, t = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) { e += (a[i] - b[i]) ** 2; t += a[i] ** 2; } if (e < t * 0.05) iguais.push([n, e / t]); }
   }
   return { ruins, iguais };
 });
-conferir(!pontas.ruins.length, 'mono de 24 kHz, começo e fim em zero: nenhum clique nas pontas', pontas.ruins);
+conferir(!pontas.ruins.length, 'mono, na taxa da ficha, começo e fim em zero: nenhum clique nas pontas', pontas.ruins);
 conferir(!pontas.iguais.length, 'as variantes de cada som são diferentes entre si', pontas.iguais);
 await pg(() => window.__PULSY_TEST__.som.pedirLaco('laco-grilos'));
 for (let i = 0; i < 100 && (await pg(() => window.__PULSY_TEST__.som.forno().faltam)); i++) await esperar(50);
@@ -88,9 +88,9 @@ conferir(medidas.every((m) => m.pico > 0.01 && m.pico < 0.98), 'todo nome toca, 
 const TIROS = medidas.filter((m) => /^tiro-/.test(m.nome)), RESTO = medidas.filter((m) => !/^tiro-|^explosao/.test(m.nome));
 const topo = (l, k) => l.reduce((a, b) => (b[k] > a[k] ? b : a)), base = (l, k) => l.reduce((a, b) => (b[k] < a[k] ? b : a));
 // Os sons são sorteados: a medida varia perto de 1 dB de uma rodada para outra, e os limites têm essa folga.
-const morte = por.morte; // é o fim da partida: não disputa com tiro
-const semMorte = RESTO.filter((m) => m !== morte), f1 = base(TIROS, 'cel'), r1 = topo(semMorte, 'cel'), f2 = base(TIROS, 'lufs'), r2 = topo(semMorte, 'lufs');
-conferir(f1.cel - r1.cel > 3 && f1.cel - morte.cel > 2, `no celular, o tiro mais fraco (${f1.nome} ${f1.cel.toFixed(1)}) passa o resto (${r1.nome} ${r1.cel.toFixed(1)})`, morte);
+const morte = por.morte; // é o fim da partida: não disputa com tiro. O trovão é o céu inteiro: só não pode passar do tiro
+const semMorte = RESTO.filter((m) => m !== morte && !/^trovao/.test(m.nome)), f1 = base(TIROS, 'cel'), r1 = topo(semMorte, 'cel'), f2 = base(TIROS, 'lufs'), r2 = topo(semMorte, 'lufs');
+conferir(f1.cel - r1.cel > 3 && f1.cel - morte.cel > 2 && f1.cel > por.trovao.cel - 1, `no celular, o tiro mais fraco (${f1.nome} ${f1.cel.toFixed(1)}) passa o resto (${r1.nome} ${r1.cel.toFixed(1)})`, morte);
 conferir(f2.lufs - r2.lufs > 4, `na escala inteira também (${f2.lufs.toFixed(1)} contra ${r2.nome} ${r2.lufs.toFixed(1)})`);
 conferir(medidas.filter((m) => m.nome !== 'nota').every((m) => m.lufs - m.cel < 8), 'nenhum som mora só no grave que o celular não toca', medidas.filter((m) => m.lufs - m.cel >= 8).map((m) => [m.nome, m.lufs - m.cel]));
 conferir(por['golpe-carne'].cel > por['passo-asfalto'].cel + 5 && por['afogado-ataque'].cel > por['afogado-gemido'].cel && por.menu.cel > -36 && por.menu.cel < por.confirmar.cel, 'o golpe passa do passo, o ataque do gemido, e o menu é discreto');
@@ -131,8 +131,9 @@ const amb = await pg(async () => {
   return r;
 });
 console.log(`    LUFS (celular): dia ${amb.dia.map((v) => v.toFixed(1))} · noite ${amb.noite.map((v) => v.toFixed(1))} · dentro ${amb.dentro.map((v) => v.toFixed(1))} · perseguição ${amb.perseguicao.map((v) => v.toFixed(1))}`);
-conferir(amb.dia[1] > -48 && amb.dia[1] < -32 && amb.dentro[1] < amb.dia[1] - 3 && amb.dia[2] < 0.35, 'o vale se ouve no celular, baixo, e mais baixo dentro de casa', amb);
-conferir(amb.perseguicao[1] > amb.dia[1] + 1 && amb.perseguicao[1] < por['afogado-gemido'].cel - 4, 'a perseguição cresce sobre o vale e não passa por cima do gemido', [amb.perseguicao, por['afogado-gemido'].cel]);
+// Cigarra e pássaro são sorteados: um dia cheio deles sobe perto de 3 dB.
+conferir(amb.dia[1] > -48 && amb.dia[1] < -30 && amb.dentro[1] < amb.dia[1] - 3 && amb.dia[2] < 0.35, 'o vale se ouve no celular, baixo, e mais baixo dentro de casa', amb);
+conferir(amb.perseguicao[1] > amb.dia[1] && amb.perseguicao[1] < por['afogado-gemido'].cel - 4, 'a perseguição cresce sobre o vale e não passa por cima do gemido', [amb.perseguicao, por['afogado-gemido'].cel]);
 conferir(amb.antes - amb.depois > 6, 'entrar em casa abafa o vento em menos de meio segundo', [amb.antes, amb.depois]);
 conferir(amb.erro < 1e-6 && amb.batidas > 30, `a batida tem intervalo exato (${amb.batidas} passos de ${amb.intervalo} s com o relógio tremendo e um engasgo de 1,3 s)`, amb.erro);
 

@@ -269,12 +269,19 @@ var Agua = (function () {
   function material() {
     return new THREE.ShaderMaterial({
       name: 'agua', transparent: true, depthWrite: false, fog: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, side: THREE.DoubleSide,
-      uniforms: Palco.uniformes({ solo: { value: Mundo.texSolo }, texSombra: { value: Pedacos.texSombra } }),
+      uniforms: Palco.uniformes({ solo: { value: Mundo.texSolo }, texSombra: { value: Pedacos.texSombra }, ceuDados: Palco.ceuDados }),
       vertexShader: [
         'attribute vec4 aAgua; attribute vec4 aCor; varying vec4 vAgua; varying vec4 vCor; varying vec2 vXZ;', '#include <fog_pars_vertex>',
         'void main() {', '  vAgua = aAgua; vCor = aCor; vXZ = position.xz;', '  vec4 mvPosition = viewMatrix * vec4( position, 1.0 );', '  gl_Position = projectionMatrix * mvPosition;', '#include <fog_vertex>', '}'].join('\n'),
       fragmentShader: [
-        'uniform sampler2D solo; uniform sampler2D texSombra; uniform float tempo; varying vec4 vAgua; varying vec4 vCor; varying vec2 vXZ;', '#include <fog_pars_fragment>',
+        'uniform sampler2D solo; uniform sampler2D texSombra; uniform float tempo; varying vec4 vAgua; varying vec4 vCor; varying vec2 vXZ;', 'uniform vec4 ceuDados[ 7 ];', '#include <fog_pars_fragment>',
+        // anéis da chuva: em cada casa da malha uma gota cai, abre e some, fora de compasso com as outras
+        'vec3 anel( vec2 p, float ritmo ) {',
+        '  vec2 casa = floor( p ), k = fract( sin( vec2( dot( casa, vec2( 127.1, 311.7 ) ), dot( casa, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 );',
+        '  float vez = tempo * ritmo + k.x * 7.0, f = fract( vez ); k = 0.3 + 0.4 * fract( k + floor( vez ) * vec2( 0.37, 0.61 ) );',
+        '  vec2 v = fract( p ) - k; float l = length( v ), a = ( l - f * 0.3 ) * 34.0;',
+        '  return vec3( v / max( l, 0.01 ) * sin( a ), 1.0 ) * exp( -a * a * 0.12 ) * ( 1.0 - f );',
+        '}',
         'void main() {',
         '  float nd = length( vNevoa ); vec3 d = vNevoa / max( nd, 0.001 );',
         '  float grande = vAgua.z, liso = 1.0 / ( 1.0 + nd * 0.05 );',
@@ -284,20 +291,24 @@ var Agua = (function () {
         '  float borda = vAgua.x + ( n1 - 0.5 ) * mix( 1.15, 0.5, grande ) + ( n2 - 0.5 ) * 0.3;',
         '  float agua = smoothstep( 0.16, 0.3, borda ), lama = smoothstep( mix( 0.02, -0.5, grande ), 0.2, borda );',
         '  if ( lama < 0.02 && vCor.a < 0.5 ) discard;',
-        '  vec3 luz = ( vec3( 0.52, 0.55, 0.58 ) + vec3( 0.56, 0.47, 0.34 ) * sol ) * ( 1.0 - 0.3 * som.g );',
+        '  vec3 hora = pow( clima[ 1 ].rgb, vec3( 0.4545 ) ), luz = ( vec3( 0.52, 0.55, 0.58 ) + vec3( 0.56, 0.47, 0.34 ) * mix( 0.55, sol, clima[ 8 ].x ) ) * ( 1.0 - 0.3 * som.g ) * hora;',
         // água parada: o reflexo mal treme
         '  vec2 o1 = texture2D( solo, vXZ * 0.17 + vec2( tempo * 0.006, tempo * 0.004 ) ).ga - 0.5, o2 = texture2D( solo, vXZ * 0.043 - vec2( tempo * 0.003, 0.0 ) ).ag - 0.5;',
         '  vec3 r = normalize( vec3( d.x + ( o1.x * 0.07 + o2.x * 0.05 ) * liso, max( -d.y, 0.0 ) + 0.012 + abs( o1.y ) * 0.05 * liso, d.z + ( o1.y * 0.07 + o2.y * 0.05 ) * liso ) );',
-        '  vec3 refl = nevoaCor( r );',
+        '  vec3 pingo = vec3( 0.0 );',
+        '  if ( clima[ 8 ].y > 0.01 && nd < 26.0 ) { pingo = ( anel( vXZ * 2.3, 1.3 ) + anel( vXZ * 1.7 + 7.3, 1.0 ) + anel( vXZ * 3.1 + 3.1, 1.6 ) ) * clima[ 8 ].y * ( 1.0 - smoothstep( 9.0, 26.0, nd ) ); r = normalize( r + vec3( pingo.x, abs( pingo.x + pingo.y ) * 0.6, pingo.y ) * 0.42 ); }',
+        '  vec3 refl = nevoaCor( r ) + clima[ 8 ].z * vec3( 0.2, 0.22, 0.26 );',
         '  float nu = texture2D( solo, r.xz / ( r.y + 0.2 ) * 0.085 + vec2( 0.0011, -0.0006 ) * tempo ).a;',
-        '  refl = mix( refl, vec3( 0.80, 0.77, 0.71 ), smoothstep( 0.45, 0.7, nu ) * smoothstep( 0.05, 0.3, r.y ) * 0.6 );',
+        '  refl = mix( refl, ceuDados[ 1 ].rgb * vec3( 0.93, 0.94, 0.96 ), smoothstep( 0.45, 0.7, nu ) * smoothstep( 0.05, 0.3, r.y ) * 0.6 );',
         '  float mato = texture2D( solo, vec2( atan( r.x, r.z ) * 0.8, 0.3 ) ).a;', // o que cresce na outra margem, de cabeça para baixo
         '  refl *= mix( 1.0, 0.5, ( 1.0 - smoothstep( 0.03, 0.09 + 0.2 * mato, r.y ) ) * mix( 0.45, 1.0, grande ) );',
         '  float F = 1.0 - clamp( -d.y, 0.0, 1.0 ); F = 0.1 + 0.8 * F * F * F;',
         '  vec3 turva = mix( mix( vec3( 0.17, 0.145, 0.105 ), vec3( 0.34, 0.29, 0.19 ), grande ), vec3( 0.13, 0.145, 0.10 ), smoothstep( 0.03, 0.55, vAgua.y ) ) * luz;',
         '  vec3 c = mix( turva, refl * mix( 0.78, 0.72 + 0.28 * sol, grande ), F );',
         '  float g = max( dot( r, nevoa[ 0 ] ), 0.0 );',
-        '  c += vec3( 1.0, 0.86, 0.62 ) * ( pow( g, 420.0 ) * 0.9 + pow( g, 36.0 ) * 0.13 ) * sol;',
+        '  c += ceuDados[ 6 ].rgb * ( pow( g, 420.0 ) * 0.9 + pow( g, 36.0 ) * 0.13 ) * sol * ceuDados[ 3 ].w;',
+        '  if ( ceuDados[ 2 ].w > 0.01 ) { g = max( dot( r, ceuDados[ 4 ].xyz ), 0.0 ); c += vec3( 0.62, 0.74, 0.95 ) * ( pow( g, 300.0 ) * 0.9 + pow( g, 24.0 ) * 0.1 ) * ceuDados[ 2 ].w * sol; }', // o rastro da lua
+        '  c += hora * pingo.z * 0.1 * agua;',
         // nata de limo em placas, na água grande e perto da beira; espuma suja encostada na lama
         '  float placa = smoothstep( 0.57, 0.66, n1 * 0.72 + n2 * 0.28 + ( 1.0 - smoothstep( 0.2, 1.3, vAgua.y ) ) * 0.05 ) * grande;',
         '  c = mix( c, vec3( 0.36, 0.40, 0.20 ) * luz * ( 0.75 + 0.6 * o1.x ), placa * 0.72 );',
@@ -307,6 +318,7 @@ var Agua = (function () {
         '  float a = mix( lama * mix( 0.62, 0.8, grande ), 0.97, agua );',
         '  c = mix( barro, c, agua );',
         '  if ( vCor.a > 0.5 ) { c = vCor.rgb * luz * ( 0.75 + 0.5 * n2 ); a = 1.0; }',
+        '  c += ( vec3( 0.05 ) + turva ) * min( luzesDePerto( cameraPosition + vNevoa, vec3( 0.0, 1.0, 0.0 ) ), vec3( 1.2 ) ) * 0.75;',
         '  float nf = clamp( ( nd - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 ); nf = nf * ( 1.6 - 0.6 * nf );',
         '  gl_FragColor = vec4( mix( c, nevoaCor( d ), nf ), a );', '}'].join('\n'),
     });
