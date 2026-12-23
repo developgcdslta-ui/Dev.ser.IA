@@ -6,6 +6,9 @@
 //   Clima.faltaChuva   minutos até ela cair (0 se não vem)      .molhado 0..1: chão molhado, seca em ~2 min
 //   Clima.exposto      está chovendo no jogador: sem teto e sem `capa-de-chuva`
 //   Clima.lanterna     1 acesa, 0 apagada      Clima.avancar(horas)   dormir, fabricar      Clima.secar()  zera a chuva
+//   Clima.porLuz(x, y, z, tipo, forca, alcance, rumo, desce) → luz | null      Clima.tirarLuz(luz)
+//     a luz de quem constrói: 'fogo' (chama animada, clareia de dia também), 'holofote' (facho e mancha no chão; rumo e
+//     desce em radianos, rumo 0 = +Z), 'vela', 'poste'. Mude `luz.forca` à vontade (0 apaga). Cabem 12 de uma vez.
 //
 // 1 hora de jogo = 1 minuto. A hora mora em `Jogo.relogio` (é o que se grava); aqui só se anda com ela.
 //
@@ -153,9 +156,10 @@ var Clima = (function () {
   // Uma malha só: miolo e halo de cada luz (aditivos), a chama das fogueiras e o pouco que é sólido (lenha,
   // luminária). O shader dos materiais ilumina em volta das duas mais perto. Alguém acende ao anoitecer.
   // Luz = { x, y, z, tipo: 'vela' | 'fogo' | 'poste', cor, forca, alcance }
-  var L = { malha: null, lista: [], pronto: false, perto: false, forcas: new Float32Array(12) }, MAX_L = 12, TRI_L = 460;
-  var lp, lc, lk, ln = 0;
-  function v(x, y, z, cx, cy, tipo, qual, r, g, b) { if (ln >= TRI_L * 3) return; var a = ln * 3, q = ln * 4; lp[a] = x; lp[a + 1] = y; lp[a + 2] = z; lk[q] = cx; lk[q + 1] = cy; lk[q + 2] = tipo; lk[q + 3] = qual; lc[a] = r; lc[a + 1] = g; lc[a + 2] = b; ln++; }
+  // As 12 primeiras são do mapa e não mudam; as 12 seguintes são de quem constrói: cada uma tem o seu trecho da malha.
+  var MAX_L = 12, MAX_D = 12, TRI_L = 460, TRI_D = 30, L = { malha: null, lista: [], donas: [], pronto: false, fixas: 0, forcas: new Float32Array(MAX_L + MAX_D), vaga: [{ i: -1, k: 0 }, { i: -1, k: 0 }] };
+  var lp, lc, lk, ln = 0, ate = TRI_L * 3;
+  function v(x, y, z, cx, cy, tipo, qual, r, g, b) { if (ln >= ate) return; var a = ln * 3, q = ln * 4; lp[a] = x; lp[a + 1] = y; lp[a + 2] = z; lk[q] = cx; lk[q + 1] = cy; lk[q + 2] = tipo; lk[q + 3] = qual; lc[a] = r; lc[a + 1] = g; lc[a + 2] = b; ln++; }
   function cartaz(l, i, tam, tipo, r, g, b, alto) { // quadrado virado para quem olha; os cantos vão em metros
     var Q = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]; for (var k2 = 0; k2 < 12; k2 += 2) v(l.x, l.y, l.z, Q[k2] * tam, Q[k2 + 1] * tam * (alto || 1), tipo, i, r, g, b);
   }
@@ -167,8 +171,9 @@ var Clima = (function () {
       v(x0 + A[0], y0 + A[1], z0 + A[2], 0, 0, 2, i, R, G, U); v(x1 + A[0], y1 + A[1], z1 + A[2], 0, 0, 2, i, R, G, U); v(x1 + B[0], y1 + B[1], z1 + B[2], 0, 0, 2, i, R, G, U);
       v(x0 + A[0], y0 + A[1], z0 + A[2], 0, 0, 2, i, R, G, U); v(x1 + B[0], y1 + B[1], z1 + B[2], 0, 0, 2, i, R, G, U); v(x0 + B[0], y0 + B[1], z0 + B[2], 0, 0, 2, i, R, G, U); }
   }
-  var CORES_L = { vela: [1, 0.62, 0.27], fogo: [1, 0.5, 0.17], poste: [0.8, 0.95, 0.86] };
-  function luz(x, y, z, tipo, forca, alcanceL) { var i = L.lista.length; if (i >= MAX_L) return null; var l = { x: x, y: y, z: z, tipo: tipo, cor: CORES_L[tipo], forca: forca, alcance: alcanceL, agora: 0, d2: 1e9, i: i, casa: null }; L.lista.push(l); return l; }
+  var CORES_L = { vela: [1, 0.62, 0.27], fogo: [1, 0.5, 0.17], poste: [0.8, 0.95, 0.86], holofote: [0.93, 0.98, 0.86] };
+  function luz(x, y, z, tipo, forca, alcanceL) { var i = L.lista.length; if (i >= MAX_L) return null; var l = novaLuz(x, y, z, tipo, forca, alcanceL, i); L.lista.push(l); return l; }
+  function novaLuz(x, y, z, tipo, forca, alcanceL, i) { return { x: x, y: y, z: z, tipo: tipo, cor: CORES_L[tipo] || CORES_L.vela, forca: forca, cheia: forca || 1, alcance: alcanceL, agora: 0, d2: 1e9, i: i, casa: null, dona: false, ax: 0, ay: 0, az: 0 }; }
 
   function janelaDe(p, deFora) { // a janela mais voltada para quem chega, de preferência sem tábuas
     if (!p.luz) Construcoes.luzEm(p.x, Construcoes.piso(p) + 1, p.z);
@@ -196,11 +201,17 @@ var Clima = (function () {
       return;
     }
   }
+  // Labaredas: cartões em pé que o fragmento recorta em forma de chama, e fagulhas que sobem.
+  function chamas(l, x, y, z, tam) {
+    var i, k2, Q = [-1, 0, 1, 0, 1, 1, -1, 0, 1, 1, -1, 1];
+    for (i = 0; i < 6; i++) { var g = i * 2.4, r = i ? 0.13 : 0, lar = (i ? 0.17 : 0.24) * tam, alto = (i ? 0.42 + ((i * 37) % 10) * 0.035 : 0.95) * tam; for (k2 = 0; k2 < 12; k2 += 2) v(x + Math.cos(g) * r, y, z + Math.sin(g) * r, Q[k2] * lar, Q[k2 + 1] * alto, 4 + i * 0.1, l.i, 1, 1, 1); }
+    for (i = 0; i < 4; i++) for (k2 = 0; k2 < 12; k2 += 2) v(x, y + 0.35, z, Q[k2], Q[k2 + 1] * 2 - 1, 5 + i * 0.23, l.i, 1, 0.55, 0.18);
+  }
   function fogueira(x, z) {
-    var y = Mundo.altura(x, z), l = luz(x, y + 0.45, z, 'fogo', 5.5, 11), i, b; if (!l) return;
-    for (i = 0; i < 7; i++) { var g = i * 0.9 + 0.3, r = 0.5 + (i % 3) * 0.05; tora(x + Math.cos(g) * r - 0.09, y + 0.05, z + Math.sin(g) * r, x + Math.cos(g) * r + 0.09, y + 0.06, z + Math.sin(g) * r + 0.03, 0.12, l.i, 0x7c776c); } // pedras em roda
+    var y = Mundo.altura(x, z), l = luz(x, y + 0.45, z, 'fogo', 5.5, 11), i, g; if (!l) return;
+    for (i = 0; i < 7; i++) { g = i * 0.9 + 0.3; var r = 0.5 + (i % 3) * 0.05; tora(x + Math.cos(g) * r - 0.09, y + 0.05, z + Math.sin(g) * r, x + Math.cos(g) * r + 0.09, y + 0.06, z + Math.sin(g) * r + 0.03, 0.12, l.i, 0x7c776c); } // pedras em roda
     for (i = 0; i < 5; i++) { g = i * 1.257 + 0.5; tora(x + Math.cos(g) * 0.42, y + 0.04, z + Math.sin(g) * 0.42, x - Math.cos(g) * 0.05, y + 0.36, z - Math.sin(g) * 0.05, 0.05, l.i, i % 2 ? 0x3a2c20 : 0x261d17); }
-    for (i = 0; i < 5; i++) { g = i * 2.4; b = { x: x + Math.cos(g) * 0.12, y: y + 0.12, z: z + Math.sin(g) * 0.12 }; var t = 0.5 + ((i * 37) % 10) * 0.045, Q = [-1, 0, 1, 0, 0, 1], k2; for (k2 = 0; k2 < 6; k2 += 2) v(b.x, b.y, b.z, Q[k2] * 0.17, Q[k2 + 1] * t, 4 + i * 0.1, l.i, 1, i % 2 ? 0.42 : 0.62, i % 2 ? 0.08 : 0.2); }
+    chamas(l, x, y + 0.1, z, 1);
     cartaz(l, l.i, 1.9, 0, 0.42, 0.18, 0.05);
   }
   // Os postes saem da mesma conta de 45-cenario: aqui só se acha o mais perto de um lugar.
@@ -223,44 +234,71 @@ var Clima = (function () {
   }
   function montarLuzes() {
     if (L.pronto || typeof Construcoes === 'undefined' || typeof Estradas === 'undefined') return;
-    L.pronto = true; ln = 0; L.lista.length = 0;
+    L.pronto = true; ln = 0; ate = TRI_L * 3; L.lista.length = 0;
     try {
       vela('casa-do-sitio', [-693, 543]); vela('igreja-da-vila', [-430, 290]); vela('casa-3', [-420, 262]); vela('casa-11', [-420, 262]);
       fogueira(-749, 712.5); fogueira(-437, 272); fogueira(-868, 543);
       poste(-735, 690); poste(-500, 262); poste(-535, 655);
     } catch (e) { if (window.console && console.warn) console.warn('[clima] luzes', e && e.message ? e.message : e); }
-    var g = L.malha.geometry; g.setDrawRange(0, ln);
-    g.attributes.position.needsUpdate = g.attributes.aCor.needsUpdate = g.attributes.aLuz.needsUpdate = true;
+    L.fixas = ln; subirLuzes();
   }
+  function subirLuzes() { // o desenho vai até o último trecho em uso; os vagos no meio são triângulos sem área
+    var g = L.malha.geometry, i, n = L.fixas; for (i = 0; i < MAX_D; i++) if (L.donas[i]) n = (TRI_L + (i + 1) * TRI_D) * 3;
+    g.setDrawRange(0, n); g.attributes.position.needsUpdate = g.attributes.aCor.needsUpdate = g.attributes.aLuz.needsUpdate = true;
+  }
+  function porLuz(x, y, z, tipo, forca, alcanceL, rumoL, desce) {
+    if (!L.malha || !CORES_L[tipo]) return null; if (!L.pronto) montarLuzes();
+    var i, l, k2; for (i = 0; i < MAX_D && L.donas[i]; i++); if (i >= MAX_D) return null;
+    l = L.donas[i] = novaLuz(x, y, z, tipo, forca, alcanceL, MAX_L + i); l.dona = true;
+    limparTrecho(i); ln = (TRI_L + i * TRI_D) * 3; ate = ln + TRI_D * 3;
+    if (tipo === 'fogo') { chamas(l, x, y - 0.35, z, 1.05); cartaz(l, l.i, 1.7, 0, 0.42, 0.18, 0.05); } else if (tipo === 'holofote') {
+      var d = Number.isFinite(desce) ? desce : 0.24, r = Number.isFinite(rumoL) ? rumoL : 0; l.ax = Math.sin(r) * Math.cos(d); l.ay = -Math.sin(d); l.az = Math.cos(r) * Math.cos(d); l.cor = [l.ax, l.ay, l.az]; l.alcance = -Math.abs(alcanceL);
+      var Q = [-1, 0, 1, 0, 1, 1, -1, 0, 1, 1, -1, 1]; for (k2 = 0; k2 < 12; k2 += 2) v(x, y, z, Q[k2] * (Q[k2 + 1] ? 3.6 : 0.2), Q[k2 + 1] * 13, 7, l.i, l.ax, l.ay, l.az);      // o facho no ar
+      var m = { x: x + l.ax * 0.06, y: y + l.ay * 0.06, z: z + l.az * 0.06 }; cartaz(m, l.i, 0.17, 1, 1, 1, 0.92); cartaz(m, l.i, 0.8, 0, 0.42, 0.45, 0.38);
+    } else { cartaz(l, l.i, tipo === 'vela' ? 0.05 : 0.2, 1, l.cor[0], l.cor[1], l.cor[2]); cartaz(l, l.i, 0.75, 0, l.cor[0] * 0.4, l.cor[1] * 0.4, l.cor[2] * 0.4); }
+    subirLuzes(); return l;
+  }
+  function limparTrecho(i) { var a = (TRI_L + i * TRI_D) * 9, k2; for (k2 = 0; k2 < TRI_D * 9; k2++) lp[a + k2] = 0; a = (TRI_L + i * TRI_D) * 12; for (k2 = 0; k2 < TRI_D * 12; k2++) lk[a + k2] = 0; }
+  function tirarLuz(l) { var i = l ? L.donas.indexOf(l) : -1; if (i < 0) return; L.donas[i] = null; L.forcas[l.i] = 0; l.agora = 0; limparTrecho(i); subirLuzes(); }
   function malhaDeLuzes() {
-    var g = new THREE.BufferGeometry(); lp = new Float32Array(TRI_L * 9); lc = new Float32Array(TRI_L * 9); lk = new Float32Array(TRI_L * 12);
+    var g = new THREE.BufferGeometry(); var T = TRI_L + TRI_D * MAX_D; lp = new Float32Array(T * 9); lc = new Float32Array(T * 9); lk = new Float32Array(T * 12);
     g.setAttribute('position', new THREE.BufferAttribute(lp, 3)); g.setAttribute('aCor', new THREE.BufferAttribute(lc, 3)); g.setAttribute('aLuz', new THREE.BufferAttribute(lk, 4));
     var m = new THREE.ShaderMaterial({
       name: 'luzes', transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, fog: true, toneMapped: false,
       uniforms: Palco.uniformes({ forcas: { value: L.forcas } }),
       vertexShader: [
-        'attribute vec3 aCor; attribute vec4 aLuz; uniform float tempo; uniform float forcas[ 12 ]; varying vec3 vCor; varying vec3 vP;', '#include <fog_pars_vertex>',
+        'attribute vec3 aCor; attribute vec4 aLuz; uniform float tempo; uniform float forcas[ 24 ]; varying vec3 vCor; varying vec3 vP;', '#include <fog_pars_vertex>',
         'void main() {',
         '  vec3 m = position; float f = forcas[ int( aLuz.w + 0.5 ) ]; vCor = aCor; vP = vec3( aLuz.xy, aLuz.z );',
         '  vec3 dir = vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ][ 0 ] ), cima = vec3( viewMatrix[ 0 ][ 1 ], viewMatrix[ 1 ][ 1 ], viewMatrix[ 2 ][ 1 ] );',
         '  if ( aLuz.z < 1.5 ) {', // miolo e halo: de longe crescem um pouco, para a janela acesa chamar no escuro
         '    float d = distance( m, cameraPosition ), k = aLuz.z < 0.5 ? 1.0 + d * 0.012 : max( 1.0, d * 0.05 );',
         '    m += ( dir * aLuz.x + cima * aLuz.y ) * k; vCor *= f; m += normalize( cameraPosition - m ) * min( 0.3, d * 0.2 ); vP.xy = sign( aLuz.xy );',
-        '  } else if ( aLuz.z > 3.5 ) {', // língua de fogo
-        '    float t = tempo * 7.0 + aLuz.z * 31.0, h = 0.7 + 0.3 * sin( t ) + 0.2 * sin( t * 1.73 );',
-        '    m += dir * ( aLuz.x + sin( t * 0.8 ) * 0.09 * step( 0.01, aLuz.y ) ) + vec3( 0.0, aLuz.y * h * f, 0.0 ); vCor *= f; vP = vec3( aLuz.x, step( 0.01, aLuz.y ), 4.0 );',
+        '  } else if ( aLuz.z > 6.5 ) {', // facho: cartão deitado no eixo da luz, virado para quem olha; de frente some
+        '    vec3 e = aCor, olho = normalize( m - cameraPosition ); m += e * aLuz.y; vec3 la = cross( e, m - cameraPosition ); m += la / max( length( la ), 0.01 ) * aLuz.x;',
+        '    float q = abs( dot( e, olho ) ); vCor = vec3( 0.86, 0.95, 0.80 ) * f * 0.34 * ( 1.0 - q * q * q * q ); vP = vec3( sign( aLuz.x ), aLuz.y > 0.0 ? 1.0 : 0.0, 7.0 );',
+        '  } else if ( aLuz.z > 4.9 ) {', // fagulha
+        '    float t = fract( tempo * 0.55 + aLuz.z * 7.7 ), g = aLuz.z * 40.0 + floor( tempo * 0.55 + aLuz.z * 7.7 ) * 2.3; m += vec3( sin( g ) * 0.3 * t + sin( tempo * 3.0 + g ) * 0.05, t * 1.5, cos( g ) * 0.3 * t );',
+        '    m += ( dir * aLuz.x + cima * aLuz.y ) * 0.011; vCor *= f * ( 1.0 - t ) * 1.6; vP = vec3( 0.0, 0.0, 1.0 );',
+        '  } else if ( aLuz.z > 3.5 ) {', // labareda
+        '    float t = tempo * 7.0 + aLuz.z * 31.0, h = 0.86 + 0.14 * sin( t ) + 0.1 * sin( t * 1.73 );',
+        '    m += dir * aLuz.x * ( 0.5 + 0.5 * f ) + vec3( 0.0, aLuz.y * h * f, 0.0 ); vCor *= f; vP = vec3( sign( aLuz.x ), step( 0.01, aLuz.y ), aLuz.z );',
         '  } else if ( aLuz.z > 2.5 ) vCor *= f;',
         '  vec4 mvPosition = viewMatrix * vec4( m, 1.0 ); gl_Position = projectionMatrix * mvPosition;',
         '#include <fog_vertex>', '}'].join('\n'),
       fragmentShader: [
-        'varying vec3 vCor; varying vec3 vP; uniform vec3 luzCeu;', '#include <fog_pars_fragment>',
+        'varying vec3 vCor; varying vec3 vP; uniform vec3 luzCeu; uniform float tempo;', '#include <fog_pars_fragment>',
         'void main() {',
         '  float nd = length( vNevoa ), nf = clamp( ( nd - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 ); nf *= 1.6 - 0.6 * nf; vec3 c; float a = 0.0;',
         '  if ( vP.z < 0.5 ) { float r = max( 1.0 - length( vP.xy ), 0.0 ); c = vCor * r * r * ( 0.4 + 0.6 * r ) * ( 1.0 - nf * 0.45 ); }', // o halo varre a névoa: some menos que as coisas
         '  else if ( vP.z < 1.5 ) c = vCor * smoothstep( 1.0, 0.25, length( vP.xy ) ) * ( 1.0 - nf * 0.5 );',
         '  else if ( vP.z < 2.5 ) { a = 1.0; vec3 l = clima[ 1 ].rgb * 0.8 + luzesDePerto( cameraPosition + vNevoa, vec3( 0.0, 1.0, 0.0 ) ); c = pow( vCor * vCor * min( l, vec3( 1.6 ) ), vec3( 0.4545 ) ); c = mix( c, nevoaCor( vNevoa / nd ), nf ); }',
         '  else if ( vP.z < 3.5 ) { vec2 q = abs( vP.xy ); c = vCor * ( 0.55 + 0.45 * ( 1.0 - q.y ) ) * step( 0.07, q.x ) * step( 0.05, abs( vP.y - 0.02 ) ) * ( 1.0 - nf ); }',
-        '  else { c = mix( vec3( 1.0, 0.86, 0.45 ), vCor, vP.y ) * ( 1.0 - vP.y * 0.65 ) * step( 0.01, dot( vCor, vec3( 1.0 ) ) ) * ( 1.0 - nf * 0.6 ); a = ( 1.0 - vP.y ) * 0.25; }',
+        '  else if ( vP.z < 6.5 ) {', // a língua sobe torcendo, amarela no miolo e vermelha na beira
+        '    float y = vP.y, q = vP.z * 24.0, x = vP.x + ( sin( y * 5.0 - tempo * 9.0 + q ) * 0.26 + sin( y * 11.0 - tempo * 15.0 + q * 1.7 ) * 0.12 ) * y, w = ( 1.0 - y ) * ( 0.6 + 1.25 * y );',
+        '    float k = smoothstep( w, w * 0.3, abs( x ) ) * smoothstep( 0.0, 0.05, y + 0.02 ), n = k * ( 1.0 - y * 0.75 );',
+        '    c = mix( vec3( 0.95, 0.2, 0.03 ), vec3( 1.0, 0.78, 0.36 ), n ) * k * min( vCor.r, 1.0 ) * ( 1.0 - nf * 0.6 ); a = k * 0.5 * ( 1.0 - y ); }',
+        '  else { float k = max( 1.0 - abs( vP.x ), 0.0 ), y = vP.y; c = vCor * k * k * ( 1.0 - y ) * ( 1.0 - y ) * smoothstep( 0.0, 0.03, y + 0.01 ) * ( 1.0 - nf * 0.5 ); }',
         '  gl_FragColor = vec4( c, a );', '}'].join('\n'),
     });
     L.malha = new THREE.Mesh(g, m); L.malha.name = 'luzes'; L.malha.frustumCulled = false; L.malha.matrixAutoUpdate = false; L.malha.renderOrder = 4; L.malha.visible = false; L.malha.userData.semSombra = true;
@@ -274,21 +312,43 @@ var Clima = (function () {
     if (c > 4.1) return 0.04; if (c > 3.1) return Math.sin(c * 61) > 0.1 ? 0.9 : 0.12;
     return 0.96 + 0.04 * Math.sin(t * 60);
   }
-  function andarLuzes(cam) {
-    var i, l, n0 = -1, n1 = -1, t = agora() / 1000 % 3600, cl = Palco.clima, acesas = limitar((E.escuro - 0.12) * 3, 0, 1), chove = 1 - limitar(E.chuva * 1.6, 0, 1), perto = false;
-    for (i = 0; i < L.lista.length; i++) {
-      l = L.lista[i]; var dx = l.x - cam.x, dz = l.z - cam.z; l.d2 = dx * dx + dz * dz;
-      l.agora = l.d2 > 26000 ? 0 : acesas * tremor(l, t) * (l.tipo === 'fogo' ? chove : 1); L.forcas[i] = l.agora;  // a chuva apaga a fogueira
-      if (l.d2 < 26000 && (acesas > 0 || l.tipo === 'fogo' || l.tipo === 'poste')) perto = true;
-      if (l.agora > 0 && l.d2 < 5600) { if (n0 < 0 || l.d2 < L.lista[n0].d2) { n1 = n0; n0 = i; } else if (n1 < 0 || l.d2 < L.lista[n1].d2) n1 = i; }
+  function andarLuzes(cam, dt) {
+    var i, l, n0 = -1, n1 = -1, m0 = 5600, m1 = 5600, t = agora() / 1000 % 3600, cl = Palco.clima, acesas = limitar((E.escuro - 0.12) * 3, 0, 1), chove = 1 - limitar(E.chuva * 1.6, 0, 1), perto = false;
+    for (i = 0; i < MAX_L + MAX_D; i++) {
+      l = luzDe(i); if (!l) continue; var dx = l.x + l.ax * 9 - cam.x, dz = l.z + l.az * 9 - cam.z; l.d2 = dx * dx + dz * dz;     // do holofote conta o chão que ele clareia
+      if (l.dona) l.agora = l.d2 > 26000 || !(l.forca > 0) ? 0 : (l.tipo === 'fogo' ? 1 : 1 - 0.75 * (1 - Math.max(E.escuro, E.fechado * 0.4))) * (l.tipo === 'holofote' ? 0.985 + 0.015 * Math.sin(t * 47 + i) : tremor(l, t));   // quem a pôs é quem diz se está acesa
+      else l.agora = l.d2 > 26000 ? 0 : acesas * tremor(l, t) * (l.tipo === 'fogo' ? chove : 1);                       // a chuva apaga a fogueira
+      L.forcas[i] = l.agora * (l.dona ? Math.min(1, l.forca / l.cheia) : 1);
+      if (l.d2 < 26000 && (acesas > 0 || l.dona || l.tipo === 'fogo' || l.tipo === 'poste')) perto = true;
+      if (l.agora > 0) { if (l.d2 < m0) { n1 = n0; m1 = m0; n0 = i; m0 = l.d2; } else if (l.d2 < m1) { n1 = i; m1 = l.d2; } }
     }
-    L.malha.visible = perto && ln > 0;
-    porLuz(cl, 16, n0); porLuz(cl, 24, n1);
+    L.malha.visible = perto && L.malha.geometry.drawRange.count > 0;
+    vaga(0, n0, n1, dt); vaga(1, n0, n1, dt); escreverLuz(cl, 16, L.vaga[0]); escreverLuz(cl, 24, L.vaga[1]);
   }
-  function porLuz(cl, p, i) {
-    if (i < 0) { cl[p + 3] = 0; return; }
-    var l = L.lista[i]; cl[p] = l.x; cl[p + 1] = l.y; cl[p + 2] = l.z; cl[p + 3] = l.forca * l.agora * limitar((75 - Math.sqrt(l.d2)) / 20, 0, 1);   // apaga aos poucos antes de perder o lugar
+  function luzDe(i) { return i < MAX_L ? L.lista[i] : L.donas[i - MAX_L]; }
+  // Só duas luzes clareiam o mundo de cada vez. Quem perde o lugar apaga em 0,2 s antes de a outra acender: sem estalo.
+  function vaga(q, n0, n1, dt) {
+    var V2 = L.vaga[q], outra = L.vaga[1 - q].i, l = V2.i >= 0 ? luzDe(V2.i) : null, quer = -1;
+    if (V2.i >= 0 && (V2.i === n0 || V2.i === n1)) { V2.k = Math.min(1, V2.k + dt * 5); return; }
+    if (n0 >= 0 && n0 !== outra) quer = n0; else if (n1 >= 0 && n1 !== outra) quer = n1;
+    if (!l || !(l.agora > 0) || l.d2 >= 5600) { V2.i = quer; V2.k = 1; return; }
+    if (quer < 0) return;
+    V2.k -= dt * 5; if (V2.k <= 0) { V2.i = quer; V2.k = 0; }
+  }
+  function escreverLuz(cl, p, V2) {
+    var l = V2.i >= 0 ? luzDe(V2.i) : null; if (!l) { cl[p + 3] = 0; return; }
+    cl[p] = l.x; cl[p + 1] = l.y; cl[p + 2] = l.z; cl[p + 3] = l.forca * l.agora * V2.k * limitar((75 - Math.sqrt(l.d2)) / 20, 0, 1) * (l.dona && l.tipo === 'fogo' ? 0.25 + 0.75 * E.escuro : 1);   // apaga aos poucos antes de perder o lugar
     cl[p + 4] = l.cor[0]; cl[p + 5] = l.cor[1]; cl[p + 6] = l.cor[2]; cl[p + 7] = l.alcance;
+  }
+  // O holofote é uma luz com rumo: usa a mesma vaga das outras, com o alcance negativo e o rumo no lugar da cor.
+  var PONTO = '  return c.rgb * ( p.w', FACHO = [
+    '  if ( c.w < 0.0 ) {',
+    '    float d = sqrt( d2 ), q = max( 1.0 + d / c.w, 0.0 );',
+    '    return vec3( 0.86, 0.97, 0.84 ) * ( p.w * q * ( 0.35 + 0.65 * q ) * ( 0.28 * smoothstep( 0.66, 0.9, dot( -v, c.rgb ) / max( d, 0.01 ) ) + 0.72 * smoothstep( 0.86, 0.965, dot( -v, c.rgb ) / max( d, 0.01 ) ) ) * ( 0.45 + 0.55 * max( dot( n, v ) / max( d, 0.01 ), 0.0 ) ) * min( 0.2 + d * 0.13, 1.0 ) );',
+    '  }', PONTO].join('\n');
+  function ensinarFacho() {
+    var C2 = THREE.ShaderChunk; if (C2.fog_pars_fragment.indexOf('c.w < 0.0') >= 0) return;
+    if (C2.fog_pars_fragment.indexOf(PONTO) < 0) { faltou.push('facho do holofote'); return; } C2.fog_pars_fragment = C2.fog_pars_fragment.replace(PONTO, FACHO);
   }
 
   // ── lanterna ───────────────────────────────────────────────────────────────────────────────
@@ -312,7 +372,7 @@ var Clima = (function () {
   // ── chuva ──────────────────────────────────────────────────────────────────────────────────
   // Uma malha: riscos que caem numa caixa em volta da câmera (tudo no shader) e respingos que o JavaScript muda
   // de lugar conforme morrem, no chão de verdade. A casa mais perto entra como uma caixa onde nada cai.
-  var C = { malha: null, u: null, a: null, prox: 0, faixa: { start: 0, count: 0 }, casa: null }, RISCOS = 900, RESPINGOS = 96;
+  var C = { malha: null, u: null, a: null, prox: 0, faixa: { start: 0, count: 0 }, casa: null, teto: { x: 0, z: 0, hx: 0, hz: 0, y: 0 } }, RISCOS = 900, RESPINGOS = 96;
   function malhaDaChuva() {
     var nr = RISCOS * 3 + RESPINGOS * 6, pos = new Float32Array(nr * 4), can = new Float32Array(nr * 3), s = Sorte.de(53, 2, 9), i, k2, o = 0;
     for (i = 0; i < RESPINGOS; i++) for (k2 = 0; k2 < 6; k2++, o++) { pos[o * 4 + 1] = -1e4; pos[o * 4 + 3] = -9; can[o * 3] = [-1, 1, 1, -1, 1, -1][k2]; can[o * 3 + 1] = [0, 0, 1, 0, 1, 1][k2]; can[o * 3 + 2] = 2; }
@@ -358,7 +418,11 @@ var Clima = (function () {
     C.u = m.uniforms; C.malha = new THREE.Mesh(g, m); C.malha.name = 'chuva'; C.malha.frustumCulled = false; C.malha.matrixAutoUpdate = false; C.malha.renderOrder = 5; C.malha.visible = false; C.malha.userData.semSombra = true;
     Palco.cena.add(C.malha);
   }
+  function telhadoDaBase(x, y, z) { return typeof Estruturas !== 'undefined' && Estruturas.tetoEm(x, y, z, C.teto); }
   function casaPerto(x, z) {
+    // debaixo do telhado que o jogador fez, ou a dois passos dele: o retângulo de células cobertas
+    var fx = -Math.sin(Jogador.yaw), fz = -Math.cos(Jogador.yaw), q = C.u.casa.value, y0 = Jogador.pos.y + 1, T = C.teto;
+    if (telhadoDaBase(x, y0, z) || telhadoDaBase(x + fx * 2.4, y0, z + fz * 2.4) || telhadoDaBase(x + fx * 5, y0, z + fz * 5)) { C.casa = null; q[0] = T.x; q[1] = T.z; q[2] = T.hx; q[3] = T.hz; q[4] = 1; q[5] = 0; q[6] = T.y; return; }
     var P = Construcoes.predios(), i, melhor = null, menor = 900;
     for (i = 0; i < P.length; i++) { var p = P[i], dx = x - p.x, dz = z - p.z, ax = Math.max(0, Math.abs(dx * p.c - dz * p.s) - p.hx), az = Math.max(0, Math.abs(dx * p.s + dz * p.c) - p.hz), d = ax * ax + az * az; if (d < menor) { menor = d; melhor = p; } }
     C.casa = melhor;
@@ -376,7 +440,7 @@ var Clima = (function () {
     for (i = 0; i < n; i++) {
       var g = Math.random() * 6.283, r = 1 + Math.sqrt(Math.random()) * 7.5, x = cam.x + fx * 4.5 + Math.cos(g) * r, z = cam.z + fz * 4.5 + Math.sin(g) * r, y = Mundo.altura(x, z), o = (de + i) * 24, ag = typeof Agua !== 'undefined' ? Agua.nivel(x, z) : null;
       if (ag !== null && ag > y) y = ag; else if (Estradas.ocupa(x, z, 0)) y += 0.04;
-      if (Construcoes.dentro(x, y + 1, z)) y = -1e4;
+      if (Construcoes.dentro(x, y + 1, z) || (typeof Estruturas !== 'undefined' && Estruturas.coberto(x, y + 1, z))) y = -1e4;
       for (k2 = 0; k2 < 6; k2++) { a[o + k2 * 4] = x; a[o + k2 * 4 + 1] = y; a[o + k2 * 4 + 2] = z; a[o + k2 * 4 + 3] = t; }
     }
     C.prox = (de + n) % RESPINGOS;
@@ -430,7 +494,7 @@ var Clima = (function () {
       E.lento = 0.25; E.sujo = true;
       tempoEm(r.dia * 24 + r.hora, r.dia);
       E.escuro = escuroEm(r.hora); E.fase = faseEm(r.hora);
-      E.debaixo = Construcoes.dentro(p.x, p.y + 1, p.z);
+      E.debaixo = Construcoes.dentro(p.x, p.y + 1, p.z) || (typeof Estruturas !== 'undefined' && Estruturas.coberto(p.x, p.y + 1, p.z));
       E.temLanterna = E.lanternaTeste !== undefined ? E.lanternaTeste : typeof Inventario !== 'undefined' && Inventario.conta('lanterna') > 0;
       E.exposto = E.chuva > 0.05 && !E.debaixo && !(typeof Inventario !== 'undefined' && Inventario.vestido('capa-de-chuva'));
       if (E.chuva > 0) casaPerto(p.x, p.z);
@@ -448,7 +512,7 @@ var Clima = (function () {
     if (E.sujo) { E.sujo = false; pintar(Jogo.relogio.hora); }
     var cl = Palco.clima;
     if (cl[1] > 0.004) { var alvo = Mundo.altura(cam.x, cam.z); E.base = E.base === undefined || Math.abs(E.base - alvo) > 12 ? alvo : misturar(E.base, alvo, Math.min(1, dt * 0.8)); cl[2] = E.base; cl[3] = 2.6; }
-    andarLuzes(cam); andarLanterna(cam, Jogo.estado === 'jogando' ? dt : 0);
+    andarLuzes(cam, dt); andarLanterna(cam, Jogo.estado === 'jogando' ? dt : 0);
     var chove = E.chuva > 0.01; C.malha.visible = chove;
     if (!chove) return;
     C.t = (t0 / 1000 - 0.02) % 3600;
@@ -460,7 +524,7 @@ var Clima = (function () {
   // É texto trocado ANTES da primeira compilação; se o trecho mudou lá, o teste do clima avisa.
   var TROCAS = {
     capim: [['  vCor = aCor.rgb * aCor.rgb * luz;', '  luz += luzesDePerto( mundo, vec3( 0.0, 1.0, 0.0 ) ) * ( 1.0 - 0.3 * clima[ 0 ].x ); luz *= 1.0 - 0.2 * clima[ 0 ].x;\n  vCor = aCor.rgb * aCor.rgb * luz;'], ['som.r * 0.92', 'som.r * 0.92 * clima[ 8 ].x'],
-      ['uniform sampler2D texSombra;', 'uniform vec4 clima[ 9 ];\nvarying float vAceso;\n' + Palco.LUZES_GLSL + '\nuniform sampler2D texSombra;'], ['#include <fog_vertex>', '#include <fog_vertex>\n  vAceso = acesoAqui;'],
+      ['uniform sampler2D texSombra;', 'uniform vec4 clima[ 9 ];\nvarying float vAceso;\n' + Palco.LUZES_GLSL.replace(PONTO, FACHO) + '\nuniform sampler2D texSombra;'], ['#include <fog_vertex>', '#include <fog_vertex>\n  vAceso = acesoAqui;'],
       ['#include <fog_pars_fragment>', 'varying float vAceso;\n#include <fog_pars_fragment>', 1], ['#include <fog_fragment>', 'acesoAqui = vAceso;\n#include <fog_fragment>', 1]],
     ar: [['vec3( 0.16, 0.165, 0.16 )', 'vec3( 0.16, 0.165, 0.16 ) * pow( clima[ 1 ].rgb, vec3( 0.4545 ) )', 1], ['vec4( vL * vF.w, vF.w )', 'vec4( vL * pow( clima[ 1 ].rgb, vec3( 0.4545 ) ) * vF.w, vF.w )', 1], ['mix( vec3( 0.075, 0.08, 0.09 ), n, 0.34 )', 'n * 0.62', 1],
       ['vF.w * 0.8, 0.0 )', 'vF.w * 0.8 * min( clima[ 1 ].r, 1.0 ) * ( 1.0 - clima[ 8 ].y ), 0.0 )', 1]],
@@ -482,7 +546,7 @@ var Clima = (function () {
   function acertarJa() { var r = Jogo.relogio; E.lento = 0; E.anunciar = true; E.sujo = true; tempoEm(r.dia * 24 + r.hora, r.dia); E.escuro = escuroEm(r.hora); E.fase = faseEm(r.hora); }
   Sistemas.registrar({
     nome: 'clima', ordem: 53,
-    iniciar: function () { E.sobraPingo = 0; malhaDeLuzes(); malhaDaChuva(); Palco.aoDesenhar(aoDesenhar); },
+    iniciar: function () { E.sobraPingo = 0; ensinarFacho(); malhaDeLuzes(); malhaDaChuva(); Palco.aoDesenhar(aoDesenhar); },
     novaPartida: zerar, atualizar: andar,
     salvar: function () { return { m: Math.round(E.molhado * 100) / 100, s: E.seco }; },
     carregar: function (d) { E.molhado = d && Number.isFinite(d.m) ? limitar(d.m, 0, 1) : 0; E.seco = d && Number.isFinite(d.s) ? d.s : -1; E.planoDia = -1; acertarJa(); },
@@ -505,14 +569,14 @@ var Clima = (function () {
       E.preso = Number.isFinite(hora) ? hora : -1; E.forcado = E.preso < 0 && chuva === undefined ? -1 : c; if (E.preso >= 0) Jogo.relogio.hora = hora; E.molhado = c > 0 ? 1 : 0; E.raio = 0; E.raioT = 9; acertarJa(); if (c > 0) casaPerto(Jogador.pos.x, Jogador.pos.z); return E.fase;
     },
     raio: function (dist, instante) { relampejar(dist); E.raioVe = true; if (Number.isFinite(instante)) { E.raio = E.raioForca; E.raioT = 0; E.sujo = true; } return E.trovaoEm; },
-    lanterna: function (sim) { E.lanternaTeste = E.temLanterna = sim; }, faltou: function () { return faltou; }, sortear: sortear,
-    estado: function () { return { hora: Jogo.relogio.hora, dia: Jogo.relogio.dia, fase: E.fase, chuva: E.chuva, estado: E.estado, falta: E.falta, fechado: E.fechado, molhado: E.molhado, escuro: E.escuro, dentro: E.dentro, exposto: E.exposto, lanterna: E.lanterna, luzes: L.lista.map(function (l) { return [l.tipo, Math.round(l.x), Math.round(l.y * 10) / 10, Math.round(l.z), l.agora]; }), triLuzes: ln / 3, triChuva: C.malha.geometry.drawRange.count / 3, visiveis: [L.malha.visible, C.malha.visible] }; },
+    lanterna: function (sim) { E.lanternaTeste = E.temLanterna = sim; }, faltou: function () { return faltou; }, sortear: sortear, avancar: avancar,
+    estado: function () { return { hora: Jogo.relogio.hora, dia: Jogo.relogio.dia, fase: E.fase, chuva: E.chuva, estado: E.estado, falta: E.falta, fechado: E.fechado, molhado: E.molhado, escuro: E.escuro, dentro: E.dentro, exposto: E.exposto, lanterna: E.lanterna, luzes: L.lista.concat(L.donas.filter(Boolean)).map(function (l) { return [l.tipo, Math.round(l.x), Math.round(l.y * 10) / 10, Math.round(l.z), l.agora]; }), triLuzes: L.malha.geometry.drawRange.count / 3, vagas: [L.vaga[0].i, L.vaga[1].i], triChuva: C.malha.geometry.drawRange.count / 3, visiveis: [L.malha.visible, C.malha.visible] }; },
     listas: function () { return { clima: Array.from(Palco.clima), nevoa: Array.from(Palco.nevoa), ceu: Array.from(Palco.ceuDados.value) }; },
   };
   return {
     get hora() { return Jogo.relogio.hora; }, get dia() { return Jogo.relogio.dia; }, get fase() { return E.fase; }, get noite() { var h = Jogo.relogio.hora; return h >= ANOITECE_REGRA || h < AMANHECE_REGRA; },
     get chuva() { return E.chuva; }, get estado() { return E.estado; }, get faltaChuva() { return E.falta; }, get molhado() { return E.molhado; }, get escuro() { return Math.min(1, E.escuro + E.fechado * 0.25 * (1 - E.escuro)); },
     get exposto() { return E.exposto; }, get lanterna() { return E.lanterna > 0.5 && E.temLanterna ? 1 : 0; },
-    avancar: avancar, secar: secar,
+    avancar: avancar, secar: secar, porLuz: porLuz, tirarLuz: tirarLuz,
   };
 })();
