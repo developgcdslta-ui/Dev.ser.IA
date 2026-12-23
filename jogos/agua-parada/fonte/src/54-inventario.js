@@ -84,7 +84,7 @@ var Inventario = (function () {
       n = 1;
       var b = Number.isFinite(balas) ? Math.floor(balas) : 0;
       if (atalhoDe(null) >= 0) Armas.dar(id, b);
-      else { por(id, 1); if (b > 0) Armas.darMunicao(id, b); }   // guardada, não tem pente à mão: as balas vão para a reserva
+      else { b -= noPenteDe(id); por(id, 1); if (b > 0) Armas.darMunicao(id, b); }   // guardada, não tem pente à mão: as balas vão para a reserva (menos as que o pente dela ainda conta)
     } else {
       n = Math.min(n, cabe(id));
       if (n <= 0) return 0;
@@ -101,6 +101,38 @@ var Inventario = (function () {
     if (!(I.n[id] >= n)) return false;
     tirar(id, n); pesar();
     return true;
+  }
+
+  // ── trocar uma coisa por outra (fabricar, baú) ───────────────────────────────────────────
+  /** Quantos de `id` caberiam se os pares `saem` ([[id, n], …]) já tivessem saído. Não mexe em nada; `motivo` como em `cabe`. */
+  function cabeTrocando(id, saem) {
+    var antes = I.ordem.slice(), i, q, m;
+    for (i = 0; i < saem.length; i++) if (saem[i][1] > 0) tirar(saem[i][0], saem[i][1]);
+    q = cabe(id); m = I.motivo;
+    for (i = 0; i < saem.length; i++) if (saem[i][1] > 0) por(saem[i][0], saem[i][1]);
+    I.ordem = antes; pesar(); I.motivo = m;
+    return q;
+  }
+  /** Desfaz um `remover`: volta sem perguntar se cabe, porque estava aqui. */
+  function devolver(id, n) { if (ehMunicao(id)) Armas.darMunicao(id, n); else por(id, n); pesar(); }
+  function noPenteDe(id) { var D = Dados.arma(id); return ehArma(id) && D.tipo === 'fogo' ? Math.max(0, Armas.balas(id) - (D.municao ? conta(D.municao) : 0)) : 0; }
+  /** Tira `q` da mochila ou do atalho, sem pôr em lugar nenhum. */
+  function sair(id, q) {
+    var a = ehArma(id) ? atalhoDe(id) : -1;
+    if (a >= 0) { if (!Armas.porAtalho(a, null)) return false; } else if (ehMunicao(id)) Armas.darMunicao(id, -q); else tirar(id, q);
+    pesar();
+    return true;
+  }
+  /**
+   * Entrega `n` de `id` a quem chamou (o baú). Devolve null ou o par pronto para guardar: [id, n] e, em arma de fogo
+   * com bala no pente, [id, 1, balas]. `Armas.porBalas` esvazia o pente que ficou com o nome dela.
+   */
+  function entregar(id, n) {
+    if (!podeLargar(id)) return null;
+    var q = limitar(Number.isFinite(n) ? Math.floor(n) : 1, 1, conta(id)), b = noPenteDe(id);
+    if (!sair(id, q)) return null;
+    if (b > 0 && typeof Armas.porBalas === 'function') Armas.porBalas(id, 0);
+    return b > 0 ? [id, 1, b] : [id, q];
   }
 
   // ── usar ─────────────────────────────────────────────────────────────────────────────────
@@ -200,9 +232,8 @@ var Inventario = (function () {
   /** Larga `n` aos pés, num saco que se pega de volta. Devolve quantos foram. */
   function largar(id, n) {
     if (!podeLargar(id)) return 0;
-    var q = limitar(Number.isFinite(n) ? Math.floor(n) : 1, 1, conta(id)), a = ehArma(id) ? atalhoDe(id) : -1;
-    if (a >= 0) { if (!Armas.porAtalho(a, null)) return 0; } else if (ehMunicao(id)) Armas.darMunicao(id, -q); else tirar(id, q);
-    pesar();
+    var q = limitar(Number.isFinite(n) ? Math.floor(n) : 1, 1, conta(id));
+    if (!sair(id, q)) return 0;
     Saque.soltar(Jogador.pos.x, Jogador.pos.z, id, q);
     som('largar');
     return q;
@@ -280,11 +311,11 @@ var Inventario = (function () {
     dar: function (id, n, balas) { return adicionar(id, n === undefined ? 1 : n, 'teste', balas); }, remover: remover, conta: conta, cabe: cabe, usar: usar, largar: largar, equipar: equipar, guardar: guardar, vestir: vestir, despir: despir,
     esvaziar: function () { zerar(); MUNICOES.forEach(function (m) { Armas.darMunicao(m, -conta(m)); }); pesar(); },
     estado: function () { pesar(); return JSON.parse(JSON.stringify({ peso: I.peso, limite: I.limite, espacos: espacosUsados(), n: I.n, vestido: I.vestido, caida: I.caida, motivo: I.motivo, usando: U.id, escolheAtalho: escolhe(), dano: I.dano })); },
-    pilhas: pilhas,
+    pilhas: pilhas, balas: function (id) { return Armas.balas(id); }, temPorBalas: function () { return typeof Armas.porBalas === 'function'; },
   };
 
   return {
-    adicionar: adicionar, remover: remover, conta: conta, cabe: cabe, usar: usar, impedimento: impedimento, demora: demora, largar: largar, podeLargar: podeLargar,
+    adicionar: adicionar, remover: remover, devolver: devolver, entregar: entregar, cabeTrocando: cabeTrocando, pilhaDe: function (id) { var D = item(id); return D ? pilhaDe(D) : 1; }, ORDEM: ORDEM, conta: conta, cabe: cabe, usar: usar, impedimento: impedimento, demora: demora, largar: largar, podeLargar: podeLargar,
     equipar: equipar, guardar: guardar, vestir: vestir, despir: despir, vestido: vestido, pilhas: pilhas, categoria: categoria, atalhoDe: atalhoDe, ehArma: ehArma, pesar: pesar,
     LUGARES: LUGARES, ESPACOS: ESPACOS, cancelarUso: cancelarUso,
     /** true se dá para escolher o atalho e guardar arma na mochila (precisa de `Armas.porAtalho`). */
