@@ -74,7 +74,7 @@ await pg(() => {
     for (const p of l) { const c = window.altura(p.x, p.z); for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const [x, z] = window.mundo(p, p.hx * i / 4, p.hz * j / 4); const d = Math.abs(window.altura(x, z) - c); if (d > pior) { pior = d; quem = p.id; } if (T.estradas.ocupa(x, z, 0)) estrada++; } }
     return { n: l.length, pior, quem, estrada };
   });
-  conferir(r.n === 27 && r.pior < 0.001, `terreno nivelado sob os ${r.n} prédios`, r);
+  conferir(r.n === 28 && r.pior < 0.001, `terreno nivelado sob os ${r.n} prédios`, r);
   conferir(r.estrada === 0, 'nenhum prédio pisa em estrada', r);
 }
 
@@ -169,6 +169,78 @@ await pg(() => window.ir(-700, 540));
     const [x, z] = window.mundo(p, 8, 4), t = C.raio(x, p.y + 1, z, 0, 1, 0, 20, {}); return { vazou, t, piso: C.pisoEm(x, z, p.y + 1) - p.y, altura: window.__PULSY_TEST__.predios.dentro(x, p.y + 1, z) };
   });
   conferir(g.vazou.length === 0 && g.t && g.t.tipo === 'laje' && Math.abs(g.piso + 0.05) < 0.02 && g.altura, 'o posto girado segura do mesmo jeito e a cobertura fica no lugar', g);
+}
+
+// ── a casa de longe é a mesma casa ──────────────────────────────────────────────────────────
+{
+  const r = await pg(() => {
+    const T = window.__PULSY_TEST__, saida = {}, V = (b) => [b.min, b.max];
+    // Raios horizontais e inclinados contra os triângulos das duas versões: onde a de perto é maciça, a
+    // de longe não pode deixar passar (canto aberto, empena sem encosto) nem sobrar para fora.
+    for (const [id, x, z] of [['casa-do-sitio', -700, 541], ['casa-9', -552, 262], ['farmacia-da-vila', -390, 252], ['igreja-da-vila', -470, 284]]) {
+      window.ir(x, z); saida[id] = T.construcoes(id, true).versoes;
+    }
+    return saida;
+  });
+  // 1 quadro = 13 cm: uma fresta de verdade corre a parede inteira e soma dezenas (a versão antiga dava 48);
+  // um ou dois pontos soltos são arredondamento na emenda de dois triângulos.
+  const ruins = Object.keys(r).filter((k) => r[k].caixa > 0.35 || r[k].frestas > 2 || r[k].silhueta < 0.96);
+  conferir(ruins.length === 0, 'a casa de longe não tem fresta e tem a mesma caixa e a mesma silhueta da de perto', r);
+}
+
+// ── recipientes ─────────────────────────────────────────────────────────────────────────────
+{
+  const lista = () => pg(() => { const T = window.__PULSY_TEST__, v = {}; for (const [x, z] of [[-745, 704], [-700, 540], [-559, 672], [-570, 260], [-450, 252], [-390, 250], [-470, 290], [-434, 176], [-260, 238], [-860, 580]]) { window.ir(x, z); for (const q of T.recipientes.lista()) v[q.id] = [q.tipo, q.predio, q.zona, q.categoria, +q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2)]; } return v; });
+  const a = await lista(); await pg(() => { window.ir(500, 0); window.ir(-900, -700); }); const b = await lista();
+  conferir(JSON.stringify(a) === JSON.stringify(b) && Object.keys(a).length > 100, `os ${Object.keys(a).length} recipientes têm o mesmo id e lugar em duas gerações`, Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).slice(0, 5));
+  const tipos = ['armario', 'geladeira', 'estante', 'fogao', 'comoda', 'caixote', 'mala', 'porta-malas', 'balcao', 'gaveta', 'corpo'];
+  conferir(Object.keys(a).every((k) => tipos.includes(a[k][0]) && /^saque-/.test(a[k][3])), 'tipo e categoria de saque são os do contrato', Object.keys(a).filter((k) => !tipos.includes(a[k][0]) || !/^saque-/.test(a[k][3])));
+  const conta = {}; for (const k in a) if (a[k][1]) conta[a[k][1]] = (conta[a[k][1]] || 0) + 1;
+  const minimo = { 'casa-do-sitio': 4, 'casa-9': 4, 'casa-8': 6, 'casa-2': 6, 'mercadinho-da-vila': 12, 'farmacia-da-vila': 6, 'posto-policial': 6, 'posto-do-trevo': 4, 'oficina-do-entroncamento': 5, 'celeiro-velho': 12, 'igreja-da-vila': 3 };
+  conferir(Object.keys(minimo).every((k) => conta[k] >= minimo[k]), 'cada prédio tem pelo menos os recipientes de 20-mapa.md §6', conta);
+
+  // anda de verdade: da porta, em grade de 25 cm, com o corpo do jogador; cada um tem de ser achado de algum ponto pisado
+  const p = await pg(() => {
+    const T = window.__PULSY_TEST__, C = T.colisao, falta = [], alvo = T.predios.lista();
+    for (const id of ['casa-do-sitio', 'casa-9', 'casa-7', 'casa-0', 'casa-1', 'casa-3', 'casa-4', 'casa-8', 'casa-14', 'casa-2', 'casa-11', 'mercadinho-da-vila', 'farmacia-da-vila', 'posto-policial', 'posto-do-trevo', 'borracharia-do-trevo', 'celeiro-velho', 'igreja-da-vila']) {
+      const p0 = alvo.find((q) => q.id === id); window.ir(p0.x + 1, p0.z + 1); const p = window.predio(id);
+      for (const q of T.predios.portas()) if (q.id.startsWith(id + ':') && !q.aberta) T.predios.usar(q.id);
+      const meus = T.recipientes.lista().filter((q) => q.predio === id), achados = new Set(), P = 0.25, visto = new Set(), fila = [], R = Math.ceil((Math.max(p.hx, p.hz) + (id.startsWith('casa-') ? 10 : 2.5)) / P);
+      const por = (i, j, y) => { const k = i + ',' + j + ',' + Math.round(y); if (visto.has(k) || Math.abs(i) > R || Math.abs(j) > R) return; visto.add(k); fila.push([i, j, y]); };
+      // sai de fora, dos quatro lados
+      for (let s = -R; s <= R; s += 4) for (const [i, j] of [[s, -R], [s, R], [-R, s], [R, s]]) { const x = p.x + i * P, z = p.z + j * P, y = C.pisoEm(x, z, window.altura(x, z) + 1); if (C.livre(x, z, 0.3)) por(i, j, y); }
+      while (fila.length) {
+        const [i, j, y] = fila.pop(), x = p.x + i * P, z = p.z + j * P;
+        if ((i + j) % 2 === 0) for (let a = 0; a < 8; a++) { const q = T.recipientes.perto(x, y, z, Math.cos(a * Math.PI / 4), Math.sin(a * Math.PI / 4), 1.1); if (q) achados.add(q); }
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = { x, y, z, raio: 0.35, altura: 1.75 }; C.mover(k, di * P, dj * P); if (Math.abs(k.x - x - di * P) + Math.abs(k.z - z - dj * P) < 0.02) por(i + di, j + dj, C.pisoEm(k.x, k.z, y + 0.45)); }
+      }
+      for (const q of meus) if (!achados.has(q.id)) falta.push([q.id, +(q.x - p.x).toFixed(1), +(q.z - p.z).toFixed(1), p.rumo]);
+    }
+    return falta;
+  });
+  conferir(p.length === 0, 'todo recipiente de 18 prédios é alcançado andando desde a rua', p);
+
+  const m = await pg(() => {
+    const T = window.__PULSY_TEST__; window.ir(-700, 540); const id = T.recipientes.lista().find((q) => q.predio === 'casa-do-sitio' && q.tipo === 'armario').id, antes = T.cenario.resumo();
+    T.recipientes.marcar(id, true); for (let i = 0; i < 6; i++) window.__aguaParada.teste.avancar(0.05); const meio = T.recipientes.aberto(id), depois = T.cenario.resumo(); window.ir(500, 0); window.ir(-700, 540); const volta = T.recipientes.aberto(id); T.recipientes.marcar(id, false);
+    return { id, meio, volta, desmarca: T.recipientes.aberto(id), malhas: [antes.malhas, depois.malhas], ms: T.cenario.tempos()[3] };
+  });
+  conferir(m.meio === true && m.volta === true && m.desmarca === false && m.malhas[0] === m.malhas[1] && m.ms < 8, `marcar vasculhado troca o móvel sem refazer o pedaço (${m.ms.toFixed(1)} ms) e continua marcado na volta`, m);
+}
+
+// ── letreiros ───────────────────────────────────────────────────────────────────────────────
+{
+  const r = await pg(async () => {
+    const T = window.__PULSY_TEST__, C = T.colisao, l = T.letreiros.lista(), O = T.letreiros.onde, im = new Image(); im.src = T.letreiros.textura(); await im.decode();
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const fraco = [], tapado = [];
+    for (const k in O) { // contraste entre os 10% mais claros e os 10% mais escuros de cada desenho
+      if (k.startsWith('xis')) continue; const q = O[k], d = g.getImageData(q[0] + 12, q[1] + 12, q[2] - 24, q[3] - 24).data, v = []; for (let i = 0; i < d.length; i += 4) v.push(0.2126 * (d[i] / 255) ** 2.2 + 0.7152 * (d[i + 1] / 255) ** 2.2 + 0.0722 * (d[i + 2] / 255) ** 2.2);
+      v.sort((x, y) => x - y); const e = v[v.length * 0.06 | 0], cl = v[v.length * 0.94 | 0]; if ((cl + 0.05) / (e + 0.05) < 3) fraco.push([k, +((cl + 0.05) / (e + 0.05)).toFixed(2)]);
+    }
+    for (const s of l.filter((q) => ['mercado', 'farmacia', 'policia', 'escola', 'padaria', 'borracharia', 'oficina', 'posto', 'vila'].includes(q.qual))) { window.ir(s.x + s.nx * 8, s.z + s.nz * 8); const h = C.raio(s.x + s.nx * 0.2, s.y, s.z + s.nz * 0.2, s.nx, 0, s.nz, 5, {}); if (h && h.tipo !== 'terreno') tapado.push([s.qual, h.tipo, +h.dist.toFixed(1)]); }
+    return { n: l.length, nomes: [...new Set(l.map((q) => q.qual))].length, fraco, tapado, baixos: l.filter((q) => q.y - q.h / 2 < window.altura(q.x, q.z) + 0.3).map((q) => q.qual) };
+  });
+  conferir(r.n > 40 && r.nomes >= 18 && !r.fraco.length && !r.tapado.length && !r.baixos.length, `${r.n} letreiros e avisos legíveis: contraste de 3 ou mais e nada na frente`, r);
 }
 
 // ── caminhão, muitas formas, vazamento, custo ───────────────────────────────────────────────

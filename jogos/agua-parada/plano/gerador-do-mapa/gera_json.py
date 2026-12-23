@@ -16,7 +16,7 @@ NUMERO = {'ermo': 0, 'rodovia': 1, 'vila': 2, 'cidade': 3, 'industrial': 4, 'qua
 
 # Largura x profundidade (m) de cada arquétipo que o jogo já monta (46-construcoes.js).
 MEDIDA = {'casa-terrea': (10, 8), 'sobrado': (8, 10), 'loja': (8, 12), 'mercadinho': (16, 12),
-          'posto': (16, 18), 'oficina': (12, 10), 'galpao': (20, 16)}
+          'posto': (16, 18), 'oficina': (12, 10), 'galpao': (20, 16), 'igreja': (16, 12.8)}
 
 # id do ponto: rumo da frente (0 norte, 1 leste, 2 sul, 3 oeste), e, quando preciso, a posição
 # assentada e o giro fino em graus (o posto acompanha a rodovia, que ali não é paralela à grade).
@@ -29,6 +29,7 @@ MONTAGEM = {
  'farmacia-da-vila': dict(rumo=2),
  'posto-policial': dict(rumo=2),
  'oficina-do-entroncamento': dict(rumo=2),
+ 'igreja-da-vila': dict(rumo=1),  # a porta fica na empena, virada para a praça (norte)
 }
 
 # Casas da Vila do Entroncamento: arquétipo, x, z, rumo, cor (0 a 5)
@@ -52,7 +53,8 @@ def pista(x):
     return reta('n-trevo', 'n-rod-meio', x)
 def na_pista(x, lado): return round(pista(x) + lado, 1)
 
-# Objetos fixos: id, x, z, rumo em graus (0 = frente para o sul, 90 = leste), escala, variação.
+# Objetos fixos: id, x, z, rumo em graus (0 = frente para o sul, 90 = leste), escala, variação e, se for
+# 1, o sétimo campo diz que o objeto chegou depois da cheia (não leva lama nem marca d'água).
 # 'caminhao', 'barreira', 'guard-rail'... podem não existir em Malhas: 45-cenario.js tem o substituto.
 OBJETOS = [
  # o comboio, na mão direita de quem vai para leste; o último tombou atravessado, atrás do jogador
@@ -65,6 +67,12 @@ OBJETOS = [
  ('barril', -768.9, na_pista(-768.9, -4.6), 0, 1, 1), ('barril', -764.2, na_pista(-764.2, 6.3), 0, 1, 0),
  ('barreira', -704, na_pista(-704, -3.6), 78, 1, 0), ('barreira', -703.2, na_pista(-703.2, -0.6), 95, 1, 0), ('barreira', -704, na_pista(-704, 5), 110, 1, 0),
  ('sucata', -690, na_pista(-690, -4), 74, 1, 0),
+ # o que as famílias largaram ao correr: malas (uma por pessoa), roupa, papel, água; e a carga da mineradora
+ ('mala', -764.2, na_pista(-764.2, 1.2), 25, 1, 1), ('mala', -761.5, na_pista(-761.5, -3.4), 140, 1, 2), ('mala', -756.8, na_pista(-756.8, 3.1), 80, 1, 0), ('mala', -742.3, na_pista(-742.3, -1.2), 200, 1, 3), ('mala', -729.6, na_pista(-729.6, 0.6), 310, 1, 1), ('mala', -716.2, na_pista(-716.2, -2.0), 15, 1, 0),
+ ('roupas', -760.6, na_pista(-760.6, -2.6), 0, 1, 0), ('roupas', -743.4, na_pista(-743.4, -0.4), 70, 1, 1), ('papeis', -758.8, na_pista(-758.8, 0.2), 0, 1, 0), ('papeis', -745.2, na_pista(-745.2, 0.6), 130, 1, 0), ('papeis', -718.6, na_pista(-718.6, -0.6), 40, 1, 0),
+ ('brinquedo', -755.2, na_pista(-755.2, -1.6), 60, 1, 1), ('brinquedo', -728.2, na_pista(-728.2, -3.6), 200, 1, 0), ('galoes', -753.6, na_pista(-753.6, 5.9), 30, 1, 1), ('galoes', -738.9, na_pista(-738.9, -5.6), 0, 1, 0),
+ ('caixa-cmc', -741.2, na_pista(-741.2, 5.6), 12, 1, 0), ('caixa-cmc', -740.4, na_pista(-740.4, 6.5), 50, 1, 0), ('caixa-cmc', -727.4, na_pista(-727.4, 6.2), 100, 1, 1), ('colchao', -749.6, na_pista(-749.6, -5.2), 20, 1, 0), ('cadeira', -751.2, na_pista(-751.2, -4.2), 200, 1, 1),
+ ('cone', -706.4, na_pista(-706.4, -4.6), 0, 1, 0), ('cone', -706.8, na_pista(-706.8, 1.4), 40, 1, 1), ('cone', -706.2, na_pista(-706.2, 5.8), 0, 1, 0), ('fita', -704.4, na_pista(-704.4, 2.3), 92, 1, 0),
  # carcaças pela rodovia
  ('sucata', -640, na_pista(-640, 6.6), 300, 1, 0), ('sucata', -598, na_pista(-598, -2.6), 250, 1, 0), ('picape', -455, na_pista(-455, 7.4), 100, 1, 0),
  ('sucata', -380, na_pista(-380, -3.1), 262, 1, 0), ('sucata', -300, na_pista(-300, 2.9), 70, 1, 0), ('sucata', -830, na_pista(-830, -5.4), 282, 1, 0),
@@ -78,14 +86,23 @@ OBJETOS = [
  ('placa', -684, na_pista(-684, -10.5), 270, 1, 0), ('placa', -575, na_pista(-575, 10.5), 90, 1, 0), ('placa', -790, na_pista(-790, 10.5), 270, 1, 0), ('placa', -508, 648, 0, 1, 0),
  # sítio: caixa-d'água, poço, lenha, tambor
  ('caixa-dagua', -688, 512, 0, 1, 0), ('poco', -710, 530, 0, 1, 0), ('barril', -694, 526.5, 0, 1, 1), ('caixote', -706.6, 526, 12, 1, 0), ('caixote', -707.6, 525.4, 50, 0.8, 0),
- ('picape', -684.5, 528, 200, 1, 0),
+ ('picape', -684.5, 528, 200, 1, 0), ('varal', -707.5, 512.5, 90, 1, 0), ('carrinho', -693, 515, 130, 1, 0), ('cocho', -716, 556, 0, 1, 0), ('cocho', -834, 556, 90, 1, 0),
+ # entre a rodovia e o sítio
+ ('cupinzeiro', -744, 662, 0, 1, 1), ('cupinzeiro', -712, 646, 90, 1.2, 0), ('cupinzeiro', -660, 640, 30, 1, 1), ('cupinzeiro', -640, 588, 200, 1.1, 0), ('cupinzeiro', -768, 610, 60, 1, 0), ('mala', -731.5, 653.5, 60, 1, 1), ('bicicleta', -701, 634, 70, 1, 0), ('papeis', -716, 641, 0, 1, 0),
  ('caixote', -871.6, 566, 5, 1, 0), ('barril', -872, 563, 0, 1, 0), ('barril', -872.3, 562.2, 0, 1, 1), ('sucata', -845, 572, 140, 1, 0),
  # posto e borracharia
  ('sucata', -545, 683, 330, 1, 0), ('sedan', -561.5, 681, 282, 1, 0), ('barril', -547.6, 694, 0, 1, 0), ('barril', -547, 694.8, 0, 1, 1),
  ('sucata', -470, 630, 20, 1, 0), ('sedan', -487, 649, 250, 1, 0), ('sucata', -470.5, 646, 200, 1, 0), ('barril', -472.8, 639.5, 0, 1, 0), ('pneus', -474, 643.6, 0, 1, 0), ('pneus', -487.4, 642.4, 0, 1, 1),
  # Vila
  ('caixa-dagua', -560, 130, 0, 2, 0), ('sucata', -540, 257.5, 80, 1, 0), ('sedan', -455, 262.4, 95, 1, 0), ('sucata', -418, 214, 10, 1, 0),
- ('sucata', -496, 552, 170, 1, 0), ('placa', -480, 452, 0, 1, 0),
+ # praça: coreto, bancos, árvores, orelhão e o ponto de onde saiu o comboio da Vila
+ ('coreto', -446, 280, 180, 1, 0), ('banco-praca', -453.5, 274.5, 200, 1, 0), ('banco-praca', -439, 274, 160, 1, 0), ('banco-praca', -437.6, 285.6, 290, 1, 0), ('banco-praca', -461.5, 283, 80, 1, 0), ('banco-praca', -466, 272.4, 180, 1, 0),
+ ('arvore', -459, 271.5, 40, 0.8, 0), ('arvore', -433.2, 272.4, 200, 0.75, 1), ('arvore', -434.6, 288.2, 100, 0.85, 0), ('arvore', -472.5, 287, 300, 0.8, 1), ('arvore', -455.6, 287.6, 10, 0.75, 0),
+ ('orelhao', -429.8, 279, 90, 1, 0), ('orelhao', -429.8, 280.3, 90, 1, 0), ('ponto-onibus', -444, 266.6, 180, 1, 0), ('lixeira', -440.6, 267.4, 180, 1, 0), ('lixeira', -469.4, 273.4, 20, 1, 1),
+ ('mala', -445.6, 265.4, 30, 1, 0, 1), ('mala', -446.6, 265.1, 100, 1, 1, 1), ('mala', -441.8, 265.2, 200, 1, 2, 1), ('roupas', -441.4, 264.6, 0, 1, 0, 1), ('papeis', -449.8, 269.6, 0, 1, 0), ('caixa-cmc', -450.6, 276.4, 20, 1, 0), ('caixa-cmc', -449.8, 277.2, 65, 1, 1), ('galoes', -441.6, 277.2, 0, 1, 0), ('cone', -427.6, 266.4, 0, 1, 0), ('barreira', -425, 252.6, 40, 1, 1),
+ ('lixeira', -406.4, 252.4, 180, 1, 1), ('colchao', -478.4, 266.4, 100, 1, 0), ('cadeira', -500.4, 255.2, 200, 1, 1), ('pneus', -536, 264.6, 0, 1, 1), ('carrinho', -556.4, 255, 240, 1, 0), ('mala', -548.2, 255.4, 100, 1, 1), ('galoes', -574.6, 265.4, 0, 1, 1), ('fita', -423.6, 243, 80, 1, 1), ('barreira', -424, 240, 100, 1, 0),
+ ('placa-vila', -478, 446, 0, 1, 0), ('placa-vila', -628, 266.8, 270, 1, 0), ('placa-vila', -206, 246.6, 90, 1, 0),
+ ('sucata', -496, 552, 170, 1, 0),
 ]
 
 # Cercas: tipo e a linha quebrada. 'arame' = mourões e fios; 'madeira' = a peça de cerca.
@@ -105,6 +122,8 @@ CERCAS = [
  ('madeira', [-712, 536, -712, 508, -686, 508]), ('madeira', [-712, 536, -703, 536]), ('madeira', [-697, 536, -690, 536]),
  # curral do celeiro
  ('madeira', [-846, 552, -828, 552, -828, 572, -846, 572]),
+ # muro do adro da igreja
+ ('muro', [-486, 292, -486, 312, -456, 312, -456, 294]),
  # defensa metálica na curva do trevo
  ('guard-rail', [-532, 671.5, -514, 669.2, -496, 671.2]),
 ]
@@ -115,6 +134,26 @@ POSTES = [
  (['n-vila-oeste', 'n-vila-praca', 'n-vila-leste'], 5.6, 38),
  (['n-vila-praca', 'n-vila-norte'], 5.6, 38),
 ]
+
+# O que se pinta (ou se aplaina) no chão: x, z, meia largura, meio comprimento, giro em graus, tipo.
+# Tipo 0 = calçada de concreto, 1 = patamar (o relevo fica plano ali), 2 = trilha pisada, 3 = borracha de freada.
+def riscos(pontos, meia, tipo, bitola=0):
+    l = []
+    if tipo == 2: # a mancha de terra é redonda: trilha comprida vira uma fila delas
+        fino = [pontos[0]]
+        for (x0, z0), (x1, z1) in zip(pontos, pontos[1:]):
+            n = max(1, round(math.hypot(x1 - x0, z1 - z0) / 3.4)); fino += [(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) for i in range(1, n + 1)]
+        pontos = fino
+    for lado in ((-bitola, bitola) if bitola else (0,)):
+        for (x0, z0), (x1, z1) in zip(pontos, pontos[1:]):
+            c = math.hypot(x1 - x0, z1 - z0); nx, nz = (z1 - z0) / c * lado, -(x1 - x0) / c * lado
+            l.append((round((x0 + x1) / 2 + nx, 2), round((z0 + z1) / 2 + nz, 2), meia, round(c / 2 + (0.12 if tipo == 3 else 1.3), 2), round(math.degrees(math.atan2(x1 - x0, z1 - z0)), 1), tipo))
+    return l
+def freada(x0, lados, passo=4.5): return riscos([(x0 + i * passo, na_pista(x0 + i * passo, d)) for i, d in enumerate(lados)], 0.15, 3, 0.95)
+CHAO = [
+ (-454, 279, 27, 12.4, 0, 1), (-454, 279, 25.6, 11, 0, 0), (-470, 300, 9, 10.4, 0, 1),
+] + riscos([(-759, 687), (-741, 662), (-716, 641), (-688, 624)], 1.5, 2) + riscos([(-700, 508), (-706, 492), (-724, 478)], 1.3, 2) + riscos([(-470, 291), (-470, 288)], 1.6, 2) \
+  + freada(-799, [3.6, 3.4, 2.4, 0.8, -0.4, 0.2, 1.4]) + freada(-762, [3.2, 3.9, 3.8]) + freada(-748.5, [3.2, 3.6, 3.4], 3) + freada(-728, [-1.8, -2.8, -3.0, -2.2, 0.4], 4) + freada(-604, [-0.5, -1.2, -2.6], 4)
 
 def arquetipo(texto):
     m = re.search(r'`([a-z-]+)`', texto)
@@ -176,7 +215,7 @@ def main():
         bloqueios=[dict(id='ponte-velha', no='n-ponte-velha', capitulo=2), dict(id='tunel-do-mirante', no='n-tunel-do-mirante', capitulo=4), dict(id='portao-da-serra', no='n-portao-da-serra', capitulo=5)],
         pois=pois, casas=[list(c) for c in CASAS],
         lotes=[dict(id=l, tipo='base', ret=[x - w // 2, x + w // 2, z - h // 2, z + h // 2]) for (l, x, z, w, h) in LOTES],
-        objetos=[list(o) for o in OBJETOS], cercas=[list(c) for c in CERCAS], postes=[list(p) for p in POSTES])
+        objetos=[list(o) for o in OBJETOS], cercas=[list(c) for c in CERCAS], postes=[list(p) for p in POSTES], chao=[list(c) for c in CHAO])
     assert all(a in idx and b in idx for a, b, _, _ in TRECHOS)
     txt = json.dumps(mapa, ensure_ascii=False, separators=(',', ':'))
     open(sys.argv[1], 'w', encoding='utf-8').write(txt + '\n')

@@ -660,6 +660,8 @@ var Malhas = (function () {
       return;
     }
     var L = tipo === 'placa' ? [0, 0.6, 1.49, 1.51, 2.5, 3] : [0, 0.12, UMIDO, 2.5, 3], XS = [x0], n;
+    // `agua` na paleta (m acima do piso): a enchente parou ali. A parede ganha uma fiada nessa altura.
+    if (p.agua) L = p.agua < 2.9 ? [0, Math.min(0.12, p.agua * 0.5), p.agua, p.agua + 0.035, p.agua < 2.3 ? 2.5 : 2.95, 3] : [0, 0.12, 1.5, 2.5, 3];
     if (x1 - x0 > 0.9) { XS.push(0.62, 1.3); }
     XS.push(x1);
     function alt(j, x) { var y = L[j]; if (y === UMIDO) y = linhaUmida(x); return y < y0 ? y0 : (y > y1 ? y1 : y); }
@@ -680,16 +682,24 @@ var Malhas = (function () {
   // Fecha as pontas e o topo da parede. Recuadas um dedo, para duas paredes seguidas não mostrarem um
   // risco na emenda.
   function pontas(o, p, h) { var r = 0.012, e = E - 0.008; cl(o, r, 0, -e, 2 - r, h, e, p.base, 1 + 2); if (h > 1) cl(o, 0, 0, -E, 2, h, E, p.base, 4); }
-  // Reboco caído: um rasgo irregular com os tijolos à mostra, rente à parede.
-  function rasgo(o, p, x, y, tam, lado, semente) {
+  // Reboco caído: uma falha rente à parede que nasce na base ou na quina, com a borda comida em degraus
+  // e umas fiadas de tijolo gasto à mostra. forma: 0 na base, 1 na quina de baixo, 2 embaixo da janela.
+  function rasgo(o, p, x, forma, tam, lado, semente) {
     if ((p.tipo || 'reboco') !== 'reboco') return;
-    var i, n = 9, borda = [], miolo = [], z = lado * (E + 0.004), P = [];
-    for (i = 0; i < n; i++) {
-      var a = (i + 0.6 * acaso(i * 3 + semente * 2)) * DOIS_PI / n, r = tam * (0.66 + 0.42 * acaso(i * 5 + semente)), px = Math.max(0.03, Math.min(1.97, x + Math.cos(a) * r * 1.25)), py = Math.max(0.13, y + Math.sin(a) * r);
-      borda.push(px, py, z); miolo.push(x + (px - x) * 0.86, y + (py - y) * 0.86, z + lado * 0.002);
+    var i, k, z = lado * (E + 0.004), base = forma === 2 ? 0.5 : 0.13, n = 5, T = [0x8a5a45, 0x7d5341, 0x94664f, 0x86604c], L = [], meio = new THREE.Color(p.base).lerp(new THREE.Color(0x8d8272), 0.6).getHex();
+    for (i = 0; i <= n; i++) { // contorno por fiadas: esquerda e direita em cada altura
+      var f = i / n, w = tam * (forma === 1 ? 1 - f * 0.85 : Math.sin(Math.PI * (0.22 + 0.7 * f))) * (0.78 + 0.45 * acaso(i * 3 + semente)), d = tam * 0.35 * (acaso(i * 7 + semente * 3) - 0.5);
+      L.push([forma === 1 ? 0.03 : Math.max(0.03, x - w + d), Math.min(1.97, (forma === 1 ? 0.03 : x) + w * (forma === 1 ? 1.7 : 1) + d), base + f * tam * (forma === 2 ? 0.75 : 1.25)]);
     }
-    folha(o, borda, p.escuro, 0, 0, lado); folha(o, miolo, COR.tijolo, 0, 0, lado);
-    for (i = -1; i <= 1; i++) { P = [x - tam * 0.62, y + i * tam * 0.33 - 0.012, z + lado * 0.004, x + tam * 0.6, y + i * tam * 0.33 - 0.012, z + lado * 0.004, x + tam * 0.6, y + i * tam * 0.33 + 0.012, z + lado * 0.004, x - tam * 0.62, y + i * tam * 0.33 + 0.012, z + lado * 0.004]; folha(o, P, p.escuro, 0, 0, lado); }
+    for (i = 0; i < n; i++) {
+      var A = L[i], B = L[i + 1], bo = 0.05 + 0.03 * acaso(i + semente);
+      folha(o, [A[0], A[2], z, A[1], A[2], z, B[1], B[2], z, B[0], B[2], z], meio, 0, 0, lado);                               // emboço cinza na borda
+      if (A[1] - A[0] < bo * 2.6 || B[1] - B[0] < bo * 2.6) continue;
+      for (k = 0; k < 2; k++) { // dois tons por fiada, com a junta escura entre elas
+        var m0 = A[0] + (A[1] - A[0]) * (0.35 + 0.3 * acaso(i * 5 + semente)), xa = k ? m0 + 0.012 : A[0] + bo, xb = k ? A[1] - bo : m0, xc = k ? B[1] - bo : m0, xd = k ? m0 + 0.012 : B[0] + bo;
+        folha(o, [xa, A[2] + 0.012, z + lado * 0.002, xb, A[2] + 0.012, z + lado * 0.002, xc, B[2] - 0.006, z + lado * 0.002, xd, B[2] - 0.006, z + lado * 0.002], T[(i * 2 + k + semente) % 4], 0, 0, lado);
+      }
+    }
   }
   // Batente: moldura de madeira em volta de um vão, saliente dos dois lados e forrando a espessura.
   function batente(o, x0, y0, x1, y1, cor, comBase) {
@@ -699,14 +709,21 @@ var Malhas = (function () {
     cl(o, x0, y1, -e, x1, y1 + l, e, cor, 4 + 8 + 16 + 32);
     if (comBase) cl(o, x0 - l - 0.03, y0 - 0.06, -e - 0.04, x1 + l + 0.03, y0, e + 0.04, comBase);
   }
-  function caco(o, a, b, c, z, cor) { folhaDupla(o, [a[0], a[1], z, b[0], b[1], z, c[0], c[1], z], cor, 0, 0, 1); }
+  // Caco: escuro no canto preso ao caixilho e clareando para a ponta solta, com um fio de luz na borda.
+  function caco(o, a, b, c, z, cor) {
+    var i0 = o.c.length, i, k; folhaDupla(o, [a[0], a[1], z, b[0], b[1], z, c[0], c[1], z], cor, 0, 0, 1);
+    for (i = i0; i < o.c.length; i += 3) { var x = o.p[i], y = o.p[i + 1], d = Math.abs(x - a[0]) + Math.abs(y - a[1]), f = d < 0.01 ? 0.3 : (Math.abs(y - b[1]) < 0.01 ? 0.75 : 1.5); for (k = 0; k < 3; k++) o.c[i + k] *= f; }
+    var dx = c[0] - b[0], dy = c[1] - b[1], l = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / l * 0.012, ny = dx / l * 0.012;
+    folhaDupla(o, [b[0], b[1], z + 0.002, c[0], c[1], z + 0.002, c[0] + nx, c[1] + ny, z + 0.002, b[0] + nx, b[1] + ny, z + 0.002], 0xc3d0d0, 0, 0, 1);
+  }
 
   var PECAS = {
     'parede': function (o, p, op) {
       panos(o, p, 0, 2, 0, 3);
       pontas(o, p, 3);
-      if (op.variacao === 1) { rasgo(o, p, 0.75, 0.72, 0.42, 1, 3); rasgo(o, p, 1.3, 1.5, 0.3, -1, 9); }
-      if (op.variacao === 2) { rasgo(o, p, 1.35, 2.05, 0.36, 1, 14); rasgo(o, p, 0.6, 0.55, 0.38, -1, 21); }
+      if (op.variacao === 1) { rasgo(o, p, 0.75, 0, 0.55, 1, 3); rasgo(o, p, 1.2, 0, 0.42, -1, 9); }
+      if (op.variacao === 2) { rasgo(o, p, 0, 1, 0.62, 1, 14); rasgo(o, p, 0, 1, 0.5, -1, 21); }
+      if (op.variacao === 3) { rasgo(o, p, 1.3, 2, 0.5, 1, 31); rasgo(o, p, 0.8, 0, 0.6, -1, 6); }
     },
     'parede-janela': function (o, p, op) {
       panos(o, p, 0, 2, 0, 1); panos(o, p, 0, 0.5, 1, 2.1); panos(o, p, 1.5, 2, 1, 2.1); panos(o, p, 0, 2, 2.1, 3);
@@ -721,9 +738,9 @@ var Malhas = (function () {
         return;
       }
       // o que sobrou do vidro, nos cantos
-      caco(o, [0.5, 1], [0.97, 1], [0.5, 1.38], 0, COR.vidroClaro); caco(o, [1.03, 1.53], [1.03, 1.2], [1.24, 1.53], 0, COR.vidroClaro);
+      caco(o, [0.5, 1], [0.97, 1], [0.5, 1.38], 0, COR.vidroClaro); caco(o, [1.03, 1.53], [1.24, 1.53], [1.03, 1.2], 0, COR.vidroClaro);
       caco(o, [1.5, 2.1], [1.12, 2.1], [1.5, 1.7], 0, COR.vidroClaro); caco(o, [0.5, 1.58], [0.8, 1.58], [0.5, 2.0], 0, COR.vidroClaro);
-      if (op.variacao === 1) rasgo(o, p, 1.2, 0.56, 0.36, 1, 5);
+      if (op.variacao === 1) rasgo(o, p, 1.2, 0, 0.4, 1, 5);
     },
     'parede-porta': function (o, p) {
       var x0 = GRADE.portaX, x1 = x0 + GRADE.portaLargura, h = GRADE.portaAltura;
@@ -841,10 +858,11 @@ var Malhas = (function () {
     },
   };
   // Variações de cada peça (opcoes.variacao); as que não estão aqui têm só a 0.
-  var VARIA_PECA = { 'parede': 3, 'parede-janela': 3, 'telhado': 2, 'cerca': 2 };
+  var VARIA_PECA = { 'parede': 4, 'parede-janela': 3, 'telhado': 2, 'cerca': 2 };
   var DE_CELULA = { piso: 1, teto: 1, telhado: 1, fundacao: 1 };
 
   // Acabamento das peças: umidade na base, sombra sob o teto e manchas que somem nas bordas.
+  var LAMA = rgb(0x7d6a4c);
   function acabarPeca(o, id, p) {
     var i, n = o.p.length / 3, um = rgb(COR.limo), parede = id.indexOf('parede') === 0 || id === 'meia-parede', chapa = p.tipo === 'chapa', fe = rgb(COR.ferrugem), k;
     if (id === 'porta' || id === 'pilar' || id === 'escada' || id === 'portao' || id === 'cerca') {
@@ -857,7 +875,9 @@ var Malhas = (function () {
       if (DE_CELULA[id] && id !== 'telhado') borda *= Math.sin(Math.PI * Math.max(0, Math.min(2, z)) / 2);
       if (parede) {
         var hu = linhaUmida(Math.max(0, Math.min(2, x)));
-        if (y < hu + 0.02) { k = 0.62 * Math.min(1, Math.max(0, (hu - y) / (hu - 0.1))) + 0.04; for (var e = 0; e < 3; e++) o.c[j + e] += (um[e] * 0.75 - o.c[j + e]) * k; }
+        if (p.agua) { // barro até a linha, mais escuro bem na linha e no pé; acima, limpo
+          if (y < p.agua + 0.01) { k = p.agua < 2.9 && y > p.agua - 0.02 ? 0.8 : 0.66 + 0.12 * Math.max(0, 1 - y / 0.6); var la = LAMA; for (var e2 = 0; e2 < 3; e2++) o.c[j + e2] += (la[e2] * (y > p.agua - 0.02 ? 0.62 : 0.95) - o.c[j + e2]) * k; }
+        } else if (y < hu + 0.02) { k = 0.62 * Math.min(1, Math.max(0, (hu - y) / (hu - 0.1))) + 0.04; for (var e = 0; e < 3; e++) o.c[j + e] += (um[e] * 0.75 - o.c[j + e]) * k; }
         if (chapa && y < 0.61) { k = y < 0.1 ? 0.7 : 0.12 + 0.3 * acaso3(Math.round(x * 4) % 8, 3, z > 0 ? 1 : 0); for (e = 0; e < 3; e++) o.c[j + e] += (fe[e] - o.c[j + e]) * k; }
         if (y > 2.5) f *= 1 - 0.38 * (y - 2.5) / 0.5;
         if (y < 0.02) f *= 0.7;

@@ -17,3 +17,7 @@ script recusa prédio em cima de estrada, de outro prédio ou de objeto.
 
 Diferenças da montagem para o plano: o posto do trevo fica em (-559, 691), girado 12,3° para acompanhar a
 pista; o sedã da ponta do comboio fica em (-712, 699).
+
+`chao` é a lista do que se pinta ou se aplaina no chão (`CHAO`): `[x, z, meia largura, meio comprimento,
+giro em graus, tipo]`, com tipo 0 = calçada, 1 = patamar plano, 2 = trilha, 3 = borracha de freada. O sétimo
+campo de um objeto, quando é 1, diz que ele chegou depois da cheia da Vila e não leva lama.
