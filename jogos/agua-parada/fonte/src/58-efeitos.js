@@ -1,13 +1,14 @@
-// Efeitos: o que faz o combate aparecer. Clarão e traçante, faísca, poeira, respingo de água, cápsula
+// Efeitos: o que faz o combate aparecer. Clarão e traçante, faísca, poeira, respingo de água, cápsula, lasca
 // e marca de impacto. Tudo em reservas de tamanho fixo e no máximo 4 chamadas de desenho, e só enquanto
 // houver algo à mostra:
-//   1 partículas (pontos)   2 brilho aditivo (clarão + traçantes)   3 manchas no chão e na parede   4 cápsulas
+//   1 partículas (pontos)   2 brilho aditivo (clarão, traçantes e faíscas em risco)   3 manchas no chão e na
+//   parede   4 miudezas que caem e quicam (cápsula, cartucho, pente vazio, lasca de madeira, caco)
 // Reserva cheia: o mais velho dá lugar ao novo. Nada de textura: a forma sai da cor por vértice ou do ponto.
 // Nunca há sangue: Afogado solta água.
 var Efeitos = (function () {
-  var MAX_P = 180, MAX_T = 14, MAX_M = 36, MAX_C = 14;
+  var MAX_P = 180, MAX_T = 14, MAX_M = 48, MAX_C = 30, MAX_F = 22;
   var LADOS = 7;                       // a mancha é um leque de 7 lados com a borda transparente
-  var TRI_CLARAO = 26;                 // clarão: estrela de frente e labareda ao longo do cano
+  var TRI_CLARAO = 78;                 // clarão: estrela de frente e labareda ao longo do cano
   var pronto = false, cenaDona = null, tela = $('jogo');
 
   // ── partículas ───────────────────────────────────────────────────────────────────────────
@@ -19,27 +20,39 @@ var Efeitos = (function () {
   // cor (linear) e jeito de cada tipo: [r, g, b, opacidade, tamanho, cresce/s, dura, peso, freio]
   var TIPOS = {
     luz: [2.6, 1.6, 0.7, 0.5, 1, 0, 0.055, 0, 0],
-    faisca: [2.6, 1.5, 0.5, 1, 0.035, 0, 0.28, 9, 1.5],
-    poeira: [0.36, 0.29, 0.2, 0.55, 0.16, 0.9, 0.7, 0.6, 4],
+    faisca: [2.6, 1.5, 0.5, 1, 0.022, 0, 0.24, 9, 1.5],
+    poeira: [0.36, 0.29, 0.2, 0.5, 0.16, 1.0, 0.85, 0.5, 4],
+    terra: [0.13, 0.095, 0.06, 1, 0.034, 0, 0.7, 10, 0.8],
+    serragem: [0.5, 0.36, 0.2, 0.5, 0.1, 0.7, 0.55, 0.8, 4],
     lasca: [0.22, 0.14, 0.08, 1, 0.045, 0, 0.6, 10, 1],
     reboco: [0.5, 0.46, 0.4, 0.6, 0.14, 0.7, 0.6, 1.2, 4],
     agua: [0.2, 0.27, 0.29, 0.85, 0.026, 0, 0.6, 9.5, 0.6],
     nevoa: [0.36, 0.43, 0.45, 0.4, 0.14, 1.1, 0.36, 0.6, 3],
-    fumaca: [0.5, 0.5, 0.5, 0.11, 0.05, 0.5, 0.6, -0.5, 3],
+    fumaca: [0.55, 0.55, 0.55, 0.13, 0.05, 0.55, 0.7, -0.5, 3],
+    fio: [0.6, 0.6, 0.6, 0.12, 0.022, 0.16, 0.75, -0.55, 1.6],
     fogo: [2.4, 0.95, 0.2, 0.8, 0.16, 1.1, 0.5, -1.5, 1.6],
     folha: [0.13, 0.16, 0.06, 1, 0.05, 0, 0.8, 5, 2.5],
   };
   var CORES_P = new Float32Array(MAX_P * 3);
   // ── brilho ───────────────────────────────────────────────────────────────────────────────
   var brilho = null, bPos, bCor;
-  var clarao = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 1, t: 1, dura: 0.06, tam: 0.3, giro: 0 };
+  var clarao = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 1, t: 1, dura: 0.06, tam: 0.3, giro: 0, forma: 0, vira: 0 };
+  var fumega = { t: 0, proxima: 0, x: 0, y: 0, z: 0 };         // o fio de fumaça que sobra na boca do cano
+  // faíscas em risco: posição e velocidade; o risco é o caminho do último instante
+  var FX = new Float32Array(MAX_F * 3), FV = new Float32Array(MAX_F * 3), FT = new Float32Array(MAX_F), FD = new Float32Array(MAX_F), proxF = 0;
   var T0 = new Float32Array(MAX_T * 3), T1 = new Float32Array(MAX_T * 3), TT = new Float32Array(MAX_T), TD = new Float32Array(MAX_T), proxT = 0;
   // ── manchas ──────────────────────────────────────────────────────────────────────────────
   var manchas = null, mPos, mCor, MT = new Float32Array(MAX_M), MD = new Float32Array(MAX_M), MA = new Float32Array(MAX_M), MR = new Float32Array(MAX_M), MG = new Float32Array(MAX_M);
   var MC = new Float32Array(MAX_M * 3), MB = new Float32Array(MAX_M * 9), proxM = 0, vivasM = 0;
   // ── cápsulas ─────────────────────────────────────────────────────────────────────────────
   var capsulas = null, CX = new Float32Array(MAX_C), CY = new Float32Array(MAX_C), CZ = new Float32Array(MAX_C), CVX = new Float32Array(MAX_C), CVY = new Float32Array(MAX_C), CVZ = new Float32Array(MAX_C);
-  var CT = new Float32Array(MAX_C), CG = new Float32Array(MAX_C), CCH = new Float32Array(MAX_C), proxC = 0, vivasC = 0;
+  var CT = new Float32Array(MAX_C), CG = new Float32Array(MAX_C), CCH = new Float32Array(MAX_C), CTIPO = new Uint8Array(MAX_C), CQ = new Uint8Array(MAX_C), proxC = 0, vivasC = 0;
+  // miudezas: [raio, comprimento, cor, segundos, quique, giro]
+  var MIUDOS = {
+    curta: [0.0048, 0.02, 0xc9a24a, 5, 0.42, 15], longa: [0.0056, 0.044, 0xc9a24a, 5, 0.42, 13], cartucho: [0.0104, 0.058, 0x9a3a2a, 6, 0.32, 9], granada: [0.021, 0.06, 0xb89a45, 6, 0.3, 7],
+    pente: [0.017, 0.12, 0x26292a, 7, 0.16, 3], cilindro: [0.034, 0.22, 0x7d3a2e, 7, 0.16, 2], lasca: [0.0045, 0.05, 0xb08a5a, 2.2, 0.2, 17], caco: [0.009, 0.014, 0x8d8778, 2.4, 0.25, 12],
+  };
+  var NOMES_M = Object.keys(MIUDOS), corM = new THREE.Color(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), corE = new THREE.Vector3();
 
   var sorte = Sorte.de(58, 1, 1);
   var _m = new THREE.Matrix4(), _e = new THREE.Euler(), NADA = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -70,7 +83,7 @@ var Efeitos = (function () {
         + 'gl_FragColor = vec4(vc.rgb, vc.a * (vc.a > 0.8 ? 1.0 : 1.0 - r));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
     }), 'particulas', 6);
 
-    var nb = (TRI_CLARAO + MAX_T * 2) * 3;
+    var nb = (TRI_CLARAO + MAX_T * 2 + MAX_F) * 3;
     g = new THREE.BufferGeometry();
     bPos = dinamico(new Float32Array(nb * 3), 3); bCor = dinamico(new Float32Array(nb * 3), 3);
     g.setAttribute('position', bPos); g.setAttribute('color', bCor);
@@ -81,11 +94,12 @@ var Efeitos = (function () {
     g.setAttribute('position', mPos); g.setAttribute('color', mCor);
     manchas = malha(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), 'manchas', 2);
 
-    var c = Malhas.prisma(5, 0.0045, 0.018, 0xc9a24a);
-    c.translate(0, -0.011, 0);
+    var c = Malhas.prisma(6, 1, 1, 0xffffff);
+    c.translate(0, -0.5, 0);
     capsulas = new THREE.InstancedMesh(c, Malhas.material('cenario'), MAX_C);
     capsulas.name = 'efeitos-capsulas'; capsulas.frustumCulled = false; capsulas.matrixAutoUpdate = false; capsulas.visible = false;
-    for (i = 0; i < MAX_C; i++) capsulas.setMatrixAt(i, NADA);
+    for (i = 0; i < MAX_C; i++) { capsulas.setMatrixAt(i, NADA); capsulas.setColorAt(i, corM.set(0xffffff)); }
+    capsulas.instanceColor.setUsage(THREE.DynamicDrawUsage);
     cenaDona.add(capsulas);
     pronto = true;
     limpar();
@@ -98,6 +112,8 @@ var Efeitos = (function () {
     for (i = 0; i < MAX_T; i++) TT[i] = TD[i] = 0;
     for (i = 0; i < MAX_M; i++) { MT[i] = 1; MD[i] = 0; }
     for (i = 0; i < MAX_C; i++) { CT[i] = 0; if (capsulas) capsulas.setMatrixAt(i, NADA); }
+    for (i = 0; i < MAX_F; i++) FT[i] = FD[i] = 0;
+    fumega.t = 0;
     clarao.t = 1; vivasP = vivasM = vivasC = 0;
     if (!pronto) return;
     aTam.array.fill(0); aTam.needsUpdate = true;
@@ -122,16 +138,22 @@ var Efeitos = (function () {
     }
   }
 
-  /** Clarão na boca da arma, virado para (dx, dy, dz). Um de cada vez: o novo substitui o velho. */
+  /**
+   * Clarão na boca da arma, virado para (dx, dy, dz). Um de cada vez: o novo substitui o velho. A forma é
+   * sorteada a cada tiro sem repetir a última: estrela, línguas compridas ou bola rasgada.
+   */
   function acender(x, y, z, dx, dy, dz, tamanho) {
     if (!garantir()) return;
     clarao.x = x; clarao.y = y; clarao.z = z; clarao.dx = dx; clarao.dy = dy; clarao.dz = dz;
-    clarao.t = 0; clarao.tam = tamanho; clarao.giro = sorte() * 6.28; clarao.dura = 0.055;
+    clarao.t = 0; clarao.tam = tamanho * (0.85 + sorte() * 0.3); clarao.giro = sorte() * 6.28; clarao.dura = 0.055;
+    clarao.forma = (clarao.forma + 1 + Math.floor(sorte() * 2)) % 3;
     soltar('luz', 1, x, y, z, 0, 0, 0, 0, 0); tam[(proxP + MAX_P - 1) % MAX_P] = tamanho * 4.2;
-    soltar('fumaca', 3, x, y, z, dx * 0.7, 0.35, dz * 0.7, 1.1, 0.25);
+    soltar('fumaca', 3 + Math.round(tamanho * 14), x + dx * tamanho, y + dy * tamanho, z + dz * tamanho, dx * 0.9, 0.3, dz * 0.9, 1.2, 0.25);
+    fumega.t = 0.55 + tamanho * 2; fumega.proxima = 0.07; fumega.x = x; fumega.y = y; fumega.z = z;
   }
   /** O clarão acompanha a boca da arma enquanto dura (a câmera se mexe). */
   function seguir(x, y, z, dx, dy, dz) {
+    fumega.x = x; fumega.y = y; fumega.z = z;
     if (clarao.t >= clarao.dura) return;
     clarao.x = x; clarao.y = y; clarao.z = z; clarao.dx = dx; clarao.dy = dy; clarao.dz = dz;
   }
@@ -177,14 +199,32 @@ var Efeitos = (function () {
     mPos.needsUpdate = true; mCor.needsUpdate = true;
   }
 
-  /** Cápsula ejetada da arma em (x, y, z), para a direita (rx, rz) de quem atira. */
-  function capsula(x, y, z, rx, rz) {
+  /**
+   * Miudeza que cai, gira e quica: sai de (x, y, z) com a velocidade (vx, vy, vz). `tipo` em MIUDOS:
+   * 'curta' (padrão), 'longa', 'cartucho', 'granada', 'pente', 'cilindro', 'lasca', 'caco'.
+   */
+  function capsula(x, y, z, vx, vy, vz, tipo) {
     if (!garantir()) return;
-    var i = proxC; proxC = (proxC + 1) % MAX_C;
-    CX[i] = x; CY[i] = y; CZ[i] = z; CT[i] = 4; CG[i] = sorte() * 6;
-    CVX[i] = rx * (1.3 + sorte() * 0.8) + s1() * 0.3; CVY[i] = 1.6 + sorte() * 0.9; CVZ[i] = rz * (1.3 + sorte() * 0.8) + s1() * 0.3;
-    CCH[i] = Colisao.pisoEm(x, z, y) + 0.008;
+    var i = proxC, k = NOMES_M.indexOf(tipo); proxC = (proxC + 1) % MAX_C;
+    if (k < 0) k = 0;
+    var T = MIUDOS[NOMES_M[k]];
+    CTIPO[i] = k; CQ[i] = 0;
+    CX[i] = x; CY[i] = y; CZ[i] = z; CT[i] = T[3] * (0.8 + sorte() * 0.4); CG[i] = sorte() * 6;
+    CVX[i] = vx + s1() * 0.15; CVY[i] = vy; CVZ[i] = vz + s1() * 0.15;
+    CCH[i] = Colisao.pisoEm(x, z, y) + T[0];
+    capsulas.setColorAt(i, corM.set(T[2])); capsulas.instanceColor.needsUpdate = true;
     capsulas.visible = true;
+  }
+  /** `n` faíscas em risco saindo de (x, y, z) para (dx, dy, dz). */
+  function riscar(n, x, y, z, dx, dy, dz, forca) {
+    if (!garantir()) return;
+    for (var k = 0; k < n; k++) {
+      var i = proxF; proxF = (proxF + 1) % MAX_F;
+      var f = forca * (0.4 + sorte() * 0.9);
+      FX[i * 3] = x; FX[i * 3 + 1] = y; FX[i * 3 + 2] = z;
+      FV[i * 3] = (dx + s1() * 0.85) * f; FV[i * 3 + 1] = (dy + s1() * 0.85) * f; FV[i * 3 + 2] = (dz + s1() * 0.85) * f;
+      FT[i] = 0; FD[i] = 0.12 + sorte() * 0.2;
+    }
   }
 
   // Material do que foi atingido: dá a cor da poeira, a marca e o som.
@@ -209,21 +249,24 @@ var Efeitos = (function () {
     normalDe(alvo, dx, dy, dz, _n);
     var nx = _n.x, ny = _n.y, nz = _n.z, q = forte ? 1 : 0.6;
     x += nx * 0.03; y += ny * 0.03; z += nz * 0.03;
-    if (m === 'terra') {
+    var k, n;
+    if (m === 'terra') {                                          // jorro de terra e poeira que fica no ar
+      soltar('terra', Math.round(9 * q), x, y, z, nx * 0.7 - dx * 0.25, 1.35, nz * 0.7 - dz * 0.25, 2.9, 0.45);
       soltar('poeira', Math.round(6 * q), x, y, z, nx * 0.6, 1, nz * 0.6, 1.9, 0.45);
-      soltar('lasca', Math.round(5 * q), x, y, z, nx, 1.3, nz, 2.8, 0.6);
-      marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.1, 0x2e2418, 0.7, 14);
-    } else if (m === 'madeira') {
-      soltar('lasca', Math.round(8 * q), x, y, z, nx, ny + 0.4, nz, 2.6, 0.7);
-      soltar('poeira', 3, x, y, z, nx, ny + 0.2, nz, 1, 0.4);
-      marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.05, 0x17100a, 0.95, 20);
-    } else if (m === 'metal') {
-      soltar('faisca', Math.round(14 * q), x, y, z, nx, ny + 0.35, nz, 4.4, 0.8);
-      marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.045, 0x101113, 0.95, 20);
+      marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.13, 0x4a3a26, 0.45, 14); marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.055, 0x15100a, 0.9, 14);
+    } else if (m === 'madeira') {                                 // lascas que voam e caem, serragem, miolo claro no furo
+      n = Math.round(6 * q);
+      for (k = 0; k < n; k++) capsula(x, y, z, nx * (1 + sorte() * 1.8) + s1() * 0.9, 0.5 + sorte() * 1.9, nz * (1 + sorte() * 1.8) + s1() * 0.9, 'lasca');
+      soltar('serragem', 3 + Math.round(2 * q), x, y, z, nx, ny + 0.25, nz, 1.3, 0.4);
+      marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.058, 0xc09a66, 0.85, 20); marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.03, 0x0d0806, 1, 20);
+    } else if (m === 'metal') {                                   // chuva de faíscas em risco e a chapa amassada, com a tinta aberta
+      riscar(Math.round(15 * q), x, y, z, nx - dx * 0.2, ny + 0.3, nz - dz * 0.2, 6.5);
+      soltar('faisca', Math.round(3 * q), x, y, z, nx, ny + 0.35, nz, 3.6, 0.8); soltar('luz', 1, x, y, z, 0, 0, 0, 0, 0); tam[(proxP + MAX_P - 1) % MAX_P] = 0.28 * q;
+      marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.05, 0xaab0b0, 0.75, 20); marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.026, 0x08090a, 1, 20);
     } else {
-      soltar('reboco', Math.round(6 * q), x, y, z, nx, ny + 0.2, nz, 1.7, 0.45);
-      soltar('faisca', Math.round(3 * q), x, y, z, nx, ny + 0.3, nz, 3, 0.8);
-      marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.065, 0x2a2723, 0.9, 20);
+      soltar('reboco', Math.round(6 * q), x, y, z, nx, ny + 0.2, nz, 1.7, 0.45); riscar(Math.round(3 * q), x, y, z, nx, ny + 0.3, nz, 4);
+      n = Math.round(4 * q); for (k = 0; k < n; k++) capsula(x, y, z, nx * (0.8 + sorte() * 1.4) + s1() * 0.7, 0.4 + sorte() * 1.4, nz * (0.8 + sorte() * 1.4) + s1() * 0.7, 'caco');
+      marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.085, 0xb9b2a2, 0.6, 20); marcar(alvo.x, alvo.y, alvo.z, nx, ny, nz, 0.034, 0x191613, 1, 20);
     }
     return m;
   }
@@ -233,6 +276,7 @@ var Efeitos = (function () {
     var n = Math.round(7 + forca * 11);
     soltar('agua', n, x, y, z, dx * 0.7, 0.5, dz * 0.7, 2.2 + forca * 1.8, 0.6);
     soltar('agua', Math.round(n * 0.4), x, y, z, -dx * 0.5, 0.6, -dz * 0.5, 1.8, 0.5);
+    soltar('agua', Math.round(n * 0.35), x, y, z, dx * 0.1, 1.5, dz * 0.1, 2.0 + forca, 0.35);   // coroa para cima, que chove de volta
     soltar('nevoa', 2 + Math.round(forca * 3), x, y, z, dx * 0.4, 0.25, dz * 0.4, 1.2, 0.35);
   }
   /** Poça no chão embaixo do corpo caído. */
@@ -247,12 +291,17 @@ var Efeitos = (function () {
     p[o] = x; p[o + 1] = y; p[o + 2] = z; c[o] = r; c[o + 1] = g; c[o + 2] = b;
   }
   // Estrela de `pontas` com o centro branco e a borda preta (no aditivo, preto = nada), no plano (u, w).
+  // Miolo quase branco e pequeno, meio laranja e ponta que se apaga: 3 triângulos por gomo, sem borda dura.
+  function ponta(k, tri, r, cava, giro) { k %= tri; return (k & 1) ? r * cava : r * (0.68 + 0.32 * Math.sin(k * 2.3 + giro * 3)); }
   function estrela(o, tri, x, y, z, ux, uy, uz, wx, wy, wz, r, brilhoC, giro, cava) {
+    var B = brilhoC, M = 0.42, a = 0.55 * B, b = 0.25 * B, c = 0.055 * B;
     for (var k = 0; k < tri; k++) {
-      var a0 = giro + k / tri * 6.2832, a1 = giro + (k + 1) / tri * 6.2832, r0 = (k & 1) ? r * cava : r * (0.8 + 0.2 * Math.sin(k * 2.3 + giro)), r1 = (k & 1) ? r * (0.8 + 0.2 * Math.sin((k + 1 === tri ? 0 : k + 1) * 2.3 + giro)) : r * cava;
-      vert(o++, x, y, z, 2.6 * brilhoC, 1.7 * brilhoC, 0.75 * brilhoC);
-      vert(o++, x + (ux * Math.cos(a0) + wx * Math.sin(a0)) * r0, y + (uy * Math.cos(a0) + wy * Math.sin(a0)) * r0, z + (uz * Math.cos(a0) + wz * Math.sin(a0)) * r0, 0, 0, 0);
-      vert(o++, x + (ux * Math.cos(a1) + wx * Math.sin(a1)) * r1, y + (uy * Math.cos(a1) + wy * Math.sin(a1)) * r1, z + (uz * Math.cos(a1) + wz * Math.sin(a1)) * r1, 0, 0, 0);
+      var a0 = giro + k / tri * 6.2832, a1 = giro + (k + 1) / tri * 6.2832, r0 = ponta(k, tri, r, cava, giro), r1 = ponta(k + 1, tri, r, cava, giro);
+      var c0 = Math.cos(a0) * r0, s0 = Math.sin(a0) * r0, c1 = Math.cos(a1) * r1, s1b = Math.sin(a1) * r1;
+      var ax = ux * c0 + wx * s0, ay = uy * c0 + wy * s0, az = uz * c0 + wz * s0, bx = ux * c1 + wx * s1b, by = uy * c1 + wy * s1b, bz = uz * c1 + wz * s1b;
+      vert(o++, x, y, z, 2.4 * B, 1.8 * B, 0.95 * B); vert(o++, x + ax * M, y + ay * M, z + az * M, a, b, c); vert(o++, x + bx * M, y + by * M, z + bz * M, a, b, c);
+      vert(o++, x + ax * M, y + ay * M, z + az * M, a, b, c); vert(o++, x + ax, y + ay, z + az, 0, 0, 0); vert(o++, x + bx, y + by, z + bz, 0, 0, 0);
+      vert(o++, x + ax * M, y + ay * M, z + az * M, a, b, c); vert(o++, x + bx, y + by, z + bz, 0, 0, 0); vert(o++, x + bx * M, y + by * M, z + bz * M, a, b, c);
     }
     return o;
   }
@@ -265,8 +314,10 @@ var Efeitos = (function () {
       // plano de frente (perpendicular ao cano) e plano deitado ao longo do cano, para se ver de lado
       var m = Math.sqrt(C.dx * C.dx + C.dz * C.dz) || 1, ux = C.dz / m, uz = -C.dx / m;
       var wx = C.dy * uz, wy = C.dz * ux - C.dx * uz, wz = -C.dy * ux;
-      o = estrela(o, 14, C.x, C.y, C.z, ux, 0, uz, wx, wy, wz, r, luz, C.giro, 0.42);
-      o = estrela(o, 12, C.x + C.dx * r * 0.7, C.y + C.dy * r * 0.7, C.z + C.dz * r * 0.7, C.dx * 1.6, C.dy * 1.6, C.dz * 1.6, wx * 0.45, wy * 0.45, wz * 0.45, r, luz * 0.8, 0, 0.7);
+      // estrela de 7 pontas · 5 línguas compridas e desiguais · bola rasgada, quase cheia
+      var F = C.forma, n1 = F === 1 ? 10 : 14, cava = F === 0 ? 0.46 : F === 1 ? 0.3 : 0.8, abre = F === 1 ? 1.3 : F === 2 ? 0.95 : 1.15, longa = F === 2 ? 1.15 : F === 1 ? 2.1 : 1.6;
+      o = estrela(o, n1, C.x, C.y, C.z, ux, 0, uz, wx, wy, wz, r * abre, luz, F === 1 ? 0.5 + C.giro * 0.12 : C.giro, cava);
+      o = estrela(o, 12, C.x + C.dx * r * longa * 0.45, C.y + C.dy * r * longa * 0.45, C.z + C.dz * r * longa * 0.45, C.dx * longa, C.dy * longa, C.dz * longa, wx * 0.42, wy * 0.42, wz * 0.42, r, luz * 0.8, 0, F === 1 ? 0.5 : 0.7);
       C.t += dt;
     }
     while (o < TRI_CLARAO * 3) vert(o++, 0, 0, 0, 0, 0, 0);
@@ -282,6 +333,15 @@ var Efeitos = (function () {
       vert(o++, ax - sx, ay - sy, az - sz, 0, 0, 0); vert(o++, ax + sx, ay + sy, az + sz, 0, 0, 0); vert(o++, bx + sx, by + sy, bz + sz, 1.8 * L, 1.25 * L, 0.6 * L);
       vert(o++, ax - sx, ay - sy, az - sz, 0, 0, 0); vert(o++, bx + sx, by + sy, bz + sz, 1.8 * L, 1.25 * L, 0.6 * L); vert(o++, bx - sx, by - sy, bz - sz, 1.8 * L, 1.25 * L, 0.6 * L);
       TT[i] += dt;
+    }
+    for (i = 0; i < MAX_F; i++) {
+      if (FT[i] >= FD[i]) { vert(o++, 0, 0, 0, 0, 0, 0); vert(o++, 0, 0, 0, 0, 0, 0); vert(o++, 0, 0, 0, 0, 0, 0); continue; }
+      viva = true; j = i * 3; FT[i] += dt;
+      FV[j + 1] -= 9 * dt; FX[j] += FV[j] * dt; FX[j + 1] += FV[j + 1] * dt; FX[j + 2] += FV[j + 2] * dt;
+      var fx = FX[j], fy = FX[j + 1], fz = FX[j + 2], cx = fx - _cam.x, cy = fy - _cam.y, cz = fz - _cam.z, rr = 0.03, B = 1 - FT[i] / FD[i];
+      var tx = FV[j + 1] * cz - FV[j + 2] * cy, ty = FV[j + 2] * cx - FV[j] * cz, tz = FV[j] * cy - FV[j + 1] * cx, tq = 0.0045 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1);
+      vert(o++, fx + tx * tq, fy + ty * tq, fz + tz * tq, 3.2 * B, 1.9 * B, 0.7 * B); vert(o++, fx - tx * tq, fy - ty * tq, fz - tz * tq, 3.2 * B, 1.9 * B, 0.7 * B);
+      vert(o++, fx - FV[j] * rr, fy - FV[j + 1] * rr, fz - FV[j + 2] * rr, 0.5 * B, 0.12 * B, 0);
     }
     if (viva || brilho.visible) { bPos.needsUpdate = true; bCor.needsUpdate = true; }
     brilho.visible = viva;
@@ -310,6 +370,7 @@ var Efeitos = (function () {
     vivasP = n; pontos.visible = n > 0;
     pontos.material.uniforms.alto.value = tela.height * 0.5; // metros → pixels do ponto
 
+    if (fumega.t > 0) { fumega.t -= dt; fumega.proxima -= dt; if (fumega.proxima <= 0) { fumega.proxima = 0.045; soltar('fio', 1, fumega.x, fumega.y + 0.004, fumega.z, 0, 1, 0, 0.35, 0.25); } }
     atualizarBrilho(dt);
 
     n = 0;
@@ -327,10 +388,15 @@ var Efeitos = (function () {
       if (CT[i] <= 0) continue;
       n++; CT[i] -= dt;
       if (CT[i] <= 0) { capsulas.setMatrixAt(i, NADA); capsulas.instanceMatrix.needsUpdate = true; continue; }
-      if (CVX[i] === 0 && CVZ[i] === 0 && CY[i] <= CCH[i]) continue; // parada no chão
-      CVY[i] -= 9.8 * dt; CX[i] += CVX[i] * dt; CY[i] += CVY[i] * dt; CZ[i] += CVZ[i] * dt; CG[i] += 14 * dt;
-      if (CY[i] < CCH[i]) { CY[i] = CCH[i]; if (CVY[i] < -1) { CVY[i] *= -0.35; CVX[i] *= 0.5; CVZ[i] *= 0.5; } else { CVX[i] = 0; CVZ[i] = 0; CVY[i] = 0; } }
-      _e.set(CVX[i] === 0 ? 1.57 : CG[i], CG[i] * 0.7, 0); _m.makeRotationFromEuler(_e); _m.setPosition(CX[i], CY[i], CZ[i]);
+      if (CQ[i] > 6) continue;                                   // parada no chão
+      var T = MIUDOS[NOMES_M[CTIPO[i]]];
+      CVY[i] -= 9.8 * dt; CX[i] += CVX[i] * dt; CY[i] += CVY[i] * dt; CZ[i] += CVZ[i] * dt; CG[i] += T[5] * dt * (CQ[i] ? 0.6 : 1);
+      if (CY[i] < CCH[i]) {
+        CY[i] = CCH[i]; CQ[i]++;
+        if (CVY[i] < -0.7 && CQ[i] < 5) { CVY[i] *= -T[4]; CVX[i] = CVX[i] * 0.55 + s1() * 0.25; CVZ[i] = CVZ[i] * 0.55 + s1() * 0.25; }
+        else { CVX[i] = 0; CVZ[i] = 0; CVY[i] = 0; CQ[i] = 9; }
+      }
+      _e.set(CQ[i] > 6 ? 1.5708 : CG[i], CG[i] * 0.7, 0, 'YXZ'); _m.compose(_v.set(CX[i], CY[i], CZ[i]), _q.setFromEuler(_e), corE.set(T[0], T[1], T[0]));
       capsulas.setMatrixAt(i, _m); capsulas.instanceMatrix.needsUpdate = true;
     }
     vivasC = n; capsulas.visible = n > 0;
@@ -356,6 +422,6 @@ var Efeitos = (function () {
 
   return {
     clarao: acender, seguirClarao: seguir, tracante: tracar, marca: marcar, capsula: capsula, impacto: impacto,
-    respingo: respingo, poca: poca, soltar: soltar, limpar: limpar,
+    respingo: respingo, poca: poca, riscar: riscar, soltar: soltar, limpar: limpar,
   };
 })();
