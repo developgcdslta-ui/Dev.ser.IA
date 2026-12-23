@@ -1,15 +1,17 @@
 // Pedaços: o mundo aparece em quadrados de 64 m em volta do jogador (raio 2 = 5 × 5 pedaços).
-// Cada pedaço é UMA malha de terreno (célula de 4 m, cor por vértice). Árvores e pedras de todos os
-// pedaços saem de 3 InstancedMesh globais (árvore folhosa, pinheiro e pedra de `Malhas.objeto`, com o
-// material 'cenario') com uma faixa reservada por pedaço: 3 desenhos no total.
+// Cada pedaço é UMA malha de terreno (célula de 4 m). A mistura de grama, palha, terra e rocha é feita
+// no shader, com a textura gerada em 40-mundo. Árvores e pedras saem de lotes globais de instâncias
+// (um desenho por variação de `Malhas.objeto`), cortados pela câmera a cada quadro: só vai para a GPU
+// o que está na tela.
+// A sombra do sol no chão é PINTADA uma vez por pedaço num mapa que dá a volta no mundo (veja
+// "sombra pintada"): custa uma leitura de textura por ponto do chão e nenhuma chamada a mais.
 // A geração é fatiada: no máximo 3 ms por quadro e um pedaço por vez; o descarte libera a geometria.
 var Pedacos = (function () {
   var TAM = 64, CEL = 4, N = 16, V = N + 1, G = N + 3, RAIO = 2, ORC_MS = 3;
-  var VAGAS = 26, ARV = 10, FOL = 6, PIN = 4, PED = 4; // ARV = FOL + PIN: de cada 5 árvores, 2 são pinheiros
+  var LADO = 2 * RAIO + 1, VAGAS = LADO * LADO, ARV = 13, PED = 9;
   var P = {
     ativos: Object.create(null), lista: [], fila: [], filaI: 0, centroX: 1e9, centroZ: 1e9, gerados: 0, descartados: 0,
-    material: null, folhosas: null, pinheiros: null, pedras: null, vagas: [], pronto: false,
-    gerando: false, gx: 0, gz: 0, linha: 0,
+    material: null, arvores: [], pedras: [], tronco: null, pronto: false, gerando: false, gx: 0, gz: 0, linha: 0,
   };
   var aoGerarFns = [], aoDescartarFns = [];
   var alturas = new Float32Array(G * G); // a grade do pedaço em geração, com 1 célula de margem (normais sem costura)
@@ -22,45 +24,386 @@ var Pedacos = (function () {
     return a;
   })();
   var tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3();
-  var EIXO_Y = new THREE.Vector3(0, 1, 0);
-  var NADA = new THREE.Matrix4().makeScale(0, 0, 0);
-  var cor = new THREE.Color();
+  var tmpE = new THREE.Euler();
 
   function chave(cx, cz) { return (cx + 512) * 1024 + (cz + 512); }
   function dentroDoMapa(cx, cz) { return cx >= -16 && cx < 16 && cz >= -16 && cz < 16; }
+  // Vaga fixa do pedaço: a grade 5 × 5 dá a volta no mundo, e nunca há dois pedaços vivos na mesma.
+  function volta(c) { return ((c % LADO) + LADO) % LADO; }
+  function vagaDe(cx, cz) { return volta(cz) * LADO + volta(cx); }
+  function avisar(e) { if (window.console && console.warn) console.warn('[pedaco]', e && e.message ? e.message : e); }
 
-  function iniciar() {
-    P.material = new THREE.MeshLambertMaterial({ vertexColors: true, map: Mundo.texChao || null });
-    // geometrias do cache de Malhas (não levam dispose aqui) e um material só para as três
-    var mat = Malhas.material('cenario');
-    P.folhosas = new THREE.InstancedMesh(Malhas.objeto('arvore', 0), mat, VAGAS * FOL);
-    P.pinheiros = new THREE.InstancedMesh(Malhas.objeto('arvore', 1), mat, VAGAS * PIN);
-    P.pedras = new THREE.InstancedMesh(Malhas.objeto('pedra', 0), mat, VAGAS * PED);
-    var todos = [P.folhosas, P.pinheiros, P.pedras];
-    cor.setRGB(1, 1, 1);
-    for (var m = 0; m < todos.length; m++) {
-      var inst = todos[m];
-      for (var i = 0; i < inst.count; i++) { inst.setMatrixAt(i, NADA); inst.setColorAt(i, cor); }
-      inst.frustumCulled = false; // as instâncias andam com o jogador: uma esfera fixa ficaria velha
-      inst.matrixAutoUpdate = false;
-      Palco.cena.add(inst);
-    }
-    for (var v = 0; v < VAGAS; v++) P.vagas.push(false);
-    P.pronto = true;
+  // ── o que é o chão em cada ponto ─────────────────────────────────────────────────────────
+  // As mesmas contas existem duas vezes: aqui (para o capim nascer na grama e com a cor certa) e no
+  // shader logo abaixo. Mudou uma, mude a outra.
+  var CORES = { grama: 0x67703f, palha: 0x8f855c, terra: 0x73644f, rocha: 0x827f76 };
+  var LIN = {};
+  (function () { for (var k in CORES) { var c = new THREE.Color(CORES[k]); LIN[k] = [c.r, c.g, c.b]; } })();
+  var solo = { terra: 0, rocha: 0, palha: 0, tr: 1, tg: 1, tb: 1, r: 0, g: 0, b: 0 };
+
+  function degrau(a, b, v) { v = limitar((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
+
+  /** Tendências de baixa frequência (vão no vértice): rocha, terra, palha e o tom da região. */
+  function tendencia(x, z, y, inclinacao, o) {
+    var pl = Mundo.plano(x, z), zn = pl > 0 ? Mundo.zona(x, z) : 0, cidade = zn === 3 || zn === 4 || zn === 5 ? pl : 0;
+    var serra = limitar((y - 16) / 40, 0, 1);
+    o.rocha = limitar((inclinacao - 0.3) * 2.6 + (serra - 0.45) * 0.55, -0.5, 1);
+    o.terra = cidade * 0.16 + pl * 0.03 + limitar(inclinacao - 0.22, 0, 0.5) * 0.35;
+    o.palha = pl * 0.05 - serra * 0.12;
+    // cidade puxa para o cinza, a serra esfria
+    o.tr = 1 - cidade * 0.14 - serra * 0.2; o.tg = 1 - cidade * 0.1 - serra * 0.1; o.tb = 1 + cidade * 0.16 + serra * 0.16;
   }
 
-  function corDoChao(x, z, y, inclinacao, saida, o) {
-    var k = (Math.sin(x * 0.31) * Math.cos(z * 0.27) + 1) * 0.5;
-    var seco = Mundo.plano(x, z);
-    var r = 0.3 + k * 0.08 + seco * 0.13, g = 0.52 + k * 0.1 - seco * 0.07, b = 0.22 + k * 0.03 + seco * 0.05;
-    var rocha = limitar(Math.max((inclinacao - 0.45) * 2.2, (y - 34) * 0.05), 0, 1);
-    saida[o] = r + (0.5 - r) * rocha; saida[o + 1] = g + (0.5 - g) * rocha; saida[o + 2] = b + (0.5 - b) * rocha;
+  /** O chão em (x, z), para quem planta: pesos de terra e rocha e a cor (linear) da grama dali. */
+  function chaoEm(x, z, y, inclinacao) {
+    var o = solo, rx = 0.8 * x + 0.6 * z, rz = -0.6 * x + 0.8 * z;
+    tendencia(x, z, y, inclinacao, o);
+    var m = Mundo.ruido(x * 0.0103, z * 0.0103) * 0.6 + Mundo.ruido(rx * 0.037, rz * 0.037) * 0.4;
+    var d = Mundo.ruido(rx * 0.093, rz * 0.093) - 0.5;
+    var p = degrau(0.40, 0.66, m + o.palha + d * 0.25);
+    o.terra = degrau(0.66, 0.80, m + o.terra + d * 0.6);
+    o.rocha = degrau(0.25, 0.6, o.rocha + d * 0.5);
+    o.r = (LIN.grama[0] + (LIN.palha[0] - LIN.grama[0]) * p) * o.tr;
+    o.g = (LIN.grama[1] + (LIN.palha[1] - LIN.grama[1]) * p) * o.tg;
+    o.b = (LIN.grama[2] + (LIN.palha[2] - LIN.grama[2]) * p) * o.tb;
+    o.palha = p;
+    return o;
+  }
+
+  function v3(c) { return 'vec3( ' + c[0].toFixed(4) + ', ' + c[1].toFixed(4) + ', ' + c[2].toFixed(4) + ' )'; }
+
+  var LUZ_COM_SOMBRA = [
+    '#include <lights_fragment_end>',
+    'vec2 som = texture2D( texSombra, vXZ * ' + (1 / (TAM * LADO)).toFixed(8) + ' ).rg;',
+    'reflectedLight.directDiffuse *= ( 1.0 - som.r * 0.94 ) * ( 1.0 - som.g * 0.25 );',
+    'reflectedLight.indirectDiffuse *= 1.0 - som.g * 0.55;',
+  ].join('\n');
+
+  /**
+   * Faz um material Lambert PRÓPRIO de coisa deitada no chão (asfalto, calçada, poça) receber a sombra
+   * pintada. Não use nos materiais de Malhas: parede e copa ficariam na sombra que elas mesmas fazem.
+   * Chame antes do primeiro desenho do material.
+   */
+  function receberSombra(material) {
+    material.onBeforeCompile = function (sh) {
+      sh.uniforms.texSombra = { value: S.tex };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vXZ;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texSombra;\nvarying vec2 vXZ;')
+        .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
+    };
+    material.customProgramCacheKey = function () { return 'recebe-sombra-1'; };
+    return material;
+  }
+
+  function materialDoChao() {
+    var m = new THREE.MeshLambertMaterial({ vertexColors: true });
+    m.name = 'chao';
+    m.onBeforeCompile = function (sh) {
+      sh.uniforms.texSolo = { value: Mundo.texSolo };
+      sh.uniforms.texSombra = { value: S.tex };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec3 solo;\nvarying vec3 vSolo;\nvarying vec2 vXZ;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolo = solo;\nvXZ = position.xz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nvarying vec3 vSolo;\nvarying vec2 vXZ;')
+        .replace('#include <color_fragment>', [
+          // duas escalas de detalhe (2,4 m aos pés e 10,7 m, girada) e duas de manchas (97 m e 27 m)
+          'vec2 xr = vec2( 0.8 * vXZ.x + 0.6 * vXZ.y, -0.6 * vXZ.x + 0.8 * vXZ.y );',
+          'vec4 d1 = texture2D( texSolo, vXZ * 0.41 );',
+          'vec4 d2 = texture2D( texSolo, xr * 0.093 );',
+          'float man = texture2D( texSolo, vXZ * 0.0103 ).a * 0.6 + texture2D( texSolo, xr * 0.037 ).a * 0.4;',
+          'float mei = d2.a - 0.5;',
+          'float pPalha = smoothstep( 0.40, 0.66, man + vSolo.z + mei * 0.25 );',
+          'float pTerra = smoothstep( 0.66, 0.80, man + vSolo.y + mei * 0.6 + ( d1.g - d1.r ) * 0.22 );',
+          'float pRocha = smoothstep( 0.25, 0.60, vSolo.x + mei * 0.5 + ( d1.b - 0.5 ) * 0.25 );',
+          'vec3 gr = mix( ' + v3(LIN.grama) + ', ' + v3(LIN.palha) + ', pPalha ) * ( 0.28 + 0.98 * d1.r + 0.46 * d2.r );',
+          'vec3 te = ' + v3(LIN.terra) + ' * ( 0.30 + 1.0 * d1.g + 0.40 * d2.g );',
+          'vec3 ro = ' + v3(LIN.rocha) + ' * ( 0.20 + 0.8 * d1.b + 0.8 * d2.b );',
+          'diffuseColor.rgb = mix( mix( gr, te, pTerra ), ro, pRocha ) * vColor.rgb * ( 0.82 + 0.36 * man );',
+        ].join('\n'))
+        .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
+    };
+    m.customProgramCacheKey = function () { return 'chao-1'; };
+    return m;
+  }
+
+  // ── sombra pintada ───────────────────────────────────────────────────────────────────────
+  // Um mapa de 5 × 5 pedaços (0,5 m por ponto) que se repete: o pedaço (cx, cz) ocupa sempre o
+  // quadrado (cx mod 5, cz mod 5). Quando o pedaço nasce, cada objeto fixo dele (árvore, pedra e
+  // TODA malha que os outros módulos puseram no grupo) tem os triângulos projetados no chão na
+  // direção do sol. R = sombra do sol; G = contato (o chão escurece debaixo de copas e paredes).
+  // É fatiado como a geração. O sol do jogo é parado: se um dia andar, basta repintar os pedaços.
+  var S = { K: 2, L: TAM * LADO * 2, T: TAM * 2, dados: null, tex: null, fila: [], ini: 0, sujo: false, cursor: 0 };
+  var OPACO = 255;
+
+  function iniciarSombra() {
+    S.dados = new Uint8Array(S.L * S.L * 2);
+    S.tex = new THREE.DataTexture(S.dados, S.L, S.L, THREE.RGFormat, THREE.UnsignedByteType);
+    S.tex.wrapS = S.tex.wrapT = THREE.RepeatWrapping;
+    S.tex.magFilter = S.tex.minFilter = THREE.LinearFilter;
+    S.tex.generateMipmaps = false;
+    S.tex.needsUpdate = true;
+  }
+  function limparQuadro(cx, cz) {
+    var x0 = volta(cx) * S.T, z0 = volta(cz) * S.T;
+    for (var j = 0; j < S.T; j++) { var a = ((z0 + j) * S.L + x0) * 2; S.dados.fill(0, a, a + S.T * 2); }
+    S.sujo = true;
+  }
+
+  /** Altura do chão de um pedaço vivo pela grade dele (barata); fora da grade, a da borda. */
+  function alturaNaGrade(ped, x, z) {
+    var u = limitar((x - ped.cx * TAM) / CEL, 0, N - 0.001), w = limitar((z - ped.cz * TAM) / CEL, 0, N - 0.001);
+    var i = Math.floor(u), j = Math.floor(w), a = ped.malha.geometry.attributes.position.array, k = (j * V + i) * 3 + 1;
+    u -= i; w -= j;
+    var h0 = a[k] + (a[k + 3] - a[k]) * u, h1 = a[k + V * 3] + (a[k + V * 3 + 3] - a[k + V * 3]) * u;
+    return h0 + (h1 - h0) * w;
+  }
+
+  /** Registra algo que faz sombra no pedaço. `m` = 16 números (matriz do mundo). */
+  function novoCorpo(ped, geo, m) {
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    var b = geo.boundingSphere, e = Math.sqrt(Math.max(m[0] * m[0] + m[1] * m[1] + m[2] * m[2], m[4] * m[4] + m[5] * m[5] + m[6] * m[6]));
+    var x = m[0] * b.center.x + m[4] * b.center.y + m[8] * b.center.z + m[12];
+    var y = m[1] * b.center.x + m[5] * b.center.y + m[9] * b.center.z + m[13];
+    var z = m[2] * b.center.x + m[6] * b.center.y + m[10] * b.center.z + m[14];
+    var r = b.radius * e, d = Palco.direcaoSol, h = (y - alturaNaGrade(ped, x, z)) / d.y, sx = x - d.x * h, sz = z - d.z * h, rs = r / d.y;
+    var c = { ped: ped, geo: geo, m: new Float32Array(m), x0: Math.min(x - r, sx - rs), x1: Math.max(x + r, sx + rs), z0: Math.min(z - r, sz - rs), z1: Math.max(z + r, sz + rs) };
+    ped.corpos.push(c);
+  }
+  function toca(c, ped) {
+    var x0 = ped.cx * TAM, z0 = ped.cz * TAM;
+    return c.x1 > x0 && c.x0 < x0 + TAM && c.z1 > z0 && c.z0 < z0 + TAM;
+  }
+  function pedirPintura(c, alvo) { if (toca(c, alvo)) S.fila.push(c, alvo); }
+
+  /** O pedaço acabou de nascer: pinta os corpos dele em todos os vizinhos, e os dos vizinhos nele. */
+  function enfileirarSombras(ped) {
+    limparQuadro(ped.cx, ped.cz);
+    for (var i = 0; i < P.lista.length; i++) {
+      var o = P.lista[i], k;
+      if (Math.abs(o.cx - ped.cx) > 1 || Math.abs(o.cz - ped.cz) > 1) continue;
+      for (k = 0; k < ped.corpos.length; k++) pedirPintura(ped.corpos[k], o);
+      if (o !== ped) for (k = 0; k < o.corpos.length; k++) pedirPintura(o.corpos[k], ped);
+    }
+  }
+
+  // Pinta um triângulo (em pontos do mapa, relativos ao quadro) somando a cobertura: arestas vizinhas
+  // somam 1 e não deixam risco. `canal` 0 = sol, 1 = contato; `folga` engorda a borda.
+  function triangulo(bx, bz, canal, x0, y0, x1, y1, x2, y2, forca, folga) {
+    var area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+    if (area < 0) { var t = x1; x1 = x2; x2 = t; t = y1; y1 = y2; y2 = t; area = -area; }
+    if (area < 1e-5) return;
+    var T = S.T, D = S.dados, L = S.L, v, p;
+    if (area < 1.2 && canal === 0) { // menor que um ponto: soma a área onde está o meio
+      var mx = Math.floor((x0 + x1 + x2) / 3), my = Math.floor((y0 + y1 + y2) / 3);
+      if (mx < 0 || my < 0 || mx >= T || my >= T) return;
+      p = ((bz + my) * L + bx + mx) * 2; v = D[p] + area * 0.5 * forca * OPACO; D[p] = v > 255 ? 255 : v;
+      return;
+    }
+    var i0 = Math.max(0, Math.floor(Math.min(x0, x1, x2) - folga)), i1 = Math.min(T - 1, Math.floor(Math.max(x0, x1, x2) + folga));
+    var j0 = Math.max(0, Math.floor(Math.min(y0, y1, y2) - folga)), j1 = Math.min(T - 1, Math.floor(Math.max(y0, y1, y2) + folga));
+    if (i0 > i1 || j0 > j1) return;
+    var ax = x1 - x0, ay = y1 - y0, l0 = 1 / Math.sqrt(ax * ax + ay * ay || 1), bxx = x2 - x1, by = y2 - y1, l1 = 1 / Math.sqrt(bxx * bxx + by * by || 1);
+    var cx = x0 - x2, cy = y0 - y2, l2 = 1 / Math.sqrt(cx * cx + cy * cy || 1), macio = canal ? 0.45 : 1, meio = canal ? 0.6 : 0.5;
+    for (var j = j0; j <= j1; j++) for (var i = i0; i <= i1; i++) {
+      var qx = i + 0.5, qy = j + 0.5;
+      var d = (ax * (qy - y0) - ay * (qx - x0)) * l0, e = (bxx * (qy - y1) - by * (qx - x1)) * l1;
+      if (e < d) d = e;
+      e = (cx * (qy - y2) - cy * (qx - x2)) * l2;
+      if (e < d) d = e;
+      v = d * macio + meio;
+      if (v <= 0) continue;
+      if (v > 1) v = 1;
+      p = ((bz + j) * L + bx + i) * 2 + canal;
+      v *= forca * OPACO;
+      if (canal) { if (v > D[p]) D[p] = v; } else { v += D[p]; D[p] = v > 255 ? 255 : v; }
+    }
+  }
+
+  /** Pinta o corpo `c` no quadro do pedaço `alvo`, a partir de S.cursor, até `fim` ms. true = terminou. */
+  function pintar(c, alvo, fim) {
+    var a = c.geo.attributes.position.array, ind = c.geo.index ? c.geo.index.array : null, n = ind ? ind.length : a.length / 3;
+    var m = c.m, d = Palco.direcaoSol, kx = d.x / d.y, kz = d.z / d.y, K = S.K, ox = alvo.cx * TAM, oz = alvo.cz * TAM;
+    var bx = volta(alvo.cx) * S.T, bz = volta(alvo.cz) * S.T, i = S.cursor;
+    for (; i < n; i += 3) {
+      if ((i % 192) === 189 && agora() > fim) { S.cursor = i; return false; }
+      var p = (ind ? ind[i] : i) * 3, q = (ind ? ind[i + 1] : i + 1) * 3, r = (ind ? ind[i + 2] : i + 2) * 3;
+      var ax = m[0] * a[p] + m[4] * a[p + 1] + m[8] * a[p + 2] + m[12], ay = m[1] * a[p] + m[5] * a[p + 1] + m[9] * a[p + 2] + m[13], az = m[2] * a[p] + m[6] * a[p + 1] + m[10] * a[p + 2] + m[14];
+      var ex = m[0] * a[q] + m[4] * a[q + 1] + m[8] * a[q + 2] + m[12], ey = m[1] * a[q] + m[5] * a[q + 1] + m[9] * a[q + 2] + m[13], ez = m[2] * a[q] + m[6] * a[q + 1] + m[10] * a[q + 2] + m[14];
+      var fx = m[0] * a[r] + m[4] * a[r + 1] + m[8] * a[r + 2] + m[12], fy = m[1] * a[r] + m[5] * a[r + 1] + m[9] * a[r + 2] + m[13], fz = m[2] * a[r] + m[6] * a[r + 1] + m[10] * a[r + 2] + m[14];
+      var ux = ex - ax, uy = ey - ay, uz = ez - az, wx = fx - ax, wy = fy - ay, wz = fz - az;
+      var nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      var chao = alturaNaGrade(c.ped, (ax + ex + fx) / 3, (az + ez + fz) / 3);
+      ay = Math.max(0, ay - chao); ey = Math.max(0, ey - chao); fy = Math.max(0, fy - chao);
+      if (ay < 0.15 && ey < 0.15 && fy < 0.15) continue; // enterrado ou rente ao chão (estrada, calçada)
+      if (nx * d.x + ny * d.y + nz * d.z > 0) { // só as faces voltadas para o sol: cada raio conta uma vez
+        triangulo(bx, bz, 0, (ax - kx * ay - ox) * K, (az - kz * ay - oz) * K, (ex - kx * ey - ox) * K, (ez - kz * ey - oz) * K, (fx - kx * fy - ox) * K, (fz - kz * fy - oz) * K, 1, 0.5);
+      }
+      if (ny > 0) {
+        var alto = Math.min(ay, ey, fy), f = alto < 0.8 ? 1 : Math.max(0.3, 1 - (alto - 0.8) * 0.22);
+        triangulo(bx, bz, 1, (ax - ox) * K, (az - oz) * K, (ex - ox) * K, (ez - oz) * K, (fx - ox) * K, (fz - oz) * K, f, 1.4);
+      }
+    }
+    S.cursor = 0;
+    return true;
+  }
+
+  /** Pinta por até `orcamento` ms. O mapa só sobe para a GPU quando a fila acaba (uma vez por pedaço). */
+  function pintarAlgum(orcamento) {
+    var fim = agora() + orcamento;
+    while (S.ini < S.fila.length) {
+      var c = S.fila[S.ini], alvo = S.fila[S.ini + 1];
+      if (c.ped.vivo && alvo.vivo) { if (!pintar(c, alvo, fim)) return true; S.sujo = true; } else S.cursor = 0;
+      S.ini += 2;
+      if (agora() > fim) break;
+    }
+    if (S.ini < S.fila.length) return true;
+    S.fila.length = 0; S.ini = 0;
+    if (S.sujo) { S.sujo = false; S.tex.needsUpdate = true; }
+    return false;
+  }
+
+  /** Quanto de sombra (0..1) o sol faz no chão em (x, z). Para escurecer personagem, som, temperatura. */
+  function sombraEm(x, z) {
+    if (!S.dados) return 0;
+    var i = Math.floor(x * S.K), j = Math.floor(z * S.K);
+    i = ((i % S.L) + S.L) % S.L; j = ((j % S.L) + S.L) % S.L;
+    return S.dados[(j * S.L + i) * 2] / 255;
+  }
+
+  // ── lotes: instâncias cortadas pela câmera ───────────────────────────────────────────────
+  // `mestre` guarda tudo o que existe nos 25 pedaços; antes de cada desenho, o que está dentro do campo
+  // de visão é copiado para o começo do InstancedMesh. Sem mudança no conjunto, nada é reenviado.
+  var lotes = [], planos = new Float32Array(24), camX = 0, camZ = 0, mVP = new THREE.Matrix4();
+
+  function malhaDeInstancias(geo, mat, total) {
+    var inst = new THREE.InstancedMesh(geo, mat, total);
+    inst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(total * 3).fill(1), 3);
+    inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    inst.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    inst.count = 0;
+    inst.frustumCulled = false; // o corte é por instância, em `cortar`
+    inst.matrixAutoUpdate = false;
+    Palco.cena.add(inst);
+    return { inst: inst, n: 0, faixaM: { start: 0, count: 0 }, faixaC: { start: 0, count: 0 } };
+  }
+
+  /** `geoLonge` (opcional) = a mesma coisa com menos triângulos, para além de `arvorePerto`. */
+  function criarLote(geo, geoLonge, mat, porVaga, longe) {
+    var total = porVaga * VAGAS;
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    var b = geo.boundingSphere;
+    var L = {
+      geo: geo, geoSombra: geoLonge || geo, porVaga: porVaga, longe: longe, versao: 0, marca: -1, quantos: new Uint8Array(VAGAS),
+      cy: b.center.y, raio: b.radius + Math.sqrt(b.center.x * b.center.x + b.center.z * b.center.z),
+      mestre: new Float32Array(total * 16), cor: new Float32Array(total * 3), esfera: new Float32Array(total * 4),
+      nivel: new Uint8Array(total), // 0 cheia, 1 de longe, 2 ainda não decidido
+      saidas: [malhaDeInstancias(geo, mat, total)],
+    };
+    if (geoLonge) L.saidas.push(malhaDeInstancias(geoLonge, mat, total));
+    lotes.push(L);
+    return L;
+  }
+  /** Põe uma instância (tmpM) na vaga. Devolve false se a vaga encheu. */
+  function porNoLote(L, vaga, x, y, z, escala, r, g, b) {
+    var q = L.quantos[vaga];
+    if (q >= L.porVaga) return false;
+    var i = vaga * L.porVaga + q;
+    L.mestre.set(tmpM.elements, i * 16);
+    L.cor[i * 3] = r; L.cor[i * 3 + 1] = g; L.cor[i * 3 + 2] = b;
+    L.esfera[i * 4] = x; L.esfera[i * 4 + 1] = y + L.cy * escala; L.esfera[i * 4 + 2] = z; L.esfera[i * 4 + 3] = L.raio * escala;
+    L.nivel[i] = 2;
+    L.quantos[vaga] = q + 1; L.versao++;
+    return true;
+  }
+  function esvaziarVaga(vaga) { for (var i = 0; i < lotes.length; i++) if (lotes[i].quantos[vaga]) { lotes[i].quantos[vaga] = 0; lotes[i].versao++; } }
+
+  /** Lê os 6 planos do campo de visão. Quem corta instâncias usa `naVista(x, y, z, raio)` depois disto. */
+  function lerVista(camera) {
+    var e = mVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, k = 0;
+    for (var i = 0; i < 3; i++) for (var s = -1; s <= 1; s += 2) {
+      var a = e[3] + s * e[i], b = e[7] + s * e[i + 4], c = e[11] + s * e[i + 8], d = e[15] + s * e[i + 12], n = 1 / Math.sqrt(a * a + b * b + c * c);
+      planos[k++] = a * n; planos[k++] = b * n; planos[k++] = c * n; planos[k++] = d * n;
+    }
+    camX = camera.position.x; camZ = camera.position.z;
+  }
+  function naVista(x, y, z, r) {
+    for (var k = 0; k < 24; k += 4) if (planos[k] * x + planos[k + 1] * y + planos[k + 2] * z + planos[k + 3] < -r) return false;
+    return true;
+  }
+
+  // Troca de detalhe com histerese (sai a 110% e volta a 95% da distância) e no máximo 3 por quadro: o
+  // olho não pega várias árvores mudando juntas. Quem ainda não tem nível, ou voltou de longe (trocou a
+  // qualidade, teleporte), acerta na hora.
+  var trocas = 0;
+  function acertarNivel(L, i, d2, perto) {
+    var v = L.nivel[i], quer = v === 0 ? (d2 > perto * perto * 1.21 ? 1 : 0) : (d2 < perto * perto * (v === 2 ? 1 : 0.9025) ? 0 : 1);
+    if (quer === v) return v;
+    if (v !== 2 && d2 < perto * perto * 2.5 && d2 > perto * perto * 0.4 && ++trocas > 3) return v;
+    L.nivel[i] = quer;
+    return quer;
+  }
+
+  function cortar(camera, q) {
+    lerVista(camera);
+    trocas = 0;
+    for (var l = 0; l < lotes.length; l++) {
+      var L = lotes[l], e = L.esfera, longe = Math.min(L.longe, q.longe), marca = L.versao, dois = L.saidas.length > 1, i, k, v, s;
+      // 1ª passada: só a assinatura do conjunto visível; 2ª (se mudou): copia
+      for (var passada = 0; passada < 2; passada++) {
+        for (s = 0; s < L.saidas.length; s++) L.saidas[s].n = 0;
+        for (v = 0; v < VAGAS; v++) for (k = 0; k < L.quantos[v]; k++) {
+          i = v * L.porVaga + k;
+          var o = i * 4, x = e[o], y = e[o + 1], z = e[o + 2], r = e[o + 3], dx = x - camX, dz = z - camZ, lim = longe + r, d2 = dx * dx + dz * dz;
+          if (d2 > lim * lim || !naVista(x, y, z, r)) continue;
+          var nivel = dois ? (passada ? L.nivel[i] : acertarNivel(L, i, d2, q.arvorePerto)) : 0, S0 = L.saidas[nivel], n = S0.n++;
+          if (!passada) { marca = Math.imul(marca ^ (i * 2 + nivel), 16777619); continue; }
+          var dm = S0.inst.instanceMatrix.array, dc = S0.inst.instanceColor.array;
+          for (var a = 0; a < 16; a++) dm[n * 16 + a] = L.mestre[i * 16 + a];
+          dc[n * 3] = L.cor[i * 3]; dc[n * 3 + 1] = L.cor[i * 3 + 1]; dc[n * 3 + 2] = L.cor[i * 3 + 2];
+        }
+        if (!passada && marca === L.marca) break;
+      }
+      if (marca === L.marca) continue;
+      L.marca = marca;
+      for (s = 0; s < L.saidas.length; s++) {
+        var T = L.saidas[s];
+        T.inst.count = T.n; T.inst.visible = T.n > 0;
+        if (T.n) { enviar(T.inst.instanceMatrix, T.faixaM, T.n * 16); enviar(T.inst.instanceColor, T.faixaC, T.n * 3); }
+      }
+    }
+  }
+  /** Reenvia só os primeiros `quantos` números do atributo, sem criar objeto. */
+  function enviar(atributo, faixa, quantos) {
+    faixa.start = 0; faixa.count = quantos;
+    atributo.updateRanges.length = 0; atributo.updateRanges.push(faixa);
+    atributo.needsUpdate = true;
+  }
+
+  // Todas as variações de um objeto de Malhas (até `teto`).
+  function variacoes(id, teto) {
+    var L = [], n = Malhas.variacoes ? Malhas.variacoes(id) : (Malhas.objetos.indexOf(id) >= 0 ? 1 : 0);
+    for (var v = 0; v < Math.min(n, teto); v++) L.push(Malhas.objeto(id, v));
+    return L;
+  }
+
+  function iniciar() {
+    iniciarSombra();
+    P.material = materialDoChao();
+    var mat = Malhas.material('cenario'), i; // geometrias do cache de Malhas: não levam dispose aqui
+    var arv = variacoes('arvore', 8), lon = variacoes('arvore-longe', 8), ped = variacoes('pedra', 2), tro = variacoes('tronco-caido', 1);
+    for (i = 0; i < arv.length; i++) P.arvores.push(criarLote(arv[i], i === IPE ? null : lon[i] || null, mat, ARV, 1e3)); // o ipê de longe perde os galhos finos e as copas boiam: usa o cheio
+    for (i = 0; i < ped.length; i++) P.pedras.push(criarLote(ped[i], null, mat, PED, 75));
+    if (tro.length) P.tronco = criarLote(tro[0], null, mat, 1, 60);
+    Palco.aoDesenhar(cortar);
+    P.pronto = true;
   }
 
   function finalizar(cx, cz) {
     var x0 = cx * TAM, z0 = cz * TAM;
-    var pos = new Float32Array(V * V * 3), nor = new Float32Array(V * V * 3), cores = new Float32Array(V * V * 3), uv = new Float32Array(V * V * 2);
-    var o = 0, u = 0;
+    var pos = new Float32Array(V * V * 3), nor = new Float32Array(V * V * 3), cores = new Float32Array(V * V * 3), sol = new Float32Array(V * V * 3);
+    var o = 0;
     for (var j = 0; j < V; j++) for (var i = 0; i < V; i++) {
       var gi = (j + 1) * G + (i + 1);
       var x = x0 + i * CEL, z = z0 + j * CEL, y = alturas[gi];
@@ -68,92 +411,127 @@ var Pedacos = (function () {
       var n = Math.sqrt(nx * nx + ny * ny + nz * nz);
       pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
       nor[o] = nx / n; nor[o + 1] = ny / n; nor[o + 2] = nz / n;
-      corDoChao(x, z, y, Math.sqrt(nx * nx + nz * nz) / ny, cores, o);
-      uv[u] = x / 6; uv[u + 1] = z / 6;
-      o += 3; u += 2;
+      tendencia(x, z, y, Math.sqrt(nx * nx + nz * nz) / ny, solo);
+      cores[o] = solo.tr; cores[o + 1] = solo.tg; cores[o + 2] = solo.tb;
+      sol[o] = solo.rocha; sol[o + 1] = solo.terra; sol[o + 2] = solo.palha;
+      o += 3;
     }
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setAttribute('solo', new THREE.BufferAttribute(sol, 3));
     g.setIndex(new THREE.BufferAttribute(INDICES, 1));
     g.computeBoundingSphere();
     var malha = new THREE.Mesh(g, P.material);
     malha.matrixAutoUpdate = false;
+    malha.receiveShadow = true;
+    malha.name = 'chao';
     var grupo = new THREE.Group();
     grupo.matrixAutoUpdate = false;
     grupo.add(malha);
-    var vaga = P.vagas.indexOf(false);
-    var ped = { cx: cx, cz: cz, chave: chave(cx, cz), grupo: grupo, malha: malha, vaga: vaga, ids: [] };
+    var ped = { cx: cx, cz: cz, chave: chave(cx, cz), grupo: grupo, malha: malha, vaga: vagaDe(cx, cz), ids: [], corpos: [], vivo: true };
     var sorte = Sorte.de(Mundo.semente, cx, cz);
-    if (vaga >= 0) { P.vagas[vaga] = true; povoar(ped, sorte); }
+    povoar(ped, sorte);
     Palco.cena.add(grupo);
     P.ativos[ped.chave] = ped;
     P.lista.push(ped);
     P.gerados++;
     for (var f = 0; f < aoGerarFns.length; f++) {
-      try { aoGerarFns[f](cx, cz, grupo, sorte); } catch (e) { if (window.console && console.warn) console.warn('[pedaco]', e && e.message ? e.message : e); }
+      try { aoGerarFns[f](cx, cz, grupo, sorte); } catch (e) { avisar(e); }
     }
+    // o que os outros módulos puseram no grupo (casas, cercas, sucata) também faz sombra
+    grupo.traverse(function (obj) {
+      if (!obj.isMesh || obj === malha || obj.isInstancedMesh || obj.userData.semSombra || !obj.geometry.attributes.position) return;
+      obj.updateWorldMatrix(true, false);
+      novoCorpo(ped, obj.geometry, obj.matrixWorld.elements);
+    });
+    enfileirarSombras(ped);
   }
 
-  // Árvores e pedras do pedaço, sorteadas pela semente: iguais em toda visita.
+  /** Quanto de mata há em (x, z): 0 clareira, 1 mata fechada. */
+  function mata(x, z) { return degrau(0.43, 0.60, Mundo.ruido(x * 0.0021 + 0.31, z * 0.0021 + 0.77) * 0.7 + Mundo.ruido(x * 0.0079, z * 0.0079 + 0.5) * 0.3); }
+
+  // Árvores e pedras do pedaço, sorteadas pela semente: iguais em toda visita. As árvores nascem em
+  // grupos (um centro e as companheiras em volta) e cada região tem mata ou clareira.
   function povoar(ped, sorte) {
-    var x0 = ped.cx * TAM, z0 = ped.cz * TAM;
-    var aberto = 1 - Mundo.plano(x0 + TAM / 2, z0 + TAM / 2) * 0.85;
-    var nArv = Math.round(ARV * aberto * (0.35 + sorte() * 0.65));
-    var i, x, z, y, e, r, tom, f = 0, p = 0;
-    limparVaga(ped.vaga);
-    for (i = 0; i < nArv; i++) {
-      x = x0 + 2 + sorte() * (TAM - 4); z = z0 + 2 + sorte() * (TAM - 4); e = 0.9 + sorte() * 0.9; r = sorte() * 6.2832;
-      y = Mundo.altura(x, z);
-      tmpP.set(x, y - 0.12 * e, z); tmpQ.setFromAxisAngle(EIXO_Y, r); tmpS.set(e, e, e); // um pouco enterrada: não flutua na ladeira
-      tmpM.compose(tmpP, tmpQ, tmpS);
-      tom = 0.8 + sorte() * 0.3;
-      cor.setRGB(tom, tom, tom * (0.9 + sorte() * 0.15)); // a cor da instância multiplica a do vértice
-      var pinheiro = i % 5 === 1 || i % 5 === 3;
-      var alvo = pinheiro ? P.pinheiros : P.folhosas, ia = pinheiro ? ped.vaga * PIN + p++ : ped.vaga * FOL + f++;
-      alvo.setMatrixAt(ia, tmpM); alvo.setColorAt(ia, cor);
-      ped.ids.push(Colisao.inserirCirculo(x, z, 0.26 * e, y - 1, 9));
+    var x0 = ped.cx * TAM, z0 = ped.cz * TAM, mx = x0 + TAM / 2, mz = z0 + TAM / 2;
+    var aberto = 1 - Mundo.plano(mx, mz) * 0.6, fechada = mata(mx, mz);
+    var grupos = 1 + Math.floor(sorte() * 2.4 + fechada * 2.4 * aberto), feitas = 0, i, k, x, z, y, e, tom, v;
+    esvaziarVaga(ped.vaga);
+    for (i = 0; i < grupos; i++) {
+      var gx = x0 + 6 + sorte() * (TAM - 12), gz = z0 + 6 + sorte() * (TAM - 12);
+      var n = 1 + Math.floor(sorte() * (2.6 + fechada * 4.5) * aberto), esp = 3.5 + sorte() * 4;
+      var alta = limitar((Mundo.altura(gx, gz) - 10) / 24, 0, 1), especie = especieDoGrupo(sorte(), alta, fechada);
+      if (especie === MORTA) n = Math.min(n, 2);
+      for (k = 0; k < n && feitas < ARV; k++) {
+        var ang = k * 2.4 + sorte() * 1.3, dist = k === 0 ? 0 : esp * Math.sqrt(k) * (0.7 + sorte() * 0.5);
+        x = gx + Math.cos(ang) * dist; z = gz + Math.sin(ang) * dist;
+        var r1 = sorte(), r2 = sorte(), r3 = sorte(), r4 = sorte(), r5 = sorte();
+        if (x < x0 + 1 || x > x0 + TAM - 1 || z < z0 + 1 || z > z0 + TAM - 1 || Mundo.ocupado(x, z, 2)) continue;
+        e = (0.95 + r1 * r1 * 0.95) * (k === 0 ? 1.12 : 0.92);
+        y = Mundo.altura(x, z);
+        v = Math.min(r2 < 0.88 ? especie : COPA, P.arvores.length - 1); // o grupo é de uma espécie, com uma ou outra de copa larga
+        // um pouco enterrada e torta: não flutua na ladeira nem parece carimbo
+        tmpP.set(x, y - 0.14 * e, z); tmpQ.setFromEuler(tmpE.set((r2 - 0.5) * 0.09, r3 * 6.2832, (r4 - 0.5) * 0.09)); tmpS.set(e, e * (0.92 + r5 * 0.22), e);
+        tmpM.compose(tmpP, tmpQ, tmpS);
+        tom = 0.88 + r4 * 0.34; // a cor da instância multiplica a do vértice
+        if (!porNoLote(P.arvores[v], ped.vaga, x, y, z, e, tom * (1 + (r5 - 0.5) * 0.16), tom, tom * (0.86 + r2 * 0.16))) continue;
+        novoCorpo(ped, P.arvores[v].geoSombra, tmpM.elements);
+        ped.ids.push(Colisao.inserirCirculo(x, z, 0.26 * e, y - 1, 9));
+        feitas++;
+      }
     }
-    var nPed = Math.round(PED * sorte());
+    var nPed = Math.round(1 + sorte() * (PED - 2)), pcx = x0 + 8 + sorte() * (TAM - 16), pcz = z0 + 8 + sorte() * (TAM - 16);
     for (i = 0; i < nPed; i++) {
-      var ip = ped.vaga * PED + i;
-      x = x0 + 2 + sorte() * (TAM - 4); z = z0 + 2 + sorte() * (TAM - 4); e = 0.6 + sorte() * 1.3; r = sorte() * 6.2832;
+      // uma pedra grande com as menores em volta; o resto solto pelo pedaço
+      var junto = i < 4, a = sorte() * 6.2832, d = 1.2 + sorte() * 3.5;
+      x = junto ? pcx + (i ? Math.cos(a) * d : 0) : x0 + 2 + sorte() * (TAM - 4); z = junto ? pcz + (i ? Math.sin(a) * d : 0) : z0 + 2 + sorte() * (TAM - 4);
+      e = i === 0 ? 0.8 + sorte() * 1.1 : 0.18 + sorte() * 0.4;
+      var q1 = sorte(), q2 = sorte();
+      if (Mundo.ocupado(x, z, 1)) continue;
       y = Mundo.altura(x, z);
-      tmpP.set(x, y - 0.03 * e, z); tmpQ.setFromAxisAngle(EIXO_Y, r); tmpS.set(e, e, e);
+      tmpP.set(x, y - 0.12 * e, z); tmpQ.setFromEuler(tmpE.set((q1 - 0.5) * 0.3, q2 * 6.2832, 0)); tmpS.set(e, e * (0.8 + q1 * 0.4), e);
       tmpM.compose(tmpP, tmpQ, tmpS);
-      P.pedras.setMatrixAt(ip, tmpM);
-      ped.ids.push(Colisao.inserirCirculo(x, z, 0.7 * e, y - 1, 1 + 0.65 * e));
+      tom = 0.85 + q1 * 0.3;
+      if (!porNoLote(P.pedras[i % P.pedras.length], ped.vaga, x, y, z, e, tom, tom, tom * 0.97)) continue;
+      if (e > 0.5) { novoCorpo(ped, P.pedras[i % P.pedras.length].geo, tmpM.elements); ped.ids.push(Colisao.inserirCirculo(x, z, 0.7 * e, y - 1, 1 + 0.6 * e)); }
     }
-    marcarInstancias();
+    if (P.tronco && fechada > 0.3 && sorte() < 0.6) {
+      x = x0 + 5 + sorte() * (TAM - 10); z = z0 + 5 + sorte() * (TAM - 10); e = 0.8 + sorte() * 0.5; q1 = sorte() * 6.2832;
+      if (Mundo.ocupado(x, z, 2.5)) return;
+      // deitado na ladeira: segue a inclinação do chão nas duas pontas
+      var hx = Math.cos(q1) * 1.6 * e, hz = -Math.sin(q1) * 1.6 * e, sobe = Math.atan2(Mundo.altura(x + hx, z + hz) - Mundo.altura(x - hx, z - hz), 3.2 * e);
+      y = Mundo.altura(x, z);
+      tmpP.set(x, y - 0.04, z); tmpQ.setFromEuler(tmpE.set(0, q1, sobe, 'YXZ')); tmpE.order = 'XYZ'; tmpS.set(e, e, e);
+      tmpM.compose(tmpP, tmpQ, tmpS);
+      if (!porNoLote(P.tronco, ped.vaga, x, y, z, e, 1, 1, 1)) return;
+      novoCorpo(ped, P.tronco.geo, tmpM.elements);
+      for (k = -1; k <= 1; k++) ped.ids.push(Colisao.inserirCirculo(x + hx * k * 0.75, z + hz * k * 0.75, 0.3 * e, y - 1, 1.5));
+    }
   }
-  // Esvazia a faixa do pedaço nas três malhas (instância de escala zero não desenha nada).
-  function limparVaga(vaga) {
-    var i;
-    for (i = 0; i < FOL; i++) P.folhosas.setMatrixAt(vaga * FOL + i, NADA);
-    for (i = 0; i < PIN; i++) P.pinheiros.setMatrixAt(vaga * PIN + i, NADA);
-    for (i = 0; i < PED; i++) P.pedras.setMatrixAt(vaga * PED + i, NADA);
-  }
-  function marcarInstancias() {
-    P.folhosas.instanceMatrix.needsUpdate = true; P.pinheiros.instanceMatrix.needsUpdate = true; P.pedras.instanceMatrix.needsUpdate = true;
-    if (P.folhosas.instanceColor) P.folhosas.instanceColor.needsUpdate = true;
-    if (P.pinheiros.instanceColor) P.pinheiros.instanceColor.needsUpdate = true;
+  // Variações de 'arvore' em Malhas. Na serra, pinheiro e eucalipto; na mata, copa larga; no campo
+  // aberto, ipê e uma ou outra morta.
+  var COPA = 0, EUCALIPTO = 1, IPE = 2, MORTA = 3, PINHEIRO = 4;
+  function especieDoGrupo(r, alta, fechada) {
+    if (r < alta * 0.5) return PINHEIRO;
+    if (r < alta * 0.5 + 0.2) return EUCALIPTO;
+    r = (r - alta * 0.5 - 0.2) / (0.8 - alta * 0.5);
+    if (r < 0.4 + fechada * 0.4) return COPA;
+    return r < 0.86 ? IPE : MORTA;
   }
 
   function descartarPedaco(ped) {
     var i;
+    ped.vivo = false;
     for (i = 0; i < aoDescartarFns.length; i++) {
-      try { aoDescartarFns[i](ped.cx, ped.cz, ped.grupo); } catch (e) { if (window.console && console.warn) console.warn('[pedaco]', e && e.message ? e.message : e); }
+      try { aoDescartarFns[i](ped.cx, ped.cz, ped.grupo); } catch (e) { avisar(e); }
     }
     Palco.cena.remove(ped.grupo);
     ped.malha.geometry.dispose(); // quem criou a geometria é quem libera
     for (i = 0; i < ped.ids.length; i++) Colisao.remover(ped.ids[i]);
-    if (ped.vaga >= 0) {
-      limparVaga(ped.vaga);
-      P.vagas[ped.vaga] = false;
-      marcarInstancias();
-    }
+    esvaziarVaga(ped.vaga);
+    ped.corpos.length = 0;
     delete P.ativos[ped.chave];
     P.descartados++;
   }
@@ -208,11 +586,14 @@ var Pedacos = (function () {
     seguir(x, z);
     var guarda = 0;
     while (gerarAlgum(1e9) && guarda++ < 200) { /* até esvaziar a fila */ }
+    guarda = 0;
+    while (pintarAlgum(1e9) && guarda++ < 1000) { /* todas as sombras */ }
   }
 
   function soltarTudo() {
     for (var i = P.lista.length - 1; i >= 0; i--) descartarPedaco(P.lista[i]);
     P.lista.length = 0; P.fila.length = 0; P.filaI = 0; P.gerando = false; P.centroX = 1e9; P.centroZ = 1e9;
+    S.fila.length = 0; S.ini = 0; S.cursor = 0;
   }
 
   Sistemas.registrar({
@@ -222,17 +603,25 @@ var Pedacos = (function () {
       if (!P.pronto) return;
       var p = Jogador.pos;
       seguir(p.x, p.z);
-      gerarAlgum(ORC_MS);
+      // primeiro a sombra do pedaço que já nasceu; o próximo pedaço só começa com a fila dela vazia
+      if (!pintarAlgum(1.5)) gerarAlgum(ORC_MS);
     },
     descartar: soltarTudo,
   });
 
   return {
-    TAM: TAM,
+    TAM: TAM, VAGAS: VAGAS,
     aoGerar: function (fn) { aoGerarFns.push(fn); },
     aoDescartar: function (fn) { aoDescartarFns.push(fn); },
     pronto: function (cx, cz) { return !!P.ativos[chave(cx, cz)]; },
-    preparar: preparar,
+    preparar: preparar, vagaDe: vagaDe, naVista: naVista, enviar: enviar,
+    /** Pesos e cor do chão em (x, z, altura, inclinação). O objeto devolvido é reaproveitado: leia logo. */
+    chaoEm: chaoEm, sombraEm: sombraEm, receberSombra: receberSombra,
+    get texSombra() { return S.tex; }, get periodoSombra() { return TAM * LADO; },
+    get lotes() { return lotes; },
+    /** Joga tudo fora e gera de novo em volta de (x, z). Só fora do laço (testes, mudança no mapa). */
+    refazer: function (x, z) { soltarTudo(); preparar(x, z); },
+    estadoDaSombra: function () { var n = 0; for (var i = 0; i < S.dados.length; i += 2) if (S.dados[i] > 128) n++; return { pendentes: (S.fila.length - S.ini) / 2, escuros: n }; },
     get total() { return P.lista.length; }, get gerados() { return P.gerados; }, get descartados() { return P.descartados; },
     get pendentes() { return (P.fila.length - P.filaI) / 2 + (P.gerando ? 1 : 0); },
   };

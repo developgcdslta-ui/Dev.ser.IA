@@ -1,54 +1,153 @@
-// Palco: o renderizador three (WebGL2), a câmera, as luzes e a QUALIDADE automática.
+// Palco: o renderizador three (WebGL2), a câmera, a luz, a névoa e a QUALIDADE automática.
 //
-// Orçamento medido no Galaxy S10 (Mali-G76) com three r186 nos cartuchos oficiais, a 60 qps:
-//   ~40–50 chamadas de desenho e ~50 mil triângulos na tela, sem shadow map, Lambert/Toon.
-//   Sombra em tempo real (PCF) + antisserrilhado custaram ~5 qps num jogo 3D oficial (GPU no limite).
-// Por isso este modelo: Lambert, neblina para cortar distância, instâncias, sombra de disco.
+// A cena é um fim de tarde úmido: sol baixo e quente de sudoeste, céu frio e fraco enchendo a
+// sombra, névoa que muda de cor conforme se olha a favor ou contra o sol. A direção do sol é UMA só
+// (`Palco.direcaoSol`) e vale para luz, céu, névoa e sombra pintada no chão.
+// Orçamento por qualidade em plano/45-direcao-visual.md.
+//
+//   longe      distância em que a névoa fecha (m)
+//   capim      raio do capim (m); capimTeto = quantos tufos podem ir para a GPU de uma vez
+//   arvorePerto  até aqui a árvore é a cheia; adiante, a 'arvore-longe' (m)
+//   sombra     sombra do sol em tempo real: SEMPRE false aqui; só o jogador liga (Palco.sombra(true))
+//   mapaSombra lado do mapa dela quando ligada; 0 = esta qualidade não aceita
 var QUALIDADES = {
-  alta: { nome: 'alta', pr: 2, prCheia: 1.75, longe: 120 },
-  media: { nome: 'media', pr: 1.5, prCheia: 1.3, longe: 95 },
-  baixa: { nome: 'baixa', pr: 1, prCheia: 1, longe: 70 },
+  alta: { nome: 'alta', pr: 2, prCheia: 1.75, longe: 120, capim: 36, capimTeto: 4200, arvorePerto: 35, sombra: false, mapaSombra: 1024 },
+  media: { nome: 'media', pr: 1.5, prCheia: 1.3, longe: 95, capim: 28, capimTeto: 2000, arvorePerto: 24, sombra: false, mapaSombra: 0 },
+  baixa: { nome: 'baixa', pr: 1, prCheia: 1, longe: 70, capim: 19, capimTeto: 700, arvorePerto: 14, sombra: false, mapaSombra: 0 },
 };
 var ORDEM_QUALIDADE = ['baixa', 'media', 'alta'];
-var COR_NEBLINA = 0xa9cdea; // a mesma no fundo, na neblina e no horizonte do céu: o longe some sem costura
+var COR_NEBLINA = 0xa4aca5; // média da névoa: só o fundo antes de o céu existir
 // Automática: janelas de 2 s; 2 janelas ruins (média > 20,5 ms) descem um nível, 5 boas sobem.
+var NEVOA_PERTO = 0.2;      // a névoa começa a esta fração de `longe`
 var AUTO_Q = { janelaMs: 2000, ruimMs: 20.5, boaMs: 17.6, janelasRuins: 2, janelasBoas: 5 };
 
 var Palco = (function () {
   var P = {
-    renderer: null, cena: null, camera: null, canvas: null, sol: null, ceu: null,
-    escolha: 'auto', q: QUALIDADES.media, tela: 'cabin', perdido: false,
+    renderer: null, cena: null, camera: null, canvas: null, sol: null, hemisferio: null, ceu: null,
+    escolha: 'auto', q: QUALIDADES.media, tela: 'cabin', perdido: false, antialias: false, sombra: false, querSombra: false, quadroSombra: 0,
     auto: { inicio: 0, soma: 0, n: 0, ruins: 0, boas: 0 },
     medida: { qps: 0, ms: 0, quadros: 0, desde: 0 },
   };
+  var antesDeDesenhar = [];
+
+  // ── luz ──────────────────────────────────────────────────────────────────────────────────
+  // 27° acima do horizonte, vindo de sudoeste (oeste = -X, sul = +Z). Do chão para o sol.
+  var direcaoSol = new THREE.Vector3(-0.70, 0.50, 0.69).normalize();
+  var LUZ = { sol: 0xffdcb2, forcaSol: 5.0, ceu: 0xa3b7cb, chao: 0x665d47, forcaCeu: 2.9, exposicao: 0.84 };
+  // As mesmas luzes já divididas por PI (o Lambert do three divide), para os shaders próprios.
+  var luz = { sol: { value: new Float32Array(3) }, ceu: { value: new Float32Array(3) }, chao: { value: new Float32Array(3) }, direcao: { value: direcaoSol } };
+  var tempo = { value: 0 }; // segundos, para vento e nuvens
+
+  function linear(hex, forca, saida) {
+    var c = new THREE.Color(hex);
+    saida[0] = c.r * forca; saida[1] = c.g * forca; saida[2] = c.b * forca;
+  }
+
+  // ── névoa com direção ────────────────────────────────────────────────────────────────────
+  // Um lugar só para o jogo inteiro: troca os 4 trechos de neblina do three ANTES de qualquer shader
+  // compilar. Vale para todo material com `fog` (os de Malhas inclusive), sem ninguém fazer nada.
+  // O three mistura a névoa DEPOIS do tom e do sRGB, então estas cores são de tela, iguais às que o
+  // céu escreve: por isso o longe some no horizonte sem costura. `nevoaCor(d)` é também a base do céu.
+  // [direção do sol, cor contra o sol, cor do lado oposto, cor do alto, brilho em volta do sol]
+  var nevoa = { value: new Float32Array(15) };
+  function deTela(hex, i) { nevoa.value[i] = (hex >> 16 & 255) / 255; nevoa.value[i + 1] = (hex >> 8 & 255) / 255; nevoa.value[i + 2] = (hex & 255) / 255; }
+  function acertarNevoa() {
+    nevoa.value[0] = direcaoSol.x; nevoa.value[1] = direcaoSol.y; nevoa.value[2] = direcaoSol.z;
+    deTela(0xc9bd9c, 3); deTela(0x8fa0a6, 6); deTela(0x5f7a94, 9); deTela(0xffc27a, 12);
+  }
+  var NEVOA_GLSL = [
+    'uniform vec3 nevoa[ 5 ];',
+    'vec3 nevoaCor( vec3 d ) {',
+    '  vec3 c = mix( nevoa[ 2 ], nevoa[ 1 ], smoothstep( -0.55, 1.0, dot( d.xz, nevoa[ 0 ].xz ) * 1.15 ) );',
+    '  c = mix( c, nevoa[ 3 ], smoothstep( 0.02, 0.8, d.y ) );',
+    '  float g = max( dot( d, nevoa[ 0 ] ), 0.0 ); g *= g; g *= g;',
+    '  float g4 = g * g * g * g;',
+    '  return min( c + nevoa[ 4 ] * ( g * 0.13 + g4 * 0.17 ), vec3( 1.0 ) );',
+    '}',
+  ].join('\n');
+  function trocarTrechos() {
+    var C = THREE.ShaderChunk;
+    C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vNevoa;\n#endif';
+    // da vista para o mundo sem inversa: vetor × matriz = transposta × vetor. É o caminho câmera → ponto.
+    C.fog_vertex = '#ifdef USE_FOG\n vNevoa = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;\n#endif';
+    C.fog_pars_fragment = '#ifdef USE_FOG\n uniform float fogNear;\n uniform float fogFar;\n varying vec3 vNevoa;\n' + NEVOA_GLSL + '\n#endif';
+    C.fog_fragment = ['#ifdef USE_FOG', ' {', '  float nd = length( vNevoa );', // distância de verdade: girar a câmera não muda a névoa
+      '  float nf = clamp( ( nd - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 );',
+      '  nf = nf * ( 1.6 - 0.6 * nf );', // sobe cedo: camadas de profundidade já a meia distância
+      '  gl_FragColor.rgb = mix( gl_FragColor.rgb, nevoaCor( vNevoa / max( nd, 0.001 ) ), nf );', ' }', '#endif'].join('\n');
+    // O valor é um Float32Array: o three clona os uniforms por material, mas guarda ESTE por referência.
+    for (var nome in THREE.ShaderLib) {
+      var u = THREE.ShaderLib[nome].uniforms;
+      if (u && u.fogColor) u.nevoa = nevoa;
+    }
+  }
+
+  /** Uniforms de um ShaderMaterial próprio que quer a névoa e a luz do jogo (com `fog: true`). */
+  function uniformes(extra) {
+    var u = {
+      fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 2 }, nevoa: nevoa,
+      luzSol: luz.sol, luzCeu: luz.ceu, luzChao: luz.chao, solDir: luz.direcao, tempo: tempo,
+    };
+    for (var k in extra) u[k] = extra[k];
+    return u;
+  }
+
+  /**
+   * Prepara um material para a luz do jogo. Os do three (Lambert, Basic) já saem certos por causa dos
+   * trechos trocados: aqui só se garante a neblina ligada. ShaderMaterial ganha os uniforms que faltam.
+   */
+  function preparar(material) {
+    if (!material) return material;
+    if (material.isShaderMaterial) {
+      var u = uniformes(null);
+      for (var k in u) if (!material.uniforms[k]) material.uniforms[k] = u[k];
+      material.fog = true;
+    } else if (material.fog === false && !material.transparent) material.fog = true;
+    material.needsUpdate = true;
+    return material;
+  }
 
   function criar(canvas) {
     P.canvas = canvas;
+    // Suavização de bordas (MSAA): só se decide ao CRIAR o contexto, que não troca depois. Vale a
+    // qualidade salva: 'baixa' abre sem, o resto abre com. Mudou na pausa? Vale na próxima abertura.
+    var salva = typeof Saves !== 'undefined' && Saves.lerPrefs ? Saves.lerPrefs().qualidade : 'auto';
     // three r163+ exige WebGL2. Contexto criado por nós: dá para recusar com mensagem clara.
     var gl = null;
     try {
-      gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: true, stencil: false, powerPreference: 'high-performance' });
+      gl = canvas.getContext('webgl2', { alpha: false, antialias: salva !== 'baixa', depth: true, stencil: false, powerPreference: 'high-performance' });
     } catch (e) { gl = null; }
     if (!gl) return false;
-    P.renderer = new THREE.WebGLRenderer({ canvas: canvas, context: gl, antialias: false, alpha: false, powerPreference: 'high-performance' });
+    var atributos = gl.getContextAttributes();
+    P.antialias = !!(atributos && atributos.antialias);
+    trocarTrechos();
+    acertarNevoa();
+    P.renderer = new THREE.WebGLRenderer({ canvas: canvas, context: gl, antialias: P.antialias, alpha: false, powerPreference: 'high-performance' });
     P.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    P.renderer.toneMapping = THREE.NoToneMapping;
+    P.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    P.renderer.toneMappingExposure = LUZ.exposicao;
     P.renderer.info.autoReset = true;
 
     P.cena = new THREE.Scene();
     P.cena.background = new THREE.Color(COR_NEBLINA);
-    P.cena.fog = new THREE.Fog(COR_NEBLINA, P.q.longe * 0.3, P.q.longe);
+    P.cena.fog = new THREE.Fog(COR_NEBLINA, P.q.longe * NEVOA_PERTO, P.q.longe);
     P.camera = new THREE.PerspectiveCamera(62, 1, 0.1, P.q.longe + 5);
 
-    var ceu = new THREE.HemisphereLight(0xdcefff, 0x5b6b3a, 1.6);
-    P.cena.add(ceu);
-    P.sol = new THREE.DirectionalLight(0xfff1d6, 1.9);
-    P.sol.position.set(30, 60, 20);
+    P.hemisferio = new THREE.HemisphereLight(LUZ.ceu, LUZ.chao, LUZ.forcaCeu);
+    P.cena.add(P.hemisferio);
+    P.sol = new THREE.DirectionalLight(LUZ.sol, LUZ.forcaSol);
+    P.sol.position.copy(direcaoSol).multiplyScalar(60);
     P.cena.add(P.sol);
+    linear(LUZ.sol, LUZ.forcaSol / Math.PI, luz.sol.value);
+    linear(LUZ.ceu, LUZ.forcaCeu / Math.PI, luz.ceu.value);
+    linear(LUZ.chao, LUZ.forcaCeu / Math.PI, luz.chao.value);
 
     // Perder o contexto acontece (troca de app, pouca memória). Sem preventDefault ele não volta.
+    // Ao voltar, o three reenvia geometrias, texturas e programas a partir das cópias na memória (as
+    // nossas texturas são todas geradas por código e ficam guardadas); redesenhar já, porque na pausa
+    // o laço está parado e a tela ficaria preta.
     canvas.addEventListener('webglcontextlost', protegido(function (ev) { ev.preventDefault(); P.perdido = true; }, 'contexto'), false);
-    canvas.addEventListener('webglcontextrestored', protegido(function () { P.perdido = false; redimensionar(); }, 'contexto'), false);
+    canvas.addEventListener('webglcontextrestored', protegido(function () { P.perdido = false; redimensionar(); desenhar(); }, 'contexto'), false);
     window.addEventListener('resize', protegido(redimensionar, 'resize'));
     redimensionar();
     return true;
@@ -70,9 +169,10 @@ var Palco = (function () {
 
   function aplicarQualidade(nome) {
     P.q = QUALIDADES[nome] || QUALIDADES.media;
-    if (P.cena) { P.cena.fog.far = P.q.longe; P.cena.fog.near = P.q.longe * 0.3; }
+    if (P.cena) { P.cena.fog.far = P.q.longe; P.cena.fog.near = P.q.longe * NEVOA_PERTO; }
     if (P.camera) { P.camera.far = P.q.longe + 5; P.camera.updateProjectionMatrix(); }
     redimensionar();
+    acertarSombra();
   }
 
   /** 'auto' | 'alta' | 'media' | 'baixa' — a escolha do jogador (fica nas preferências). */
@@ -104,9 +204,61 @@ var Palco = (function () {
   /** Esquece a medida (depois de pausa ou menu, o 1º quadro chega com um dt enorme). */
   function zerarMedida() { P.auto.inicio = 0; P.medida.desde = 0; P.medida.quadros = 0; }
 
+  // ── sombra do sol em tempo real (opcional, só na qualidade alta) ─────────────────────────
+  // O chão já tem a sombra pintada do que é fixo (42-pedacos). Esta soma a de quem se mexe e a que as
+  // coisas fazem umas nas outras: um mapa só, 34 × 34 m em volta do jogador, que anda de ponto em ponto
+  // do mapa para a borda não tremer. Desenha tudo o que está perto mais uma vez: por isso é opcional.
+  var MEIO = 17, eixoX = new THREE.Vector3(), eixoY = new THREE.Vector3(), centro = new THREE.Vector3();
+  function marcarSombra(o) {
+    if (!o.isMesh || !o.material || !o.material.isMeshLambertMaterial) return;
+    o.receiveShadow = true;
+    o.castShadow = o.name !== 'chao' && !o.userData.semSombra;
+  }
+  function acertarSombra() {
+    if (!P.renderer) return;
+    var liga = P.querSombra && P.q.mapaSombra > 0;
+    if (liga === P.sombra) return;
+    P.sombra = liga; P.quadroSombra = 0;
+    P.renderer.shadowMap.enabled = liga;
+    P.renderer.shadowMap.type = THREE.PCFShadowMap;
+    P.sol.castShadow = liga;
+    var s = P.sol.shadow;
+    if (liga) {
+      s.mapSize.set(P.q.mapaSombra, P.q.mapaSombra);
+      s.camera.left = -MEIO; s.camera.right = MEIO; s.camera.top = MEIO; s.camera.bottom = -MEIO;
+      s.camera.near = 1; s.camera.far = 120;
+      s.camera.updateProjectionMatrix();
+      s.bias = -0.0006; s.normalBias = 0.05;
+      eixoX.set(0, 1, 0).cross(direcaoSol).normalize(); eixoY.copy(direcaoSol).cross(eixoX);
+      P.cena.add(P.sol.target);
+    } else {
+      s.dispose(); s.map = null; // devolve a memória do mapa
+      P.sol.position.copy(direcaoSol).multiplyScalar(60); P.sol.target.position.set(0, 0, 0); P.sol.target.updateMatrixWorld();
+    }
+  }
+  function seguirComSombra() {
+    if (P.quadroSombra++ % 30 === 0) P.cena.traverse(marcarSombra); // objetos novos entram em até meio segundo
+    if (typeof Jogador === 'undefined') return;
+    var p = Jogador.pos, ponto = 2 * MEIO / P.q.mapaSombra;
+    var a = Math.round(p.dot(eixoX) / ponto) * ponto, b = Math.round(p.dot(eixoY) / ponto) * ponto, c = p.dot(direcaoSol);
+    centro.set(0, 0, 0).addScaledVector(eixoX, a).addScaledVector(eixoY, b).addScaledVector(direcaoSol, c);
+    P.sol.target.position.copy(centro); P.sol.target.updateMatrixWorld();
+    P.sol.position.copy(centro).addScaledVector(direcaoSol, 60);
+  }
+  /** Liga ou desliga a sombra em tempo real (preferência do jogador). Só aparece na qualidade alta. */
+  function sombra(sim) { P.querSombra = !!sim; acertarSombra(); return P.sombra; }
+
+  /** `fn(camera, qualidade)` roda logo antes de cada desenho, com a câmera já no lugar (corte de instâncias). */
+  function aoDesenhar(fn) { antesDeDesenhar.push(fn); }
+
   function desenhar() {
     if (!P.renderer || P.perdido) return;
-    if (P.ceu) P.ceu.position.copy(P.camera.position);
+    tempo.value = (agora() / 1000) % 3600;
+    P.camera.updateMatrixWorld();
+    for (var i = 0; i < antesDeDesenhar.length; i++) {
+      try { antesDeDesenhar[i](P.camera, P.q); } catch (e) { if (window.console && console.warn) console.warn('[desenhar]', e && e.message ? e.message : e); }
+    }
+    if (P.sombra) seguirComSombra();
     P.renderer.render(P.cena, P.camera);
   }
 
@@ -155,8 +307,7 @@ var Palco = (function () {
   /** Só para testes: desenha e lê a tela inteira no MESMO instante (antes de compor a tela). */
   function amostrar() {
     if (!P.renderer) return null;
-    if (P.ceu) P.ceu.position.copy(P.camera.position);
-    P.renderer.render(P.cena, P.camera);
+    desenhar();
     var gl = P.renderer.getContext();
     var w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
     var px = new Uint8Array(w * h * 4);
@@ -167,11 +318,13 @@ var Palco = (function () {
   }
 
   return {
+    direcaoSol: direcaoSol, NEVOA_GLSL: NEVOA_GLSL, uniformes: uniformes, preparar: preparar, aoDesenhar: aoDesenhar, sombra: sombra,
     definirCeu: function (malha) { P.ceu = malha; },
     amostrar: amostrar,
     criar: criar, desenhar: desenhar, medir: medir, zerarMedida: zerarMedida, escolher: escolher, modoTela: modoTela,
     materialLeve: materialLeve, info: info, redimensionar: redimensionar,
     get cena() { return P.cena; }, get camera() { return P.camera; }, get perdido() { return P.perdido; },
+    get q() { return P.q; }, get antialias() { return P.antialias; }, get sombraLigada() { return P.sombra; },
     get tela() { return P.tela; }, get escolha() { return P.escolha; },
   };
 })();
