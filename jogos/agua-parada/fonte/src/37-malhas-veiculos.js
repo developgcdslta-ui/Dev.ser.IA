@@ -177,6 +177,8 @@
   var RODAS_CAMINHAO = [[1.0, 2.35, 1], [-1.0, 2.35, 1], [0.98, -1.75, 0], [-0.98, -1.75, 0], [0.98, -2.85, 0], [-0.98, -2.85, 0]];
   function quatro(x, y, zf, zt) { return [[x, zf, 1], [-x, zf, 1], [x, zt, 0], [-x, zt, 0]].map(function (r) { return { x: r[0], y: y, z: r[1], esterca: !!r[2], giro: r[0] < 0 ? Math.PI : 0 }; }); }
 
+  // Sedã, picape e caminhão daqui são cenário e não andam: vidro estourado, sem farol, pneu no chão, muita ferrugem.
+  // Os que se dirigem (55-malhas-dirigiveis.js) são inteiros, e é assim que se reconhece um do outro de longe.
   // ── a tabela ─────────────────────────────────────────────────────────────────────────────
   var VEICULOS = {
     'bicicleta': function (o) {
@@ -213,13 +215,13 @@
       return { raio: 0.31, fazRoda: function (r) { rodaFina(r, 0.31, 0.12, 12, 4); cil(r, -0.05, 0, 0, 0.1, 0.1, 0.1, 8, COR.metal, 'x', 3); }, rodas: [{ x: 0, y: 0.31, z: 0.74, esterca: true, giro: 0 }, { x: 0, y: 0.31, z: -0.7, esterca: false, giro: 0 }], assento: { x: 0, y: 0.86, z: -0.3 }, comprimento: 2.05, largura: 0.76, ferrugem: 0.28 };
     },
     'sedan': function (o) {
-      sedan(o, 0x66808f);
-      return { raio: 0.32, larguraRoda: 0.2, rodas: quatro(0.76, 0.32, 1.32, -1.3), assento: { x: 0.36, y: 0.75, z: 0.0 }, farois: [{ x: 0.55, y: 0.635, z: 2.18 }, { x: -0.55, y: 0.635, z: 2.18 }], comprimento: 4.5, largura: 1.75, ferrugem: 0.27 };
+      sedan(o, 0x5c6f78, { quebrado: 1, semFarol: true, semEspelho: true, para: 0x4d4640 });
+      return { raio: 0.32, larguraRoda: 0.2, rodas: quatro(0.76, 0.32, 1.32, -1.3), assento: { x: 0.36, y: 0.75, z: 0.0 }, farois: [{ x: 0.55, y: 0.635, z: 2.18 }, { x: -0.55, y: 0.635, z: 2.18 }], comprimento: 4.5, largura: 1.75, ferrugem: 0.5, murcho: true };
     },
     'picape': function (o) {
       var L = 0x6d7458, s, i, D = { larg: 0.94, soleira: 0.36, vinco: 0.74, z0: -2.5, z1: 2.42, cinta: [[-2.5, 1.06], [-0.4, 1.06], [1.28, 1.08], [2.42, 0.98]], planta: [[-2.5, 0.02], [1.6, 0], [2.42, 0.07]], arcos: [{ z: -1.5, r: 0.48, y: 0.39 }, { z: 1.55, r: 0.48, y: 0.39 }], tampa: [[-0.41, -0.39], [1.27, 2.42]] };
       var P = lataria(o, D, L);
-      cabine(o, { za: 1.3, zb: 0.78, zc: -0.3, zd: -0.38, y0: 1.07, y1: 1.62, w0: 0.88, w1: 0.72, zp: -0.38 }, L, COR.vidro, 0);
+      cabine(o, { za: 1.3, zb: 0.78, zc: -0.3, zd: -0.38, y0: 1.07, y1: 1.62, w0: 0.88, w1: 0.72, zp: -0.38 }, L, COR.vidro, 1);
       // caçamba: paredes de dentro, borda, fundo com frisos e tampa
       var w = 0.8, y = 0.88, t = 1.06;
       for (s = -1; s <= 1; s += 2) { folha(o, [s * w, y, -2.42, s * w, y, -0.42, s * w, t, -0.42, s * w, t, -2.42], L, -s, 0, 0); folha(o, [s * w, t, -2.42, s * w, t, -0.42, s * 0.88, t, -0.42, s * 0.86, t, -2.5], L, 0, 1, 0); }
@@ -228,15 +230,15 @@
       moldura(o, [-0.7, 0.62, -2.503, 0.7, 0.62, -2.503, 0.7, 1.0, -2.503, -0.7, 1.0, -2.503], [0.03, 0.1], L, L, 0.02, 0, 0, -1);
       parachoque(o, 2.42, 1, 0.4, 0.93, 0.2, 0x494d4f); parachoque(o, -2.5, -1, 0.42, 0.93, 0.15, 0x494d4f);
       folha(o, [-0.46, 0.68, 2.426, 0.46, 0.68, 2.426, 0.46, 0.92, 2.426, -0.46, 0.92, 2.426], ESCURO, 0, 0, 1); for (i = 0; i < 5; i++) cl(o, -0.4 + i * 0.2 - 0.02, 0.69, 2.426, -0.4 + i * 0.2 + 0.02, 0.91, 2.445, COR.metal, 1 + 2 + 16);
-      for (s = -1; s <= 1; s += 2) { disco(o, s * 0.64, 0.8, 2.42, 0.105, COR.luz, 1); cl(o, s * 0.8 - 0.06, 0.7, -2.52, s * 0.8 + 0.06, 0.94, -2.49, COR.lanterna, 63 - 16); }
+      for (s = -1; s <= 1; s += 2) { disco(o, s * 0.64, 0.8, 2.42, 0.105, s > 0 ? ESCURO : 0x6b6a62, 1); cl(o, s * 0.8 - 0.06, 0.7, -2.52, s * 0.8 + 0.06, 0.94, -2.49, COR.lanterna, 63 - 16); }
       cl(o, -0.2, 0.45, 2.52, 0.2, 0.55, 2.525, COR.brancoSujo, 16); linhaPorta(o, P, 1.02, 0.44, 1.06); linhaPorta(o, P, -0.36, 0.42, 1.05);
-      dois(o, [P.x(0, 0.92) + 0.006, 0.9, -0.12, P.x(0, 0.92) + 0.03, 0.905, -0.1, P.x(0, 0.94) + 0.03, 0.94, 0.03, P.x(0, 0.94) + 0.006, 0.945, 0.04], COR.metal, 1, 0.3, 0); retrovisor(o, 0.86, 1.13, 1.0, ESCURO);
+      dois(o, [P.x(0, 0.92) + 0.006, 0.9, -0.12, P.x(0, 0.92) + 0.03, 0.905, -0.1, P.x(0, 0.94) + 0.03, 0.94, 0.03, P.x(0, 0.94) + 0.006, 0.945, 0.04], COR.metal, 1, 0.3, 0); 
       cil(o, 0.35, y + 0.08, -1.0, 0.27, 0.27, 0.15, 9, BORRACHA, 'y', 2, 0, 0x343536); cil(o, 0.35, y + 0.23, -1.0, 0.14, 0.14, 0.004, 8, COR.metal, 'y', 2);                              // estepe
-      return { raio: 0.39, larguraRoda: 0.24, rodas: quatro(0.82, 0.39, 1.55, -1.5), assento: { x: 0.4, y: 0.9, z: 0.35 }, farois: [{ x: 0.64, y: 0.8, z: 2.46 }, { x: -0.64, y: 0.8, z: 2.46 }], comprimento: 5.2, largura: 1.9, ferrugem: 0.3 };
+      return { raio: 0.39, larguraRoda: 0.24, rodas: quatro(0.82, 0.39, 1.55, -1.5), assento: { x: 0.4, y: 0.9, z: 0.35 }, farois: [{ x: 0.64, y: 0.8, z: 2.46 }, { x: -0.64, y: 0.8, z: 2.46 }], comprimento: 5.2, largura: 1.9, ferrugem: 0.52, murcho: true };
     },
     'caminhao': function (o) {
-      caminhao(o);
-      return { raio: 0.5, larguraRoda: 0.3, rodas: RODAS_CAMINHAO.map(function (r) { return { x: r[0], y: 0.5, z: r[1], esterca: !!r[2], giro: r[0] < 0 ? Math.PI : 0 }; }), assento: { x: 0.5, y: 1.35, z: 2.3 }, farois: [{ x: 0.82, y: 0.98, z: 3.6 }, { x: -0.82, y: 0.98, z: 3.6 }], comprimento: 7.8, largura: 2.5, ferrugem: 0.24 };
+      caminhao(o, { quebrado: true });
+      return { raio: 0.5, larguraRoda: 0.3, rodas: RODAS_CAMINHAO.map(function (r) { return { x: r[0], y: 0.5, z: r[1], esterca: !!r[2], giro: r[0] < 0 ? Math.PI : 0 }; }), assento: { x: 0.5, y: 1.35, z: 2.3 }, farois: [{ x: 0.82, y: 0.98, z: 3.6 }, { x: -0.82, y: 0.98, z: 3.6 }], comprimento: 7.8, largura: 2.5, ferrugem: 0.4, murcho: true };
     },
   };
   function sujo(ferrugem, alto) { return { tom: 0.08, escala: 0.7, umido: alto, corUmida: COR.sujeira, forcaUmida: 0.7, ferrugem: ferrugem, oc: 0.5, forca: 0.75, chao: true }; }
@@ -250,10 +252,10 @@
       d = fazer(o);
       var a = sujo(d.ferrugem, pequeno ? 0.3 : (id === 'caminhao' ? 1.3 : 0.75)); if (pequeno) { a.escala = 0.25; a.oc = 0.2; a.forca = 0.55; }
       K.acabar(o, a);
-      if (d.fazRoda) d.fazRoda(r); else roda(r, d.raio, d.larguraRoda, 10, 0x8d9192, false);
+      if (d.fazRoda) d.fazRoda(r); else roda(r, d.raio, d.larguraRoda, 10, d.murcho ? 0x6e5a4a : 0x8d9192, d.murcho);
       K.acabar(r, { tom: 0.08, escala: 0.2, ferrugem: 0.25, oc: 0.1, forca: 0.55 });
       var carroceria = K.geometria(o), g = K.geometria(r);
-      return { carroceria: carroceria, roda: g, rodas: d.rodas, raioRoda: d.raio, assento: d.assento, farois: d.farois || [], comprimento: d.comprimento, largura: d.largura, frente: '+Z',
+      return { carroceria: carroceria, roda: g, rodas: d.rodas, raioRoda: d.raio, assento: d.assento, farois: d.farois || [], comprimento: d.comprimento, largura: d.largura, arriado: d.murcho ? d.raio * 0.3 : 0, frente: '+Z',
         dispose: function () { carroceria.dispose(); g.dispose(); } };
     });
   }
@@ -272,7 +274,7 @@
     var base = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(v ? -0.02 : 0.03, 0, v ? 0.035 : -0.045, 'YXZ')).setPosition(0, v ? -0.2 : -0.1, 0);
     o.m = base.clone();
     if (v) sedan(o, 0x4a4440, { vidro: ESCURO, quebrado: 2, para: 0x35302d, friso: 0x2a2725, semFarol: true, semEspelho: true });
-    else sedan(o, 0x8a7a5e, { quebrado: 1, para: 0x55504a, semFarol: true });
+    else sedan(o, 0x77766c, { quebrado: 1, para: 0x55504a, semFarol: true });
     K.semTransformar(o);
     if (!v) {
       rodaSolta(o, 0.76, 0.25, 1.32, 0, 0, 0.32, 0.2, true); rodaSolta(o, -0.76, 0.25, -1.3, Math.PI, 0, 0.32, 0.2, true); rodaSolta(o, -0.76, 0.25, 1.32, Math.PI, 0, 0.32, 0.2, true);
@@ -280,7 +282,7 @@
     } else { cil(o, 0.7, 0.2, 1.32, 0.19, 0.19, 0.16, 8, COR.ferrugemEscura, 'x', 3); cil(o, -0.86, 0.2, 1.32, 0.19, 0.19, 0.16, 8, COR.ferrugemEscura, 'x', 3); cil(o, 0.7, 0.2, -1.3, 0.19, 0.19, 0.16, 8, COR.ferrugemEscura, 'x', 3); }
     // capô aberto e torto
     o.m = base.clone(); K.folhaDupla(o, [-0.72, 0.95, 0.98, 0.72, 0.95, 0.98, 0.66, 1.62, 1.55, -0.66, 1.68, 1.5], v ? 0x4a4440 : 0x7a5a42, 0, 0.6, -0.7); folha(o, [-0.62, 0.945, 1.05, 0.62, 0.945, 1.05, 0.55, 0.83, 2.05, -0.55, 0.83, 2.05], ESCURO, 0, 1, 0.1); K.semTransformar(o);
-  }, function (v) { return { tom: 0.12, escala: 0.7, umido: 0.8, corUmida: v ? 0x3a332c : COR.sujeira, forcaUmida: 0.7, ferrugem: v ? 0.5 : 0.56, oc: 0.5, forca: 0.8, chao: true }; });
+  }, function (v) { return { tom: 0.12, escala: 0.7, umido: 0.8, corUmida: v ? 0x3a332c : COR.sujeira, forcaUmida: 0.7, ferrugem: v ? 0.42 : 0.4, oc: 0.5, forca: 0.8, chao: true }; });
 
   // O caminhão do comboio, deitado sobre o lado esquerdo do motorista (+X para baixo), lona rasgada.
   K.registrar('caminhao-tombado', 1, function (o) {
