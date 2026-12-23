@@ -921,6 +921,8 @@ var Armas = (function () {
   };
 
   return {
+    /** Balas no pente da arma `id` (a que sai do baú traz as dela). */
+    porBalas: function (id, n) { A.pente[id] = Math.max(0, Math.floor(n) || 0); },
     estado: estado, equipar: equipar, equiparAtalho: equiparVaga, trocar: trocar, dar: dar, porAtalho: porAtalho, darMunicao: darMunicao, recarregar: recarregar,
     ajustar: ajustar, arrumar: arrumar,
     atalho: function (i) { return A.atalhos[i] || null; },
