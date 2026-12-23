@@ -132,6 +132,26 @@ const tipos = await pg(() => {
 });
 conferir(tipos.capacete === 0 && Math.abs(tipos.colete - 20) < 0.01 && tipos.manchas >= 1 && tipos.corredor > 3 && tipos.chamado === 'investigando', 'especiais: capacete e colete do blindado, poça do inchado, corredor rápido, grito da sirene', tipos);
 
+// 4b. noite e chuva (30-sistemas.md, §4.4), com um clima de mentira
+const clima = await pg(() => {
+  const r = { fator: {} }, C = { dia: { noite: false, chuva: 0, estado: 'limpo', lanterna: 0 }, noite: { noite: true, chuva: 0, estado: 'limpo', lanterna: 0 }, lanterna: { noite: true, chuva: 0, estado: 'limpo', lanterna: 1 },
+    chuva: { noite: false, chuva: 0.6, estado: 'chuva', lanterna: 0 }, tempestade: { noite: false, chuva: 1, estado: 'tempestade', lanterna: 0 }, noiteDeChuva: { noite: true, chuva: 0.6, estado: 'chuva', lanterna: 0 } };
+  const ve = (d) => { R.zerar(); const i = R.af.por('andarilho', R.X, R.Z - d, 0, 'parado'); R.t.avancar(0.8); return R.v(i).estado === 'perseguindo'; };
+  const ouve = (d) => { R.zerar(); const i = R.af.por('andarilho', R.X, R.Z - 30, Math.PI, 'parado'); R.af.barulho(R.X, R.Z - 30 + d, 40); R.t.avancar(0.1); return R.v(i).estado === 'investigando'; };
+  for (const k of Object.keys(C)) {
+    const f = R.af.clima(C[k]); let v = 0, o = 0;
+    for (let d = 4; d <= 26; d += 1) if (ve(d)) v = d;
+    for (let d = 10; d <= 42; d += 2) if (ouve(d)) o = d;
+    R.zerar(); const i = R.af.por('andarilho', R.X, R.Z - 24, 0, 'perseguindo'); R.t.avancar(1); const z = R.v(i).z; R.t.avancar(4); r[k] = { ve: v, ouve: o, vel: +((R.v(i).z - z) / 4).toFixed(2), alvos: f.alvos };
+  }
+  R.af.clima(null); R.zerar(); return r;
+});
+const cl = (a, b, x) => Math.abs(a / b - x) < 0.06;
+conferir(clima.dia.ve >= 22 && clima.noite.ve >= 11 && clima.noite.ve <= 12 && clima.lanterna.ve >= 17 && clima.lanterna.ve <= 18 && clima.chuva.ve === 14 && clima.tempestade.ve <= 12 && clima.noiteDeChuva.ve === 7, `vê a ${clima.dia.ve} m de dia, ${clima.noite.ve} de noite (${clima.lanterna.ve} com lanterna), ${clima.chuva.ve} na chuva, ${clima.tempestade.ve} na tempestade, ${clima.noiteDeChuva.ve} em noite de chuva`, clima);
+conferir(cl(clima.noite.vel, clima.dia.vel, 1.15) && cl(clima.chuva.vel, clima.dia.vel, 1.1) && cl(clima.noiteDeChuva.vel, clima.dia.vel, 1.25), `persegue a ${clima.dia.vel} m/s; de noite ${clima.noite.vel}, na chuva ${clima.chuva.vel}, em noite de chuva ${clima.noiteDeChuva.vel}`, clima);
+conferir(clima.dia.ouve === 40 && clima.chuva.ouve === 28 && clima.tempestade.ouve === 20, `um barulho de 40 m chega a ${clima.chuva.ouve} m na chuva e a ${clima.tempestade.ouve} m na tempestade`, clima);
+conferir(clima.dia.alvos.every((n, k) => clima.noite.alvos[k] > n && clima.chuva.alvos[k] > clima.noite.alvos[k] && clima.noiteDeChuva.alvos[k] >= clima.chuva.alvos[k] && clima.noiteDeChuva.alvos[k] <= 40), `mais Afogados de noite e na chuva, até 40 (vila: ${clima.dia.alvos[2]}, ${clima.noite.alvos[2]}, ${clima.chuva.alvos[2]}, ${clima.noiteDeChuva.alvos[2]})`, clima);
+
 // 5. teto: 40 ativos, chamadas de desenho dentro do orçamento
 const cheio = await pg(() => {
   const a = window.__PULSY_TEST__.afogados, t = window.__aguaParada.teste, p = t.posicao(), o = t.olhar();

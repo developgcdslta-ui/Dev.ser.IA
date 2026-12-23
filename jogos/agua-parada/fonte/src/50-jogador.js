@@ -29,8 +29,15 @@ var Jogador = (function () {
     // o que o corpo mostra por cima da pose: pouso, golpe levado, troca de arma, olhar
     pouso: 9, dor: 9, dorF: 0, dorL: 0, trocando: 9, olhaY: 0, olhaX: 0, livre: 1, vivo: 0, quedaRumo: 0, ladeira: 0,
     ombro: 1, ombroQuer: 1, ombroEspera: 0, some: 0,
+    // o peso: inclinação na curva, arranco e freada, tamanho do tombo, falta de ar, perna ruim, água funda
+    baque: 0, curva: 0, rumoAntes: RUMO_INICIAL, velSolta: 0, acel: 0, ofego: 0, arT: 0, manca: 0, fundo: 0, nivel: 0, frio: 0,
   };
-  var passada = { passo: 1.6, corrida: 0, giro: 0 };       // o que Malhas.pose precisa saber desta passada
+  // As mãos fora da arma: vasculhar, usar item, pegar do chão, porta. `k` entra e sai sozinho; `vez` é o que toca uma vez só.
+  var gesto = { nome: '', t: 0, k: 0, alto: 1, dura: 0, vez: '', vezDura: 0, vezAlto: 1, x: 0, z: 0, vira: false };
+  var naChuva = false;   // só o teste liga; no jogo quem diz é Clima.exposto
+  var ALTURA_DO_MOVEL = { armario: 2, estante: 2, geladeira: 2, mala: 0, caixote: 0, corpo: 0, saco: 0 };   // os outros ficam na cintura
+  var ENFAIXA = { atadura: 1, 'kit-medico': 1, tala: 1, 'pomada-de-ervas': 1 }, GUARDA_A_ARMA = { vasculhar: 1, enfaixar: 1, 'beber-agua': 1 };
+  var passada = { passo: 1.6, corrida: 0, giro: 0, manca: 0, agua: 0 };       // o que Malhas.pose precisa saber desta passada
   var armaAgora = {};
   var ajuda = 'leve';
   var alvoId = -1, alvoYaw = 0, alvoRelogio = 0, freioAgora = 1, ima = { t: 0, yaw: 0, pitch: 0 };
@@ -63,11 +70,11 @@ var Jogador = (function () {
     var alto = Number.isFinite(y) ? y + 0.4 : Mundo.altura(x, z) + 1;
     var chao = Colisao.pisoEm(x, z, alto);
     J.pos.set(x, chao, z);
-    J.vx = 0; J.vz = 0; J.vy = 0; J.noChao = true; J.piso = chao; J.morteT = 0; J.anda = 0; J.amplo = 0; J.pouso = J.dor = J.trocando = 9; J.parado = 9; J.ombro = J.ombroQuer = 1; J.some = 0;
+    J.vx = 0; J.vz = 0; J.vy = 0; J.noChao = true; J.piso = chao; J.morteT = 0; J.anda = 0; J.amplo = 0; J.pouso = J.dor = J.trocando = 9; J.velSolta = J.acel = J.curva = J.fundo = 0; gesto.k = 0; gesto.nome = gesto.vez = ''; J.parado = 9; J.ombro = J.ombroQuer = 1; J.some = 0;
     J.coice = J.coiceAlvo = J.coiceLado = J.coiceLadoAlvo = 0; ima.t = 0; alvoId = -1; J.susto = 0;
     J.rumo = Number.isFinite(rumo) ? rumo : RUMO_INICIAL;
     if (Number.isFinite(y) && y > chao + 0.05) { J.pos.y = y; J.piso = y; J.noChao = false; }
-    J.yaw = J.rumo + Math.PI;
+    J.yaw = J.rumo + Math.PI; J.rumoAntes = J.rumo;
     if (!J.pronto) return;
     J.boneco.saltar(0);
     aplicarTransformacao();
@@ -79,8 +86,21 @@ var Jogador = (function () {
   /** O que vai por cima da pose, embaixo da arma e depois dela (Armas mexe nos braços e no tronco). */
   function ajustarPose(pose) {
     if (J.morteT > 0) { pose.tombo = J.ladeira * Math.min(1, J.morteT / MORTE.queda); return; }
-    var k = sobeDesce(J.pouso, 0.08, 0.16), livre = J.livre, q;
-    if (k > 0) { Malhas.abaixar(pose, 0.12 * k); pose.tronco += 0.2 * k; pose.cabeca -= 0.12 * k; pose.bracoEz += 0.22 * k; pose.bracoDz -= 0.22 * k; }
+    var b = J.baque, k = sobeDesce(J.pouso, 0.08 + 0.04 * b, 0.16 + 0.42 * b), livre = J.livre, q;
+    if (k > 0) { // quanto mais alto o tombo, mais fundo dobra; de muito alto, a mão esquerda vai quase ao chão e os braços buscam o equilíbrio
+      Malhas.abaixar(pose, (0.12 + 0.27 * b) * k); pose.tronco += (0.2 + 0.5 * b) * k; pose.cabeca -= (0.12 + 0.25 * b) * k; pose.bracoEz += (0.22 + 0.3 * b) * k; pose.bracoDz -= (0.22 + 0.5 * b) * k; pose.bracoE -= 0.5 * b * k; pose.bracoD += 0.5 * b * k;
+      if (b > 0.3) { q = Math.sin(J.pouso * 13) * b * sobeDesce(J.pouso, 0.3, 0.5); pose.troncoZ += 0.2 * q; pose.lado -= 0.03 * q; pose.pernaEz += 0.035 * q; pose.pernaDz += 0.035 * q; }
+    }
+    // na curva o quadril entra e o corpo se deita para dentro; na freada o tronco segura, no arranco ele puxa
+    q = J.curva * livre;
+    if (q > 0.003 || q < -0.003) { pose.troncoZ -= q; pose.cabecaZ += q * 0.55; pose.lado += q * 0.16; pose.pernaEz -= q * 0.2; pose.pernaDz -= q * 0.2; pose.troncoY += q * 0.35; }
+    q = J.acel * (J.noChao ? 1 : 0.3);
+    if (q > 0.03 || q < -0.03) { pose.tronco += q * (q > 0 ? 0.04 : 0.055) * livre; pose.cabeca -= q * 0.03; pose.bracoE += q * 0.05 * livre; pose.bracoD += q * 0.04 * livre; }
+    // falta de ar: ombros e peito sobem e descem depressa
+    if (J.ofego > 0.02) { q = Math.sin(J.arT) * J.ofego; pose.tronco += (0.1 + 0.055 * Math.sin(J.arT)) * J.ofego * livre; pose.cabeca -= 0.05 * J.ofego + 0.05 * Math.sin(J.arT - 0.7) * J.ofego; pose.bracoEz += (0.06 + 0.07 * q) * livre; pose.bracoDz -= (0.06 + 0.07 * q) * livre; }
+    // chuva em cima: ombros encolhidos, queixo no peito, braços junto do corpo
+    if (J.frio > 0.02) { q = J.frio * livre * (1 - 0.7 * Math.min(1, Math.abs(J.velSolta))) * (1 - gesto.k); pose.tronco += 0.1 * q; pose.cabeca += 0.2 * q; pose.bracoEz -= 0.09 * q; pose.bracoDz += 0.09 * q; pose.bracoE -= 0.22 * q; pose.antebracoE -= 0.75 * q; pose.troncoZ += 0.012 * Math.sin(J.arT * 4.5) * q; }
+    if (J.fundo > 0.02) { q = J.fundo; pose.bracoEz += 0.4 * q * livre; pose.bracoDz -= 0.35 * q * livre; pose.bracoE -= 0.5 * q * livre; pose.antebracoE -= 0.35 * q * livre; pose.bracoD -= 0.45 * q * livre; pose.antebracoD -= 0.5 * q * livre; pose.troncoY *= 1 + 0.8 * q; pose.tronco += 0.08 * q; }   // braços acima da água
     if (J.vivo > 0.01) { Malhas.viver(pose, J.tempo, 3, J.vivo * J.vivo * (3 - 2 * J.vivo)); if (J.noChao) Malhas.assentar(pose, true); }
     // a cabeça acompanha para onde a câmera olha
     pose.cabecaY += J.olhaY * livre * 0.7; pose.troncoY += J.olhaY * livre * 0.18; pose.cabeca += J.olhaX * livre * 0.45;
@@ -91,6 +111,7 @@ var Jogador = (function () {
       pose.bracoD = misturar(pose.bracoD, 0.5, q); pose.antebracoD = misturar(pose.antebracoD, -1.25, q); pose.bracoDz = misturar(pose.bracoDz, -0.32, q); pose.bracoDy = misturar(pose.bracoDy, -0.35, q);
       pose.troncoY -= 0.16 * q; pose.troncoZ -= 0.06 * q; pose.cabeca += 0.22 * q; pose.cabecaY -= 0.25 * q;
     }
+    if (gesto.k > 0.001) { k = gesto.k; Malhas.gesto(pose, gesto.nome, gesto.t, gesto.dura, k * k * (3 - 2 * k), gesto.alto); }
     // golpe levado: o tronco foge dele e a cabeça vai atrás
     k = sobeDesce(J.dor, 0.1, 0.26);
     if (k > 0) {
@@ -107,6 +128,7 @@ var Jogador = (function () {
     else {
       if (andando()) { tipo = 'andando'; fase = J.fase; }
       if (J.abaixo > 0.5) tipo = tipo === 'parado' ? 'agachado' : 'agachado-andando';
+      else if (tipo === 'parado' && gesto.vira && gesto.alto === 0 && gesto.nome !== 'porta') tipo = 'agachado';   // o que está no chão se mexe de joelhos dobrados
     }
     J.boneco.por(0, tipo, fase, J.pos.x, J.pos.y, J.pos.z, J.rumo, 1, ajustarPose);
     mostrarCorpo();
@@ -117,11 +139,41 @@ var Jogador = (function () {
   }
   function mostrarCorpo() {
     J.boneco.some.value = J.some; J.boneco.mostrar(J.cam === 3 && J.some < 0.98);
-    J.boneco.visivel = J.cam === 3 && J.some < 0.55;     // é o que as Armas leem: a arma some com o corpo já meio desfeito
+    J.boneco.visivel = J.cam === 3 && J.some < 0.55 && !(gesto.k > 0.5 && GUARDA_A_ARMA[gesto.nome]);     // é o que as Armas leem: a arma some com o corpo já meio desfeito
   }
 
   // Soltou o manche: já se apruma enquanto freia, em vez de escorregar no meio do passo.
   function andando() { return J.anda >= (J.forca > 0.05 ? 0.3 : 0.8); }
+
+  // ── as mãos fora da arma ─────────────────────────────────────────────────────────────────
+  /** Gesto que toca uma vez, por `dura` segundos. `alto`: 0 no chão, 1 na cintura (na porta: 1 empurra, 0 puxa). */
+  function gesticular(nome, dura, alto) { gesto.vez = nome; gesto.vezDura = dura; gesto.vezAlto = alto; }
+  /** Escolhe o gesto pelo que está acontecendo (Saque, Inventario) e faz `k` entrar e sair. Só aparência: não trava nem solta nada. */
+  function andarGesto(dt, vivo) {
+    var quer = '', alto = gesto.alto, dura = 0, fazendo = typeof Saque !== 'undefined' ? Saque.fazendo : '', usando = typeof Inventario !== 'undefined' ? Inventario.usando : '';
+    if (vivo && J.noChao && !guardaDaArma() && !(armaAgora.recarregando > 0)) {
+      if (fazendo === 'movel') quer = 'vasculhar';
+      else if (fazendo === 'poco') { quer = 'beber-agua'; alto = 1; }
+      else if (usando) quer = ENFAIXA[usando] ? 'enfaixar' : 'engolir';
+      else if (gesto.vez) { quer = gesto.vez; dura = gesto.vezDura; alto = gesto.vezAlto; }
+      else if (J.ofego > 0.75 && J.parado > 0.5 && J.abaixo < 0.3) quer = 'arfar';
+    } else gesto.vez = '';
+    if (quer === 'engolir' && !dura) dura = 1.1;
+    if (quer !== 'vasculhar' && gesto.nome !== 'vasculhar' && (quer !== 'pegar') && gesto.nome !== 'porta') gesto.vira = false;
+    if (quer === gesto.nome && quer) {
+      gesto.t += dt; gesto.dura = dura; if (quer !== 'vasculhar') gesto.alto = alto;
+      if (gesto.vez === quer && gesto.t > dura - 0.15) { gesto.vez = ''; }
+      gesto.k = Math.min(1, gesto.k + dt / (quer === 'arfar' ? 0.45 : quer === 'vasculhar' || quer === 'porta' || quer === 'pegar' ? 0.2 : 0.3));
+    } else if (gesto.k > 0) { gesto.t += dt; gesto.k = Math.max(0, gesto.k - dt / (vivo && (gesto.nome === 'comer' || gesto.nome === 'beber' || gesto.nome === 'enfaixar' || gesto.nome === 'engolir') && !guardaDaArma() ? 0.28 : 0.18)); if (gesto.vira && quer !== 'vasculhar' && gesto.k < 0.5) gesto.vira = false; }
+    if (gesto.k <= 0 && quer !== gesto.nome) { gesto.nome = quer; gesto.t = 0; gesto.dura = dura; if (quer !== 'vasculhar') gesto.alto = alto; }
+    // de frente para o que está mexendo
+    if (gesto.vira && J.cam === 3 && J.forca < 0.05 && vivo) virarPara(Math.atan2(gesto.x - J.pos.x, gesto.z - J.pos.z), suave(11, dt), 8 * dt);
+  }
+  // Comeu ou bebeu com a mochila aberta (o mundo parado): o gesto vem quando ela fecha. O que levou tempo já teve o seu.
+  Eventos.ouvir('item-usado', function (id, n, z, tipo) {
+    if (gesto.nome === 'enfaixar' || gesto.nome === 'engolir' || gesto.nome === 'beber-agua') return;
+    if (tipo === 'comer') gesticular('comer', 1.7, 1); else if (tipo === 'beber') gesticular('beber', 1.5, 1); else if (tipo === 'curar') gesticular(ENFAIXA[id] ? 'enfaixar' : 'engolir', ENFAIXA[id] ? 1.6 : 1.1, 1);
+  });
 
   // ── a passada ────────────────────────────────────────────────────────────────────────────
   function cruzou(p, de, d) { var x = d > 0 ? p - de : de - p; x -= Math.floor(x); return x > 0 && x <= Math.abs(d); }
@@ -138,6 +190,7 @@ var Jogador = (function () {
   function pisou() {
     if (typeof Som.passo === 'function' && (Som.passo.length || J.abaixo < 0.5)) Som.passo(chaoEm(J.pos.x, J.pos.y, J.pos.z), J.agachado ? 0.4 : J.correndo ? 1.3 : 1, J.pos.x, J.pos.z);
     Eventos.emitir('barulho', J.pos.x, J.pos.z, J.correndo ? 14 : J.agachado || J.forca < 0.5 ? 2 : 6, 'passo');
+    if (J.fundo > 0.05 || J.nivel > J.pos.y + 0.12) Efeitos.soltar('agua', J.correndo ? 9 : 5, J.pos.x, J.nivel + 0.03, J.pos.z, J.vx * 0.25, 0.9, J.vz * 0.25, J.correndo ? 2.4 : 1.6, 0.9);
     passos++; if (aoPisar) aoPisar(J);
   }
   var passos = 0, aoPisar = null;
@@ -145,6 +198,7 @@ var Jogador = (function () {
   function virarPara(alvo, k, teto) { var d = Math.atan2(Math.sin(alvo - J.rumo), Math.cos(alvo - J.rumo)); J.rumo += limitar(d * k, -teto, teto); }
   /** Anda a passada: `dist` = metros que o corpo andou de verdade neste passo. */
   function andarPassada(dt, dist) {
+    passada.manca = J.manca; passada.agua = J.fundo;
     var vel = Math.sqrt(J.vx * J.vx + J.vz * J.vz), real = Math.min(dt > 0 ? dist / dt : 0, vel * 1.1), dif = 0;
     J.anda = misturar(J.anda, real, suave(22, dt));
     if (!andando()) { J.parado += dt; J.amplo = misturar(J.amplo, 0, suave(10, dt)); passada.giro = J.giro = misturar(J.giro, 0, suave(10, dt)); passada.corrida = misturar(passada.corrida, 0, suave(8, dt)); return; }
@@ -161,7 +215,7 @@ var Jogador = (function () {
     passada.giro = J.giro;
     passada.corrida = misturar(passada.corrida, J.abaixo > 0.5 ? 0 : limitar((J.anda - 3.5) / 1.7, 0, 1), suave(12, dt));
     var ciclo = J.abaixo > 0.5 ? 0.55 + 0.37 * J.anda : Malhas.ciclo(J.anda, passada.corrida);
-    passada.passo = ciclo = ciclo * (J.sentido < 0 ? 0.85 : 1) * (1 - 0.18 * Math.abs(Math.sin(J.giro)));
+    passada.passo = ciclo = ciclo * (J.sentido < 0 ? 0.85 : 1) * (1 - 0.18 * Math.abs(Math.sin(J.giro))) * (1 - 0.2 * J.fundo) * (1 - 0.16 * J.manca);
     J.amplo = misturar(J.amplo, J.noChao ? 1 : 0, suave(12, dt));
     if (!J.noChao) return;
     var d = J.sentido * dist / ciclo, antes = J.fase, p = Malhas.pousos('andando'), i = J.sentido > 0 ? 0 : 2;
@@ -266,8 +320,19 @@ var Jogador = (function () {
   function interagir() {
     interacaoRelogio = 0; procurarInteracao(0);
     Entrada.desligar('mirar');
-    if (contatoPorta) Construcoes.usarPorta(contatoPorta);   // o barulho e o som são dela
-    else if (contato && typeof contato.usar === 'function') contato.usar();
+    if (contatoPorta) { // o barulho e o som são dela
+      var abria = !contatoPorta.aberta; gesto.x = contatoPorta.x; gesto.z = contatoPorta.z;
+      if (Construcoes.usarPorta(contatoPorta) !== false) { gesticular('porta', 0.6, abria ? 1 : 0); gesto.vira = true; }
+    } else if (contato && typeof contato.usar === 'function') {
+      var o = contato.alvo, q = contato.que;             // o Saque diz o quê e onde
+      if (o && Number.isFinite(o.x)) {
+        gesto.x = o.x; gesto.z = o.z;
+        if (q === 'movel') { gesto.vira = true; gesto.alto = ALTURA_DO_MOVEL[o.tipo] === undefined ? 1 : ALTURA_DO_MOVEL[o.tipo]; }
+        else if (q === 'poco') gesto.vira = true;
+        else if (q === 'saco' || q === 'ponto' || q === 'caida') { gesticular('pegar', 0.75, 0); gesto.vira = true; }
+      }
+      contato.usar();
+    }
     else return false;
     interacaoRelogio = 0;
     return true;
@@ -305,8 +370,12 @@ var Jogador = (function () {
     J.abaixo = misturar(J.abaixo, J.agachado && vivo ? 1 : 0, suave(12, dt));
     if (J.abaixo < 0.002) J.abaixo = 0;
     corpo.altura = J.agachado ? 1.2 : 1.8;
+    // água funda: até 40% mais lento, e o passo fica pesado
+    J.nivel = typeof Mundo.aguaEm === 'function' ? Mundo.aguaEm(J.pos.x, J.pos.z) : -1e9;
+    J.fundo = misturar(J.fundo, J.noChao ? limitar((J.nivel - J.pos.y - 0.25) / 0.55, 0, 1) : 0, suave(8, dt)); if (J.fundo < 0.002) J.fundo = 0;
     var vmax = J.correndo ? CORRER : mirando ? MIRANDO : J.agachado ? AGACHADO : ANDAR;
     if (typeof Sobrevivencia !== 'undefined' && Sobrevivencia.passo < 1) vmax *= Sobrevivencia.passo;   // peso demais ou perna machucada
+    if (J.fundo > 0) vmax *= 1 - 0.4 * J.fundo;
     // frente de quem olha = (-sen yaw, -cos yaw); direita = (cos yaw, -sen yaw)
     var fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw);
     var rx = Math.cos(J.yaw), rz = -Math.sin(J.yaw);
@@ -325,7 +394,7 @@ var Jogador = (function () {
     J.pos.x = corpo.x; J.pos.z = corpo.z;
 
     var chao = Colisao.pisoEm(J.pos.x, J.pos.z, J.pos.y + 0.5);
-    var pousou = false;
+    var pousou = false, queda = 0;
     if (J.noChao) {
       if (J.pos.y - chao > 0.6) J.noChao = false; else J.pos.y = chao; // desce rampa sem "voar"; sobe sempre
     }
@@ -333,20 +402,21 @@ var Jogador = (function () {
     if (!J.noChao) {
       J.vy += GRAVIDADE * dt;
       J.pos.y += J.vy * dt;
-      if (J.pos.y <= chao) { J.pos.y = chao; J.vy = 0; J.noChao = true; pousou = true; }
+      if (J.pos.y <= chao) { queda = -J.vy; J.pos.y = chao; J.vy = 0; J.noChao = true; pousou = true; }
     }
 
     J.tempo += dt; J.pouso += dt; J.dor += dt; J.trocando += dt;
-    if (pousou) J.pouso = 0;
+    if (pousou) { J.pouso = 0; J.baque = limitar((queda - 7) / 6, 0, 1); }   // 7 m/s é o pulo comum
     if (armas && Armas.estado) { var trocava = armaAgora.trocando; Armas.estado(armaAgora); if (armaAgora.trocando && !trocava) J.trocando = 0; }
     var ex = J.pos.x - corpo0.x, ez = J.pos.z - corpo0.z;
     if (vivo) andarPassada(dt, Math.sqrt(ex * ex + ez * ez)); else { J.anda = 0; J.amplo = misturar(J.amplo, 0, suave(10, dt)); }
+    sentirCorpo(dt, vivo); andarGesto(dt, vivo);
     // a cabeça vira para onde a câmera olha, até onde o pescoço deixa
     var olha = J.yaw + Math.PI - J.rumo; olha -= Math.round(olha / (Math.PI * 2)) * Math.PI * 2;
-    J.olhaY = misturar(J.olhaY, J.cam === 3 && Math.abs(olha) < 2.3 && !J.correndo ? limitar(olha, -1.1, 1.1) : 0, suave(7, dt)); J.olhaX = misturar(J.olhaX, limitar(J.pitch - 0.12, -0.8, 0.8), suave(9, dt));
+    J.olhaY = misturar(J.olhaY, J.cam === 3 && Math.abs(olha) < 2.3 && gesto.k < 0.5 ? limitar(olha, -1.1, 1.1) * (J.correndo ? 0.6 : 1) : 0, suave(7, dt)); J.olhaX = misturar(J.olhaX, limitar(J.pitch - 0.12, -0.8, 0.8), suave(9, dt));
     // o que ele faz à toa entra devagar e sai depressa, nunca de um quadro para o outro
     J.livre = limitar(J.livre + (guardaDaArma() ? -dt : dt) / 0.18, 0, 1);
-    J.vivo = limitar(J.vivo + (vivo && J.parado > 0.6 && J.noChao && J.abaixo < 0.5 && !guardaDaArma() ? dt / 0.8 : -dt / 0.25), 0, 1);
+    J.vivo = limitar(J.vivo + (vivo && J.parado > 0.6 && J.noChao && J.abaixo < 0.5 && gesto.k === 0 && !guardaDaArma() ? dt / 0.8 : -dt / 0.25), 0, 1);
     J.boneco.andar(dt);
     J.respiro += dt * 0.3;
     if (J.respiro > 1) J.respiro -= 1;
@@ -354,6 +424,18 @@ var Jogador = (function () {
     aplicarTransformacao();
     if (pousou) { Som.pouso(); Eventos.emitir('barulho', J.pos.x, J.pos.z, 10, 'queda'); }
     apontarCamera(false, dt);
+  }
+
+  /** O peso do corpo em 3ª pessoa: curva, arranco, falta de ar e perna ruim, cada um chegando no seu tempo. */
+  function sentirCorpo(dt, vivo) {
+    var g = J.rumo - J.rumoAntes, vel = Math.sqrt(J.vx * J.vx + J.vz * J.vz), frente = J.vx * Math.sin(J.rumo) + J.vz * Math.cos(J.rumo), S = typeof Sobrevivencia !== 'undefined' ? Sobrevivencia : null, ar = S ? limitar((42 - S.folego) / 34, 0, 1) : 0;
+    g -= Math.round(g / (Math.PI * 2)) * Math.PI * 2; J.rumoAntes = J.rumo;
+    J.curva = misturar(J.curva, dt > 0 && J.noChao && J.cam === 3 ? limitar(g / dt * Math.min(vel, 6) * 0.02, -0.3, 0.3) : 0, suave(9, dt));
+    J.acel = limitar(frente - J.velSolta, -4, 4); J.velSolta = misturar(J.velSolta, frente, suave(5.5, dt));
+    J.ofego = misturar(J.ofego, vivo ? ar : 0, suave(ar > J.ofego ? 3 : 0.9, dt)); if (J.ofego < 0.01) J.ofego = 0;
+    J.arT += dt * (4 + 4.5 * J.ofego); if (J.arT > 628) J.arT -= Math.PI * 200;
+    J.frio = misturar(J.frio, vivo && (naChuva || (typeof Clima !== 'undefined' && Clima.exposto)) ? 1 : 0, suave(1.6, dt)); if (J.frio < 0.01) J.frio = 0;
+    J.manca = misturar(J.manca, vivo && S && S.manco ? 1 : 0, suave(4, dt)); if (J.manca < 0.01) J.manca = 0;
   }
 
   function pular() {
@@ -567,7 +649,10 @@ var Jogador = (function () {
       return { o: [o.x, o.y, o.z], d: [d.x, d.y, d.z], camera: [c.position.x, c.position.y, c.position.z], fov: c.fov, coice: J.coice / GRAU, vel: Math.sqrt(J.vx * J.vx + J.vz * J.vz), alvo: alvoId, contexto: J.rotulo };
     };
     /** A passada de agora, para testar-animacao.mjs; `ouvir(fn)` é chamado a cada pé que pousa. */
-    window.__PULSY_TEST__.passada = function () { return { fase: J.fase, sentido: J.sentido, giro: J.giro, passo: passada.passo, corrida: passada.corrida, passos: passos, some: J.some, ombro: J.ombro, ombroQuer: J.ombroQuer, morteT: J.morteT }; };
+    window.__PULSY_TEST__.passada = function () { return { fase: J.fase, sentido: J.sentido, giro: J.giro, passo: passada.passo, corrida: passada.corrida, passos: passos, some: J.some, ombro: J.ombro, ombroQuer: J.ombroQuer, morteT: J.morteT, curva: J.curva, ofego: J.ofego, manca: J.manca, fundo: J.fundo, baque: J.baque, gesto: gesto.nome, gestoK: gesto.k, gestoAlto: gesto.alto }; };
+    window.__PULSY_TEST__.gesticular = gesticular;
+    window.__PULSY_TEST__.naChuva = function (v) { naChuva = !!v; };
+    window.__PULSY_TEST__.cairDe = function (h) { posicionar(J.pos.x, J.pos.z, J.rumo, J.pos.y + h); };
     window.__PULSY_TEST__.aoPisar = function (fn) { aoPisar = fn; };
     window.__PULSY_TEST__.chaoEm = chaoEm;
     window.__PULSY_TEST__.boneco = function () { return J.boneco; };
