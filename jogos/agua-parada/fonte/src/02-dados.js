@@ -9,8 +9,8 @@ var Dados = (function () {
     armas: { txt: ['nome', 'tipo'], num: ['peso', 'dano', 'barulho'], livres: [] },
     afogados: { txt: ['nome'], num: ['vida', 'velVagar', 'velPerseguir', 'dano', 'intervalo', 'alcance', 'visaoDia', 'visaoNoite', 'ouvido', 'tetoOuvido', 'cap'], livres: ['horda'] },
     itens: { txt: ['nome', 'cat'], num: ['peso', 'pilha'], livres: [] },
-    receitas: { txt: [], num: [], livres: [] }, veiculos: { txt: ['nome'], num: ['velMax', 're', 'acel', 'terra', 'foraDaEstrada', 'tanque', 'consumo', 'barulhoParado', 'barulhoAndando', 'carga', 'vida', 'lugares'], livres: [] },
-    pecas: { txt: ['nome'], num: [], livres: [] }, saque: { txt: [], num: [], livres: [] },
+    receitas: { txt: ['bancada', 'aba'], num: ['tempo', 'cap'], livres: [] }, veiculos: { txt: ['nome'], num: ['velMax', 're', 'acel', 'terra', 'foraDaEstrada', 'tanque', 'consumo', 'barulhoParado', 'barulhoAndando', 'carga', 'vida', 'lugares'], livres: [] },
+    pecas: { txt: ['nome', 'classe', 'grupo', 'encaixe', 'material', 'malha'], num: ['vida'], livres: [] }, saque: { txt: [], num: [], livres: [] },
   };
   var NUM_ARMA = {
     corpo: ['golpe', 'alcance', 'arco', 'folego'],
@@ -53,6 +53,9 @@ var Dados = (function () {
     return soma === 100 || (!T.length && Array.isArray(o.partes)) ? '' : o.id + ': os pesos somam ' + soma + ', não 100';
   }
 
+  /** Lista de pares [item, quantidade > 0]? */
+  function saoPares(L) { return Array.isArray(L) && L.length > 0 && L.every(function (p) { return Array.isArray(p) && typeof p[0] === 'string' && p[1] > 0; }); }
+
   /** O que falta ou está torto num registro ('' = bom). */
   function defeito(nome, o) {
     if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !o.id) return 'registro sem id';
@@ -66,6 +69,8 @@ var Dados = (function () {
       for (i = 0; i < L.length; i++) if (!Number.isFinite(o[L[i]])) return o.id + ': ' + L[i] + ' não é número';
     }
     if (nome === 'saque') return defeitoDoSaque(o);
+    if (nome === 'receitas' && !(saoPares(o.usa) && saoPares([o.da]))) return o.id + ': ingredientes ou resultado tortos';
+    if (nome === 'pecas' && !(saoPares(o.custo) && o.vida > 0 && o.bloqueia)) return o.id + ': custo, vida ou bloqueio torto';
     if (nome === 'veiculos' && !(o.velMax > 0 && o.vida > 0 && o.acel > 0 && o.atropela && Number.isFinite(o.atropela.dano))) return o.id + ': velocidade, vida ou atropelamento torto';
     if (nome === 'itens' && (o.peso < 0 || o.pilha < 1 || (o.uso && USOS.indexOf(o.uso.tipo) < 0))) return o.id + ': peso, pilha ou uso torto';
     // número escondido em campo opcional: NaN e infinito não existem em JSON, mas texto no lugar de número sim
@@ -101,6 +106,10 @@ var Dados = (function () {
       var u = o.uso || {};
       ['devolve', 'com', 'vira'].forEach(function (k) { if (u[k] && !existe(u[k])) avisar('itens: ' + o.id + ' cita o item desconhecido ' + u[k]); });
     });
+    (tabelas.receitas ? tabelas.receitas.lista : []).forEach(function (r) {
+      r.usa.concat([r.da], r.ferramenta ? [[r.ferramenta, 1]] : []).forEach(function (p) { if (!existe(p[0])) avisar('receitas: ' + r.id + ' cita o item desconhecido ' + p[0]); });
+    });
+    (tabelas.pecas ? tabelas.pecas.lista : []).forEach(function (q) { q.custo.forEach(function (p) { if (!existe(p[0])) avisar('pecas: ' + q.id + ' cita o item desconhecido ' + p[0]); }); });
     for (var i = 0; i < tabelas.armas.lista.length; i++) {
       var m = tabelas.armas.lista[i].municao;
       if (m && !tabelas.itens.ids[m]) avisar('armas: ' + tabelas.armas.lista[i].id + ' usa a munição desconhecida ' + m);

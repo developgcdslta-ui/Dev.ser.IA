@@ -183,6 +183,30 @@ Dados.item(id) / .arma(id) / .afogado(id) / .receita(id) / .veiculo(id) / .peca(
 Afogados.surgirHorda(x, z, n, direcao)          // História e Base disparam hordas
 ```
 
+### 4.3.1 Contrato da base (etapa 5)
+```
+// 66-base.js · peças: grade, encaixe, apoio, colisão, malha fundida por terreno, vida, save
+Base.lotes → [{ i, id, x0, x1, z0, z1, y }]        Base.loteEm(x, z) → índice do terreno | -1
+Base.pecas(lote) → [peca]      // peca = { n (número único na partida), id, lote, cx, cz, andar, giro, x, y, z, rumo, vida, dados }
+Base.por(id, lote, cx, cz, andar, giro, de_graca) → peca | null        Base.tirar(peca, motivo)   // 'desmontada' | 'destruida' | 'sem-apoio'
+Base.impedimento(id, lote, cx, cz, andar, giro) → '' | motivo          Base.coberto(x, y, z) → boolean   // debaixo de teto do jogador
+Base.ferir(peca, dano, x, z, quem) → vida que sobrou                   Base.consertar(peca) → boolean
+Base.barrando(x, z, ux, uz, dist) → peca | null    // a peça sólida à frente de quem anda: é nela que o Afogado bate
+Base.conta(idItem) / Base.gastar(pares) → boolean  // materiais da mochila e dos baús do terreno onde se está
+Base.aoMudar(fn(lote, peca, que))                  // 'por' | 'tirar' | 'ferir' | 'carregar'
+Base.entrar() / Base.sair()                        // modo construção; Base.construindo
+// 67-estruturas.js · o que cada estrutura faz (peca.dados é dele: objeto simples e pequeno, salvo junto da peça)
+Estruturas.bancadas(x, z) → { fogueira, bancada, 'bancada-mecanica' }   // booleanos: o que está a até 3 m e funciona
+Estruturas.baus(lote) → [peca]    // peca.dados.i = [[idItem, qtd], …]   Estruturas.cama → { x, y, z, rumo } | null (ponto de retorno)
+Estruturas.fachos → [{ x, y, z, rumo, alcance }] acesos agora (holofotes)
+// 57-malhas-base.js · Malhas.pecaDeBase(id, variacao) → geometria (célula de (0,0,0) a (2,3,2), parede ao longo de X em z = 0)
+// 59-fabricacao.js · Fabricacao.lista(aba) → receitas à vista       .falta(id) → '' | motivo       .fazer(id) → 'feito' | motivo
+// 74-mochila.js · Jogo.abrirMochila({ bau: { titulo, carga, itens, mudou() } }) abre os dois lados, pôr e tirar
+// 71-ataque.js · Ataque.estado → '' | 'aviso' | 'ativo'
+// 53-clima.js · Clima.porLuz(x, y, z, tipo, forca, alcance) → luz { forca }     Clima.tirarLuz(luz)
+```
+A base não depende da história: sem `Historia`, o capítulo vale 6 para receitas e `min(6, 2 + piso((dia − 1) / 3))` para o tamanho do ataque.
+
 ### 4.4 Malhas e chamadas de desenho
 - A fábrica já existe em `32-malhas.js`: `material`, `peca`, `objeto`, `partes`, `pose`, `boneco`, `veiculo`, `arma`, `colocada`, `fundir`, `pintar`, `triangulos`, `descartar`, e as listas `Malhas.pecas/objetos/veiculos/armas`. Veja tudo montado em `fonte/testes/galeria-malhas.js`.
 - Convenções de `Malhas`: geometria sem índice, só `position/normal/color`. Célula de `(0,0,0)` a `(2,3,2)` com a origem no canto; parede ao longo de X em `z = 0`, e `colocada(geo, x, y, z, 1)` gira para a aresta em Z. Personagens, objetos e veículos olham para **+Z**; armas apontam para −Z. O que `peca/objeto/partes/veiculo/arma` devolvem fica em cache e é do módulo: **não** dê `dispose` nisso, só na geometria que você fundiu.
