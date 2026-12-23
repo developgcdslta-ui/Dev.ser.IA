@@ -12,7 +12,7 @@ cd modelo-3d
 npm install
 npm run montar -- --projeto ../jogos/agua-parada/fonte --saida ../jogos/agua-parada/cartucho.html
 node ../ferramentas/validar-cartucho.mjs ../jogos/agua-parada/cartucho.html
-node ../jogos/agua-parada/fonte/testes/testar.mjs      # e testar-hud, -combate, -afogados, -mundo, -ambiente, -jogada
+node ../jogos/agua-parada/fonte/testes/testar.mjs      # e testar-hud, -combate, -afogados, -mundo, -ambiente, -animacao, -som, -saque, -jogada
 node ../jogos/agua-parada/fonte/testes/fotos.mjs --capturas <pasta>
 ```
 O teste precisa do Google Chrome ou do Edge (`CHROME=/caminho/do/chrome` se ele não achar sozinho).

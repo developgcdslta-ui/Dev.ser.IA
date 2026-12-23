@@ -605,6 +605,22 @@ var Jogo = (function () {
       pedacos: function () { return { total: Pedacos.total, gerados: Pedacos.gerados, descartados: Pedacos.descartados, pendentes: Pedacos.pendentes, formas: Colisao.total }; },
       sistemas: function () { return Sistemas.nomes(); },
       amostrar: function () { return Palco.amostrar(); },
+      // Quem gasta as chamadas de desenho neste quadro: { nome: [vezes, triângulos] }.
+      quemDesenha: function () {
+        var R = {}, guardados = [];
+        Palco.cena.traverse(function (o) {
+          if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return;
+          var antes = o.onBeforeRender; guardados.push(o, antes);
+          o.onBeforeRender = function (r, c, k, g, m) {
+            var n = o.name || (o.parent && o.parent.name) || '?', q = R[n + ' / ' + (m.name || m.type)] || (R[n + ' / ' + (m.name || m.type)] = [0, 0]);
+            q[0]++; q[1] += Math.round(((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1));
+            antes.apply(o, arguments);
+          };
+        });
+        Palco.desenhar();
+        for (var i = 0; i < guardados.length; i += 2) guardados[i].onBeforeRender = guardados[i + 1];
+        return R;
+      },
       // Pior caso de desenho: gira 360° no lugar e devolve o máximo de chamadas e triângulos.
       varrer: function (qualidade) {
         var maxD = 0, maxT = 0, yaw = Jogador.yaw, pitch = Jogador.pitch, antes = Palco.escolha;

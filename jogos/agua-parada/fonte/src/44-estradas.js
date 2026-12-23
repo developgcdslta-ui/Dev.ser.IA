@@ -477,17 +477,67 @@ var Estradas = (function () {
     if (l.nos) for (i = 0; i < l.nos.length; i++) for (j = 0; j < l.nos[i].ramos.length; j++) { var r = l.nos[i].ramos[j]; if (!r.principal && r.t.tipo === RUA && l.nos[i].principal && l.nos[i].principal.t.tipo !== TERRA) boca(l.nos[i], r); }
     for (i = 0; i < l.length; i++) decalque(l[i]);
     for (i = 0; i < sombras.length; i++) if (!sombras[i].patio) sombra(sombras[i]);
-    var g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.p), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(buf.n), 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(buf.u), 2));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(buf.c), 4));
-    g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.i), 1));
-    g.computeBoundingSphere();
-    return g;
+    return { p: new Float32Array(buf.p), n: new Float32Array(buf.n), u: new Float32Array(buf.u), c: new Float32Array(buf.c), i: new Uint16Array(buf.i) };
   }
 
-  function aoGerar(cx, cz, grupo) {
+  // ── uma malha só para todos os pedaços ───────────────────────────────────────────────────
+  // Uma chamada de desenho em vez de uma por pedaço (eram 9 a 12 na Vila). Cada pedaço ocupa uma faixa dos
+  // vértices, enviada uma vez quando nasce; o índice é refeito só quando muda o conjunto de pedaços à vista.
+  var CAMPOS = [['position', 'p', 3], ['normal', 'n', 3], ['uv', 'u', 2], ['color', 'c', 4]];
+  var U = { malha: null, vagas: 0, indices: 0, marca: -1 }, frusto = new THREE.Frustum(), _vp = new THREE.Matrix4();
+  function criarMalha(vertices, indices) {
+    var g = new THREE.BufferGeometry(), i;
+    U.vagas = vertices; U.indices = indices; U.marca = -1;
+    for (i = 0; i < CAMPOS.length; i++) g.setAttribute(CAMPOS[i][0], new THREE.BufferAttribute(new Float32Array(vertices * CAMPOS[i][2]), CAMPOS[i][2]).setUsage(THREE.DynamicDrawUsage));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(indices), 1).setUsage(THREE.DynamicDrawUsage));
+    g.setDrawRange(0, 0);
+    if (U.malha) { U.malha.geometry.dispose(); U.malha.geometry = g; return; }
+    var m = U.malha = new THREE.Mesh(g, E.material);
+    m.name = 'estrada'; m.matrixAutoUpdate = false; m.receiveShadow = true; m.userData.semSombra = true; m.visible = false;
+    m.frustumCulled = false; // quem corta é `escolher`
+    m.renderOrder = -0.5;    // antes das sombras de disco e de qualquer outro transparente
+    Palco.cena.add(m);
+  }
+  function escrever(a, inteiro) {
+    for (var k = 0; k < CAMPOS.length; k++) {
+      var at = U.malha.geometry.attributes[CAMPOS[k][0]], d = a.dados[CAMPOS[k][1]], w = CAMPOS[k][2];
+      at.array.set(d, a.de * w);
+      if (inteiro) { at.clearUpdateRanges(); at.addUpdateRange(0, at.array.length); } else at.addUpdateRange(a.de * w, d.length);
+      at.needsUpdate = true;
+    }
+  }
+  /** Acha uma faixa livre de vértices para `a`; sem lugar, junta as faixas (e cresce, se preciso). */
+  function alojar(a) {
+    var n = a.dados.p.length / 3, L = E.ativas, i, de = 0, achou = false, somaV = n, somaI = a.dados.i.length;
+    for (i = 0; i < L.length; i++) { somaV += L[i].n; somaI += L[i].dados.i.length; }
+    a.n = n;
+    for (i = 0; i <= L.length; i++) { // L fica em ordem de `de`
+      if ((i < L.length ? L[i].de : U.vagas) - de >= n) { achou = true; break; }
+      if (i < L.length) de = L[i].de + L[i].n;
+    }
+    a.de = de; L.splice(Math.min(i, L.length), 0, a);
+    if (U.malha && achou && somaI <= U.indices) { escrever(a, false); U.marca = -1; return; }
+    if (!U.malha || somaV > U.vagas || somaI > U.indices) criarMalha(Math.min(65535, Math.max(8192, Math.ceil(somaV * 1.5))), Math.max(24576, Math.ceil(somaI * 1.5)));
+    for (i = 0, de = 0; i < L.length; i++) { L[i].de = de; de += L[i].n; escrever(L[i], true); }
+    U.marca = -1;
+  }
+  /** Antes de cada desenho: o índice passa a ter só os pedaços à vista. Sem mudança, não envia nada. */
+  function escolher(camera) {
+    if (!U.malha) return;
+    _vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frusto.setFromProjectionMatrix(_vp);
+    var L = E.ativas, marca = 17, i, k, n = 0;
+    for (i = 0; i < L.length; i++) { L[i].vista = frusto.intersectsSphere(L[i].esfera); marca = Math.imul(marca ^ (L[i].vista ? i + 1 : 0), 16777619) ^ i; }
+    marca = marca >>> 0;
+    if (marca === U.marca) return;
+    U.marca = marca;
+    var ix = U.malha.geometry.index, v = ix.array;
+    for (i = 0; i < L.length; i++) if (L[i].vista) { var d = L[i].dados.i, de = L[i].de; for (k = 0; k < d.length; k++) v[n++] = d[k] + de; }
+    U.malha.geometry.setDrawRange(0, n); U.malha.visible = n > 0;
+    if (n) { ix.clearUpdateRanges(); ix.addUpdateRange(0, n); ix.needsUpdate = true; }
+  }
+  Palco.aoDesenhar(escolher);
+
+  function aoGerar(cx, cz) {
     if (!E.pronto) preparar();
     var l = E.fatias.get(chave(cx, cz)) || NENHUMA, sombras = typeof Cenario !== 'undefined' ? Cenario.sombras(cx, cz) : NENHUMA;
     if (!l.length && !sombras.length) return;
@@ -497,18 +547,12 @@ var Estradas = (function () {
       E.material.name = 'estradas';
       if (typeof Pedacos.receberSombra === 'function') Pedacos.receberSombra(E.material); // árvore e casa fazem sombra na pista
     }
-    var m = new THREE.Mesh(malhaDoPedaco(l, sombras), E.material);
-    m.name = 'estrada'; m.matrixAutoUpdate = false; m.receiveShadow = true; m.userData.semSombra = true;
-    m.renderOrder = -0.5; // antes das sombras de disco e de qualquer outro transparente
-    grupo.add(m);
-    E.ativas.push({ cx: cx, cz: cz, malha: m });
+    var d = malhaDoPedaco(l, sombras);
+    if (!d.i.length) return;
+    alojar({ cx: cx, cz: cz, dados: d, de: 0, n: 0, vista: false, esfera: new THREE.Box3().setFromArray(d.p).getBoundingSphere(new THREE.Sphere()) });
   }
-  function aoDescartar(cx, cz, grupo) {
-    for (var i = E.ativas.length - 1; i >= 0; i--) {
-      var a = E.ativas[i];
-      if (a.cx !== cx || a.cz !== cz) continue;
-      grupo.remove(a.malha); a.malha.geometry.dispose(); E.ativas.splice(i, 1);
-    }
+  function aoDescartar(cx, cz) {
+    for (var i = E.ativas.length - 1; i >= 0; i--) if (E.ativas[i].cx === cx && E.ativas[i].cz === cz) { E.ativas.splice(i, 1); U.marca = -1; }
   }
   Pedacos.aoGerar(aoGerar);
   Pedacos.aoDescartar(aoDescartar);
@@ -516,14 +560,15 @@ var Estradas = (function () {
   Sistemas.registrar({
     nome: 'estradas', ordem: 44,
     descartar: function () { // os pedaços já soltaram as geometrias (ordem 42)
+      if (U.malha) { Palco.cena.remove(U.malha); U.malha.geometry.dispose(); U.malha = null; U.vagas = U.indices = 0; }
       if (E.material) { E.material.dispose(); E.textura.dispose(); E.material = null; E.textura = null; }
     },
   });
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.estradas = {
-    resumo: function () { var tri = 0; for (var i = 0; i < E.ativas.length; i++) tri += E.ativas[i].malha.geometry.index.count / 3; return { nos: Object.keys(E.nos).length, trechos: E.trechos.length, patamares: E.patamares.length, malhas: E.ativas.length, triangulos: tri }; },
+    resumo: function () { var tri = 0; for (var i = 0; i < E.ativas.length; i++) tri += E.ativas[i].dados.i.length / 3; return { nos: Object.keys(E.nos).length, trechos: E.trechos.length, patamares: E.patamares.length, malhas: E.ativas.length, triangulos: tri }; },
     trechos: function () { return E.trechos.map(function (t) { return { a: [t.a.x, t.a.z], b: [t.b.x, t.b.z], L: t.L, tipo: NOMES[t.tipo], larg: t.larg }; }); },
-    malhas: function () { return E.ativas.map(function (a) { return { cx: a.cx, cz: a.cz, p: Array.from(a.malha.geometry.attributes.position.array) }; }); },
+    malhas: function () { return E.ativas.map(function (a) { return { cx: a.cx, cz: a.cz, p: Array.from(a.dados.p) }; }); },
     ocupa: ocupa, tipoEm: tipoEm,
   };
 

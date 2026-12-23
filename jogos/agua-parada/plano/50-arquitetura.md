@@ -45,17 +45,25 @@ Um arquivo tem **um dono por tarefa**. Quem precisa de algo de outro módulo ped
 | `20-som.js` | `Som` | Efeitos, ambiente, motor, rádio, tudo sintetizado | 1 |
 | `30-palco.js` | `Palco` | Renderizador, qualidade automática, câmera | 1 |
 | `32-malhas.js` | `Malhas` | Fábrica de geometria por código: peças, objetos, partes de personagem, veículos | 1 |
+| `21-som-receitas.js` | — | Receitas dos sons, separadas do motor | 1 |
+| `33` a `38-malhas-*.js` | `Malhas` | Personagem, armas, natureza, objetos, veículos e Afogado, cada um no seu arquivo | 1 |
 | `40-mundo.js` | `Mundo` | Semente, `altura(x,z)`, `zona(x,z)`, mapa macro | 1 |
 | `42-pedacos.js` | `Pedacos` | Carrega, gera aos poucos e descarta os pedaços de 64 m | 1 |
 | `44-estradas.js` | `Estradas` | Grafo de estradas, faixas de asfalto, `naEstrada(x,z)` | 3 |
+| `43-vegetacao.js` | `Vegetacao` | Capim, arbustos e flores com vento | 1 |
+| `45-cenario.js` | `Cenario` | Objetos soltos do mapa e recipientes de saque | 3 |
 | `46-construcoes.js` | `Construcoes` | Prédios do mapa feitos de peças, portas, interiores | 3 |
+| `47-agua.js` | `Agua` | Rio, represa, açudes e poças | 3 |
 | `48-colisao.js` | `Colisao` | Grade espacial, mover com colisão, raio para tiros | 1 |
-| `49-clima.js` | `Clima` | Relógio do dia, luz, chuva, neblina | 6 |
+| `49-ar.js` | `Ar` | Urubus, folhas, insetos e neblina baixa | 3 |
+| `53-clima.js` (a fazer) | `Clima` | Relógio do dia, luz, chuva, neblina | 6 |
 | `50-jogador.js` | `Jogador` | Movimento, estados, câmera em 1ª e 3ª pessoa | 1 |
+| `51-letreiros.js` | `Letreiros` | Todo texto escrito no mundo, numa malha só | 3 |
 | `52-sobrevivencia.js` | `Sobrevivencia` | Vida, fome, sede, fôlego, efeitos | 2 e 5 |
 | `54-inventario.js` | `Inventario` | Itens, peso, atalhos, contêineres | 3 |
 | `56-armas.js` | `Armas` | Equipar, atirar, recarregar, corpo a corpo, barulho, deck de armas | 2 |
-| `58-fabricacao.js` | `Fabricacao` | Receitas e bancadas | 5 |
+| `58-efeitos.js` | `Efeitos` | Clarão, fumaça, lascas, marcas, cápsulas | 2 |
+| `59-fabricacao.js` (a fazer) | `Fabricacao` | Receitas e bancadas | 5 |
 | `60-saves.js` | `Saves` | Partida e preferências, migração | 1 |
 | `62-afogados.js` | `Afogados` | Reserva de instâncias, IA, surgimento por zona, hordas | 2 |
 | `64-veiculos.js` | `Veiculos` | Direção arcade, combustível, dano, porta-malas | 4 |
@@ -98,7 +106,9 @@ Eventos.emitir('barulho', x, z, raio, 'tiro');
 | `barulho` | x, z, raio, origem | Armas, Veiculos, Jogador, Base | Afogados |
 | `dano-jogador` | quantidade, x, z, tipo | Afogados, Sobrevivencia | Hud, Som, Jogador |
 | `afogado-morto` | x, z, tipo, id | Afogados | Historia, Saque, Som |
-| `item-pego` | idItem, quantidade, 0, origem | Inventario | Hud, Historia |
+| `item-pego` | idItem, quantidade, 0, origem | Inventario, Saque | Hud, Historia |
+| `item-usado` | idItem, 1, 0, tipo | Inventario, Saque | Hud, Som |
+| `vasculhou` | x, z, quantos itens, idRecipiente | Saque | Historia |
 | `entrou-zona` | idZona, 0, 0, idAnterior | Mundo | Hud, Historia, Som, Afogados |
 | `objetivo` | 0, 0, 0, idObjetivo | Historia | Hud, Mochila |
 | `tempo` | hora, dia, 0, fase | Clima | Afogados, Hud, Som |
@@ -123,6 +133,13 @@ Mundo.ocupado(x, z, margem) → boolean   // há estrada ou construção ali? ma
 Estradas.ajustar(x, z, y) → y           Estradas.ocupa(x, z, margem) → boolean     Estradas.tipoEm(x, z) → '' | 'rodovia' | 'rua' | 'terra'
 Construcoes.ocupa(x, z, margem) → boolean        Construcoes.dentro(x, y, z) → boolean   // debaixo de teto
 Construcoes.portaPerto(x, y, z, alcance) → porta | null            Construcoes.usarPorta(porta)
+Construcoes.luzEm(x, y, z) → 0,22..1             // luz do cômodo; 1 ao ar livre. Escurece jogador, Afogados e arma
+Construcoes.recipientePerto(x, y, z, fx, fz, alcance) → recipiente | null      Construcoes.recipientes() → lista
+Construcoes.marcarVasculhado(id, sim)            // recipiente = { id, tipo, x, y, z, predio, zona, categoria }; id estável
+Agua.nivel(x, z) → altura | null no seco         Agua.fundo(x, z)      Agua.margem(x, z)      Agua.perto(...)
+Mundo.aguaEm(x, z) → altura | -Infinity no seco
+Palco.aquecer()                         // compila no carregamento tudo o que está escondido (senão o 1º tiro engasga)
+Palco.aoDesenhar(fn)                    // fn(camera, qualidade) antes de cada desenho: é onde cada um corta o que não se vê
 Palco.direcaoSol (Vector3 unitário, do chão para o sol)
 
 Colisao.mover(corpo, dx, dz) → corpo    // corpo = {x, y, z, raio, altura}; desliza nas paredes
@@ -130,6 +147,7 @@ Colisao.raio(ox, oy, oz, dx, dy, dz, alcance, saida) → saida | null   // {x, y
 Colisao.pisoEm(x, z, y) → y do piso mais alto abaixo de y (terreno ou peça)
 Colisao.inserirCaixa(caixa) → id        Colisao.remover(id)
 Colisao.inserirCirculo(x, z, raio, y, altura) → id   // troncos, pedras, postes
+Jogador.registrarInteracao(fn)          // só o Jogador ouve `interagir`; quem se usa com o botão se registra
 Colisao.livre(x, z, raio) → boolean
 
 Pedacos.aoGerar(fn)   // fn(cx, cz, grupo, sorte): outros módulos povoam o pedaço
@@ -160,7 +178,9 @@ Afogados.surgirHorda(x, z, n, direcao)          // História e Base disparam hor
 - Convenções de `Malhas`: geometria sem índice, só `position/normal/color`. Célula de `(0,0,0)` a `(2,3,2)` com a origem no canto; parede ao longo de X em `z = 0`, e `colocada(geo, x, y, z, 1)` gira para a aresta em Z. Personagens, objetos e veículos olham para **+Z**; armas apontam para −Z. O que `peca/objeto/partes/veiculo/arma` devolvem fica em cache e é do módulo: **não** dê `dispose` nisso, só na geometria que você fundiu.
 - Geometria só por `Malhas`. Um material por família (`Malhas.material('cenario')`, `'personagem'`, `'veiculo'`), todos Lambert com cor por vértice: fundir geometrias diferentes não aumenta as chamadas.
 - Cenário fixo de um pedaço = **1 malha fundida**. Objetos repetidos = `InstancedMesh` global com reserva (árvores, postes, sucata).
-- Personagens: 6 `InstancedMesh` (uma por parte), com `setMatrixAt` por código e cor por instância.
+- Personagens: `Bonecos` (em `50-jogador.js`) desenha o lote inteiro em **uma** chamada: as 10 partes são uma geometria só, e o shader lê matriz, cor, ângulo do pé e peças vestidas de uma textura de números.
+- Estradas: uma malha só para todos os pedaços; o índice é refeito quando muda o conjunto de pedaços à vista (eram 9 a 12 chamadas na Vila).
+- Para saber quem gasta: `__aguaParada.teste.quemDesenha()` devolve chamadas e triângulos por nome.
 - Quem cria geometria ou textura é quem chama `dispose`.
 
 ## 5. Entrada: ações, não botões

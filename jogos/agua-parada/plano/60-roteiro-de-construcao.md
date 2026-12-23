@@ -76,9 +76,9 @@ Pronto quando: atravessa-se da rodovia à Vila dirigindo sem o mundo "aparecer" 
 | Onda | Tarefa | Arquivos do dono | Depende de |
 |---|---|---|---|
 | 5A | Modo construção nos terrenos: fantasma da peça, encaixe na grade, girar, colocar, remover com confirmação | `66-base`, `ativos/dados/pecas.json` | etapa 3 |
-| 5A | Relógio do dia e chuva básica (eventos `tempo` e `chuva`), porque dormir, coletor de chuva e fogueira dependem deles | `49-clima` | etapa 3 |
+| 5A | Relógio do dia e chuva básica (eventos `tempo` e `chuva`), porque dormir, coletor de chuva e fogueira dependem deles | `53-clima` | etapa 3 |
 | 5A | Fome, sede, água suja e limpa, dormir | `52-sobrevivencia` | etapa 3 |
-| 5A | Fabricação e bancadas | `58-fabricacao`, `ativos/dados/receitas.json` | etapa 3 |
+| 5A | Fabricação e bancadas | `59-fabricacao`, `ativos/dados/receitas.json` | etapa 3 |
 | 5B | Estruturas funcionais (baú, cama, coletor de chuva, purificador, gerador, armadilha) | `66-base` | 5A |
 | 5B | Aba de fabricar na mochila; conjunto de toque da construção | `74-mochila`, `12-toque` | 5A |
 | 5B | Save compacto das bases (até 400 peças por terreno em ~4 KB) | `66-base`, `60-saves` | 5A |
@@ -88,7 +88,7 @@ Pronto quando: constrói-se um abrigo fechado com baú, cama e água limpa, sai-
 ## Etapa 6 · Mapa completo
 | Onda | Tarefa | Arquivos do dono | Depende de |
 |---|---|---|---|
-| 6A | Luz, céu e neblina de dia, noite, chuva e tempestade (o relógio e os eventos já vêm da 5A) | `49-clima` | etapa 5 |
+| 6A | Luz, céu e neblina de dia, noite, chuva e tempestade (o relógio e os eventos já vêm da 5A) | `53-clima` | etapa 5 |
 | 6A | Os outros 4 tipos de Afogado e as hordas | `62-afogados` | etapa 5 |
 | 6A | As outras 9 armas e os arremessáveis | `56-armas` | etapa 5 |
 | 6B | Santa Aurora, Distrito Industrial (um agente por região, cada um no seu trecho de dados) | `ativos/dados/mapa.json` por região, `46-construcoes` (um dono por onda) | 6A |
@@ -135,12 +135,16 @@ Atualize a cada onda fechada.
 | 2026-12-23 | 3A e 3B (parte): `mapa.json`, estradas dos 59 nós, colisão completa, 27 prédios com portas | Pronta. Zona rural e 19 casas da Vila. Faltam igreja, hospital, prédios públicos, as cidades e a ponte em ruína |
 | 2026-12-23 | Só em tela cheia | Pronta: porta "Toque para jogar", volta à cabine, reserva sem tela cheia |
 | 2026-12-23 | Bonecos numa chamada só | O corpo tem 10 partes e sai num desenho por lote (matrizes numa textura). Tirou 9 chamadas do jogador e 9 dos Afogados. Conta com textura de números no vertex shader (WebGL 2 garante a leitura); conferir no aparelho |
+| 2026-12-23 | Crítica de gráficos, animação, armas e som, e as melhorias dela | Pronta: casas iguais de longe e de perto, interiores com luz por cômodo, marca da cheia, letreiros e cenas; 5 silhuetas de Afogado; copas de folhas; mistura entre poses, passada pela distância, quedas e reações; 10 recargas com peças móveis, mira de ferro e luneta; todos os sons refeitos. **Ninguém ouviu os sons ainda além do dono do projeto, que não opinou** |
+| 2026-12-23 | Etapa 3 fechada: `54-inventario`, `68-saque`, `74-mochila`, fome e sede | Pronta: 198 recipientes de id estável, mochila de 4 abas, lista de saque, ferimentos, mochila caída na morte. Faltam a aba de mapa e os nomes de itens em en e es |
+| 2026-12-23 | Água e ar (`47-agua`, `49-ar`) | Pronta: rio, represa, 5 açudes, poças, urubus, folhas. Faltam andar mais devagar na água e o modelo das pontes |
+| 2026-12-23 | Vídeo | Programas compilados no carregamento (`Palco.aquecer`); estradas numa chamada só |
 
-Medida de 2026-12-23, pior giro em seis lugares, sem Afogados (Chrome, não é o celular): alta 46 chamadas e 47,5 mil triângulos; média 43 e 35,7 mil; baixa 35 e 29,5 mil.
+Medida de 2026-12-23, pior giro em seis lugares, sem Afogados (Chrome, não é o celular): alta 40 chamadas e 55 mil triângulos; média 38 e 47,7 mil; baixa 30 e 36,3 mil. O aperto agora é de **triângulos** na baixa (teto de 38 mil, dentro do sobrado) e não mais de chamadas.
 
-Provisório: a vida volta sozinha (1,2/s) até haver itens de cura; fome e sede desligadas; relógio do dia só no HUD; dois objetivos fixos até existir `78-historia`; o botão da mochila ainda não abre nada.
+Provisório: relógio do dia só no HUD (16:30 a 18:30, depois pula para o dia seguinte); objetivos fixos até existir `78-historia`; granada, garrafa e isca só têm a malha; `pouca-municao` e `tiro-besta` tocam sons emprestados; `testes/galeria-malhas.js` ainda desenha árvores e Afogados com o material antigo.
 
 ### O que a próxima sessão deve fazer primeiro
-1. Onda 1C no aparelho. Sem ela, o orçamento de desenho é só estimativa.
-2. Fechar a etapa 3: `54-inventario`, `68-saque`, `74-mochila`. Aí a cura automática sai e fome e sede ligam.
-3. Etapa 4 (bicicleta, sedã, moto): as malhas e a colisão com rumo já existem.
+1. Onda 1C no aparelho (pedido na issue 1 do repositório). Sem ela, o orçamento de desenho é só estimativa.
+2. Etapa 4 (bicicleta, sedã, moto): as malhas e a colisão com rumo já existem.
+3. Etapa 5: construir a base e fabricar.
