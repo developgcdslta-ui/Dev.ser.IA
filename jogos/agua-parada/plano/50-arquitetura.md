@@ -119,6 +119,12 @@ Mundo.semente                           Mundo.normal(x, z, saida) → saida
 Mundo.plano(x, z) → 0..1 (quanto o chão foi aplainado ali)      Mundo.nomeZona(id) → texto
 Sorte.de(a, b, c) → função () → [0,1)   // gerador determinístico a partir de até 3 inteiros
 
+Mundo.ocupado(x, z, margem) → boolean   // há estrada ou construção ali? mato e árvore não nascem
+Estradas.ajustar(x, z, y) → y           Estradas.ocupa(x, z, margem) → boolean     Estradas.tipoEm(x, z) → '' | 'rodovia' | 'rua' | 'terra'
+Construcoes.ocupa(x, z, margem) → boolean        Construcoes.dentro(x, y, z) → boolean   // debaixo de teto
+Construcoes.portaPerto(x, y, z, alcance) → porta | null            Construcoes.usarPorta(porta)
+Palco.direcaoSol (Vector3 unitário, do chão para o sol)
+
 Colisao.mover(corpo, dx, dz) → corpo    // corpo = {x, y, z, raio, altura}; desliza nas paredes
 Colisao.raio(ox, oy, oz, dx, dy, dz, alcance, saida) → saida | null   // {x, y, z, dist, tipo, id}
 Colisao.pisoEm(x, z, y) → y do piso mais alto abaixo de y (terreno ou peça)
@@ -136,6 +142,9 @@ Jogador.modo → 'ape' | 'veiculo' | 'construcao'
 Jogador.mira(saidaOrigem, saidaDirecao) // de onde e para onde sai o tiro
 Jogador.teleportar(x, z)                Jogador.cam → 1 | 3
 
+Sobrevivencia.vida / .folego / .morto (só leitura)       Sobrevivencia.gastarFolego(n) → boolean     Sobrevivencia.curar(n)
+Armas.estado(saida) → saida { id, nome, corpo, pente, tamanho, reserva, recarregando (0..1), dispersao (graus), mirando }
+Afogados.raio(ox, oy, oz, dx, dy, dz, alcance, saida) → saida | null   // { id, dist, parte: 'cabeca' | 'tronco' | 'pernas', x, y, z }
 Inventario.adicionar(idItem, qtd) → quantidade que coube
 Inventario.remover(idItem, qtd) → boolean       Inventario.conta(idItem) → número
 Sobrevivencia.ferir(qtd, tipo)                  Sobrevivencia.vida → 0..100
@@ -196,6 +205,7 @@ Duas chaves, como manda `docs/04-saves.md`:
 - Mudou o formato: sobe a versão e **migra** na leitura.
 
 ## 7. Testes
+- `testes/comum.mjs` tem o que todo teste repete (abrir o cartucho nas condições do Console, começar, conferir, capturar). Cada módulo grande tem o seu `testes/testar-<nome>.mjs` sobre ele. `testes/fotos.mjs` tira as fotos padrão para comparar o visual.
 - `window.__aguaParada` (sempre): `estado()`, `info()` (qps, chamadas, triângulos, pedaços, afogados).
 - `window.__aguaParada.teste` (só com `window.__PULSY_TEST__`): hoje `teleportar` e `avancar(segundos)`. Cada etapa acrescenta os seus: `dar(idItem, qtd)`, `surgir(tipo, n)`, `hora(h)`, `chuva(bool)`.
 - `fonte/testes/testar.mjs`: abre o cartucho no Chrome com a CSP do Console e a ponte simulada (cabine 420×370 e tela cheia 828×411, idioma fixo em pt-BR) e confere contrato, pausa, sessão, tela cheia, CSP, rede e erros. Cada etapa acrescenta as suas conferências.

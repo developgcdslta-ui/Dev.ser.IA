@@ -345,6 +345,8 @@ var Jogo = (function () {
     teste: {
       teleportar: function (x, z) { Jogador.teleportar(x, z); atualizarHud(true); Palco.desenhar(); },
       avancar: function (segundos) { var n = Math.round(segundos * 30); for (var i = 0; i < n && estado === 'jogando'; i++) passo(1 / 30); Palco.desenhar(); },
+      olharPara: function (yaw, pitch, cam) { if (cam) Jogador.definirCamera(cam); Jogador.olharPara(yaw, pitch); Palco.desenhar(); },
+      qualidade: function (nome) { Palco.escolher(nome); Palco.desenhar(); },
       posicao: function () { var p = Jogador.pos; return [p.x, p.y, p.z]; },
       olhar: function () { return { yaw: Jogador.yaw, pitch: Jogador.pitch, cam: Jogador.cam, rumo: Jogador.rumo, corpoVisivel: Jogador.cam === 3 }; },
       mundo: function (x, z) { return { altura: Mundo.altura(x, z), zona: Mundo.zona(x, z) }; },

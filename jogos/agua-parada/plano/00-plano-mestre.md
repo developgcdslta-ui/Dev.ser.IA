@@ -67,6 +67,8 @@ Detalhes e contratos em [`50-arquitetura.md`](50-arquitetura.md).
 - **Módulos que se registram:** cada sistema chama `Sistemas.registrar(...)`; o laço em `80-jogo.js` não é editado a cada sistema novo.
 
 ### Orçamento por quadro (Galaxy S10, 60 qps)
+> Os tetos por nível de qualidade agora estão em [`45-direcao-visual.md`](45-direcao-visual.md). A tabela abaixo é a divisão de partida da qualidade média.
+
 | | Chamadas | Triângulos |
 |---|---|---|
 | Terreno (pedaços visíveis) | 9 | 5 mil |
@@ -101,5 +103,6 @@ Tarefas, donos de arquivo e ordem em [`60-roteiro-de-construcao.md`](60-roteiro-
 | `20-mapa.md` | Regiões, coordenadas, estradas, pontos de interesse, terrenos de base, saque por lugar |
 | `30-sistemas.md` | Sobrevivência, armas, itens, Afogados, veículos, construção, fabricação, com números |
 | `40-controles-e-telas.md` | Os dois modos de controle, HUD, mochila, pausa, todas as telas |
+| `45-direcao-visual.md` | O alvo gráfico, luz, paleta, tetos por nível de qualidade |
 | `50-arquitetura.md` | Módulos, contratos entre eles, formato do save, testes, regras para agentes |
 | `60-roteiro-de-construcao.md` | Tarefas por etapa, o que roda em paralelo, critério de pronto |

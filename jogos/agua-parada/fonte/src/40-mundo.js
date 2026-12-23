@@ -31,7 +31,14 @@ var Mundo = (function () {
       + Math.sin(x * 0.083 + fase[4]) * Math.cos(z * 0.077 + fase[5]) * 0.7;
     var s = limitar((-z - 180) / 760, 0, 1);
     var serra = s * s * 58 + s * (Math.sin(x * 0.006 + fase[6]) * 9 + Math.cos(x * 0.019 + z * 0.015 + fase[7]) * 5);
-    return serra + ondas * (1 + s * 1.3) * (1 - plano(x, z) * 0.86);
+    var y = serra + ondas * (1 + s * 1.3) * (1 - plano(x, z) * 0.86);
+    return typeof Estradas !== 'undefined' ? Estradas.ajustar(x, z, y) : y; // a estrada aplaina o chão por onde passa
+  }
+
+  /** Há estrada ou construção em (x, z)? Mato, árvore e pedra não nascem ali. `margem` em metros. */
+  function ocupado(x, z, margem) {
+    if (typeof Estradas !== 'undefined' && Estradas.ocupa(x, z, margem)) return true;
+    return typeof Construcoes !== 'undefined' && !!Construcoes.ocupa && Construcoes.ocupa(x, z, margem);
   }
 
   /** Número da região em (x, z): a de centro mais próximo dentro do raio, ou 0 (ermo). */
@@ -115,7 +122,7 @@ var Mundo = (function () {
   });
 
   return {
-    semente: SEMENTE, METADE: METADE, altura: altura, zona: zona, normal: normal, plano: plano, criarSombra: criarSombra,
+    semente: SEMENTE, METADE: METADE, altura: altura, ocupado: ocupado, zona: zona, normal: normal, plano: plano, criarSombra: criarSombra,
     nomeZona: function (id) { var n = t('zonas'); return n[id] || n[0]; },
     get texChao() { return M.texChao; }, set texChao(v) { M.texChao = v; },
   };
