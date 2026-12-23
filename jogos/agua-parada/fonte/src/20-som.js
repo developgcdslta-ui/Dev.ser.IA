@@ -364,7 +364,7 @@ var Som = (function () {
   // ── o que o jogo conta ao som ──────────────────────────────────────────────────────────────
   var DEPOIS_DO_TIRO = { atraso: 0.055 };
   Eventos.ouvir('dano-jogador', function () { tocar('dano', 1); });
-  Eventos.ouvir('afogado-morto', function (x, z) { tocar('afogado-queda', 1, x, z); });
+  Eventos.ouvir('afogado-morto', function (x, z) { tocar('afogado-queda', 1, x, z, { atraso: 0.18 }); }); // o baque cai no contato do corpo com o chão
   Eventos.ouvir('jogador-morto', function () { tocar('morte', 1); submergir(true); });
   Eventos.ouvir('acerto', function (x, z, dano, parte) { if (parte !== 'explosao') tocar(parte === 'cabeca' ? 'acerto-cabeca' : 'acerto', 1, undefined, undefined, DEPOIS_DO_TIRO); });
   Eventos.ouvir('sem-folego', function () { relogioFolego = Math.min(relogioFolego, 0.1); });

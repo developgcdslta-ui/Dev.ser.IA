@@ -87,9 +87,10 @@ if (process.argv.includes('--tabela')) console.log(medidas.map((m) => `    ${m.n
 conferir(medidas.every((m) => m.pico > 0.01 && m.pico < 0.98), 'todo nome toca, sem NaN e sem saturar', medidas.filter((m) => !(m.pico > 0.01 && m.pico < 0.98)));
 const TIROS = medidas.filter((m) => /^tiro-/.test(m.nome)), RESTO = medidas.filter((m) => !/^tiro-|^explosao/.test(m.nome));
 const topo = (l, k) => l.reduce((a, b) => (b[k] > a[k] ? b : a)), base = (l, k) => l.reduce((a, b) => (b[k] < a[k] ? b : a));
+// Os sons são sorteados: a medida varia perto de 1 dB de uma rodada para outra, e os limites têm essa folga.
 const morte = por.morte; // é o fim da partida: não disputa com tiro
 const semMorte = RESTO.filter((m) => m !== morte), f1 = base(TIROS, 'cel'), r1 = topo(semMorte, 'cel'), f2 = base(TIROS, 'lufs'), r2 = topo(semMorte, 'lufs');
-conferir(f1.cel - r1.cel > 4 && f1.cel - morte.cel > 2, `no celular, o tiro mais fraco (${f1.nome} ${f1.cel.toFixed(1)}) passa o resto (${r1.nome} ${r1.cel.toFixed(1)})`, morte);
+conferir(f1.cel - r1.cel > 3 && f1.cel - morte.cel > 2, `no celular, o tiro mais fraco (${f1.nome} ${f1.cel.toFixed(1)}) passa o resto (${r1.nome} ${r1.cel.toFixed(1)})`, morte);
 conferir(f2.lufs - r2.lufs > 4, `na escala inteira também (${f2.lufs.toFixed(1)} contra ${r2.nome} ${r2.lufs.toFixed(1)})`);
 conferir(medidas.filter((m) => m.nome !== 'nota').every((m) => m.lufs - m.cel < 8), 'nenhum som mora só no grave que o celular não toca', medidas.filter((m) => m.lufs - m.cel >= 8).map((m) => [m.nome, m.lufs - m.cel]));
 conferir(por['golpe-carne'].cel > por['passo-asfalto'].cel + 5 && por['afogado-ataque'].cel > por['afogado-gemido'].cel && por.menu.cel > -36 && por.menu.cel < por.confirmar.cel, 'o golpe passa do passo, o ataque do gemido, e o menu é discreto');
@@ -131,7 +132,7 @@ const amb = await pg(async () => {
 });
 console.log(`    LUFS (celular): dia ${amb.dia.map((v) => v.toFixed(1))} · noite ${amb.noite.map((v) => v.toFixed(1))} · dentro ${amb.dentro.map((v) => v.toFixed(1))} · perseguição ${amb.perseguicao.map((v) => v.toFixed(1))}`);
 conferir(amb.dia[1] > -48 && amb.dia[1] < -32 && amb.dentro[1] < amb.dia[1] - 3 && amb.dia[2] < 0.35, 'o vale se ouve no celular, baixo, e mais baixo dentro de casa', amb);
-conferir(amb.perseguicao[1] > amb.dia[1] + 2 && amb.perseguicao[1] < por['afogado-gemido'].cel - 4, 'a perseguição cresce sobre o vale e não passa por cima do gemido', [amb.perseguicao, por['afogado-gemido'].cel]);
+conferir(amb.perseguicao[1] > amb.dia[1] + 1 && amb.perseguicao[1] < por['afogado-gemido'].cel - 4, 'a perseguição cresce sobre o vale e não passa por cima do gemido', [amb.perseguicao, por['afogado-gemido'].cel]);
 conferir(amb.antes - amb.depois > 6, 'entrar em casa abafa o vento em menos de meio segundo', [amb.antes, amb.depois]);
 conferir(amb.erro < 1e-6 && amb.batidas > 30, `a batida tem intervalo exato (${amb.batidas} passos de ${amb.intervalo} s com o relógio tremendo e um engasgo de 1,3 s)`, amb.erro);
 

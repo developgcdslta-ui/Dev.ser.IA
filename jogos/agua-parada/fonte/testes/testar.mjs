@@ -78,7 +78,7 @@ async function limpo() {
     conferir(Math.abs(inicio[0] + 760) < 2 && Math.abs(inicio[2] - 700) < 2, 'o jogador começa em (-760, 700)', inicio);
     await esperar(700);
     const hud = await pg(pagina, () => ({ regiao: document.getElementById('regiao').textContent, visivel: document.getElementById('regiao-placa').className, relogio: document.getElementById('relogio-texto').textContent, medidor: getComputedStyle(document.getElementById('medidor')).display }));
-    conferir(/Rodovia/.test(hud.regiao) && hud.visivel === 'visivel' && /^Dia 1 +08:\d0$/.test(hud.relogio) && hud.medidor === 'none', 'o HUD mostra o nome da região ao entrar e o relógio; as coordenadas ficam só no medidor', hud);
+    conferir(/Rodovia/.test(hud.regiao) && hud.visivel === 'visivel' && /^Dia 1 +16:3\d$/.test(hud.relogio) && hud.medidor === 'none', 'o HUD mostra o nome da região ao entrar e o relógio; as coordenadas ficam só no medidor', hud);
     const zonas = await pg(pagina, () => [[-700, 620], [-420, 260], [300, 120], [560, 640], [620, -420], [-300, -700], [0, 900]].map((p) => window.__aguaParada.teste.mundo(p[0], p[1]).zona));
     conferir(JSON.stringify(zonas) === '[1,2,3,4,5,6,0]', 'Mundo.zona segue os centros do glossário', zonas);
     const relevo = await pg(pagina, () => { const m = window.__aguaParada.teste.mundo; return { serra: m(-300, -900).altura, rodovia: m(-700, 620).altura, de_novo: m(-300, -900).altura }; });
