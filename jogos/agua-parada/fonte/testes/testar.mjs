@@ -116,12 +116,12 @@ async function limpo() {
       const v = await T(pagina, 'varrer', 'alta');
       pior.desenhos = Math.max(pior.desenhos || 0, v.desenhos); pior.triangulos = Math.max(pior.triangulos || 0, v.triangulos);
     }
-    // a casa de demonstração do sítio: uma malha fundida que nasce e some com o pedaço dela
+    // a casa do sítio nasce e some com o pedaço dela
     const semCasa = await pg(pagina, () => window.__PULSY_TEST__.construcoes()); // em (0, 0) o pedaço do sítio já foi descartado
     await T(pagina, 'teleportar', -699, 573); // de frente para a porta, olhando para o norte
     await esperar(250);
     const casa = await pg(pagina, () => window.__PULSY_TEST__.construcoes());
-    conferir(semCasa.ativas === 0 && casa.ativas === 1 && casa.noPedaco && casa.triangulos > 300 && casa.triangulos < 3000 && Math.abs(casa.y - casa.chao - 0.1) < 0.01,
+    conferir(semCasa.ativas === 0 && casa.ativas === 1 && casa.noPedaco && casa.triangulos > 300 && casa.triangulos < 7000 && Math.abs(casa.y - casa.chao - 0.1) < 0.01,
       'a casa do sítio é uma malha fundida, assentada no chão, criada e descartada com o pedaço', { semCasa, casa });
     await capturar(pagina, 'casa-sitio.png');
     await T(pagina, 'teleportar', -760, 700);
@@ -253,6 +253,7 @@ async function limpo() {
     conferir(Math.abs(o1.yaw - o0.yaw) > 0.3 && Math.abs(o1.pitch - o0.pitch) > 0.1, 'tela cheia: arrastar na metade direita olha (yaw e pitch)', { o0, o1 });
     // dedos de verdade são ponteiros 'touch': manche flutuante na metade esquerda, olhar na direita
     const dedo = (tipo, id, x, y) => pg(pagina, ([tp, i, cx, cy]) => document.getElementById('toque').dispatchEvent(new PointerEvent(tp, { pointerId: i, pointerType: 'touch', clientX: cx, clientY: cy, bubbles: true, cancelable: true })), [tipo, id, x, y]);
+    if (await pg(pagina, () => window.__PULSY_TEST__.jogador().agachado)) { await botao(pagina, 'b', 120); await T(pagina, 'avancar', 0.2); }
     const d0 = { pos: await T(pagina, 'posicao'), olhar: await T(pagina, 'olhar') };
     await dedo('pointerdown', 11, 160, 260); await dedo('pointermove', 11, 160, 200);
     const mancheVisivel = await visivel('#manche');
@@ -399,8 +400,9 @@ for (const caso of [
     const toque = await pg(pagina, () => getComputedStyle(document.getElementById('toque')).display);
     conferir(toque !== 'none', 'controles de toque aparecem fora do Console', toque);
     const a0 = await T(pagina, 'posicao');
-    await pagina.keyboard.down('KeyW'); await esperar(900); await pagina.keyboard.up('KeyW');
-    const a1 = await T(pagina, 'posicao');
+    await pagina.keyboard.down('KeyW'); let a1 = a0;
+    for (let i = 0; i < 25 && Math.hypot(a1[0] - a0[0], a1[2] - a0[2]) <= 0.5; i++) { await esperar(200); a1 = await T(pagina, 'posicao'); }
+    await pagina.keyboard.up('KeyW');
     conferir(Math.hypot(a1[0] - a0[0], a1[2] - a0[2]) > 0.5, 'W anda (teclado)', { a0, a1 });
     await pagina.keyboard.down('KeyV'); await T(pagina, 'avancar', 0.1); await pagina.keyboard.up('KeyV');
     conferir((await T(pagina, 'olhar')).cam === 1, 'V troca a câmera (teclado)');

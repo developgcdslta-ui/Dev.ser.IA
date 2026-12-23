@@ -49,7 +49,7 @@ var Efeitos = (function () {
   function dinamico(v, n) { var a = new THREE.BufferAttribute(v, n); a.setUsage(THREE.DynamicDrawUsage); return a; }
   function malha(geo, mat, nome, ordem) {
     var m = nome === 'particulas' ? new THREE.Points(geo, mat) : new THREE.Mesh(geo, mat);
-    m.name = 'efeitos-' + nome; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = ordem;
+    m.name = 'efeitos-' + nome; mat.name = m.name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = ordem;
     cenaDona.add(m);
     return m;
   }

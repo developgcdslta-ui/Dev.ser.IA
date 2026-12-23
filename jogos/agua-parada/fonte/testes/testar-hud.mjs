@@ -4,15 +4,13 @@
  *
  *     (a partir de modelo-3d/)  node ../jogos/agua-parada/fonte/testes/testar-hud.mjs [--capturas <pasta>]
  *
- * Sem o módulo Armas no cartucho, o teste põe um de mentira para ver o retículo trabalhar. O som é medido
+ * O retículo é conferido com uma arma simulada por cima da real (`hud.simularArma`). O som é medido
  * com OfflineAudioContext (nível, duração, estouro): ninguém ouviu nada aqui.
  */
 import { abrir, conferir, esperar, terminar } from './comum.mjs';
 
-const ARMA_FALSA = `
-  window.__arma = { id: 'pistola', nome: 'Pistola', corpo: false, pente: 9, tamanho: 12, reserva: 24, recarregando: 0, dispersao: 7, mirando: false, sobreAlvo: false, carga: 0 };
-  window.Armas = { estado: function (s) { Object.assign(s, window.__arma); return s; } };
-`;
+// Arma simulada por cima da real, para conferir o retículo com números escolhidos (o teste muda window.__arma).
+const ARMA_FALSA = `window.__arma = { id: 'pistola', nome: 'Pistola', corpo: false, pente: 9, tamanho: 12, reserva: 24, recarregando: 0, dispersao: 7, mirando: false, sobreAlvo: false, carga: 0 };`;
 const PARTIDA = 'agua-parada.partida.v1', PREFS = 'agua-parada.prefs.v1';
 let jogo = await abrir({ ponte: ARMA_FALSA });
 let pg = jogo.pg;
@@ -26,7 +24,6 @@ const congelar = () => pg(() => { window.requestAnimationFrame = function () { r
 
 conferir(await jogo.comecar(), 'começa a partida');
 await calmo();
-const armasReais = await pg(() => window.__PULSY_TEST__.hud.armasDeVerdade());
 await congelar(); await esperar(100);
 
 // ── vida e dano ─────────────────────────────────────────────────────────────────────────────
@@ -77,7 +74,8 @@ console.log('\n[Vida e fôlego]');
 console.log('\n[HUD]');
 {
   await pg(() => window.__PULSY_TEST__.sobrevivencia.definir(100, 100));
-  if (!armasReais) {
+  {
+    await pg(() => window.__PULSY_TEST__.hud.simularArma(window.__arma));
     const abre = async (graus) => { await pg((g) => { window.__arma.dispersao = g; }, graus); await T('avancar', 0.6); return (await pg(() => window.__PULSY_TEST__.hud.arma())).abre; };
     const fechado = await abre(1.2), aberto = await abre(10);
     conferir(aberto > fechado + 15 && fechado >= 4, 'o retículo abre com a dispersão', { fechado, aberto });
@@ -88,7 +86,7 @@ console.log('\n[HUD]');
     conferir(/Recarregue/.test((await hud()).aviso) || (await hud()).fila > 0, 'pente vazio avisa "Recarregue"', await hud());
     await pg(() => { Object.assign(window.__arma, { pente: 9, corpo: true }); }); await T('avancar', 0.3);
     conferir(await pg(() => getComputedStyle(document.querySelector('#mira .traco')).display) === 'none', 'corpo a corpo: só o ponto');
-    await pg(() => { window.__arma.corpo = false; });
+    await pg(() => window.__PULSY_TEST__.hud.simularArma(null));
   }
   const b = await pg(() => { const H = window.__PULSY_TEST__.hud, t = window.__aguaParada.teste, p = t.posicao(), n = () => document.querySelectorAll('#barulho .on').length; const r = [];
     H.emitir('barulho', p[0] + 40, p[2], 90, 'longe'); t.avancar(0.04); r.push(n());

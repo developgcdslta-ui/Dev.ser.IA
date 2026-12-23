@@ -1,6 +1,7 @@
-// Bonecos: um lote de personagens de partes rígidas (as de `Malhas.partes()`), cada parte numa
-// InstancedMesh com o material 'personagem'. O jogador usa um lote de 1; os Afogados, um de 40. Quantas
-// partes e em que ordem quem diz é Malhas. As geometrias são do cache dela: `descartar` não dá dispose.
+// Bonecos: um lote de personagens de partes rígidas (as de `Malhas.partes()`), desenhado numa chamada só.
+// As partes viram uma geometria única, em que cada vértice sabe a parte dele, e as matrizes de cada parte
+// de cada boneco vão numa textura de números que o vertex shader lê: 3 pontos de matriz + 1 de cor. O
+// jogador usa um lote de 1; os Afogados, um de 40. Quantas partes e em que ordem quem diz é Malhas.
 var Bonecos = (function () {
   var cor = new THREE.Color(), tom = new THREE.Color();
   var _w = new THREE.Matrix4(), _r = new THREE.Matrix4(), _eixo = new THREE.Vector3();
@@ -19,25 +20,72 @@ var Bonecos = (function () {
     return conhecidas[tipo];
   }
 
+  // Uma geometria por variante, feita das partes de Malhas (que continuam no cache dela).
+  var fundidas = Object.create(null);
+  function fundir(variante, P) {
+    var id = variante || 'padrao', g = fundidas[id];
+    if (g) return g;
+    var n = 0, k, i, o = 0;
+    for (k = 0; k < P.geometrias.length; k++) n += P.geometrias[k].attributes.position.count;
+    var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), tin = new Float32Array(n * 3), parte = new Float32Array(n);
+    for (k = 0; k < P.geometrias.length; k++) {
+      var a = P.geometrias[k].attributes;
+      for (i = 0; i < a.position.count; i++, o++) {
+        pos[o * 3] = a.position.getX(i); pos[o * 3 + 1] = a.position.getY(i); pos[o * 3 + 2] = a.position.getZ(i);
+        nor[o * 3] = a.normal.getX(i); nor[o * 3 + 1] = a.normal.getY(i); nor[o * 3 + 2] = a.normal.getZ(i);
+        tin[o * 3] = a.color.getX(i); tin[o * 3 + 1] = a.color.getY(i); tin[o * 3 + 2] = a.color.getZ(i);
+        parte[o] = k;
+      }
+    }
+    g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(tin, 3)); g.setAttribute('parte', new THREE.BufferAttribute(parte, 1));
+    fundidas[id] = g;
+    return g;
+  }
+  // Três linhas da matriz (a, b, c) e a cor, na coluna da parte e na linha do boneco.
+  var LER = 'attribute float parte;\nuniform highp sampler2D ossos;\n'
+    + 'vec4 osso(int k) { return texelFetch(ossos, ivec2(int(parte + 0.5) * 4 + k, gl_InstanceID), 0); }\n';
+  function articular(material, textura, chave) {
+    material.onBeforeCompile = function (sh) {
+      sh.uniforms.ossos = { value: textura };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\n' + LER)
+        .replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= osso(3).rgb;')
+        // escala diferente por eixo: a normal divide pelo quadrado do comprimento de cada coluna
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n { vec3 a = osso(0).xyz, b = osso(1).xyz, c = osso(2).xyz;\n'
+          + ' objectNormal /= a * a + b * b + c * c; objectNormal = vec3(dot(a, objectNormal), dot(b, objectNormal), dot(c, objectNormal)); }')
+        .replace('#include <begin_vertex>', 'vec4 noOsso = vec4(position, 1.0);\n vec3 transformed = vec3(dot(osso(0), noOsso), dot(osso(1), noOsso), dot(osso(2), noOsso));');
+    };
+    material.customProgramCacheKey = function () { return chave; };
+    return material;
+  }
+
   function criar(capacidade, cena, variante) {
-    var P = Malhas.partes(variante), mat = Malhas.material('personagem'), PARTES = P.geometrias.length;
+    var P = Malhas.partes(variante), PARTES = P.geometrias.length;
     var n = Math.max(1, Math.floor(Number.isFinite(capacidade) ? capacidade : 1)), k, i;
-    var B = { capacidade: n, malhas: [], matrizes: [], pose: {}, cena: cena, visivel: true, ordem: P.medidas.ordem, lugares: [], desenhados: 0 };
+    var B = { capacidade: n, partes: PARTES, malha: null, matrizes: [], pose: {}, cena: cena, visivel: true, ordem: P.medidas.ordem, lugares: [], desenhados: 0 };
     // As matrizes e os tons de cada boneco ficam aqui, pelo número dele; `compor` leva à placa só os que se veem.
-    var aceso = new Uint8Array(n), tons3 = [], P3 = new Float32Array(n * 3), luz = new Float32Array(n).fill(1), temTom = false;
+    var aceso = new Uint8Array(n), tons3 = [], P3 = new Float32Array(n * 3), luz = new Float32Array(n).fill(1);
     var forma = new Float32Array(n * 3).fill(1), queda = new Float32Array(n * 2);
     for (k = 0; k < PARTES; k++) {
-      var inst = new THREE.InstancedMesh(P.geometrias[k], mat, n);
-      inst.name = 'boneco-' + P.medidas.ordem[k];
-      inst.count = 0;
       B.lugares.push(new Float32Array(n * 16)); tons3.push(new Float32Array(n * 3).fill(1));
-      inst.frustumCulled = false; // as instâncias andam pelo mundo: uma esfera fixa ficaria velha
-      inst.matrixAutoUpdate = false;
-      inst.castShadow = true;     // só vale quando o Palco liga a sombra do sol
-      B.malhas.push(inst);
       B.matrizes.push(new THREE.Matrix4());
-      cena.add(inst);
     }
+    var ossos = new Float32Array(PARTES * 4 * n * 4);
+    var textura = new THREE.DataTexture(ossos, PARTES * 4, n, THREE.RGBAFormat, THREE.FloatType);
+    textura.magFilter = THREE.NearestFilter; textura.minFilter = THREE.NearestFilter; textura.needsUpdate = true;
+    // Material próprio, cópia do 'personagem': o de Malhas continua servindo a armas e mãos.
+    var mat = articular(Malhas.material('personagem').clone(), textura, 'bonecos-1');
+    mat.name = 'bonecos';
+    var malha = B.malha = new THREE.InstancedMesh(fundir(variante, P), mat, n);
+    for (i = 0; i < n; i++) malha.setMatrixAt(i, _w.identity());  // quem posiciona são os ossos
+    malha.name = 'boneco'; malha.count = 0; malha.visible = false;
+    malha.frustumCulled = false; // as instâncias andam pelo mundo: uma esfera fixa ficaria velha
+    malha.matrixAutoUpdate = false;
+    malha.castShadow = true;     // só vale quando o Palco liga a sombra do sol
+    malha.customDepthMaterial = articular(new THREE.MeshDepthMaterial(), textura, 'bonecos-fundo-1');
+    cena.add(malha);
 
     /**
      * Põe o boneco `i` de pés em (x, y, z), olhando para `rumo`, na pose `tipo` em `fase` (0..1).
@@ -74,9 +122,7 @@ var Bonecos = (function () {
         cor.set(hex);
         if (tons && tons[q] !== undefined) cor.multiply(tom.set(tons[q]));
         cor.toArray(tons3[q], i * 3);
-        if (!temTom) B.malhas[q].setColorAt(0, cor);   // cria o atributo de cor do lote
       }
-      temTom = true;
     };
     /** Escurece o boneco `i` conforme a sombra do sol no chão em (x, z), aos poucos. Chame antes de `por`. */
     B.sombrear = function (i, x, z, dt) {
@@ -102,26 +148,23 @@ var Bonecos = (function () {
           if (d2 > 16 && Math.sqrt(Math.max(0, d2 - fundo * fundo)) > fundo * tg + folga) continue;
         }
         for (q = 0; q < PARTES; q++) {
-          var de = B.lugares[q], para = B.malhas[q].instanceMatrix.array;
-          for (a = 0; a < 16; a++) para[k * 16 + a] = de[j * 16 + a];
-          if (temTom) { de = tons3[q]; para = B.malhas[q].instanceColor.array; para[k * 3] = de[j * 3] * luz[j]; para[k * 3 + 1] = de[j * 3 + 1] * luz[j]; para[k * 3 + 2] = de[j * 3 + 2] * luz[j]; }
+          var de = B.lugares[q], o = j * 16, tq = tons3[q], w = (k * PARTES + q) * 16;
+          for (a = 0; a < 3; a++, w += 4) { ossos[w] = de[o + a]; ossos[w + 1] = de[o + 4 + a]; ossos[w + 2] = de[o + 8 + a]; ossos[w + 3] = de[o + 12 + a]; }
+          ossos[w] = tq[j * 3] * luz[j]; ossos[w + 1] = tq[j * 3 + 1] * luz[j]; ossos[w + 2] = tq[j * 3 + 2] * luz[j]; ossos[w + 3] = 1;
         }
         k++;
       }
       B.desenhados = k;
-      for (q = 0; q < PARTES; q++) {
-        B.malhas[q].count = k; B.malhas[q].visible = B.visivel && k > 0;
-        B.malhas[q].instanceMatrix.needsUpdate = true; if (temTom) B.malhas[q].instanceColor.needsUpdate = true;
-      }
+      malha.count = k; malha.visible = B.visivel && k > 0;
+      if (k) textura.needsUpdate = true;
     };
     /** Liga ou desliga o desenho do lote inteiro. */
     B.mostrar = function (sim) {
       B.visivel = !!sim;
-      for (var q = 0; q < PARTES; q++) B.malhas[q].visible = B.visivel && B.desenhados > 0;
+      malha.visible = B.visivel && B.desenhados > 0;
     };
     B.descartar = function () {
-      for (var q = 0; q < PARTES; q++) { B.cena.remove(B.malhas[q]); B.malhas[q].dispose(); }
-      B.malhas.length = 0;
+      B.cena.remove(malha); malha.dispose(); mat.dispose(); malha.customDepthMaterial.dispose(); textura.dispose();
     };
     return B;
   }
@@ -133,7 +176,7 @@ var Bonecos = (function () {
 // tranco do tiro e ajuda de mira. Lê AÇÕES da Entrada, nunca botões. O que está na mão é das Armas.
 // Números: plano/30-sistemas.md (velocidades) e plano/40-controles-e-telas.md §6 e §7 (câmera e ajuda).
 var Jogador = (function () {
-  var INICIO_X = -760, INICIO_Z = 700, RUMO_INICIAL = Math.PI; // de frente para o norte, rumo à Vila
+  var INICIO_X = -760, INICIO_Z = 700, RUMO_INICIAL = Math.PI / 2 + 0.2; // de frente para o comboio, com a rodovia seguindo para o leste
   var ANDAR = 3.2, CORRER = 5.6, AGACHADO = 1.5, MIRANDO = 1.6, PULO = 6.6, GRAVIDADE = -20;
   var OLHO = 1.62, OLHO_BAIXO = 1.05;
   var CICLO = 3.9 / (Math.PI * 2); // ciclos de passada por metro (o som do passo usa a mesma conta)
@@ -163,7 +206,7 @@ var Jogador = (function () {
   var alvo = new THREE.Vector3(), desejada = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
   var batida = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 }, batida2 = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 };
   var achado = { id: -1, x: 0, y: 0, z: 0, dist: 0, yaw: 0, pitch: 0 };
-  var interacoes = [], contato = null, contatoPorta = null, portaAberta = false, interacaoRelogio = 0;
+  var interacoes = [], contato = null, contatoPorta = null, interacaoRelogio = 0;
 
   function som(nome, v, x, z) { if (typeof Som !== 'undefined' && typeof Som.tocar === 'function') Som.tocar(nome, v, x, z); }
   function morto() { return typeof Sobrevivencia !== 'undefined' && !!Sobrevivencia.morto; }
@@ -308,7 +351,7 @@ var Jogador = (function () {
     contato = null; contatoPorta = null;
     if (typeof Construcoes !== 'undefined' && typeof Construcoes.portaPerto === 'function') {
       var porta = Construcoes.portaPerto(J.pos.x + fx * 0.6, J.pos.y + 1, J.pos.z + fz * 0.6, 1.5);
-      if (porta) { contatoPorta = porta; portaAberta = porta.aberta; rotulo = (ROTULOS[IDIOMA] || ROTULOS['pt-BR'])[porta.aberta ? 1 : 0]; melhor = 1.5; }
+      if (porta) { contatoPorta = porta; rotulo = (ROTULOS[IDIOMA] || ROTULOS['pt-BR'])[porta.aberta ? 1 : 0]; melhor = 1.5; }
     }
     for (i = 0; i < interacoes.length; i++) {
       var c = null;
@@ -320,10 +363,7 @@ var Jogador = (function () {
     rotular(rotulo);
   }
   function interagir() {
-    // Construcoes também ouve este botão e roda antes: se a porta à mão acabou de mudar, já foi atendida.
-    var feita = contatoPorta && contatoPorta.aberta !== portaAberta;
     interacaoRelogio = 0; procurarInteracao(0);
-    if (feita) return true;
     Entrada.desligar('mirar');
     if (contatoPorta) Construcoes.usarPorta(contatoPorta);   // o barulho e o som são dela
     else if (contato && typeof contato.usar === 'function') contato.usar();
@@ -555,19 +595,19 @@ var Jogador = (function () {
 
   /** Resumo do corpo para os testes (aloca; não é para rodar por quadro). */
   function diagnostico() {
-    var b = J.boneco, caixa = new THREE.Box3(), m = new THREE.Matrix4(), P = Malhas.partes(), mat = Malhas.material('personagem');
-    var r = { partes: b.malhas.length, capacidade: b.capacidade, instanciadas: true, material: true, geometrias: true, visivel: b.visivel, base: 1e9, topo: -1e9 };
-    for (var k = 0; k < b.malhas.length; k++) {
-      var inst = b.malhas[k];
-      if (!inst.isInstancedMesh || inst.count !== b.capacidade || !inst.parent) r.instanciadas = false;
-      if (inst.material !== mat) r.material = false;
-      if (inst.geometry !== P.geometrias[k]) r.geometrias = false;
-      if (!inst.visible) r.visivel = false;
-      inst.getMatrixAt(0, m);
-      if (!inst.geometry.boundingBox) inst.geometry.computeBoundingBox();
-      caixa.copy(inst.geometry.boundingBox).applyMatrix4(m);
+    var b = J.boneco, caixa = new THREE.Box3(), m = new THREE.Matrix4(), P = Malhas.partes(), inst = b.malha;
+    var r = { partes: b.partes, capacidade: b.capacidade, visivel: b.visivel && inst.visible, base: 1e9, topo: -1e9, agachado: J.agachado };
+    r.instanciadas = inst.isInstancedMesh && inst.count === b.capacidade && !!inst.parent;
+    r.material = inst.material.name === 'bonecos'; r.geometrias = true;
+    for (var k = 0, soma = 0; k < b.partes; k++) {
+      var g = P.geometrias[k];
+      soma += g.attributes.position.count;
+      m.fromArray(b.lugares[k]);
+      if (!g.boundingBox) g.computeBoundingBox();
+      caixa.copy(g.boundingBox).applyMatrix4(m);
       r.base = Math.min(r.base, caixa.min.y - J.pos.y); r.topo = Math.max(r.topo, caixa.max.y - J.pos.y);
     }
+    if (soma !== inst.geometry.attributes.position.count) r.geometrias = false;
     r.base = Math.round(r.base * 100) / 100; r.topo = Math.round(r.topo * 100) / 100;
     return r;
   }

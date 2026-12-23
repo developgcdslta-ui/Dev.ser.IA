@@ -12,12 +12,13 @@ cd modelo-3d
 npm install
 npm run montar -- --projeto ../jogos/agua-parada/fonte --saida ../jogos/agua-parada/cartucho.html
 node ../ferramentas/validar-cartucho.mjs ../jogos/agua-parada/cartucho.html
-node ../jogos/agua-parada/fonte/testes/testar.mjs
+node ../jogos/agua-parada/fonte/testes/testar.mjs      # e testar-hud, -combate, -afogados, -mundo, -ambiente, -jogada
+node ../jogos/agua-parada/fonte/testes/fotos.mjs --capturas <pasta>
 ```
 O teste precisa do Google Chrome ou do Edge (`CHROME=/caminho/do/chrome` se ele não achar sozinho).
 
 ## Jogar no computador
-Abra `ferramentas/simulador.html` no navegador e carregue `jogos/agua-parada/cartucho.html`. Para os controles próprios do jogo, escolha a tela "Galaxy S10, tela cheia" ou toque no ⛶ dentro do jogo.
+Abra `ferramentas/simulador.html` no navegador e carregue `jogos/agua-parada/cartucho.html`. O jogo é só em tela cheia, com os próprios botões: toque em "Toque para jogar".
 
 ## Quem vai mexer no código
 Leia [`plano/50-arquitetura.md`](plano/50-arquitetura.md) (módulos, donos de arquivo, contratos) e [`plano/60-roteiro-de-construcao.md`](plano/60-roteiro-de-construcao.md) (a próxima onda de tarefas e o critério de pronto).

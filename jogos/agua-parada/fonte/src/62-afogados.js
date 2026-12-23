@@ -669,7 +669,7 @@ var Afogados = (function () {
       barulho: function (x, z, raio) { Eventos.emitir('barulho', x, z, raio, 'teste'); },
       ambiente: function (liga) { ambienteLigado = !!liga; },
       perto: perto,
-      lote: function () { return { partes: lote ? lote.malhas.length : 0, capacidade: lote ? lote.capacidade : 0, visivel: !!(lote && lote.visivel), ativos: nAtivos, desenhados: lote && lote.visivel ? lote.desenhados : 0 }; },
+      lote: function () { return { partes: lote ? lote.partes : 0, capacidade: lote ? lote.capacidade : 0, visivel: !!(lote && lote.visivel), ativos: nAtivos, desenhados: lote && lote.visivel ? lote.desenhados : 0 }; },
     };
   }
 

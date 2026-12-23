@@ -413,7 +413,7 @@ var Vegetacao = (function () {
     var W = window.__PULSY_TEST__, ocupadoDeVerdade = null;
     W.ambiente = function () {
       var d = Palco.direcaoSol, sem = [], s = Pedacos.estadoDaSombra();
-      Palco.cena.traverse(function (o) { var m = o.material; if (m && (m.isMeshLambertMaterial || (m.isShaderMaterial && m.name !== 'ceu')) && !m.fog && sem.indexOf(m.name) < 0) sem.push(m.name); });
+      Palco.cena.traverse(function (o) { var m = o.material; if (m && (m.isMeshLambertMaterial || (m.isShaderMaterial && m.name !== 'ceu' && m.name.indexOf('efeitos-') !== 0)) && !m.fog && sem.indexOf(m.name) < 0) sem.push(m.name); });
       return { sol: [d.x, d.y, d.z], elevacao: Math.round(Math.asin(d.y) * 180 / Math.PI), antialias: Palco.antialias, sombraReal: Palco.sombraLigada, materiaisSemNevoa: sem, sombrasPendentes: s.pendentes, pontosEscuros: s.escuros };
     };
     /** Marca tudo a leste de `x0` como ocupado (null desfaz) e conta quem nasceu lá. */

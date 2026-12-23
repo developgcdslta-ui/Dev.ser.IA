@@ -11,10 +11,12 @@ import { abrir, opcao } from './comum.mjs';
 
 // yaw 0 olha para o norte (-Z); positivo gira para a esquerda (oeste). pitch positivo olha para baixo.
 const PONTOS = [
-  { nome: 'inicio', x: -760, z: 700, yaw: 0, pitch: 0.12, cam: 3 },
-  { nome: 'estrada', x: -742, z: 700, yaw: -Math.PI / 2, pitch: 0.08, cam: 1 },
-  { nome: 'casa', x: -697, z: 575, yaw: 0.15, pitch: 0.1, cam: 3 },
-  { nome: 'dentro', x: -701, z: 561, yaw: Math.PI, pitch: 0.05, cam: 1 },
+  { nome: 'inicio', x: -760, z: 700, yaw: -Math.PI / 2 + 0.2, pitch: 0.12, cam: 3 },
+  { nome: 'estrada', x: -742, z: 696, yaw: -Math.PI / 2, pitch: 0.08, cam: 1 },
+  { nome: 'casa', x: -693, z: 543, yaw: 0.15, pitch: 0.1, cam: 3 },
+  { nome: 'dentro', x: -698.5, z: 520.5, yaw: 2.6, pitch: 0.05, cam: 1 },
+  { nome: 'vila', x: -590, z: 260, yaw: -Math.PI / 2, pitch: 0.06, cam: 3 },
+  { nome: 'posto', x: -575, z: 662, yaw: 3.6, pitch: 0.04, cam: 1 },
   { nome: 'campo', x: -640, z: 520, yaw: 0.8, pitch: 0.02, cam: 1 },
   { nome: 'contraluz', x: -640, z: 520, yaw: 2.4, pitch: -0.05, cam: 3 },
   { nome: 'serra', x: -380, z: -520, yaw: 0.4, pitch: 0.05, cam: 3 },

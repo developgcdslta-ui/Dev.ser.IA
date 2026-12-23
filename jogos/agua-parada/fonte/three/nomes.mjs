@@ -17,7 +17,7 @@ export {
   CircleGeometry, RingGeometry, TorusGeometry, IcosahedronGeometry, OctahedronGeometry, DodecahedronGeometry,
   LatheGeometry,
   // materiais
-  MeshBasicMaterial, MeshLambertMaterial, PointsMaterial, SpriteMaterial, LineBasicMaterial, ShaderMaterial,
+  MeshBasicMaterial, MeshLambertMaterial, PointsMaterial, SpriteMaterial, LineBasicMaterial, ShaderMaterial, MeshDepthMaterial,
   // trechos de shader
   ShaderChunk, ShaderLib,
   // texturas
@@ -31,7 +31,7 @@ export {
   SRGBColorSpace, LinearSRGBColorSpace, NoToneMapping, ACESFilmicToneMapping, NeutralToneMapping,
   NearestFilter, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping,
   AdditiveBlending, NormalBlending, MultiplyBlending, FrontSide, BackSide, DoubleSide,
-  DynamicDrawUsage, StaticDrawUsage, RGBAFormat, RGFormat, RedFormat, UnsignedByteType,
+  DynamicDrawUsage, StaticDrawUsage, RGBAFormat, RGFormat, RedFormat, UnsignedByteType, FloatType,
   PCFShadowMap, BasicShadowMap,
 } from 'three';
 

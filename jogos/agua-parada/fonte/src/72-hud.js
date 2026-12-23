@@ -192,6 +192,7 @@ var Hud = (function () {
   function lerArma() {
     var e = H.e, tem = typeof Armas !== 'undefined' && typeof Armas.estado === 'function';
     if (tem) Armas.estado(arma);
+    if (H.armaDeTeste) { tem = true; Object.assign(arma, H.armaDeTeste); }   // só os testes põem
     tem = tem && !!(arma.id || arma.nome);
     var corpo = !tem || !!arma.corpo;
     classe('soPonto', e.mira, 'so-ponto', corpo);
@@ -278,7 +279,7 @@ var Hud = (function () {
       arma: function () { return { id: arma.id, pente: arma.pente, abre: abre, alvo: abreAlvo }; },
       aviso: aviso, regiao: mostrarRegiao, objetivo: objetivo, emitir: Eventos.emitir,
       estado: function () { return { barulho: barulho, danos: danos.map(function (d) { return d.ate > tempo ? (Math.round(d.rumo * GRAUS) + 360) % 360 : null; }), rumo: rumoVisto, aviso: visto.avisoV ? visto.aviso : '', fila: filaAvisos.length, sobreAlvo: sobreAlvo }; },
-      armasDeVerdade: function () { return typeof Armas !== 'undefined' && !window.Armas; },
+      simularArma: function (a) { H.armaDeTeste = a; },
     };
   }
 

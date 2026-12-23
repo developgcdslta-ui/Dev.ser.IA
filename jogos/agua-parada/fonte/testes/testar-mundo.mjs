@@ -207,7 +207,10 @@ await pg(() => window.ir(-700, 540));
     return saida;
   });
   for (const n in c) console.log(`  · ${n}: pior giro ${c[n].desenhos} chamadas, ${c[n].triangulos} triângulos; destes, deste conjunto: ${c[n].d} e ${c[n].t}`);
-  conferir(Object.keys(c).every((n) => c[n].d <= 20 && c[n].t <= (n.indexOf('alta') > 0 ? 30000 : 18000)), 'estradas, cenário e prédios cabem em 20 chamadas e 30 mil triângulos na alta, 18 mil na média, no pior giro');
+  // vale o jogo inteiro contra os tetos de plano/45-direcao-visual.md
+  const teto = { alta: [60, 80000], media: [48, 55000], baixa: [36, 38000] };
+  const passou = Object.keys(c).filter((n) => { const q = teto[n.match(/\((\w+)\)$/)[1]]; return c[n].desenhos > q[0] || c[n].triangulos > q[1]; });
+  conferir(passou.length === 0, 'o jogo inteiro cabe nos tetos de cada qualidade, no pior giro de seis lugares', passou);
 }
 
 const e = jogo.erros();

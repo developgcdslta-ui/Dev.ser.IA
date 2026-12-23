@@ -577,11 +577,6 @@ var Construcoes = (function () {
     novaPartida: function () { aplicar(null); },
     atualizar: function (dt) {
       var p = Jogador.pos, i, q;
-      if (Entrada.apertou && B.portas.length) {
-        q = portaPerto(p.x, p.y, p.z, 1.9);
-        // só consome o Ⓧ se há porta ao alcance: longe delas ele é de quem vier depois
-        if (q && Entrada.apertou('interagir')) usarPorta(q);
-      }
       if (B.mexendo) {
         B.mexendo = false;
         for (i = 0; i < B.portas.length; i++) { q = B.portas[i]; if (q.ang === q.alvo) continue; var d = q.alvo - q.ang, v = 6.5 * dt; if (Math.abs(d) <= v) q.ang = q.alvo; else { q.ang += d > 0 ? v : -v; B.mexendo = true; } }

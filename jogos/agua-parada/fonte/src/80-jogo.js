@@ -254,7 +254,7 @@ var Jogo = (function () {
     // Grava JÁ como vai acordar: fechar o jogo na tela da morte não desfaz nada nem perde a partida.
     var f = fotografia(), j = f.sistemas.jogador;
     f.relogio = { dia: partida.dia + 1, hora: AMANHECE };
-    if (j) { j.p = [RETORNO_X, Mundo.altura(RETORNO_X, RETORNO_Z), RETORNO_Z]; j.r = Math.PI; j.yaw = Math.PI * 2; j.pitch = 0.22; }
+    if (j) { j.p = [RETORNO_X, Mundo.altura(RETORNO_X, RETORNO_Z), RETORNO_Z]; j.r = Math.PI / 2 + 0.2; j.yaw = Math.PI * 1.5 + 0.2; j.pitch = 0.22; }
     f.sistemas.sobrevivencia = Sobrevivencia.dadosDeAcordar(partida.dia + 1);
     f.acordar = true;
     Saves.gravarPartida(f);

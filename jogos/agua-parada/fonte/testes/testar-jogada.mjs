@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+// Uma jogada de ponta a ponta no jogo junto: abrir porta pelo botão, morrer, acordar e salvar.
+import { abrir, conferir, terminar, esperar } from './comum.mjs';
+const j = await abrir({ largura: 828, altura: 411 }); await j.comecar();
+const pg = j.pg, T = (n, ...a) => pg(([x, y]) => window.__aguaParada.teste[x](...y), [n, a]);
+await pg(() => { const a = window.__PULSY_TEST__.afogados; a.ambiente(false); a.limpar(); });
+await T('teleportar', -697, 540); await T('avancar', 0.5);
+const ps = await pg(() => window.__PULSY_TEST__.predios.portas());
+
+const p = ps[0];
+await pg(([x, z]) => { const t = window.__aguaParada.teste; t.teleportar(x, z + 1.2); t.olharPara(0, 0.1, 1); t.avancar(0.3); }, [p.x, p.z]);
+const b = await pg(() => { const e = document.querySelector('[data-acao="interagir"]'), r = e.getBoundingClientRect(); return { oculto: e.hidden, txt: e.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+conferir(!b.oculto, 'perto da porta aparece o botão', b);
+const estadoPorta = (id) => pg((i) => window.__PULSY_TEST__.predios.portas().find((q) => q.id === i), id);
+const a0 = await estadoPorta(p.id);
+await j.pagina.mouse.click(b.x, b.y); await T('avancar', 0.6);
+const a1 = await estadoPorta(p.id);
+conferir(a0.aberta !== a1.aberta, 'o toque abre ou fecha a porta, uma vez só', { a0, a1 });
+await pg(() => window.__PULSY_TEST__.sobrevivencia.definir(5, 100));
+await pg(() => { for (let i = 0; i < 3; i++) { window.__PULSY_TEST__.sobrevivencia.ferir(50, 'andarilho'); window.__aguaParada.teste.avancar(1); } });
+await esperar(1500); conferir(await j.pg(() => window.__aguaParada.estado()) === 'morte' || /morte|fim/.test(await j.pg(() => window.__aguaParada.estado())), 'morre', await j.pg(() => window.__aguaParada.estado()));
+await j.botao('a'); await esperar(1500);
+const pos = await T('posicao'); conferir(Math.hypot(pos[0] + 760, pos[2] - 700) < 8, 'acorda junto ao comboio', pos);
+conferir(await j.pg(() => window.__aguaParada.estado()) === 'aguardando', 'volta pausado', await j.pg(() => window.__aguaParada.estado()));
+await j.botao('a'); await esperar(500); conferir(await j.pg(() => window.__aguaParada.estado()) === 'jogando', 'e segue', await j.pg(() => window.__aguaParada.estado()));
+const s = await pg(() => { const r = window.PulsyGame.saveSession(); let n = 0; for (let i = 0; i < localStorage.length; i++) n += localStorage.getItem(localStorage.key(i)).length; return { r, n }; });
+conferir(s.r.exact === true && s.n < 60000, 'o save é exato e pequeno', s); conferir(j.erros.length === 0, 'sem erros', j.erros);
+await j.fechar(); terminar('jogada');

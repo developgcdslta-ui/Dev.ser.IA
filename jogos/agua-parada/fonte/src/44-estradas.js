@@ -321,7 +321,7 @@ var Estradas = (function () {
         g.fillStyle = 'rgba(' + c + ',0.8)'; g.fillRect(x - larg / 2, y, larg, Math.min(cheio, TA - y));
       }
       // o tempo comeu a tinta: riscos e bolhas de asfalto por cima
-      for (var q = 0; q < TA * 0.55; q++) { g.fillStyle = 'rgba(' + (66 + r() * 26) + ',' + (66 + r() * 24) + ',' + (66 + r() * 22) + ',' + (0.35 + r() * 0.6) + ')'; g.fillRect(x - larg / 2 + r() * larg - 2, r() * TA, 1.5 + r() * 4, 1 + r() * 6); }
+      for (var q = 0; q < TA * 0.55; q++) { var cz = Math.round(66 + r() * 24); g.fillStyle = 'rgba(' + cz + ',' + cz + ',' + cz + ',' + (0.35 + r() * 0.6) + ')'; g.fillRect(x - larg / 2 + r() * larg - 2, r() * TA, 1.5 + r() * 4, 1 + r() * 6); }
     }
     var a = AT[0], ppm = a.l / (12 + 2 * ACOST[0]), ac = ACOST[0] * ppm, bl = a.l - 2 * ac;
     // rodovia: cascalho, pista, trilhas de pneu, faixa dupla no meio e bordas brancas

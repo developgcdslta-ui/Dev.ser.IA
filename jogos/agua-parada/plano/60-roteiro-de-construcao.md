@@ -130,8 +130,17 @@ Atualize a cada onda fechada.
 | — | 1C: medição no aparelho | **Falta, e é do dono do projeto.** Até aqui só há números do Chrome com GPU por software |
 | 2026-12-11 | 2B (adiantada): mapa de botões definitivo, toque curto contra segurar, botões de toque a pé | Pronta para o que existe. 86 conferências. Ficaram de fora: atirar arrastando a mira, atalhos 1 a 4, canhoto, sensibilidade, trava de ponteiro do mouse. O − ainda liga e desliga o som, porque a mochila não existe |
 | 2026-12-11 | 2A (adiantada): Afogados, só `andarilho` | Pronta: lote de 40 em 6 chamadas, 6 estados, visão, audição do evento `barulho`, surgimento por zona. 14 conferências em `testar-afogados.mjs`. **Eles atacam, mas ainda não há vida nem armas**: o golpe só emite `dano-jogador`. Faltam linha de visão, noite e chuva |
+| 2026-12-23 | Direção visual (`45-direcao-visual.md`) | Primeira passada pronta: luz, céu, névoa com direção, chão, capim e arbustos com vento, malhas novas de tudo. Mire nas fotos de `testes/fotos.mjs` para comparar |
+| 2026-12-23 | Etapa 2: dados, armas, vida, morte, HUD, sons, toque completo | Pronta. Testadas pistola, pé de cabra, escopeta e fuzil; as outras só têm números. Os 5 tipos de Afogado existem em dados e comportamento; o capacete do `blindado` ainda não aparece. Arremessáveis não |
+| 2026-12-23 | 3A e 3B (parte): `mapa.json`, estradas dos 59 nós, colisão completa, 27 prédios com portas | Pronta. Zona rural e 19 casas da Vila. Faltam igreja, hospital, prédios públicos, as cidades e a ponte em ruína |
+| 2026-12-23 | Só em tela cheia | Pronta: porta "Toque para jogar", volta à cabine, reserva sem tela cheia |
+| 2026-12-23 | Bonecos numa chamada só | O corpo tem 10 partes e sai num desenho por lote (matrizes numa textura). Tirou 9 chamadas do jogador e 9 dos Afogados. Conta com textura de números no vertex shader (WebGL 2 garante a leitura); conferir no aparelho |
+
+Medida de 2026-12-23, pior giro em seis lugares, sem Afogados (Chrome, não é o celular): alta 46 chamadas e 47,5 mil triângulos; média 43 e 35,7 mil; baixa 35 e 29,5 mil.
+
+Provisório: a vida volta sozinha (1,2/s) até haver itens de cura; fome e sede desligadas; relógio do dia só no HUD; dois objetivos fixos até existir `78-historia`; o botão da mochila ainda não abre nada.
 
 ### O que a próxima sessão deve fazer primeiro
-1. Ler `70-pendencias.md` e fechar com o dono do projeto as decisões em aberto.
-2. Onda 1C no aparelho. Sem ela, o orçamento de desenho é só estimativa.
-3. Completar a onda 2A (`02-dados` com as tabelas, `56-armas`, `52-sobrevivencia`) e a 2B (`72-hud`, sons).
+1. Onda 1C no aparelho. Sem ela, o orçamento de desenho é só estimativa.
+2. Fechar a etapa 3: `54-inventario`, `68-saque`, `74-mochila`. Aí a cura automática sai e fome e sede ligam.
+3. Etapa 4 (bicicleta, sedã, moto): as malhas e a colisão com rumo já existem.

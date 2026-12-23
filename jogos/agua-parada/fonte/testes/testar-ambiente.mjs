@@ -80,9 +80,11 @@ const caminhada = await jogo.pg(() => {
   t.avancar(4);
   return { maior: Math.round(maior), pos: t.posicao(), ped: t.pedacos() };
 });
-const m1 = await jogo.pg(() => window.__aguaParada.info());
 v = await veg();
 conferir(Math.abs(caminhada.pos[0] + 160) < 3 && caminhada.ped.pendentes === 0 && v.faltam === 0, 'andou 600 m e o mundo em volta terminou de nascer', { caminhada, v });
+// Estradas e prédios mudam de lugar para lugar: só vale comparar o mesmo ponto.
+await T('teleportar', -760, 300); await T('avancar', 1);
+const m1 = await jogo.pg(() => window.__aguaParada.info());
 conferir(m1.geometrias <= m0.geometrias + 2 && m1.texturas <= m0.texturas, `sem crescimento: ${m0.geometrias} → ${m1.geometrias} geometrias, ${m0.texturas} → ${m1.texturas} texturas`, { m0, m1 });
 const s = await amb();
 conferir(s.sombrasPendentes === 0 && s.pontosEscuros > 200, `a sombra pintada acompanhou (${s.pontosEscuros} pontos escuros)`, s);

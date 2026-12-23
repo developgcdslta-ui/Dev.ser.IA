@@ -208,6 +208,9 @@ Duas chaves, como manda `docs/04-saves.md`:
 - `testes/comum.mjs` tem o que todo teste repete (abrir o cartucho nas condições do Console, começar, conferir, capturar). Cada módulo grande tem o seu `testes/testar-<nome>.mjs` sobre ele. `testes/fotos.mjs` tira as fotos padrão para comparar o visual.
 - `window.__aguaParada` (sempre): `estado()`, `info()` (qps, chamadas, triângulos, pedaços, afogados).
 - `window.__aguaParada.teste` (só com `window.__PULSY_TEST__`): hoje `teleportar` e `avancar(segundos)`. Cada etapa acrescenta os seus: `dar(idItem, qtd)`, `surgir(tipo, n)`, `hora(h)`, `chuva(bool)`.
+- Baterias, todas sobre `comum.mjs`: `testar` (contrato, pausa, sessão, tela cheia), `testar-hud`, `testar-combate`, `testar-afogados`, `testar-mundo`, `testar-ambiente` e `testar-jogada` (uma jogada de ponta a ponta). `testar-mundo` compara o jogo inteiro com os tetos de `45-direcao-visual.md`. Rode no máximo duas por vez: a GPU por software dá falso negativo quando falta núcleo.
+- Eventos acrescentados na etapa 2: `tiro`, `acerto`, `pente-vazio`, `dados-prontos`, `jogador-morto`, `sem-folego`, `tempo`. O save tem os campos `armas`, `sobrevivencia`, `construcoes` (só portas trocadas) e `acordar` (partida gravada na morte).
+- O que se usa com o botão de ação (portas, e no futuro baús e veículos) entra por `Jogador.registrarInteracao(fn)`. Só o Jogador ouve `interagir`.
 - `fonte/testes/testar.mjs`: abre o cartucho no Chrome com a CSP do Console e a ponte simulada (a porta na cabine e o jogo em tela cheia 828×411, idioma fixo em pt-BR) e confere contrato, pausa, sessão, tela cheia, CSP, rede e erros. Cada etapa acrescenta as suas conferências.
 - O teste usa GPU por software: os números de desempenho dele servem para comparar versões, não para prever o celular. Desempenho de verdade só no aparelho, com o medidor.
 
