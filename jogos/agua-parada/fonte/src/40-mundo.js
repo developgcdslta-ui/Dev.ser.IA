@@ -8,7 +8,7 @@ var Mundo = (function () {
     [-700, 620, 250, 1], [-420, 260, 190, 2], [300, 120, 270, 3],
     [560, 640, 220, 4], [620, -420, 240, 5], [-300, -700, 330, 6],
   ];
-  var M = { ceu: null, texSombra: null, texChao: null, zonaAtual: -1, relogio: 0 };
+  var M = { ceu: null, texSombra: null, texSolo: null, dadosSolo: null, zonaAtual: -1, relogio: 0 };
   // Fases das ondas tiradas da semente: outro número, outro vale.
   var fase = (function () { var s = Sorte.de(SEMENTE, 7, 11); var f = []; for (var i = 0; i < 8; i++) f.push(s() * 6.2832); return f; })();
 
@@ -61,23 +61,185 @@ var Mundo = (function () {
     return saida;
   }
 
-  function ceu() {
-    // Esfera de dentro para fora com degradê por vértice: 1 desenho, nenhuma textura. Presa à câmera.
-    var R = 40;
-    var g = new THREE.SphereGeometry(R, 16, 10);
-    var p = g.attributes.position;
-    var cores = new Float32Array(p.count * 3);
-    var alto = new THREE.Color(0x4a78b4), horizonte = new THREE.Color(COR_NEBLINA), c = new THREE.Color();
-    for (var i = 0; i < p.count; i++) {
-      var k = limitar(p.getY(i) / R, 0, 1);
-      c.copy(horizonte).lerp(alto, Math.pow(k, 0.6));
-      cores[i * 3] = c.r; cores[i * 3 + 1] = c.g; cores[i * 3 + 2] = c.b;
+  // ── textura do solo, gerada por código ───────────────────────────────────────────────────
+  // Uma só, 512 × 512, que se repete sem costura. Cada canal é um detalhe diferente, todos com média
+  // 0,5 (de longe, o mipmap vira neutro) e com a luz do sol já esculpida (a textura é presa ao mundo):
+  //   R = fios de capim    G = terra e pedrinhas    B = rocha    A = ruído suave (manchas e nuvens)
+  var LADO = 512, MASC = LADO - 1;
+
+  /** Soma `oitavas` de ruído de valor que fecham no ladrilho. `periodo` = células por ladrilho. */
+  function ruidoFechado(semente, periodo, oitavas, ganho, cristas) {
+    var saida = new Float32Array(LADO * LADO), amp = 1, soma = 0;
+    var ix = new Int32Array(LADO), ix2 = new Int32Array(LADO), fx = new Float32Array(LADO);
+    for (var o = 0; o < oitavas; o++) {
+      var n = periodo << o, rede = new Float32Array(n * n), s = Sorte.de(semente, o, 91), i;
+      for (i = 0; i < rede.length; i++) rede[i] = s();
+      for (i = 0; i < LADO; i++) { var q = i * n / LADO, b = Math.floor(q), k = q - b; ix[i] = b; ix2[i] = (b + 1) % n; fx[i] = k * k * (3 - 2 * k); }
+      for (var y = 0; y < LADO; y++) {
+        var l0 = ix[y] * n, l1 = ix2[y] * n, fy = fx[y], base = y * LADO;
+        for (var x = 0; x < LADO; x++) {
+          var a = rede[l0 + ix[x]], c = rede[l1 + ix[x]];
+          a += (rede[l0 + ix2[x]] - a) * fx[x]; c += (rede[l1 + ix2[x]] - c) * fx[x];
+          var v = a + (c - a) * fy;
+          saida[base + x] += (cristas ? 1 - Math.abs(v * 2 - 1) : v) * amp;
+        }
+      }
+      soma += amp; amp *= ganho;
     }
-    g.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-    var m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
-    var malha = new THREE.Mesh(g, m);
-    malha.renderOrder = -1;
+    for (var j = 0; j < saida.length; j++) saida[j] /= soma;
+    return saida;
+  }
+
+  /** Leva a lista para média 0,5 e desvio `desvio` e grava no canal. */
+  function gravarCanal(dados, canal, v, desvio) {
+    var m = 0, d = 0, i, n = v.length;
+    for (i = 0; i < n; i++) m += v[i];
+    m /= n;
+    for (i = 0; i < n; i++) { var e = v[i] - m; d += e * e; }
+    var k = desvio / Math.sqrt(d / n);
+    for (i = 0; i < n; i++) dados[i * 4 + canal] = limitar((0.5 + (v[i] - m) * k) * 255, 0, 255);
+  }
+
+  /** Desenha com `fn(g, x, y)` em posições sorteadas, repetindo nas bordas para fechar o ladrilho. */
+  function desenharFechado(semente, quantos, margem, fn) {
+    var c = document.createElement('canvas');
+    c.width = c.height = LADO;
+    var g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#707070'; g.fillRect(0, 0, LADO, LADO);
+    for (var i = 0; i < quantos; i++) {
+      var s = Sorte.de(semente, i, 5), x = s() * LADO, y = s() * LADO;
+      var dx = x < margem ? LADO : x > LADO - margem ? -LADO : 0, dy = y < margem ? LADO : y > LADO - margem ? -LADO : 0;
+      var seguinte = Math.floor(s() * 1e9);
+      fn(g, x, y, Sorte.de(seguinte, i, 6));
+      if (dx) fn(g, x + dx, y, Sorte.de(seguinte, i, 6));
+      if (dy) fn(g, x, y + dy, Sorte.de(seguinte, i, 6));
+      if (dx && dy) fn(g, x + dx, y + dy, Sorte.de(seguinte, i, 6));
+    }
+    var px = g.getImageData(0, 0, LADO, LADO).data, v = new Float32Array(LADO * LADO);
+    for (var p = 0; p < v.length; p++) v[p] = px[p * 4] / 255;
+    return v;
+  }
+  function cinza(v) { v = Math.round(limitar(v, 0, 255)); return 'rgb(' + v + ',' + v + ',' + v + ')'; }
+
+  function fioDeCapim(g, x, y, s) {
+    var a = s() * 6.2832, n = 14 + s() * 26, dx = Math.cos(a) * n, dy = Math.sin(a) * n, curva = (s() - 0.5) * 12, l = 1.1 + s() * 1.7;
+    g.lineCap = 'round';
+    // sombra do fio, do lado oposto ao sol (o sol vem de -x, +y na textura), e o fio por cima
+    g.strokeStyle = 'rgba(20,20,20,0.5)'; g.lineWidth = l + 0.6;
+    g.beginPath(); g.moveTo(x + 1.6, y - 1.6); g.quadraticCurveTo(x + dx * 0.5 + curva + 1.6, y + dy * 0.5 - curva - 1.6, x + dx + 1.6, y + dy - 1.6); g.stroke();
+    g.strokeStyle = cinza(95 + s() * 130); g.lineWidth = l;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + dx * 0.5 + curva, y + dy * 0.5 - curva, x + dx, y + dy); g.stroke();
+  }
+  function pedrinha(g, x, y, s) {
+    var r = 1 + Math.pow(s(), 4) * 8, e = 0.6 + s() * 0.4, a = s() * 3.1416, t = 85 + s() * 80;
+    g.fillStyle = 'rgba(15,15,15,0.55)'; g.beginPath(); g.ellipse(x + r * 0.45, y - r * 0.45, r * 1.05, r * e, a, 0, 6.2832); g.fill();
+    g.fillStyle = cinza(t); g.beginPath(); g.ellipse(x, y, r, r * e, a, 0, 6.2832); g.fill();
+    if (r > 2) { g.fillStyle = cinza(t + 45); g.beginPath(); g.ellipse(x - r * 0.25, y + r * 0.25, r * 0.6, r * e * 0.5, a, 0, 6.2832); g.fill(); }
+  }
+
+  function texturaDoSolo() {
+    var dados = new Uint8Array(LADO * LADO * 4), i, x, y, v;
+    gravarCanal(dados, 3, ruidoFechado(31, 4, 5, 0.52, false), 0.17);
+    var capim = desenharFechado(32, 5200, 44, fioDeCapim), manchas = ruidoFechado(33, 6, 3, 0.6, false);
+    for (i = 0; i < capim.length; i++) capim[i] += (manchas[i] - 0.5) * 0.35;
+    gravarCanal(dados, 0, capim, 0.17);
+    var grao = ruidoFechado(34, 24, 5, 0.75, false), seixo = desenharFechado(35, 900, 12, pedrinha);
+    v = new Float32Array(LADO * LADO);
+    // relevo iluminado de sudoeste: a encosta que desce na direção do sol fica clara
+    for (y = 0; y < LADO; y++) for (x = 0; x < LADO; x++) {
+      i = y * LADO + x;
+      v[i] = (grao[i] - grao[((y + 2) & MASC) * LADO + ((x - 2) & MASC)]) * 1.3 + (seixo[i] - 0.44) * 0.9 + (grao[i] - 0.5) * 0.5;
+    }
+    gravarCanal(dados, 1, v, 0.15);
+    var pedra = ruidoFechado(36, 5, 6, 0.55, true);
+    for (y = 0; y < LADO; y++) for (x = 0; x < LADO; x++) {
+      i = y * LADO + x;
+      v[i] = (pedra[i] - pedra[((y + 3) & MASC) * LADO + ((x - 3) & MASC)]) * 1.6 + (pedra[i] - 0.5) * 0.45;
+    }
+    gravarCanal(dados, 2, v, 0.17);
+    M.dadosSolo = dados;
+    var tex = new THREE.DataTexture(dados, LADO, LADO, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true; tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  /** O canal A da textura do solo lido na CPU (0..1), igual ao que o shader vê: (u, v) em ladrilhos. */
+  function ruido(u, v) {
+    var d = M.dadosSolo;
+    if (!d) return 0.5;
+    var x = u * LADO - 0.5, y = v * LADO - 0.5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    var a = (y0 & MASC) * LADO, b = ((y0 + 1) & MASC) * LADO, c = x0 & MASC, e = (x0 + 1) & MASC;
+    var p = d[(a + c) * 4 + 3], q = d[(b + c) * 4 + 3];
+    p += (d[(a + e) * 4 + 3] - p) * fx; q += (d[(b + e) * 4 + 3] - q) * fx;
+    return (p + (q - p) * fy) / 255;
+  }
+
+  // ── céu ──────────────────────────────────────────────────────────────────────────────────
+  // Uma caixa em volta da câmera, desenhada por ÚLTIMO entre os opacos e no fundo do z: só gasta o
+  // shader onde o céu aparece mesmo. A base é a MESMA função da névoa: o longe entra nele sem costura.
+  function ceu() {
+    var m = new THREE.ShaderMaterial({
+      name: 'ceu', side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
+      uniforms: Palco.uniformes({ ruido: { value: M.texSolo } }),
+      vertexShader: [
+        'varying vec3 vDir;',
+        'void main() {',
+        '  vDir = position;',
+        '  vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 );',
+        '  gl_Position = p.xyww;',
+        '}'].join('\n'),
+      fragmentShader: [
+        'uniform sampler2D ruido;', 'uniform float tempo;', 'varying vec3 vDir;', Palco.NEVOA_GLSL,
+        'float r( vec2 p ) { return textureLod( ruido, p, 0.0 ).a; }',
+        'void main() {',
+        '  vec3 d = normalize( vDir );',
+        '  float alt = d.y;',
+        '  vec3 s = nevoa[ 0 ];',
+        '  vec3 c = nevoaCor( vec3( d.x, max( alt, 0.0 ), d.z ) );',
+        '  float sol = max( dot( d, s ), 0.0 ), nuvem = 0.0;',
+        '  if ( alt > 0.015 ) {',
+        //   duas camadas de ruído num teto plano; a terceira leitura, um passo na direção do sol, dá o volume
+        '    vec2 uv = d.xz / ( alt + 0.2 ) * 0.085;',
+        '    vec2 v = vec2( 0.0011, -0.0006 ) * tempo;',
+        '    float fino = r( uv * 3.1 - v * 1.7 + 0.37 );',
+        '    float n = r( uv + v ) * 0.62 + fino * 0.27 + r( uv * 9.7 + v * 2.0 + 0.11 ) * 0.11;',
+        '    float n2 = r( uv + v + normalize( s.xz ) * 0.03 ) * 0.62 + fino * 0.27 + 0.055;',
+        '    nuvem = smoothstep( 0.42, 0.68, n ) * smoothstep( 0.03, 0.24, alt );',
+        '    float claro = clamp( 0.42 + ( n - n2 ) * 2.6, 0.0, 1.0 );',
+        '    vec3 cn = mix( vec3( 0.44, 0.49, 0.54 ), vec3( 0.86, 0.82, 0.74 ), claro );',
+        '    cn += nevoa[ 4 ] * pow( sol, 7.0 ) * ( 0.32 - 0.2 * nuvem );',
+        '    c = mix( c, cn, nuvem * 0.82 );',
+        '  }',
+        //   a Serra do Corisco no horizonte: alta ao norte, baixa nos lados, some ao sul (e a emenda do ângulo com ela)
+        '  float norte = 0.5 - 0.5 * d.z / max( length( d.xz ), 0.001 );',
+        '  float az = atan( d.x, -d.z );',
+        '  float a1 = r( vec2( az * 0.16 + 0.1, 0.23 ) ), a2 = r( vec2( az * 0.62, 0.71 ) ) + 0.35 * r( vec2( az * 2.3, 0.35 ) ), a3 = r( vec2( az * 0.23 + 0.6, 0.47 ) );',
+        '  float peso = smoothstep( 0.08, 0.95, norte );',
+        '  float h1 = peso * ( 0.02 + 0.19 * a1 + 0.075 * a2 ) + 0.004;',
+        '  float h2 = peso * ( 0.0 + 0.12 * a3 + 0.035 * a2 + 0.012 * r( vec2( az * 7.0, 0.9 ) ) ) + 0.004;',
+        '  float w = 0.0016;',
+        '  float m1 = smoothstep( h1 + w, h1 - w, alt ), m2 = smoothstep( h2 + w, h2 - w, alt );',
+        '  vec3 base = nevoaCor( normalize( vec3( d.x, 0.0, d.z ) ) );',
+        '  float cova = r( vec2( az * 1.3, alt * 3.0 ) );', // encostas e vales na silhueta
+        '  c = mix( c, mix( base, vec3( 0.40, 0.48, 0.56 ), ( 0.22 + 0.5 * clamp( alt / h1, 0.0, 1.0 ) ) * ( 0.8 + 0.4 * cova ) ), m1 );',
+        '  c = mix( c, mix( base, vec3( 0.29, 0.36, 0.39 ), 0.62 * smoothstep( 0.0, 1.0, alt / h2 ) * ( 0.8 + 0.4 * cova ) ), m2 );',
+        '  float livre = 1.0 - max( m1, m2 );',
+        '  float disco = smoothstep( 0.99925, 0.99955, sol ) * ( 1.0 - nuvem * 0.75 ) * livre;',
+        '  c += vec3( 1.0, 0.86, 0.6 ) * pow( sol, 260.0 ) * 0.16 * livre;',
+        '  c = mix( min( c, vec3( 1.0 ) ), vec3( 1.0, 0.99, 0.93 ), disco );',
+        //   grão de 1 nível: sem ele o degradê faz faixas
+        '  c += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 128.0;',
+        '  gl_FragColor = vec4( c, 1.0 );',
+        '}'].join('\n'),
+    });
+    var malha = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), m);
+    malha.name = 'ceu';
+    malha.renderOrder = 1000;
     malha.frustumCulled = false;
+    malha.matrixAutoUpdate = false;
     return malha;
   }
 
@@ -86,8 +248,9 @@ var Mundo = (function () {
     c.width = c.height = 64;
     var g = c.getContext('2d');
     var grad = g.createRadialGradient(32, 32, 2, 32, 32, 31);
-    grad.addColorStop(0, 'rgba(0,0,0,0.55)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    grad.addColorStop(0, 'rgba(10,12,16,0.62)');
+    grad.addColorStop(0.45, 'rgba(10,12,16,0.34)');
+    grad.addColorStop(1, 'rgba(10,12,16,0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, 64, 64);
     return new THREE.CanvasTexture(c);
@@ -105,6 +268,7 @@ var Mundo = (function () {
     nome: 'mundo', ordem: 40,
     iniciar: function () {
       M.texSombra = texturaSombra();
+      M.texSolo = texturaDoSolo();
       M.ceu = ceu();
       Palco.cena.add(M.ceu);
       Palco.definirCeu(M.ceu);
@@ -124,6 +288,9 @@ var Mundo = (function () {
   return {
     semente: SEMENTE, METADE: METADE, altura: altura, ocupado: ocupado, zona: zona, normal: normal, plano: plano, criarSombra: criarSombra,
     nomeZona: function (id) { var n = t('zonas'); return n[id] || n[0]; },
-    get texChao() { return M.texChao; }, set texChao(v) { M.texChao = v; },
+    /** Textura do solo (R capim, G terra, B rocha, A ruído) e a leitura do ruído na CPU. */
+    get texSolo() { return M.texSolo; }, ruido: ruido, get ceu() { return M.ceu; },
+    // A textura do chão agora é gerada aqui. O 80-jogo ainda entrega a antiga: solta a memória e ignora.
+    get texChao() { return M.texSolo; }, set texChao(v) { if (v && v.dispose) v.dispose(); },
   };
 })();
