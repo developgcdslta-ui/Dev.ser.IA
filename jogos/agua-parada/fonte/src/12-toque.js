@@ -84,12 +84,16 @@ var Toque = (function () {
 
   // ── olhar com o dedo ─────────────────────────────────────────────────────────────────────
   // 0,0055 rad por pixel, de 0,7 vez (dedo devagar: mira fina) a 1,6 (dedo rápido: vira o corpo).
-  var olhar = { id: null, x: 0, y: 0, t: 0 };
-  function nascer(dedo, ev) { dedo.id = ev.pointerId; dedo.x = ev.clientX; dedo.y = ev.clientY; dedo.t = ev.timeStamp || 0; }
+  var olhar = { id: null, x: 0, y: 0, t: 0, novo: false };
+  function nascer(dedo, ev) { dedo.novo = true; dedo.id = ev.pointerId; dedo.x = ev.clientX; dedo.y = ev.clientY; dedo.t = ev.timeStamp || 0; }
   function girar(dedo, ev, vezes) {
     var dx = ev.clientX - dedo.x, dy = ev.clientY - dedo.y, t = ev.timeStamp || 0, dt = Math.max(4, t - dedo.t);
     dedo.x = ev.clientX; dedo.y = ev.clientY; dedo.t = t;
-    var px = Math.sqrt(dx * dx + dy * dy) / k, g = 0.0055 / k * limitar(0.7 + px / dt * 1000 / 1200, 0.7, 1.6) * vezes;
+    var anda = Math.sqrt(dx * dx + dy * dy), g = 0.0055 / k * limitar(0.7 + anda / k / dt * 1000 / 1200, 0.7, 1.6) * vezes;
+    // O navegador do celular pode segurar os primeiros pixels do arrasto (até uns 14) e entregar todos de uma vez: deles só
+    // vale o que o dedo andou em dois quadros, senão a mira dá um pulo de 2° ao começar.
+    if (dedo.novo && dt > 34 && anda > 0) g *= 1 - Math.min(1, 14 * k / anda) * (1 - 34 / dt);
+    dedo.novo = false;
     Entrada.arrastar(dx * g, dy * g * 0.75);
   }
 
@@ -286,7 +290,9 @@ var Toque = (function () {
   // O dedo fica com o botão em que nasceu até levantar (captura): não escorrega para o vizinho.
   function ligarBotao(el) {
     var b = el.getAttribute('data-pulsy-button'), nome = el.getAttribute('data-acao'), miraNele = b === 'a' && !nome;
-    var dedo = { id: null, x: 0, y: 0, t: 0 };
+    // Os do polegar direito também giram a câmera se o dedo sair arrastando: Mirar e ajustar é um gesto só, sem levantar.
+    var arrasta = !miraNele && el.classList.contains('botao') && !el.classList.contains('topo');
+    var dedo = { id: null, x: 0, y: 0, t: 0, novo: false, preso: true };
     function definir(v) {
       if (modo === 'veiculo' && nome) { Entrada.acaoDireta(nome, v); el.classList.toggle('apertado', v); return; }
       if (nome === 'mirar' && modo === 'ape' && opcoes.segurarMira) Entrada.prender('mirar', v);
@@ -300,13 +306,17 @@ var Toque = (function () {
       ev.preventDefault(); ev.stopPropagation();
       if (dedo.id !== null && dedo.id !== ev.pointerId) return; // já tem dedo aqui
       try { el.setPointerCapture(ev.pointerId); } catch (e) { /* sem captura: segue */ }
-      nascer(dedo, ev);
+      nascer(dedo, ev); dedo.preso = true;
       definir(true);
     }, 'botao'));
     el.addEventListener('pointermove', protegido(function (ev) {
       if (ev.pointerId !== dedo.id) return;
       ev.stopPropagation();
       if (miraNele) girar(dedo, ev, 0.8); // Atirar também mira
+      else if (arrasta && modo === 'ape') {
+        if (!dedo.preso) girar(dedo, ev, 1);
+        else if (Math.abs(ev.clientX - dedo.x) + Math.abs(ev.clientY - dedo.y) > 10 * k) { nascer(dedo, ev); dedo.preso = dedo.novo = false; } // um toque torto não mexe a mira
+      }
     }, 'botao'));
     var solta = protegido(function (ev) {
       ev.stopPropagation();

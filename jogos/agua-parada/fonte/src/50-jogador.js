@@ -23,14 +23,14 @@ var Jogador = (function () {
     yaw: RUMO_INICIAL + Math.PI, pitch: 0.12, cam: 3, modo: 'ape', pronto: false,
     agachado: false, correndo: false, abaixo: 0, voo: 0, forca: 0, morteT: 0,
     coice: 0, coiceAlvo: 0, coiceLado: 0, coiceLadoAlvo: 0, coiceEspera: 0, susto: 0, sustoLado: 0,
-    dist: CAM.dist, lado: CAM.lado, mira: 0, piso: 0, fovBase: 0, fovPosto: 0, corpoPerto: false, rotulo: '',
+    dist: 1, quer: CAM.dist, fino: 0, vaiYaw: 0, piso: 0, fovBase: 0, fovPosto: 0, campo: 1, corpoPerto: false, rotulo: '',
     // passada: a fase (0..1) anda com a DISTÂNCIA; dela saem as pernas, o balanço da câmera e o som do passo
     fase: 0, sentido: 1, anda: 0, giro: 0, desloc: 0.25, amplo: 0, parado: 9, tempo: 0,
     // o que o corpo mostra por cima da pose: pouso, golpe levado, troca de arma, olhar
     pouso: 9, dor: 9, dorF: 0, dorL: 0, trocando: 9, olhaY: 0, olhaX: 0, livre: 1, vivo: 0, quedaRumo: 0, ladeira: 0,
     ombro: 1, ombroQuer: 1, ombroEspera: 0, some: 0,
     // o peso: inclinação na curva, arranco e freada, tamanho do tombo, falta de ar, perna ruim, água funda
-    baque: 0, curva: 0, rumoAntes: RUMO_INICIAL, velSolta: 0, acel: 0, ofego: 0, arT: 0, manca: 0, fundo: 0, nivel: 0, frio: 0, segura: 0,
+    baque: 0, curva: 0, rumoAntes: RUMO_INICIAL, yawAntes: 0, xAntes: INICIO_X, zAntes: INICIO_Z, velSolta: 0, acel: 0, ofego: 0, arT: 0, manca: 0, fundo: 0, nivel: 0, frio: 0, segura: 0,
   };
   // As mãos fora da arma: vasculhar, usar item, pegar do chão, porta. `k` entra e sai sozinho; `vez` é o que toca uma vez só.
   var gesto = { nome: '', t: 0, k: 0, alto: 1, dura: 0, vez: '', vezDura: 0, vezAlto: 1, x: 0, z: 0, vira: false };
@@ -239,9 +239,17 @@ var Jogador = (function () {
     apontarCamera(true, 0);
   }
 
+  /** O botão Câmera: a mesma troca, mas a câmera vai de um lugar ao outro em 0,2 s, sem corte. O olhar não muda no caminho. */
+  function trocarPessoa() {
+    volta.de.copy(Palco.camera.position);
+    definirCamera(J.cam === 1 ? 3 : 1);
+    volta.k = 0; volta.dura = 0.2; volta.gira = false;
+    if (J.cam === 3) J.some = 1;                            // sai de dentro da cabeça: o corpo se refaz no caminho
+  }
+
   // ── [VEÍCULOS] outro módulo dirige o corpo e a câmera (64-veiculos.js). Todo o resto deste arquivo só pergunta
   // se há `dono`. dono = { modo, passo(dt), corpo(), camera(imediato, dt), definirCamera(cam), largar() }.
-  var dono = null, volta = { k: 1, de: new THREE.Vector3(), olha: new THREE.Quaternion() };
+  var dono = null, volta = { k: 1, dura: 0.3, gira: true, de: new THREE.Vector3(), olha: new THREE.Quaternion() };
   function entregar(d) {
     dono = d; J.modo = d.modo; J.vx = J.vz = J.vy = 0; J.noChao = true; J.agachado = false; J.abaixo = 0; J.coice = J.coiceAlvo = J.coiceLado = J.coiceLadoAlvo = 0; J.some = 0; alvoId = -1; ima.t = 0;
     rotular(''); Entrada.desligar('mirar'); Entrada.desligar('correr');
@@ -254,11 +262,11 @@ var Jogador = (function () {
     volta.de.copy(Palco.camera.position); volta.olha.copy(Palco.camera.quaternion);
     semDono(); if (cam) J.cam = cam === 1 ? 1 : 3;
     posicionar(x, z, rumo, y); J.yaw = yaw; J.pitch = 0.12; if (J.cam === 1) J.rumo = yaw + Math.PI;
-    aplicarTransformacao(); volta.k = 0; apontarCamera(false, 0);
+    aplicarTransformacao(); volta.k = 0; volta.dura = 0.3; volta.gira = true; apontarCamera(false, 0);
   }
   function voltarDaCamera(cam, dt) {
-    volta.k = Math.min(1, volta.k + dt / 0.3); var k = volta.k * volta.k * (3 - 2 * volta.k);
-    _p.copy(cam.position); cam.position.lerpVectors(volta.de, _p, k); cam.quaternion.slerp(volta.olha, 1 - k);
+    volta.k = Math.min(1, volta.k + dt / volta.dura); var k = volta.k * volta.k * (3 - 2 * volta.k);
+    _p.copy(cam.position); cam.position.lerpVectors(volta.de, _p, k); if (volta.gira) cam.quaternion.slerp(volta.olha, 1 - k);
   }
   /** Sombra de disco do corpo: some no veículo (que tem a dele); com lugar, vai para lá (caiu da moto). */
   function semSombra(x, y, z) { J.sombra.visible = x !== undefined; if (x !== undefined) { J.sombra.position.set(x, y + 0.05, z); J.sombra.scale.set(1, 1, 1); } }
@@ -384,7 +392,7 @@ var Jogador = (function () {
     J.forca = Math.min(1, Math.sqrt(mov.x * mov.x + mov.y * mov.y));
     if (vivo) {
       ajudarMira(dt, J.forca > 0.05 || giro.yaw !== 0 || giro.pitch !== 0);
-      if (Entrada.apertou('camera')) { definirCamera(J.cam === 1 ? 3 : 1); Som.menu(); }
+      if (Entrada.apertou('camera')) { trocarPessoa(); Som.menu(); }
       if (Entrada.apertou('pular')) pular();
       if (Entrada.apertou('agachar')) { J.agachado = !J.agachado || J.correndo; if (J.agachado) Entrada.desligar('correr'); }
       if (Entrada.apertou('interagir')) interagir();
@@ -510,27 +518,98 @@ var Jogador = (function () {
     J.ladeira = -limitar(Math.atan2(Colisao.pisoEm(J.pos.x + fx * 1.2, J.pos.z + fz * 1.2, J.pos.y + 0.6) - J.pos.y, 1.2), -0.45, 0.45);
   }
 
-  // Um raio do pescoço até a câmera: se bate, ela para antes. Deixa a direção em `_p` e o tamanho em `comprimento`.
-  var comprimento = 1;
+  // ── o que há entre o pescoço e a câmera ──
+  // Parede segura a câmera; coisa fina (tronco, poste, cerca de arame) só passa na frente: puxar por causa dela dá um
+  // tranco de 3 m a cada árvore. `finoEm` = a que distância a fina ficou (0 = nenhuma).
+  var finoEm = 0, folgaEm = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 }, folgaLado = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 };
+  function estreita(x, y, z, dx, dy, dz) { // a mesma forma não está 45 cm para nenhum dos lados
+    if (folgaEm.tipo === 'circulo' || folgaEm.tipo === 'arame') return true;
+    if (folgaEm.tipo !== 'madeira' && folgaEm.tipo !== 'metal') return false;
+    var id = folgaEm.id, t = folgaEm.dist, h = Math.sqrt(dx * dx + dz * dz) || 1, lx = -dz / h * 0.45, lz = dx / h * 0.45, i, vx, vy, vz, L;
+    for (i = -1; i < 2; i += 2) {
+      vx = dx * t + lx * i; vy = dy * t; vz = dz * t + lz * i; L = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
+      if (Colisao.raio(x, y, z, vx / L, vy / L, vz / L, L + 0.35, folgaLado) && folgaLado.id === id) return false;
+    }
+    return true;
+  }
+  /** Metros livres até `D` na direção (dx, dy, dz), sem contar o que é fino. */
+  function livreAte(x, y, z, dx, dy, dz, D) {
+    var ja = 0, i; finoEm = 0;
+    for (i = 0; i < 4; i++) {
+      if (!Colisao.raio(x + dx * ja, y + dy * ja, z + dz * ja, dx, dy, dz, D - ja, folgaEm)) return D;
+      if (!estreita(x + dx * ja, y + dy * ja, z + dz * ja, dx, dy, dz)) return ja + folgaEm.dist;
+      if (!finoEm) finoEm = ja + folgaEm.dist;
+      ja += folgaEm.dist + 0.02;
+      if (ja >= D) return D;
+    }
+    return D;
+  }
+  // Deixa em `_p` a direção do pescoço à câmera e em `comprimento` o tamanho; devolve quanto dele está livre.
+  var comprimento = 1, RECUO = 0.16;
   function folgaDaCamera(rx, rz, ox, oy, oz, D, lado) {
     _p.set(rx * lado - ox * D, -oy * D, rz * lado - oz * D);
     comprimento = _p.length() || 1; _p.multiplyScalar(1 / comprimento);
-    if (!Colisao.raio(alvo.x, alvo.y, alvo.z, _p.x, _p.y, _p.z, comprimento + 0.2, batida)) return comprimento;
-    return Math.min(comprimento, Math.max(0.15, batida.dist - 0.2));
+    return limitar(livreAte(alvo.x, alvo.y, alvo.z, _p.x, _p.y, _p.z, comprimento + RECUO) - RECUO, 0.15, comprimento);
   }
-  // A câmera fica no ombro direito; passa para o esquerdo (em 0,2 s) quando no direito não cabe e no outro cabe.
-  function escolherOmbro(rx, rz, ox, oy, oz, D, lado, imediato, dt) {
+  /** O mesmo com os quatro cantos do que a lente enxerga de perto: parede de raspão não aparece por dentro. */
+  function folgaDosCantos(rx, rz, livre) {
+    var i, h, v, fino = finoEm;
+    for (i = 0; i < 4 && livre > 0.16; i++) {
+      h = i & 1 ? 0.17 : -0.17; v = i & 2 ? 0.1 : -0.1;
+      livre = Math.min(livre, Math.max(0.15, livreAte(alvo.x + rx * h, alvo.y + v, alvo.z + rz * h, _p.x, _p.y, _p.z, livre + RECUO) - RECUO));
+    }
+    finoEm = fino;
+    return livre;
+  }
+  /** A que velocidade a câmera gira e o corpo anda de verdade (encostado na parede não anda). */
+  function medirPasso(yaw, imediato, dt) {
+    if (dt > 0) {
+      var g = yaw - J.yawAntes; J.vaiYaw = misturar(J.vaiYaw, Math.abs(g) > 1 ? 0 : g / dt, 0.5);
+      passoX = (J.pos.x - J.xAntes) / dt; passoZ = (J.pos.z - J.zAntes) / dt;
+    }
+    if (imediato || passoX * passoX + passoZ * passoZ > 100) { J.vaiYaw = 0; passoX = passoZ = 0; }   // apareceu em outro lugar
+    J.yawAntes = yaw; J.xAntes = J.pos.x; J.zAntes = J.pos.z;
+  }
+  /** Quanto fica livre daqui a 0,14 s, com o giro e o passo de agora: a câmera chega encolhida à quina, em vez de saltar nela. */
+  var ANTES = 0.14, passoX = 0, passoZ = 0;
+  function folgaAdiante(rx, rz) {
+    var g = limitar(J.vaiYaw * ANTES, -0.7, 0.7), mx = passoX * ANTES, mz = passoZ * ANTES;
+    if (Math.abs(g) < 0.03 && mx * mx + mz * mz < 0.01) return 1;
+    var c = Math.cos(g), s = Math.sin(g), dx = _p.x * c + _p.z * s, dz = _p.z * c - _p.x * s, fino = finoEm;
+    var livre = Math.min(livreAte(alvo.x + mx + rx * 0.17, alvo.y, alvo.z + mz + rz * 0.17, dx, _p.y, dz, comprimento + RECUO), livreAte(alvo.x + mx - rx * 0.17, alvo.y, alvo.z + mz - rz * 0.17, dx, _p.y, dz, comprimento + RECUO)) - RECUO;
+    finoEm = fino;
+    return limitar(livre / comprimento, 0.15 / comprimento, 1);
+  }
+  // A câmera fica no ombro direito. Onde não cabe, passa para o esquerdo ou chega para perto da nuca (porta, corredor),
+  // o que der mais folga agora E onde o corpo vai estar daqui a 0,45 s: ela já entra na porta encolhida de lado.
+  var NUCA = 0.42, LUGARES = [1, NUCA, -1], NOTA = [0.15, 0, 0.05];
+  /** O menor espaço no lugar `lado` do ombro, agora e no caminho dos próximos 0,45 s. */
+  function folgaNoLugar(rx, rz, ox, oy, oz, D, lado) {
+    var x = alvo.x, z = alvo.z, f, i; lado += lado < 0 ? -0.17 : 0.17;
+    f = folgaDaCamera(rx, rz, ox, oy, oz, D, lado);
+    if (passoX * passoX + passoZ * passoZ > 0.2) for (i = 1; i < 4; i++) {
+      alvo.x = x + passoX * 0.15 * i; alvo.z = z + passoZ * 0.15 * i; f = Math.min(f, folgaDaCamera(rx, rz, ox, oy, oz, D, lado));
+    }
+    alvo.x = x; alvo.z = z;
+    return f;
+  }
+  function escolherOmbro(rx, rz, ox, oy, oz, D, lado, mirando, imediato, dt) {
     J.ombroEspera -= dt;
-    if (imediato || J.ombroEspera <= 0) {
+    if (imediato || J.ombroEspera <= 0 || (mirando && J.ombroQuer === NUCA)) {
+      var aqui = folgaNoLugar(rx, rz, ox, oy, oz, D, lado * J.ombroQuer), bom = comprimento * 0.95, i, f, melhor = -1, qual = J.ombroQuer;
       J.ombroEspera = 0.1;
-      var aqui = folgaDaCamera(rx, rz, ox, oy, oz, D, lado * J.ombroQuer), la = 0;
-      if (aqui < 1.3 || J.ombroQuer < 0) {
-        la = folgaDaCamera(rx, rz, ox, oy, oz, D, -lado * J.ombroQuer);
-        // volta ao direito só com folga de verdade: não fica pulando de um lado para o outro
-        if (J.ombroQuer > 0 ? la > aqui + 0.35 : la > Math.max(1.4, aqui - 0.1)) { J.ombroQuer = -J.ombroQuer; J.ombroEspera = 0.5; }
+      if (J.ombroQuer !== 1 || aqui < bom) {
+        for (i = 0; i < 3; i++) {
+          if (mirando && LUGARES[i] === NUCA) continue;     // de mira aberta a nuca taparia o alvo
+          f = LUGARES[i] === J.ombroQuer ? aqui : folgaNoLugar(rx, rz, ox, oy, oz, D, lado * LUGARES[i]);
+          if (i === 0 && !mirando && J.ombroQuer !== 1 && f < bom && f < aqui - 0.05) continue;   // ao direito só volta quando couber de verdade
+          f = Math.min(bom, f) + NOTA[i] + (LUGARES[i] === J.ombroQuer ? 0.15 : 0);
+          if (f > melhor) { melhor = f; qual = LUGARES[i]; }
+        }
+        if (qual !== J.ombroQuer) { J.ombroQuer = qual; J.ombroEspera = qual === 1 ? 0.25 : 0.4; }   // não fica pulando
       }
     }
-    var passo = imediato ? 2 : dt / 0.1;                    // de +1 a -1 em 0,2 s
+    var passo = imediato ? 2 : dt / 0.13;                   // de +1 a -1 em 0,26 s
     J.ombro = J.ombro < J.ombroQuer ? Math.min(J.ombroQuer, J.ombro + passo) : Math.max(J.ombroQuer, J.ombro - passo);
   }
 
@@ -541,7 +620,7 @@ var Jogador = (function () {
     var ox = -Math.sin(yaw) * cp, oy = -sp, oz = -Math.cos(yaw) * cp;
     var rx = Math.cos(yaw), rz = -Math.sin(yaw);
     var cam = Palco.camera, armas = temArmas();
-    var m = armas ? Armas.mira : 0;                       // 0..1: quanto já fechou na mira
+    var m = armas ? Armas.mira : 0; m = m * m * (3 - 2 * m);  // 0..1: quanto já fechou na mira
     // o piso é suavizado: degrau e meio-fio não dão soco na câmera
     J.piso = imediato || Math.abs(J.piso - J.pos.y) > 1.2 || !J.noChao ? J.pos.y : misturar(J.piso, J.pos.y, suave(18, dt));
     var baixou = J.abaixo * (OLHO - OLHO_BAIXO), balanco = 0, balancoLado = 0;
@@ -557,7 +636,9 @@ var Jogador = (function () {
       J.corpoPerto = false;
     } else {
       var dentro = typeof Construcoes !== 'undefined' && Construcoes.dentro && Construcoes.dentro(J.pos.x, J.pos.y + 1, J.pos.z);
-      var querD = misturar(dentro ? CAM.distDentro : CAM.dist, CAM.distMira, m), lado = misturar(CAM.lado, CAM.ladoMira, m), mk = 0;
+      // a porta não dá um salto de 1,2 m: a distância de dentro e a de fora se trocam andando
+      J.quer = imediato ? (dentro ? CAM.distDentro : CAM.dist) : misturar(J.quer, dentro ? CAM.distDentro : CAM.dist, suave(5, dt));
+      var querD = misturar(J.quer, CAM.distMira, m), lado = misturar(CAM.lado, CAM.ladoMira, m), mk = 0;
       if (J.morteT > 0) { // afasta e sobe, para se ver a queda inteira
         mk = limitar(J.morteT / MORTE.tempo, 0, 1); mk = 1 - (1 - mk) * (1 - mk) * (1 - mk);
         querD = misturar(querD, dentro ? 2.6 : MORTE.dist, mk); lado *= 1 - mk;
@@ -565,9 +646,16 @@ var Jogador = (function () {
       }
       alvo.set(J.pos.x, J.piso + CAM.alto - baixou * 0.8, J.pos.z);
       if (mk) alvo.set(alvo.x + Math.sin(J.quedaRumo) * 0.55 * mk, misturar(alvo.y, J.piso + 0.5, mk), alvo.z + Math.cos(J.quedaRumo) * 0.55 * mk);   // no meio da tela, o corpo caído
-      escolherOmbro(rx, rz, ox, oy, oz, querD, lado, imediato, dt);
-      var livre = folgaDaCamera(rx, rz, ox, oy, oz, querD, lado * J.ombro), L = comprimento, fr = livre / L;
-      J.dist = imediato || fr < J.dist ? fr : misturar(J.dist, fr, suave(9, dt));
+      medirPasso(yaw, imediato, dt);
+      escolherOmbro(rx, rz, ox, oy, oz, querD, lado, m > 0.05, imediato, dt);
+      var livre = folgaDosCantos(rx, rz, folgaDaCamera(rx, rz, ox, oy, oz, querD, lado * J.ombro)), L = comprimento, fr = livre / L, mole = fr;
+      if (dt > 0) mole = Math.min(fr, folgaAdiante(rx, rz));
+      if (mole < fr && J.ombroQuer === 1 && J.ombroEspera <= 0.1) J.ombroEspera = 0;   // vem parede: escolhe o ombro já
+      // a coisa fina que ficou na frente (0,35 s parado, o dobro andando) também puxa, mas devagar; colada na câmera, já
+      J.fino = finoEm > 0 && finoEm < livre ? J.fino + (passoX * passoX + passoZ * passoZ > 1 ? dt * 0.5 : dt) : 0;
+      if (J.fino > 0.35 || (J.fino > 0 && finoEm + 0.9 > L)) mole = Math.min(mole, Math.max(0.15, finoEm - 0.2) / L);
+      if (imediato) J.dist = fr;
+      else { J.dist = misturar(J.dist, mole, suave(mole < J.dist ? 14 : 9, dt)); if (J.dist > fr) J.dist = fr; }
       cam.position.copy(alvo).addScaledVector(_p, L * J.dist);
       var chao = Mundo.altura(cam.position.x, cam.position.z) + 0.25;
       if (cam.position.y < chao) cam.position.y = chao;
@@ -582,15 +670,17 @@ var Jogador = (function () {
     if (J.susto > 0) cam.rotateZ(J.susto * J.susto * 0.05 * J.sustoLado);
     if (J.morteT > 0 && J.cam === 1) cam.rotateZ(Math.min(1, J.morteT / 0.8) * 1.1);
     if (volta.k < 1) voltarDaCamera(cam, imediato ? 1 : dt);   // [VEÍCULOS]
-    fecharCampo(cam, armas ? misturar(1, Armas.fovMira / 60, m) : 1, dt, imediato);
+    fecharCampo(cam, 1, dt, imediato, armas ? misturar(1, Armas.fovMira / 60, m) : 1);
     cam.updateMatrixWorld();
     if (armas && Armas.arrumar) Armas.arrumar(cam, J.boneco);
   }
-  // O Palco decide o campo de visão ao medir a tela; aqui só se multiplica em cima dele (mira e corrida).
-  function fecharCampo(cam, vezes, dt, imediato) {
+  // O Palco decide o campo de visão ao medir a tela; aqui só se multiplica em cima dele. `vezes` (veículo) e a corrida
+  // chegam aos poucos; `fecha` é a mira, que já vem no tempo dela (0,15 s) e não pode atrasar de novo.
+  function fecharCampo(cam, vezes, dt, imediato, fecha) {
     if (cam.fov !== J.fovPosto) J.fovBase = cam.fov;      // alguém de fora mudou: é a base nova
-    var quer = J.fovBase * vezes + (J.correndo && Math.abs(J.vx) + Math.abs(J.vz) > 4 ? 4 : 0);
-    var f = imediato || Math.abs(quer - cam.fov) < 0.02 ? quer : misturar(cam.fov, quer, suave(18, dt));
+    var quer = vezes + (J.correndo && Math.abs(J.vx) + Math.abs(J.vz) > 4 ? 4 / J.fovBase : 0);
+    J.campo = imediato || Math.abs(quer - J.campo) < 0.0004 ? quer : misturar(J.campo, quer, suave(18, dt));
+    var f = J.fovBase * J.campo * (fecha === undefined ? 1 : fecha);
     if (f !== cam.fov) { cam.fov = f; cam.updateProjectionMatrix(); }
     J.fovPosto = f;
   }
@@ -690,6 +780,12 @@ var Jogador = (function () {
       var M = [], g = new THREE.Matrix4(), v = new THREE.Vector3(0, -0.33, 0), i; for (i = 0; i < 10; i++) M.push(new THREE.Matrix4());
       Malhas.boneco(J.boneco.pose, 0, 0, 0, 0, 1, M); Malhas.armaNaMao(J.boneco.pose, M, g, armaAgora.id); v.applyMatrix4(M[6]).applyMatrix4(g.invert()); return [v.x, v.y, v.z];
     };
+    /** A câmera e o corpo deste quadro, para testar-jogabilidade.mjs: lugar, para onde olha, campo, quanto o raio encurtou. */
+    window.__PULSY_TEST__.camera = function () {
+      var c = Palco.camera, d = new THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion);
+      return { p: [c.position.x, c.position.y, c.position.z], d: [d.x, d.y, d.z], q: [c.quaternion.x, c.quaternion.y, c.quaternion.z, c.quaternion.w], fov: c.fov, aspecto: c.aspect, perto: c.near, corpo: [J.pos.x, J.pos.y, J.pos.z], piso: J.piso, yaw: J.yaw, pitch: J.pitch,
+        rumo: J.rumo, vx: J.vx, vz: J.vz, cam: J.cam, dist: J.dist, some: J.some, noChao: J.noChao, correndo: J.correndo, agachado: J.agachado, forca: J.forca, ombro: J.ombro, coice: J.coice };
+    };
     window.__PULSY_TEST__.naChuva = function (v) { naChuva = !!v; };
     window.__PULSY_TEST__.cairDe = function (h) { posicionar(J.pos.x, J.pos.z, J.rumo, J.pos.y + h); };
     window.__PULSY_TEST__.aoPisar = function (fn) { aoPisar = fn; };
@@ -726,7 +822,7 @@ var Jogador = (function () {
   return {
     // [VEÍCULOS]
     entregar: entregar, receber: receber, semSombra: semSombra, fecharCampo: fecharCampo,
-    levar: function (vx, vz) { J.vx = vx; J.vz = vz; }, olhou: function (yaw, pitch) { J.yaw = yaw; J.pitch = pitch; },
+    livreAte: livreAte, levar: function (vx, vz) { J.vx = vx; J.vz = vz; }, olhou: function (yaw, pitch) { J.yaw = yaw; J.pitch = pitch; },
     posicionar: posicionar, teleportar: teleportar, mira: mira, cameraVitrine: cameraVitrine, definirCamera: definirCamera,
     redesenhar: function () { if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
     olharPara: function (yaw, pitch) { if (dono) return; J.yaw = yaw; J.pitch = limitarPitch(pitch); if (J.cam === 1) J.rumo = J.yaw + Math.PI; if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
