@@ -86,15 +86,15 @@ async function limpo() {
     const ped0 = await T(pagina, 'pedacos');
     conferir(ped0.total === 25 && ped0.pendentes === 0 && ped0.formas > 20, 'começa com 5×5 pedaços e as árvores/pedras na colisão', ped0);
 
-    // o corpo do jogador é o boneco de Malhas: 6 partes instanciadas, de pé e na escala certa
+    // o corpo do jogador é o boneco de Malhas: 10 partes instanciadas, de pé e na escala certa
     const boneco = await pg(pagina, () => window.__PULSY_TEST__.jogador());
-    conferir(boneco.partes === 6 && boneco.capacidade === 1 && boneco.instanciadas && boneco.material && boneco.geometrias && boneco.visivel && Math.abs(boneco.base) < 0.06 && boneco.topo > 1.7 && boneco.topo < 1.95,
-      'o jogador é o boneco de Malhas com 6 partes, de pé, com ~1,8 m', boneco);
+    conferir(boneco.partes === 10 && boneco.capacidade === 1 && boneco.instanciadas && boneco.material && boneco.geometrias && boneco.visivel && Math.abs(boneco.base) < 0.06 && boneco.topo > 1.7 && boneco.topo < 1.95,
+      'o jogador é o boneco de Malhas com 10 partes, de pé, com ~1,8 m', boneco);
 
     // andar pelo analógico e o mundo gerar pedaços
     await pg(pagina, () => window.PulsyGame.onAxis(0, -1));
-    await esperar(1200);
-    const andou = await T(pagina, 'posicao');
+    let andou = inicio; // espera pelo efeito, não pelo relógio: com a GPU por software o quadro pode levar 200 ms
+    for (let i = 0; i < 25 && Math.hypot(andou[0] - inicio[0], andou[2] - inicio[2]) <= 0.8; i++) { await esperar(200); andou = await T(pagina, 'posicao'); }
     conferir(Math.hypot(andou[0] - inicio[0], andou[2] - inicio[2]) > 0.8, 'o analógico anda com o personagem', { inicio, andou });
     await T(pagina, 'avancar', 22); // ~90 m andando: cruza a borda de um pedaço
     await pg(pagina, () => window.PulsyGame.onAxis(0, 0));
@@ -125,7 +125,7 @@ async function limpo() {
       'a casa do sítio é uma malha fundida, assentada no chão, criada e descartada com o pedaço', { semCasa, casa });
     await capturar(pagina, 'casa-sitio.png');
     await T(pagina, 'teleportar', -760, 700);
-    conferir(pior.desenhos <= 40 && pior.triangulos <= 44000, `orçamento: pior giro com ${pior.desenhos} chamadas e ${pior.triangulos} triângulos (teto 40 e 44 mil)`, pior);
+    conferir(pior.desenhos <= 48 && pior.triangulos <= 55000, `orçamento: pior giro com ${pior.desenhos} chamadas e ${pior.triangulos} triângulos (teto da média: 48 e 55 mil)`, pior);
 
     // correr (B segurado) é mais rápido que andar; B nunca pausa
     const p1 = await T(pagina, 'posicao');

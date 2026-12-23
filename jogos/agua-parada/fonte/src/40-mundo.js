@@ -291,7 +291,5 @@ var Mundo = (function () {
     nomeZona: function (id) { var n = t('zonas'); return n[id] || n[0]; },
     /** Textura do solo (R capim, G terra, B rocha, A ruído) e a leitura do ruído na CPU. */
     get texSolo() { return M.texSolo; }, ruido: ruido, get ceu() { return M.ceu; },
-    // A textura do chão agora é gerada aqui. O 80-jogo ainda entrega a antiga: solta a memória e ignora.
-    get texChao() { return M.texSolo; }, set texChao(v) { if (v && v.dispose) v.dispose(); },
   };
 })();

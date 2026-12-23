@@ -514,23 +514,22 @@ var Jogo = (function () {
     aplicarSombra();
     if (precisaPorta()) abrirPorta();           // o vale carrega atrás da porta
 
-    var barra = $('carregando-barra');
-    Ativos.textura('texturas/chao.png', { repetir: true }).then(function (tex) {
-      barra.style.transform = 'scaleX(.6)';
-      Mundo.texChao = tex;
-      Sistemas.iniciar();       // uma vez, depois de o Palco existir
-      Sistemas.novaPartida();
-      Jogador.definirCamera(prefs.camera);
-      var p0 = Jogador.pos;
-      Pedacos.preparar(p0.x, p0.z);
-      Jogador.redesenhar();
-      carregado = true;
-      $('carregando').style.display = 'none';
-      if (estado === 'porta') { Jogador.cameraVitrine(0); redesenharParado(); } else atravessar();
-    }).catch(function (e) {
-      // Promessa rejeitada sem catch vira "Uncaught (in promise)" = "cartucho travou" no Console.
-      mostrarErro(e && e.message ? e.message : String(e));
-    });
+    // Um quadro de folga para a tela de carregar aparecer antes do trabalho pesado (texturas, malhas, pedaços).
+    $('carregando-barra').style.transform = 'scaleX(.6)';
+    setTimeout(function () {
+      try { montarVale(); } catch (e) { mostrarErro(e && e.message ? e.message : String(e)); }
+    }, 30);
+  }
+  function montarVale() {
+    Sistemas.iniciar();       // uma vez, depois de o Palco existir
+    Sistemas.novaPartida();
+    Jogador.definirCamera(prefs.camera);
+    var p0 = Jogador.pos;
+    Pedacos.preparar(p0.x, p0.z);
+    Jogador.redesenhar();
+    carregado = true;
+    $('carregando').style.display = 'none';
+    if (estado === 'porta') { Jogador.cameraVitrine(0); redesenharParado(); } else atravessar();
   }
 
   function info() {
