@@ -39,6 +39,9 @@ await pg(() => {
   };
 });
 
+// --parte 1, 2 ou 3 roda só um pedaço: em paralelo, a bateria leva um terço do tempo. Sem isso, roda tudo.
+const PARTE = process.argv.indexOf('--parte'), parte = (n) => PARTE < 0 || Number(process.argv[PARTE + 1]) === n;
+if (parte(1)) {
 console.log('\n[Tiro]');
 const comeco = await pg(() => C.ar.estado());
 conferir(comeco.id === 'pistola' && comeco.pente === 12 && comeco.reserva === 24 && comeco.atalhos[1] === 'pe-de-cabra', 'começa com pistola (12 + 24 balas) e pé de cabra nos atalhos', comeco);
@@ -133,6 +136,8 @@ const antigo = await pg(() => { const k = 'agua-parada.partida.v1', p = JSON.par
 conferir(antigo.ok && antigo.v[0] === 'pistola' && antigo.v[1] === 12 && antigo.v[2] === 24, 'save torto não quebra e save antigo, sem armas, começa com o equipamento do início', antigo);
 await pg(() => { C.G.onButton('a', true); C.G.onButton('a', false); });
 
+}
+if (parte(2)) {
 console.log('\n[Toque, vários dedos]');
 const cdp = await jogo.pagina.context().newCDPSession(jogo.pagina);
 const dedos = new Map();
@@ -239,6 +244,8 @@ for (const p of [{ sens: 3 }, { sens: 5 }, { sens: 8, inverterY: true }]) {
 conferir(giros[0][0] < giros[1][0] * 0.8 && giros[2][0] > giros[1][0] * 1.4 && giros[1][1] > 0 && giros[2][1] < 0, 'sensibilidade e Y invertido das opções valem na hora', giros);
 await pg(() => { window.__PULSY_TEST__.configurar({}); window.__PULSY_TEST__.ajuda('desligado'); });
 
+}
+if (parte(3)) {
 console.log('\n[Arma na mão: mira, peças móveis, recarga e golpe]');
 await pg(() => {
   // de posse de cada arma, em 1ª pessoa, cheia e com reserva
@@ -308,6 +315,7 @@ const atalho = await pg(() => {
 });
 conferir(atalho.antes > 0 && atalho.ok && atalho.trocou && atalho.depois === 0 && !atalho.nao.some(Boolean) && atalho.volta, 'porAtalho troca as duas de lugar, corta a recarga e recusa o que não é arma de mão', atalho);
 
+}
 console.log('\n[Memória e erros]');
 const mem = await pg(() => {
   C.zerar(1, 'pistola'); const filhos = () => document.querySelectorAll('*').length;
