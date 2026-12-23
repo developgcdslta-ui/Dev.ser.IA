@@ -4,6 +4,12 @@ import { abrir, conferir, terminar, esperar } from './comum.mjs';
 const j = await abrir({ largura: 828, altura: 411 }); await j.comecar();
 const pg = j.pg, T = (n, ...a) => pg(([x, y]) => window.__aguaParada.teste[x](...y), [n, a]);
 await pg(() => { const a = window.__PULSY_TEST__.afogados; a.ambiente(false); a.limpar(); });
+// Nada compila no meio do jogo: o primeiro tiro e o primeiro Afogado custavam 158 e 139 ms num PC.
+const programas = () => pg(() => window.__aguaParada.info().programas), prog0 = await programas();
+await T('olharPara', 0, 0.1, 1); await pg(() => window.PulsyGame.onButton('a', true)); await T('avancar', 0.1); await pg(() => window.PulsyGame.onButton('a', false)); await T('olharPara', 0, 0.1, 1);
+await pg(() => { const q = window.__aguaParada.teste.posicao(); window.__PULSY_TEST__.afogados.por('andarilho', q[0], q[2] - 5, 0); }); await T('avancar', 0.1); await T('olharPara', 0, 0.1, 3);
+const prog1 = await programas(); conferir(prog0 > 5 && prog1 === prog0, 'o primeiro tiro e o primeiro Afogado não compilam programa de vídeo', { prog0, prog1 });
+await pg(() => window.__PULSY_TEST__.afogados.limpar());
 await T('teleportar', -697, 540); await T('avancar', 0.5);
 const ps = await pg(() => window.__PULSY_TEST__.predios.portas());
 

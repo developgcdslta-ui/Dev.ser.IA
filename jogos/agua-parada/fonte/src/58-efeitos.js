@@ -356,6 +356,6 @@ var Efeitos = (function () {
 
   return {
     clarao: acender, seguirClarao: seguir, tracante: tracar, marca: marcar, capsula: capsula, impacto: impacto,
-    respingo: respingo, poca: poca, soltar: soltar, limpar: limpar,
+    respingo: respingo, poca: poca, soltar: soltar, limpar: limpar, preparar: garantir,
   };
 })();

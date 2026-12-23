@@ -567,6 +567,8 @@ var Jogo = (function () {
     var p0 = Jogador.pos;
     Pedacos.preparar(p0.x, p0.z);
     Jogador.redesenhar();
+    if (typeof Efeitos !== 'undefined' && typeof Efeitos.preparar === 'function') Efeitos.preparar();
+    Palco.aquecer();          // o que ainda está escondido compila agora, não no primeiro tiro
     carregado = true;
     $('carregando').style.display = 'none';
     if (estado === 'porta') { Jogador.cameraVitrine(0); redesenharParado(); } else atravessar();

@@ -262,6 +262,29 @@ var Palco = (function () {
     P.renderer.render(P.cena, P.camera);
   }
 
+  /**
+   * Desenha uma vez, atrás da tela de carregar, tudo o que ainda está escondido (clarão, partículas, Afogados,
+   * mãos): o primeiro uso de cada material compila um programa de vídeo, e sem isto quem pagava era o primeiro
+   * tiro. Tudo volta ao estado de antes no mesmo instante.
+   */
+  function aquecer() {
+    if (!P.renderer || P.perdido) return;
+    var mexidos = [];
+    P.cena.traverse(function (o) {
+      if (o.visible && !(o.isInstancedMesh && !o.count) && !o.frustumCulled) return;
+      mexidos.push(o, o.visible, o.frustumCulled, o.isInstancedMesh ? o.count : -1);
+      o.visible = true; o.frustumCulled = false;
+      if (o.isInstancedMesh && !o.count) o.count = 1;
+    });
+    try { P.camera.updateMatrixWorld(); P.renderer.render(P.cena, P.camera); } finally {
+      for (var i = 0; i < mexidos.length; i += 4) {
+        var o = mexidos[i];
+        o.visible = mexidos[i + 1]; o.frustumCulled = mexidos[i + 2];
+        if (mexidos[i + 3] >= 0) o.count = mexidos[i + 3];
+      }
+    }
+  }
+
   /** O Console trocou cabine ↔ tela cheia: muda o teto do pixel ratio e re-mede. */
   function modoTela(modo) {
     P.tela = modo === 'full' ? 'full' : 'cabin';
@@ -300,6 +323,7 @@ var Palco = (function () {
     return {
       qps: Math.round(P.medida.qps), ms: Math.round(P.medida.ms * 10) / 10, desenhos: r.calls, triangulos: r.triangles,
       qualidade: P.q.nome, escolha: P.escolha, pr: P.renderer ? P.renderer.getPixelRatio() : 0, tela: P.tela,
+      programas: P.renderer && P.renderer.info.programs ? P.renderer.info.programs.length : 0,
       geometrias: P.renderer ? P.renderer.info.memory.geometries : 0, texturas: P.renderer ? P.renderer.info.memory.textures : 0,
     };
   }
@@ -321,7 +345,7 @@ var Palco = (function () {
     direcaoSol: direcaoSol, NEVOA_GLSL: NEVOA_GLSL, uniformes: uniformes, preparar: preparar, aoDesenhar: aoDesenhar, sombra: sombra,
     definirCeu: function (malha) { P.ceu = malha; },
     amostrar: amostrar,
-    criar: criar, desenhar: desenhar, medir: medir, zerarMedida: zerarMedida, escolher: escolher, modoTela: modoTela,
+    criar: criar, aquecer: aquecer, desenhar: desenhar, medir: medir, zerarMedida: zerarMedida, escolher: escolher, modoTela: modoTela,
     materialLeve: materialLeve, info: info, redimensionar: redimensionar,
     get cena() { return P.cena; }, get camera() { return P.camera; }, get perdido() { return P.perdido; },
     get q() { return P.q; }, get antialias() { return P.antialias; }, get sombraLigada() { return P.sombra; },
