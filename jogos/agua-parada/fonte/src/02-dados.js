@@ -33,6 +33,19 @@ var Dados = (function () {
   function avisar(s) { avisos.push(s); if (window.console && console.warn) console.warn('[dados]', s); }
   function tabela(nome) { return tabelas[nome] || (tabelas[nome] = { lista: [], ids: Object.create(null) }); }
 
+  var USOS = ['comer', 'beber', 'curar', 'vestir', 'juntar', 'encaixar'];
+  /** Categoria de saque: sorteios [mín, máx] e tabela de [item, peso, mín, máx] cujos pesos somam 100 (ou só `partes` garantidas). */
+  function defeitoDoSaque(o) {
+    var s = o.sorteios, T = o.tabela, soma = 0, i;
+    if (!Array.isArray(s) || !Number.isFinite(s[0]) || !Number.isFinite(s[1]) || s[1] < s[0]) return o.id + ': sorteios';
+    if (!Array.isArray(T)) return o.id + ': sem tabela';
+    for (i = 0; i < T.length; i++) {
+      if (typeof T[i][0] !== 'string' || !(T[i][1] > 0) || !(T[i][2] > 0) || !(T[i][3] >= T[i][2])) return o.id + ': linha ' + i;
+      soma += T[i][1];
+    }
+    return soma === 100 || (!T.length && Array.isArray(o.partes)) ? '' : o.id + ': os pesos somam ' + soma + ', não 100';
+  }
+
   /** O que falta ou está torto num registro ('' = bom). */
   function defeito(nome, o) {
     if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !o.id) return 'registro sem id';
@@ -45,6 +58,8 @@ var Dados = (function () {
       if (!L) return o.id + ': tipo desconhecido';
       for (i = 0; i < L.length; i++) if (!Number.isFinite(o[L[i]])) return o.id + ': ' + L[i] + ' não é número';
     }
+    if (nome === 'saque') return defeitoDoSaque(o);
+    if (nome === 'itens' && (o.peso < 0 || o.pilha < 1 || (o.uso && USOS.indexOf(o.uso.tipo) < 0))) return o.id + ': peso, pilha ou uso torto';
     // número escondido em campo opcional: NaN e infinito não existem em JSON, mas texto no lugar de número sim
     for (k in o) if (typeof o[k] === 'number' && !Number.isFinite(o[k])) return o.id + ': ' + k + ' não é número';
     return '';
@@ -66,9 +81,18 @@ var Dados = (function () {
     return n;
   }
 
-  /** Referências entre tabelas: só confere o que já existe (itens.json chega na etapa 3). */
+  /** Referências entre tabelas: munição das armas, itens do saque e o que um item devolve ou vira. */
   function conferirReferencias() {
     if (!tabelas.itens || !tabelas.armas) return;
+    function existe(id) { return !!(tabelas.itens.ids[id] || tabelas.armas.ids[id]); }
+    (tabelas.saque ? tabelas.saque.lista : []).forEach(function (s) {
+      s.tabela.forEach(function (l) { if (!existe(l[0])) avisar('saque: ' + s.id + ' sorteia o item desconhecido ' + l[0]); });
+      (s.partes || []).forEach(function (p) { p.forEach(function (l) { if (!existe(l[0])) avisar('saque: ' + s.id + ' garante o item desconhecido ' + l[0]); }); });
+    });
+    tabelas.itens.lista.forEach(function (o) {
+      var u = o.uso || {};
+      ['devolve', 'com', 'vira'].forEach(function (k) { if (u[k] && !existe(u[k])) avisar('itens: ' + o.id + ' cita o item desconhecido ' + u[k]); });
+    });
     for (var i = 0; i < tabelas.armas.lista.length; i++) {
       var m = tabelas.armas.lista[i].municao;
       if (m && !tabelas.itens.ids[m]) avisar('armas: ' + tabelas.armas.lista[i].id + ' usa a munição desconhecida ' + m);
