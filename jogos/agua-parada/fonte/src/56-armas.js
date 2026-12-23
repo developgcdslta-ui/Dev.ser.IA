@@ -63,8 +63,19 @@ var Armas = (function () {
   function dar(id, balas) {
     var D = Dados.arma(id);
     if (!D || D.tipo === 'arremesso') return false;
-    if (A.atalhos.indexOf(id) < 0) { var i = A.atalhos.indexOf(null); if (i < 0) i = A.vaga; A.atalhos[i] = id; if (i === A.vaga) porNaMao(i); }
+    if (A.atalhos.indexOf(id) < 0) { var i = A.atalhos.indexOf(null); if (i < 0) i = A.vaga; A.atalhos[i] = id; if (i === A.vaga) { cancelarRecarga(); porNaMao(i); } }   // a recarga da arma que saiu não passa para a nova
     if (D.tipo === 'fogo') A.pente[id] = Math.max(A.pente[id] || 0, limitar(Number.isFinite(balas) ? Math.floor(balas) : D.pente, 0, D.pente));
+    return true;
+  }
+  /** Põe a arma `id` no atalho `i` (null esvazia). Se já estava em outro, os dois trocam de lugar. */
+  function porAtalho(i, id) {
+    if (!(i >= 0 && i < 4) || (id !== null && (!Dados.arma(id) || Dados.arma(id).tipo === 'arremesso'))) return false;
+    var de = id ? A.atalhos.indexOf(id) : -1, sai = A.atalhos[i];
+    if (de >= 0) A.atalhos[de] = sai;
+    A.atalhos[i] = id;
+    cancelarRecarga(); A.troca = 0; A.trocou = true; G.fase = 0; A.fila = 0;
+    if (id && Dados.arma(id).tipo === 'fogo' && !Number.isFinite(A.pente[id])) A.pente[id] = 0;
+    if (i === A.vaga || de === A.vaga) { porNaMao(A.vaga); animar(0); }
     return true;
   }
   /** Munição para a reserva. `id` pode ser da arma ou da munição. Devolve o total na reserva. */
@@ -599,7 +610,7 @@ var Armas = (function () {
     // balanço do passo, corrida (arma baixa e atravessada) e respiração
     var v = Math.sqrt(Jogador.vx * Jogador.vx + Jogador.vz * Jogador.vz), f = Jogador.passada, amp = Jogador.noChao ? Math.min(1, v / 3.2) * solto : 0;
     vista.corre = misturar(vista.corre || 0, Jogador.correndo ? 1 : 0, suave(9, dt));
-    p[0] += Math.cos(f) * 0.008 * amp * (1 + vista.corre * 1.6); p[1] -= Math.abs(Math.sin(f)) * 0.011 * amp * (1 + vista.corre * 1.4); p[5] += Math.cos(f) * 0.016 * amp;
+    p[0] += Math.cos(f) * 0.008 * amp * (1 + vista.corre * 1.6); p[1] -= (0.5 + 0.5 * Math.cos(f * 2)) * 0.011 * amp * (1 + vista.corre * 1.4); p[5] += Math.cos(f) * 0.016 * amp;
     vista.ar = ((vista.ar || 0) + dt) % 62.832;
     p[1] += Math.sin(vista.ar * 1.7) * 0.0026 * solto; p[0] += Math.sin(vista.ar * 0.9) * 0.0017 * solto; p[3] += Math.sin(vista.ar * 1.7 + 0.6) * 0.006 * solto;
     if (E !== ENCAIXES.corpo) { p[3] -= vista.corre * 0.35; p[4] += vista.corre * 0.55; p[1] -= vista.corre * 0.03; } else { p[1] -= vista.corre * 0.03; p[3] += vista.corre * 0.2; }
@@ -799,22 +810,19 @@ var Armas = (function () {
     for (var i = 0; i < deCima.length; i++) { var c = deCima[i]; pose[c] = misturar(pose[c] || 0, P2[c], w); }
     if (pernas > 0) for (i = 0; i < deBaixo.length; i++) { c = deBaixo[i]; pose[c] = misturar(pose[c] || 0, P2[c], w * pernas); }
   }
-  /** Mexe na pose do boneco do jogador (3ª pessoa): mira, golpe, recarga, arma baixa. Não aloca. */
+  /** Mexe na pose do boneco do jogador (3ª pessoa): mira, golpe, recarga, arma baixa. A mão da troca é do Jogador. Não aloca. */
   function ajustar(pose, pitch) {
     if (vista.E === null || !vista.info || A.arma === MAOS && G.fase === 0 || pose.tombo) return;
     var g = suaveS(A.guarda), rc = A.recarga > 0 && A.recargaDe > 0, r = rc ? 1 - A.recarga / A.recargaDe : 0, rec = rc ? (A.arma.recargaPorTiro ? 0.8 : suaveS(r / 0.15) * suaveS((1 - r) / 0.18)) : 0;
-    var q = A.troca > 0 ? (A.troca > SOBE ? 1 - (A.troca - SOBE) / DESCE : A.troca / SOBE) : 0, longaArma = vista.E === ENCAIXES.longa, coice = limitar(vista.coice, -0.3, 1) * Math.min(1.6, gesto().giro / 9);
+    var longaArma = vista.E === ENCAIXES.longa, coice = limitar(vista.coice, -0.3, 1) * Math.min(1.6, gesto().giro / 9);
     pitch = limitar(pitch, -0.8, 0.8);
     if (vista.E === ENCAIXES.corpo) {
-      if (q > 0) { pose.bracoD = misturar(pose.bracoD, 0.35, q); pose.antebracoD = misturar(pose.antebracoD, -1.5, q); }   // guarda no cinto e puxa a outra
       if (G.fase === 0) return;
       // o corpo inteiro bate: parado, as pernas dão o passo; no fim (150 ms) tudo desce para o repouso
       var f = faseGolpe(), resta = G.fase === 2 ? (G.dura - G.t) / 0.15 : 1, w1 = suaveS(resta) * (G.fase === 1 ? suaveS(G.t / 0.07) : 1), v = Math.sqrt(Jogador.vx * Jogador.vx + Jogador.vz * Jogador.vz);
       if (G.rebate && f > 0.5) f = 0.5 - 0.15 * suaveS((f - 0.5) / 0.15);
       porCima(pose, 'golpeando', f, 0, w1, 1 - suaveS(v / 1.2));
       var alto = f < 0.32 ? suaveS(f / 0.32) : f < 0.5 ? 1 - suaveS((f - 0.32) / 0.18) : 0, bate = f < 0.32 ? 0 : f < 0.5 ? suaveS((f - 0.32) / 0.18) : 1 - suaveS((f - 0.5) / 0.4);
-      pose.bracoE = misturar(pose.bracoE, -0.55 - 0.35 * alto + 0.85 * bate, w1);                // o outro braço puxa para trás na hora do contato
-      pose.antebracoE = misturar(pose.antebracoE, -1.05 - 0.25 * bate, w1); pose.bracoEz = misturar(pose.bracoEz, 0.24, w1);
       if (G.mistura < 0.5) {
         if (G.lado > 0) { pose.troncoY += w1 * (0.76 * alto - 1.05 * bate); pose.bracoDz += w1 * (0.75 * alto + 0.25 * bate); }                 // da direita para a esquerda
         else { pose.troncoY -= w1 * 1.1 * bate; pose.bracoDz -= w1 * 1.4 * bate; pose.bracoD -= w1 * 0.4 * bate; pose.troncoZ = (pose.troncoZ || 0) + w1 * 0.1 * bate; }   // de volta: arma no ombro esquerdo, termina aberta à direita
@@ -823,17 +831,18 @@ var Armas = (function () {
       return;
     }
     // arma longa anda atravessada no peito; curta, baixa ao lado do corpo. Correndo, só o peso menor.
-    var w = Math.max(g, rec * 0.9, longaArma ? 0.8 : 0, q * 0.8);
+    var w = Math.max(g, rec * 0.9, longaArma ? 0.8 : 0);
     if (w <= 0.001) return;
     var baixa = (1 - g) * (longaArma ? 0.55 : 0.25);
     porCima(pose, vista.E.pose, 0.25, pitch * 0.9 * g, w, 0);
     // recarga: a mão esquerda desce ao cinto, sobe com o pente e, seca, puxa o ferrolho
     var desce = rec * Math.exp(-Math.pow((r - 0.34) / 0.14, 2)), puxa = rec * vista.mu * (A.vazia ? 1 : 0);
     if (A.arma.recargaPorTiro && rc) desce = 0.7 * Math.exp(-Math.pow((r - 0.26) / 0.2, 2));
-    pose.bracoD += baixa * w + rec * 0.25 + q * 0.8 - coice * 0.2 * g;
-    pose.bracoE += baixa * w + rec * 0.2 + desce * 0.95 + q * 0.4 - coice * 0.16 * g + puxa * 0.25;
+    var empurra = A.arma.recargaPorTiro && rc ? Math.exp(-Math.pow((r - 0.75) / 0.09, 2)) : 0;    // cada cartucho que entra balança a arma
+    pose.bracoD += baixa * w + rec * (longaArma ? 0.12 : 0.25) + empurra * 0.12 - coice * 0.2 * g;
+    pose.bracoE += baixa * w + rec * 0.2 + desce * 0.95 - coice * 0.16 * g + puxa * 0.25;
     pose.tronco -= coice * 0.075 * g; pose.troncoY = (pose.troncoY || 0) + coice * 0.05 * g;
-    pose.antebracoE -= rec * 0.35 - desce * 0.35 + puxa * 0.4; pose.antebracoD -= rec * 0.3 + (longaArma ? (1 - g) * 0.2 : 0);
+    pose.antebracoE -= rec * 0.35 - desce * 0.35 + puxa * 0.4; pose.antebracoD -= rec * (longaArma ? 0.05 : 0.3) + (longaArma ? (1 - g) * 0.2 : 0);
     pose.cabeca += rec * 0.32;
   }
 
@@ -895,6 +904,7 @@ var Armas = (function () {
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.armas = {
     estado: function () { var s = estado({}); s.golpe = G.fase; s.atalhos = A.atalhos.slice(); s.vaga = A.vaga; s.mira = A.mira; s.mat = vista.malha ? vista.malha.visible : false; s.primeira = vista.primeira; return s; },
     equipar: equipar, trocar: trocar, recarregar: recarregar, dar: dar, darMunicao: darMunicao,
+    porAtalho: porAtalho,
     porPente: function (id, n) { A.pente[id] = n; }, semDispersao: function (sim) { precisao = sim ? 0 : 1; },
     boca: function () { return [vista.boca.x, vista.boca.y, vista.boca.z]; },
     ajustarVista: function (familia, qual, v) { for (var i = 0; i < 6; i++) ENCAIXES[familia][qual][i] = v[i]; },
@@ -910,7 +920,7 @@ var Armas = (function () {
   };
 
   return {
-    estado: estado, equipar: equipar, equiparAtalho: equiparVaga, trocar: trocar, dar: dar, darMunicao: darMunicao, recarregar: recarregar,
+    estado: estado, equipar: equipar, equiparAtalho: equiparVaga, trocar: trocar, dar: dar, porAtalho: porAtalho, darMunicao: darMunicao, recarregar: recarregar,
     ajustar: ajustar, arrumar: arrumar,
     atalho: function (i) { return A.atalhos[i] || null; },
     /** Balas no pente + reserva; -1 em corpo a corpo. */
