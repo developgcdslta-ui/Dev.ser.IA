@@ -15,6 +15,7 @@ var Saque = (function () {
   var PONTOS = [
     { id: 'chao:comboio', x: -752.5, z: 698.4, itens: [['agua-limpa', 1], ['biscoito', 1]] }, { id: 'chao:sedan', x: -709.6, z: 696.2, itens: [['atadura', 1]] },
     { id: 'chao:poco', x: -708.2, z: 530.6, itens: [['garrafa-vazia', 2]] }, { id: 'chao:celeiro', x: -851.5, z: 558, itens: [['corda', 1], ['manga', 2]] },
+    { id: 'chao:ferramentas', x: -694.2, z: 542.2, itens: [['martelo', 1], ['serrote', 1]] },   // junto do monte do sítio: com isto se começa a base
     { id: 'chao:posto', x: -553.6, z: 686.4, itens: [['lata-de-sardinha', 1]] }, { id: 'chao:praca', x: -424.4, z: 266.2, itens: [['pano', 2], ['municao-9mm', 6]] },
   ];
 

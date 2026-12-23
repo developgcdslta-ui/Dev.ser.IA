@@ -205,6 +205,53 @@ var Pedacos = (function () {
     }
   }
 
+  /** Apaga e pinta de novo a sombra de um pedaço vivo (saiu uma árvore, entrou uma parede). Fatiado como sempre. */
+  function repintarSombra(cx, cz) {
+    var alvo = P.ativos[chave(cx, cz)], f = S.fila, n = 0, i, k;
+    if (!alvo || !alvo.vivo) return;
+    for (i = S.ini; i < f.length; i += 2) {          // o que já ia ser pintado nele sai da fila: somaria duas vezes
+      if (f[i + 1] === alvo) { if (i === S.ini) S.cursor = 0; continue; }
+      f[n++] = f[i]; f[n++] = f[i + 1];
+    }
+    f.length = n; S.ini = 0;
+    limparQuadro(cx, cz);
+    for (i = 0; i < P.lista.length; i++) {
+      var o = P.lista[i];
+      if (Math.abs(o.cx - cx) <= 1 && Math.abs(o.cz - cz) <= 1) for (k = 0; k < o.corpos.length; k++) pedirPintura(o.corpos[k], alvo);
+    }
+  }
+  /** A árvore em pé cuja colisão tem este id, ou null. */
+  function arvoreDe(id) {
+    for (var i = 0; i < P.lista.length; i++) for (var k = 0, L = P.lista[i].troncos; k < L.length; k++) if (L[k].id === id) return L[k];
+    return null;
+  }
+  /** A árvore em pé mais perto de (x, z) e à frente (fx, fz), até `alcance`; ou null. */
+  function arvorePerto(x, z, fx, fz, alcance) {
+    var melhor = null, md = alcance;
+    for (var i = 0; i < P.lista.length; i++) {
+      var ped = P.lista[i];
+      if (x < ped.cx * TAM - 3 || x > (ped.cx + 1) * TAM + 3 || z < ped.cz * TAM - 3 || z > (ped.cz + 1) * TAM + 3) continue;
+      for (var k = 0; k < ped.troncos.length; k++) {
+        var a = ped.troncos[k], dx = a.x - x, dz = a.z - z, d = Math.sqrt(dx * dx + dz * dz);
+        if (d - 0.26 * a.e < md && (dx * fx + dz * fz) / (d || 1) > 0.6) { melhor = a; md = d - 0.26 * a.e; }
+      }
+    }
+    return melhor;
+  }
+  /** Tira a árvore do mundo: desenho, colisão e sombra no chão. `matriz` (Matrix4, opcional) recebe onde ela estava. */
+  function tirarArvore(a, matriz) {
+    var L = a.lote, ped = a.ped, i = ped.troncos.indexOf(a), k;
+    if (i < 0) return false;
+    ped.troncos.splice(i, 1);
+    if (matriz) matriz.fromArray(L.mestre, a.i * 16);
+    L.esfera[a.i * 4 + 1] = -1e6; L.esfera[a.i * 4 + 3] = 0; L.versao++;       // fica fora de toda vista; os índices das outras não mudam
+    Colisao.remover(a.id);
+    k = ped.ids.indexOf(a.id); if (k >= 0) ped.ids.splice(k, 1);
+    k = ped.corpos.indexOf(a.corpo); if (k >= 0) ped.corpos.splice(k, 1);
+    for (i = 0; i < P.lista.length; i++) if (toca(a.corpo, P.lista[i])) repintarSombra(P.lista[i].cx, P.lista[i].cz);
+    return true;
+  }
+
   // Pinta um triângulo (em pontos do mapa, relativos ao quadro) somando a cobertura: arestas vizinhas
   // somam 1 e não deixam risco. `canal` 0 = sol, 1 = contato; `folga` engorda a borda.
   function triangulo(bx, bz, canal, x0, y0, x1, y1, x2, y2, forca, folga) {
@@ -456,7 +503,7 @@ var Pedacos = (function () {
     var grupo = new THREE.Group();
     grupo.matrixAutoUpdate = false;
     grupo.add(malha);
-    ped = { cx: cx, cz: cz, chave: chave(cx, cz), grupo: grupo, malha: malha, vaga: vagaDe(cx, cz), ids: [], corpos: [], vivo: true, sorte: Sorte.de(Mundo.semente, cx, cz) };
+    ped = { cx: cx, cz: cz, chave: chave(cx, cz), grupo: grupo, malha: malha, vaga: vagaDe(cx, cz), ids: [], corpos: [], troncos: [], vivo: true, sorte: Sorte.de(Mundo.semente, cx, cz) };
     P.ativos[ped.chave] = ped;
     P.lista.push(ped);
     return false;
@@ -509,9 +556,13 @@ var Pedacos = (function () {
         tmpP.set(x, y - 0.14 * e, z); tmpQ.setFromEuler(tmpE.set((r2 - 0.5) * 0.09, r3 * 6.2832, (r4 - 0.5) * 0.09)); tmpS.set(e, e * (0.92 + r5 * 0.22), e);
         tmpM.compose(tmpP, tmpQ, tmpS);
         tom = 0.88 + r4 * 0.34; // a cor da instância multiplica a do vértice
+        // a cortada conta como feita: o resto do pedaço continua igual ao de sempre
+        if (typeof Recursos !== 'undefined' && Recursos.cortada(x, z)) { feitas++; continue; }
         if (!porNoLote(P.arvores[v], ped.vaga, x, y, z, e, tom * (1 + (r5 - 0.5) * 0.16), tom, tom * (0.86 + r2 * 0.16))) continue;
         novoCorpo(ped, P.arvores[v].geoSombra, tmpM.elements);
-        ped.ids.push(Colisao.inserirCirculo(x, z, 0.26 * e, y - 1, 9));
+        var idTronco = Colisao.inserirCirculo(x, z, 0.26 * e, y - 1, 9);
+        ped.ids.push(idTronco);
+        ped.troncos.push({ x: x, y: y, z: z, e: e, v: v, morta: v === MORTA, id: idTronco, ped: ped, lote: P.arvores[v], i: ped.vaga * P.arvores[v].porVaga + P.arvores[v].quantos[ped.vaga] - 1, corpo: ped.corpos[ped.corpos.length - 1] });
         feitas++;
       }
     }
@@ -564,7 +615,7 @@ var Pedacos = (function () {
     ped.malha.geometry.dispose(); // quem criou a geometria é quem libera
     for (i = 0; i < ped.ids.length; i++) Colisao.remover(ped.ids[i]);
     esvaziarVaga(ped.vaga);
-    ped.corpos.length = 0;
+    ped.corpos.length = 0; ped.troncos.length = 0;
     delete P.ativos[ped.chave];
     P.descartados++;
   }
@@ -691,6 +742,7 @@ var Pedacos = (function () {
     preparar: preparar, prepararUmPouco: prepararUmPouco, vagaDe: vagaDe, naVista: naVista, enviar: enviar,
     /** Pesos e cor do chão em (x, z, altura, inclinação). O objeto devolvido é reaproveitado: leia logo. */
     chaoEm: chaoEm, sombraEm: sombraEm, receberSombra: receberSombra,
+    repintarSombra: repintarSombra, arvoreDe: arvoreDe, arvorePerto: arvorePerto, tirarArvore: tirarArvore,
     get texSombra() { return S.tex; }, get periodoSombra() { return TAM * LADO; },
     get lotes() { return lotes; },
     /** Joga tudo fora e gera de novo em volta de (x, z). Só fora do laço (testes, mudança no mapa). */

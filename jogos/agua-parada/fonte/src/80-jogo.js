@@ -657,8 +657,13 @@ var Jogo = (function () {
 if (typeof Historia === 'undefined') (function () {
   var PASSOS = [
     { texto: 'objSitio', x: -700, z: 524, raio: 14, fim: 'objFeito' }, { texto: 'objVasculhar', x: -700, z: 520, fim: 'objFezVasculhar', feito: vasculhou, pular: function () { return !Saque.haRecipientes(); } },
-    { texto: 'objComer', fim: 'objFezComer', feito: comeu }, { texto: 'objVila', x: -420, z: 260, raio: 120, fim: 'objFeito' },
+    { texto: 'objComer', fim: 'objFezComer', feito: comeu }, { texto: 'objFerramenta', x: -694, z: 542, fim: 'objFezFerramenta', feito: function () { return Inventario.conta('martelo') > 0; }, pular: semBase },
+    { texto: 'objObra', x: -700, z: 560, fim: 'objFezObra', feito: function () { return pecas() >= 6; }, pular: semBase }, { texto: 'objCama', x: -700, z: 560, fim: 'objFezCama', feito: function () { return !!Estruturas.cama; }, pular: function () { return typeof Estruturas === 'undefined'; } },
+    { texto: 'objVila', x: -420, z: 260, raio: 120, fim: 'objFeito' },
   ];
+  function semBase() { return typeof Base === 'undefined' || typeof Recursos === 'undefined'; }
+  function pecas() { var n = 0; for (var i = 0; i < Base.lotes.length; i++) n += Base.pecas(i).length; return n; }
+  function lugarDe(id) { for (var i = 0; i < PASSOS.length; i++) if (PASSOS[i].texto === id) return i; return id === 'fim' ? PASSOS.length : -1; }
   var n = 0, espera = 0, mostrado = -1, usou = false;
   // Comida ou bebida na mão depois de abrir um móvel; quem não deu sorte passa com três móveis abertos.
   function vasculhou() { return Saque.abertos >= 3 || (Saque.abertos > 0 && Inventario.pilhas().some(function (p) { return p.cat === 'comida' || p.cat === 'agua'; })); }
@@ -681,10 +686,11 @@ if (typeof Historia === 'undefined') (function () {
       var p = PASSOS[n], dx = Jogador.pos.x - p.x, dz = Jogador.pos.z - p.z;
       if (p.raio ? dx * dx + dz * dz < p.raio * p.raio : p.feito()) { n++; Hud.aviso(t(p.fim), 3); mostrar(); }
     },
-    salvar: function () { return { p: n }; },
+    salvar: function () { return { q: n < PASSOS.length ? PASSOS[n].texto : 'fim' }; },
     carregar: function (d) {
-      var v = d && typeof d === 'object' ? d.p : [0, 3, 4][d];   // antes eram só dois passos, num número solto
-      n = Number.isFinite(v) ? limitar(Math.floor(v), 0, PASSOS.length) : 0;
+      // antes era o número do passo, numa lista mais curta; e antes ainda, um número solto
+      var VELHOS = ['objSitio', 'objVasculhar', 'objComer', 'objVila', 'fim'], v = lugarDe(d && typeof d === 'object' ? d.q || VELHOS[d.p] : VELHOS[[0, 3, 4][d]]);
+      n = Math.max(0, v); mostrado = -1;
     },
   });
 })();

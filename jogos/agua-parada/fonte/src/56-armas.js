@@ -290,6 +290,7 @@ var Armas = (function () {
         var mat = Efeitos.impacto(parede, _d.x, _d.y, _d.z, false);
         som(mat === 'metal' ? 'golpe-metal' : mat === 'madeira' ? 'golpe-madeira' : 'golpe-terra', 0.8, parede.x, parede.z);
         if (mat === 'parede' && D !== MAOS) { Efeitos.soltar('faisca', 5, parede.x - _d.x * 0.05, parede.y, parede.z - _d.z * 0.05, -_d.x, 0.5, -_d.z, 3.4, 0.8); som('golpe-metal', 0.4, parede.x, parede.z); }
+        if (typeof Recursos !== 'undefined') Recursos.golpear(parede.id, D.id);   // machado e facão derrubam árvore
         G.trava = 0.04; G.rebate = true; Jogador.tranco(1.4, -G.lado * 1.2);
       }
     }
