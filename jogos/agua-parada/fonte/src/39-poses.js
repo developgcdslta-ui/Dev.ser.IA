@@ -92,6 +92,15 @@
   var ARRASTA = { D: 0.6, frente: 0.5, Ha: 0.018, Hf: 0.3, dobra: 0.4, teto: 0.825, meio: 0.54, puxa: 0.1, bate: -0.12, larga: 0.5, sobe: 0.03 };   // a perna D quase não levanta
   var PERSEGUE = { D: 0.47, frente: 0.48, Ha: 0.02, Hf: 0.25, dobra: 0.85, teto: 0.81, meio: 0.47, puxa: 0.6, bate: -0.25, larga: 0.7, sobe: 0.03 };
   var MANCA = { D: 0.6, frente: 0.46, Ha: 0.028, Hf: 0.3, dobra: 0.5, teto: 0.82, meio: 0.4, puxa: 0.3, bate: -0.15, larga: 0.5, sobe: 0.03 };
+  // Afogados, cada tipo com as suas pernas: o corredor pisca passos curtos, o inchado ginga com os pés abertos,
+  // a sirene desliza quase sem dobrar o joelho e o blindado não tira os pés do chão.
+  var LIGEIRO = { D: 0.52, frente: 0.5, Ha: 0.014, Hf: 0.27, dobra: 0.7, teto: 0.79, meio: 0.47, puxa: 0.9, bate: -0.06, larga: 0.65, sobe: 0.1 };
+  var DISPARA = { D: 0.23, frente: 0.4, Ha: 0.03, Hf: 0.35, dobra: 1.3, teto: 0.79, meio: 0.46, puxa: 0.85, bate: -0.08, larga: 0.95, sobe: 0.8 };
+  var GINGA = { D: 0.66, frente: 0.52, Ha: 0.012, Hf: 0.33, dobra: 0.32, teto: 0.825, meio: 0.5, puxa: 0.9, bate: -0.05, larga: 0.3, sobe: 0.04 };
+  var DESLIZA = { D: 0.62, frente: 0.5, Ha: 0.003, Hf: 0.3, dobra: 0.42, teto: 0.842, meio: 0.5, puxa: 1, bate: -0.12, larga: 0.5, sobe: 0.01 };
+  var DESLIZA2 = { D: 0.44, frente: 0.5, Ha: 0.006, Hf: 0.28, dobra: 0.55, teto: 0.825, meio: 0.5, puxa: 1, bate: -0.12, larga: 0.7, sobe: 0.03 };
+  var CHUMBO = { D: 0.68, frente: 0.52, Ha: 0.03, Hf: 0.36, dobra: 0.14, teto: 0.81, meio: 0.52, puxa: 0.15, bate: -0.03, larga: 0.36, sobe: 0.01 };
+  var CHUMBO2 = { D: 0.5, frente: 0.5, Ha: 0.034, Hf: 0.3, dobra: 0.55, teto: 0.8, meio: 0.48, puxa: 0.4, bate: -0.08, larga: 0.6, sobe: 0.02 };
   var P = { D: 0, a: 0, Ha: 0, Hf: 0, H: 0, dobra: 0, meio: 0, puxa: 1, ciclo: 1, vira: 1, bate: 0, larga: 0, sobe: 0 };  // a passada de agora, já com o ciclo
   function quadrilEm(u) { return P.H + P.Ha * Math.cos(4 * Math.PI * (u - P.Hf)); }
   // Altura do quadril em que a perna ainda alcança o pé pisado em `z` e virado `t`.
@@ -100,12 +109,17 @@
     return TORNOZELO * c - p * s + Math.sqrt(Math.max(0.02, MAIOR * MAIOR - x * x));
   }
   /** Prepara `P`: a mistura `k` de duas passadas num ciclo de `ciclo` metros. */
-  function armar(A, B, k, ciclo, vira) {
+  function armar(A, B, k, ciclo, vira, extra) {
+    var q;
     // andando, passo curto = pé mais tempo no chão e quadril que sobe no meio dele
     var lento = A === ANDA ? (1 - k) * prender((2.26 - ciclo) / 1.1, 0, 1) : 0;
     P.ciclo = ciclo; P.vira = vira; P.D = mescla(A.D, B.D, k) + 0.2 * lento; P.Ha = mescla(A.Ha, B.Ha, k) + 0.01 * lento;
     P.Hf = mescla(A.Hf, B.Hf, k) + 0.05 * lento; P.dobra = mescla(A.dobra, B.dobra, k) - 0.2 * lento; P.meio = mescla(A.meio, B.meio, k); P.puxa = mescla(A.puxa, B.puxa, k);
     P.bate = mescla(A.bate, B.bate, k); P.larga = mescla(A.larga, B.larga, k) - 0.15 * lento; P.sobe = mescla(A.sobe, B.sobe, k);
+    if (extra) {   // mancar da perna D: passo curto nela e o pé que mal sai do chão; água funda: o joelho sobe para vencer o peso
+      q = extra.manca || 0; P.meio -= 0.09 * q; P.puxa = mescla(P.puxa, 0.35, q); P.Ha += 0.012 * q;
+      q = extra.agua || 0; P.dobra += 0.35 * q; P.sobe += 0.3 * q; P.D += 0.08 * q;
+    }
     P.a = P.D * ciclo * mescla(A.frente, B.frente, k);
     P.H = 9; P.H = Math.min(mescla(A.teto, B.teto, k), tetoEm(P.a, P.bate) - 0.004 - P.Ha * Math.cos(4 * Math.PI * P.Hf), tetoEm(P.a - P.D * ciclo, P.larga) - 0.004 - P.Ha * Math.cos(4 * Math.PI * (P.D - P.Hf)));
   }
@@ -147,11 +161,20 @@
     L.ciclo = ciclo; L.D = A.D; L.meio = A.meio;
     return L;
   }
-  var TABELAS = {};
+  var TABELAS = [{}, {}, {}, {}, {}];
   // ciclo (m) de cada passada de tamanho fixo
   var CICLOS = { arrastando: 1.02, perseguindo: 1.9, ferido: 1.25, mancando: 1.33, correndo: 3.5 }, PASSADAS = { arrastando: ARRASTA, perseguindo: PERSEGUE, ferido: MANCA, mancando: MANCA };
-  function daTabela(s, tipo, fase) {
-    var L = TABELAS[tipo] || (TABELAS[tipo] = tabelar(PASSADAS[tipo], CICLOS[tipo])), x = (fase - Math.floor(fase)) * N_TAB, i = Math.min(N_TAB - 1, Math.floor(x)), k = x - i, o = i * 7;
+  // O jeito de cada tipo de Afogado (`M.jeito`): 0 andarilho, 1 corredor, 2 inchado, 3 sirene, 4 blindado. O que falta é do andarilho.
+  var JEITOS = [{},
+    { arrastando: [LIGEIRO, 0.92], correndo: [DISPARA, 3.3] },
+    { arrastando: [GINGA, 0.6], perseguindo: [GINGA, 0.98], mancando: [GINGA, 0.8] },
+    { arrastando: [DESLIZA, 0.98], perseguindo: [DESLIZA2, 2.15] },
+    { arrastando: [CHUMBO, 0.84], perseguindo: [CHUMBO2, 1.75], mancando: [CHUMBO2, 1.3] }];
+  function passadaDe(tipo, j) { var J = j && JEITOS[j][tipo]; return J ? J[0] : PASSADAS[tipo]; }
+  /** Metros por ciclo de uma passada de tamanho fixo, no jeito `j`. */
+  function cicloDe(tipo, j) { var J = j && JEITOS[j][tipo]; return J ? J[1] : CICLOS[tipo]; }
+  function daTabela(s, tipo, fase, j) {
+    var T = TABELAS[j], L = T[tipo] || (T[tipo] = tabelar(passadaDe(tipo, j), cicloDe(tipo, j))), x = (fase - Math.floor(fase)) * N_TAB, i = Math.min(N_TAB - 1, Math.floor(x)), k = x - i, o = i * 7;
     s.pernaE = mescla(L[o], L[o + 7], k); s.canelaE = mescla(L[o + 1], L[o + 8], k); s.canelaEp = mescla(L[o + 2], L[o + 9], k);
     s.pernaD = mescla(L[o + 3], L[o + 10], k); s.canelaD = mescla(L[o + 4], L[o + 11], k); s.canelaDp = mescla(L[o + 5], L[o + 12], k); s.altura = mescla(L[o + 6], L[o + 13], k);
   }
@@ -164,19 +187,19 @@
     if (giro) { // o quadril vira até 46°; o resto do rumo é só o plano da perna, com o pé torcido de volta
       s.pernaY = Math.max(-0.8, Math.min(0.8, giro)); sobra = giro - s.pernaY; s.pernaP = sobra; s.canelaY = -sobra; s.troncoY += s.pernaY * 0.16;
     }
-    armar(A, B, k, M && M.passo > 0 ? M.passo : padrao, sobra ? Math.cos(sobra) : 1);
+    armar(A, B, k, M && M.passo > 0 ? M.passo : padrao, sobra ? Math.cos(sobra) : 1, M);
     pernaEm(fase - 0.25 - P.meio, 1); s.pernaE = _d.coxa; s.canelaE = _d.joelho; s.canelaEp = _d.pe;
     pernaEm(fase - 0.25, P.puxa); s.pernaD = _d.coxa; s.canelaD = _d.joelho; s.canelaDp = _d.pe;
-    ultimoD = P.D;
+    ultimoD = P.D; ultimoMeio = P.meio;
     s.altura = quadrilEm(fase - 0.25) - BONECO.quadril;
   }
   /** Ciclo (metros por duas passadas) natural para a velocidade: passo curto devagar, longo depressa. */
   function ciclo(vel, corrida) { return mescla(0.98 + 0.4 * vel, 1.62 + 0.335 * vel, corrida || 0); }
   /** Quando os pés pousam, na fase 0..1, indo para a frente e para trás: [D, E, D de costas, E de costas]. */
-  var POUSA = new Float32Array(4), ultimoD = 0.5;
-  function pousos(tipo) {
-    var A = PASSADAS[tipo], D = A ? A.D : ultimoD, m = A ? A.meio : 0.5;
-    POUSA[0] = 0.25; POUSA[1] = 0.25 + m; POUSA[2] = 0.25 + D; POUSA[3] = (0.25 + D + m) % 1;
+  var POUSA = new Float32Array(4), ultimoD = 0.5, ultimoMeio = 0.5;
+  function pousos(tipo, j) {
+    var A = passadaDe(tipo, j || 0), D = A ? A.D : ultimoD, m = A ? A.meio : ultimoMeio;
+    POUSA[0] = 0.25; POUSA[1] = (0.25 + m) % 1; POUSA[2] = 0.25 + D; POUSA[3] = (0.25 + D + m) % 1;
     return POUSA;
   }
 
@@ -191,10 +214,11 @@
   // Levantar: senta (0..0,36), firma um joelho (0,68), fica de pé (1).
   var SOBE_COSTAS = { H: [0, 0.115, 0.36, 0.14, 0.52, 0.3, 0.7, 0.5, 1, 0.83], Z: [0, -0.5, 0.36, -0.42, 0.7, -0.1, 1, 0], E: [0, 0.3, 0.36, 0.12, 1, 0.06], D: [0, 0.14, 0.26, 0.06, 0.7, -0.43, 0.8, -0.4, 1, -0.06], T: [0, -1.5, 0.36, 0.32, 0.6, 0.85, 0.8, 0.6, 1, 0.2] };
   var SOBE_BRUCOS = { H: [0, 0.15, 0.36, 0.44, 0.68, 0.5, 1, 0.83], Z: [0, 0.66, 0.36, 0.42, 0.68, 0.2, 1, 0], E: [0, -0.34, 0.36, -0.16, 0.62, 0.2, 1, 0.06], D: [0, -0.28, 0.36, -0.2, 1, -0.06], T: [0, 1.5, 0.36, 1.2, 0.68, 0.7, 1, 0.2] };
+  var ACABA = [0.35, 0, 1, 1], VARIA = 0, DISPARADA = { passo: 3.3, giro: 0 };       // VARIA 0..1: onde ficam as pernas de quem caiu
   function deitar(s, C, f) {
     s.ladoZ = curva(C.Z, f);
     var H = curva(C.H, f), c, b, k;
-    plantar(s, H, curva(C.E, f) - s.ladoZ, curva(C.D, f) - s.ladoZ);
+    k = VARIA * (C === SOBE_COSTAS || C === SOBE_BRUCOS ? positivo(1 - f * 3) : curva(ACABA, f)); plantar(s, H, curva(C.E, f) - s.ladoZ - 0.34 * k, curva(C.D, f) - s.ladoZ + 0.13 * k);
     // o joelho apoia no chão, não entra nele
     for (k = 0; k < 2; k++) {
       c = k ? s.pernaD : s.pernaE; b = c + (k ? s.canelaD : s.canelaE);
@@ -205,27 +229,36 @@
   }
 
   function pose(tipo, fase, saida, mira, M) {
-    var s = saida, a = fase * DP, sn = Math.sin(a), cs = Math.cos(a), k, i, f, q;
+    var s = saida, a = fase * DP, sn = Math.sin(a), cs = Math.cos(a), k, i, f, q, j = M && M.jeito || 0, e = M && M.estica !== undefined ? M.estica : 1;
     for (i = 0; i < CAMPOS.length; i++) s[CAMPOS[i]] = 0;
     s.bracoEz = 0.09; s.bracoDz = -0.09; s.antebracoE = -0.16; s.antebracoD = -0.16; s.pernaEz = 0.035; s.pernaDz = -0.035;
-    f = fase < 0 ? 0 : (fase > 1 ? 1 : fase);
+    f = fase < 0 ? 0 : (fase > 1 ? 1 : fase); VARIA = M && M.varia || 0;
     if (tipo === 'andando' || tipo === 'correndo') {     // a mesma passada: k = 0 andando, 1 correndo
       k = tipo === 'correndo' ? 1 : M ? M.corrida || 0 : 0;
       q = M && M.passo > 0 ? Math.min(1, M.passo / 2.2) : 1;  // passo curto, braço curto
-      s.bracoE = -sn * mescla(0.44 * q, 0.85, k) - 0.05 * k; s.bracoD = sn * mescla(0.44 * q, 0.85, k) - 0.05 * k;
-      s.antebracoE = mescla(-0.3 - 0.24 * q * positivo(sn), -1.35 - 0.25 * sn, k); s.antebracoD = mescla(-0.3 - 0.24 * q * positivo(-sn), -1.35 + 0.25 * sn, k);
+      s.bracoE = -sn * mescla(0.44 * q, 0.78, k) - 0.02 * k; s.bracoD = sn * mescla(0.4 * q, 0.64, k) + 0.06 * k;   // o D leva a arma: balança menos e não sobe até o rosto
+      s.antebracoE = mescla(-0.3 - 0.24 * q * positivo(sn), -1.35 - 0.25 * sn, k); s.antebracoD = mescla(-0.3 - 0.24 * q * positivo(-sn), -1.22 + 0.12 * sn, k);
       s.bracoEz = 0.1 + 0.04 * k; s.bracoDz = -0.1 - 0.04 * k;
-      s.tronco = mescla(0.05 + 0.03 * q, 0.25, k) - mescla(0.014, 0.03, k) * Math.cos(a * 2 + 0.5); s.troncoY = -sn * mescla(0.12 * q, 0.2, k); s.troncoZ = cs * mescla(0.028, 0.035, k);
-      s.cabeca = mescla(-0.03, -0.17, k) + 0.012 * Math.cos(a * 2 + 1.3); s.cabecaY = sn * mescla(0.1 * q, 0.17, k); s.cabecaZ = -cs * mescla(0.02, 0.03, k);
-      s.lado = -cs * mescla(0.022, 0.014, k); s.pernaEz -= s.lado; s.pernaDz -= s.lado;
-      passada(s, fase, ANDA, CORRE, k, M, mescla(2.26, 3.5, k));
+      s.tronco = mescla(0.05 + 0.03 * q, 0.25, k) - mescla(0.014, 0.03, k) * Math.cos(a * 2 + 0.5); s.troncoY = -sn * mescla(0.12 * q, 0.2, k); s.troncoZ = -cs * mescla(0.03, 0.035, k);
+      s.cabeca = mescla(-0.03, -0.17, k) + 0.012 * Math.cos(a * 2 + 1.3); s.cabecaY = sn * mescla(0.1 * q, 0.17, k); s.cabecaZ = cs * mescla(0.022, 0.03, k);
+      s.lado = cs * mescla(0.026, 0.014, k); s.pernaEz -= s.lado; s.pernaDz -= s.lado;
+      passada(s, fase, j ? DISPARA : ANDA, j ? DISPARA : CORRE, k, j ? DISPARADA : M, mescla(2.26, 3.5, k));
+      if (j) {                                             // corredor: atirado para a frente, um braço buscando e o outro largado para trás
+        s.tronco += 0.34 + 0.05 * Math.sin(a + 0.8); s.cabeca -= 0.34; s.cabecaZ += 0.16 * Math.sin(a - 0.6); s.troncoY *= 1.7; s.troncoZ *= 2.2;
+        s.bracoE = mescla(-0.75 - 0.6 * sn, -1.75 - 0.22 * sn, e); s.antebracoE = mescla(-1.15, -0.35, e); s.bracoEz = 0.2 + 0.1 * cs;
+        s.bracoD = mescla(0.5 + 0.45 * Math.sin(a - 0.7), -1.6 + 0.25 * sn, e); s.antebracoD = mescla(-0.5 + 0.25 * cs, -0.45, e); s.bracoDz = -0.32 + 0.12 * cs;
+      } else if (M && M.manca > 0) {                        // o corpo cai para o lado da perna ruim enquanto ela apoia, e a mão vai à coxa
+        q = M.manca; f = fase - 0.25; f -= Math.floor(f); f = f < P.D ? Math.sin(f / P.D * Math.PI) : 0; f *= q;
+        s.troncoZ += 0.15 * f; s.tronco += 0.12 * q + 0.1 * f; s.cabecaZ -= 0.1 * f; s.cabeca -= 0.08 * q; s.lado -= 0.02 * f; s.pernaEz += 0.02 * f; s.pernaDz += 0.02 * f;
+        s.bracoEz += 0.22 * f; s.bracoE = mescla(s.bracoE, s.bracoE * 0.6 - 0.15, q);
+      }
     } else if (tipo === 'agachado') {
       k = sn * 0.01;
       s.pernaEz = 0.14; s.pernaDz = -0.12; s.tronco = 0.5 + k; s.cabeca = -0.42 - k; s.ladoZ = -0.05;
       s.bracoE = -0.78 - sn * 0.02; s.bracoD = -0.62 + sn * 0.02; s.antebracoE = -0.95; s.antebracoD = -1.0;
       plantar(s, 0.655 + 0.004 * sn, 0.34, -0.17);
     } else if (tipo === 'agachado-andando') {
-      s.troncoY = -sn * 0.1; s.lado = -cs * 0.02; s.pernaEz = 0.1; s.pernaDz = -0.1; s.tronco = 0.52 + 0.02 * Math.cos(a * 2); s.cabeca = -0.43; s.cabecaY = sn * 0.08;
+      s.troncoY = -sn * 0.1; s.lado = cs * 0.02; s.pernaEz = 0.1; s.pernaDz = -0.1; s.tronco = 0.52 + 0.02 * Math.cos(a * 2); s.cabeca = -0.43; s.cabecaY = sn * 0.08;
       s.bracoE = -0.75 - sn * 0.15; s.bracoD = -0.6 + sn * 0.15; s.antebracoE = -0.95; s.antebracoD = -1.0;
       passada(s, fase, AGACHA, AGACHA, 0, M, 1.1);
     } else if (tipo === 'pulando') {                     // 0 = saiu do chão, 0,5 = no alto, 1 = vai tocar
@@ -253,21 +286,25 @@
       k = curva(BOTE, f);
       s.bracoD = curva(GOLPE_BRACO, f) * 0.8; s.bracoDz = curva(GOLPE_ABRE, f) - 0.15; s.antebracoD = -0.5 + 0.3 * k; s.bracoE = -0.7 - 0.45 * k; s.antebracoE = -0.6; s.bracoEz = 0.15;
       s.troncoY = curva(GOLPE_GIRO, f); s.tronco = 0.16 + 0.3 * k; s.cabeca = -0.12 * k; s.cabecaY = -s.troncoY * 0.7; s.cabecaZ = 0.12;
-      s.pernaE = -0.15 - 0.35 * k; s.canelaE = 0.2 + 0.25 * k; s.pernaD = 0.15 + 0.2 * k; s.canelaD = 0.18; assentar(s);
+      s.pernaE = -0.15 - 0.35 * k; s.canelaE = 0.2 + 0.25 * k; s.pernaD = 0.15 + 0.2 * k; s.canelaD = 0.18; if (j) bater(s, j, k, f); assentar(s);
     } else if (tipo === 'arrastando') {                  // Afogado andando: puxa a perna direita, torto
-      daTabela(s, tipo, fase); s.pernaDz = -0.09;
-      s.tronco = 0.24 + 0.05 * Math.cos(a * 2 + 0.6); s.troncoZ = 0.1 + 0.09 * cs; s.troncoY = -0.12 - 0.13 * sn; s.lado = -0.03 * cs; s.pernaEz -= s.lado; s.pernaDz -= s.lado;
+      daTabela(s, tipo, fase, j);
+      if (j) { vagar(s, j, a, sn, cs); return s; }
+      s.pernaDz = -0.09;
+      s.tronco = 0.24 + 0.05 * Math.cos(a * 2 + 0.6); s.troncoZ = 0.1 - 0.09 * cs; s.troncoY = -0.12 - 0.13 * sn; s.lado = 0.035 * cs; s.pernaEz -= s.lado; s.pernaDz -= s.lado;
       s.cabeca = 0.1 + 0.05 * Math.sin(a * 2); s.cabecaZ = 0.26 + 0.06 * sn; s.cabecaY = 0.12;
       s.bracoE = -0.54 + 0.1 * Math.sin(a + 0.8); s.antebracoE = -0.75 - 0.1 * cs; s.bracoEz = 0.14; s.bracoD = -0.12 + 0.2 * Math.sin(a - 0.5); s.antebracoD = -0.22; s.bracoDz = -0.16;
     } else if (tipo === 'perseguindo' || tipo === 'mancando') { // o mesmo corpo, mais depressa, braços à frente
-      daTabela(s, tipo, fase);
-      s.tronco = 0.38 + 0.05 * Math.cos(a * 2); s.troncoZ = 0.05 + 0.08 * cs; s.troncoY = -0.16 * sn; s.lado = -0.03 * cs; s.pernaEz -= s.lado; s.pernaDz -= s.lado; s.cabeca = -0.22; s.cabecaZ = 0.18 + 0.05 * sn;
-      s.bracoE = -1.35 + 0.14 * sn; s.antebracoE = -0.4; s.bracoEz = 0.08; s.bracoD = -1.05 - 0.16 * sn; s.antebracoD = -0.7; s.bracoDz = -0.12;
-      if (tipo === 'mancando') { s.troncoZ -= 0.14 * positivo(cs) + 0.04; s.tronco += 0.12 * positivo(-sn); s.bracoD += 0.5; }
+      daTabela(s, tipo, fase, j);
+      if (j > 1) { cacar(s, j, a, sn, cs, e); return s; }
+      // de longe os braços vêm largos e baixos; sobem conforme chega perto
+      s.tronco = 0.38 + 0.05 * Math.cos(a * 2); s.troncoZ = 0.05 - 0.08 * cs; s.troncoY = -0.16 * sn; s.lado = 0.03 * cs; s.pernaEz -= s.lado; s.pernaDz -= s.lado; s.cabeca = -0.22; s.cabecaZ = 0.18 + 0.05 * sn;
+      s.bracoE = mescla(-0.62, -1.42, e) + mescla(0.3, 0.13, e) * Math.sin(a - 0.5); s.antebracoE = mescla(-0.75, -0.35, e); s.bracoEz = 0.1; s.bracoD = mescla(-0.2, -1.2, e) - mescla(0.34, 0.15, e) * Math.sin(a - 0.5); s.antebracoD = mescla(-0.5, -0.55, e); s.bracoDz = -0.14;
+      if (tipo === 'mancando') { s.troncoZ += 0.14 * positivo(-cs) + 0.02; s.tronco += 0.12 * positivo(-sn); s.bracoD += 0.5; }
     } else if (tipo === 'agarrando') {                   // bote com os dois braços
       k = curva(BOTE, f);
       s.bracoE = -0.95 - 0.75 * k; s.bracoD = -0.85 - 0.8 * k; s.antebracoE = -0.9 + 0.68 * k; s.antebracoD = -0.8 + 0.6 * k; s.bracoEy = 0.2 - 0.42 * k; s.bracoDy = -0.2 + 0.42 * k; s.bracoEz = 0.28 - 0.2 * k; s.bracoDz = -0.28 + 0.2 * k;
-      s.tronco = 0.16 + 0.36 * k; s.cabeca = -0.05 - 0.3 * k; s.cabecaZ = 0.2 - 0.1 * k; s.pernaE = -0.12 - 0.5 * k; s.canelaE = 0.2 + 0.35 * k; s.pernaD = 0.12 + 0.3 * k; s.canelaD = 0.2; assentar(s);
+      s.tronco = 0.16 + 0.36 * k; s.cabeca = -0.05 - 0.3 * k; s.cabecaZ = 0.2 - 0.1 * k; s.pernaE = -0.12 - 0.5 * k; s.canelaE = 0.2 + 0.35 * k; s.pernaD = 0.12 + 0.3 * k; s.canelaD = 0.2; if (j) bater(s, j, k, f); assentar(s);
     } else if (tipo === 'caido') {                       // de costas: os joelhos cedem, senta e o tronco bate por último
       deitar(s, QUEDA_COSTAS, f);
       k = f < 0.34 ? 0 : (f - 0.34) / 0.66; q = quique(fase);
@@ -297,22 +334,129 @@
     } else if (tipo === 'parado-afogado') {              // balança, ombros caídos, cabeça de lado
       s.tronco = 0.2 + 0.03 * sn; s.troncoZ = 0.05 * Math.sin(a + 1); s.troncoY = 0.06 * cs; s.cabeca = 0.2 + 0.05 * Math.sin(a + 0.7); s.cabecaZ = 0.24 + 0.05 * cs; s.cabecaY = 0.1 * sn;
       s.bracoE = -0.22 + 0.05 * sn; s.bracoD = -0.14 - 0.05 * sn; s.antebracoE = -0.28; s.antebracoD = -0.18; s.lado = 0.015 * sn;
-      firmar(s, 0.835, 0.1, -0.08, sn);
+      firmar(s, 0.835, 0.1, -0.08, sn); if (j) esperar(s, j, a, sn, cs);
     } else if (tipo === 'parado-afogado-2') {            // o peso na outra perna, um ombro caído, um joelho mole
       s.tronco = 0.12 + 0.025 * sn; s.troncoZ = -0.14 + 0.04 * Math.sin(a + 0.6); s.troncoY = 0.22 + 0.05 * cs; s.cabeca = 0.28 + 0.05 * Math.sin(a + 1.2); s.cabecaZ = -0.3 + 0.05 * cs; s.cabecaY = -0.18 + 0.06 * sn;
       s.bracoE = 0.06 + 0.06 * sn; s.bracoD = -0.42 - 0.05 * cs; s.antebracoE = -0.12; s.antebracoD = -0.62; s.bracoDz = -0.16; s.lado = -0.03 + 0.014 * sn; s.pernaEz = 0.06;
-      firmar(s, 0.838, -0.16, 0.07, sn); s.canelaE += 0.16; s.pernaE -= 0.1;
+      firmar(s, 0.838, -0.16, 0.07, sn); s.canelaE += 0.16; s.pernaE -= 0.1; if (j) esperar(s, j, a, sn, cs);
     } else if (tipo === 'parado-afogado-3') {            // curvado para a frente, os braços pendurados, a cabeça solta
       s.tronco = 0.56 + 0.05 * sn; s.troncoZ = 0.05 * cs; s.troncoY = -0.1 + 0.07 * Math.sin(a + 0.5); s.cabeca = 0.3 + 0.08 * Math.sin(a + 0.9); s.cabecaZ = 0.14 + 0.08 * cs;
       s.bracoE = -0.54 + 0.1 * Math.sin(a + 0.4); s.bracoD = -0.48 + 0.1 * Math.sin(a + 0.9); s.antebracoE = -0.12; s.antebracoD = -0.2; s.lado = 0.016 * sn; s.ladoZ = -0.1; s.pernaEz = 0.09; s.pernaDz = -0.09;
-      firmar(s, 0.8, 0.15, 0.04, sn);
+      firmar(s, 0.8, 0.15, 0.04, sn); if (j) esperar(s, j, a, sn, cs);
     } else {                                             // 'parado': respira
       s.tronco = 0.02 + sn * 0.014; s.troncoZ = 0.008 * cs; s.cabeca = -0.015 - sn * 0.012;
       s.bracoE = -0.03 + sn * 0.02; s.bracoD = -0.05 - sn * 0.015; s.bracoEz = 0.11 + sn * 0.014; s.bracoDz = -0.11 - sn * 0.014; s.antebracoE = -0.24 - sn * 0.02; s.antebracoD = -0.28 - sn * 0.02;
-      s.pernaEz = 0.06; s.pernaDz = -0.07; plantar(s, 0.852 + 0.002 * sn, 0.04, -0.03);
+      s.pernaEz = 0.06; s.pernaDz = -0.075; plantar(s, 0.85 + 0.002 * sn, 0.075, -0.05);
     }
     return s;
   }
+  // ── o jeito de cada tipo de Afogado (1 corredor, 2 inchado, 3 sirene, 4 blindado) ─────────
+  function vagar(s, j, a, sn, cs) {
+    if (j === 1) {         // encolhido e nervoso: mãos junto ao peito, a cabeça espiando para a frente
+      s.tronco = 0.46 + 0.04 * Math.cos(a * 2); s.troncoZ = -0.05 * cs; s.troncoY = -0.12 * sn; s.lado = 0.02 * cs; s.cabeca = -0.36 + 0.06 * Math.sin(a * 2 + 1); s.cabecaZ = 0.1 + 0.05 * sn; s.cabecaY = 0.14 * sn;
+      s.bracoE = -0.42 - 0.14 * Math.sin(a - 0.6); s.antebracoE = -1.72; s.bracoEz = 0.2; s.bracoEy = -0.3; s.bracoD = -0.3 + 0.14 * Math.sin(a - 0.6); s.antebracoD = -1.95; s.bracoDz = -0.22; s.bracoDy = 0.35;
+    } else if (j === 2) {  // ginga: o peso todo vai para cada perna, a barriga puxa para a frente e as costas seguram
+      s.tronco = -0.05 + 0.03 * Math.cos(a * 2); s.troncoZ = -0.19 * cs; s.troncoY = -0.16 * sn; s.lado = 0.062 * cs; s.pernaEz = 0.13; s.pernaDz = -0.13; s.cabeca = 0.2; s.cabecaZ = 0.13 * Math.cos(a - 0.7); s.cabecaY = 0.05;
+      s.bracoE = -0.12 + 0.16 * Math.sin(a - 0.8); s.antebracoE = -0.3; s.bracoEz = 0.3 - 0.08 * Math.cos(a - 0.6); s.bracoD = -0.12 - 0.16 * Math.sin(a - 0.8); s.antebracoD = -0.36; s.bracoDz = -0.3 - 0.08 * Math.cos(a - 0.6);
+    } else if (j === 3) {  // ereta, quase não balança; a cabeça caiu no ombro e ficou
+      s.tronco = 0.0; s.troncoZ = -0.018 * cs; s.troncoY = -0.04 * sn; s.lado = 0.012 * cs; s.cabeca = 0.14; s.cabecaZ = 0.6 + 0.03 * Math.cos(a - 1); s.cabecaY = -0.2;
+      s.bracoE = 0.05 + 0.04 * sn; s.antebracoE = -0.07; s.bracoEz = 0.05; s.bracoD = 0.05 - 0.04 * sn; s.antebracoD = -0.07; s.bracoDz = -0.05;
+    } else {               // blindado: cada passo custa; o tronco mergulha quando o pé bate, os ombros vão junto
+      s.tronco = 0.3 + 0.1 * Math.cos(a * 2 - 3.6); s.troncoZ = -0.1 * cs; s.troncoY = -0.2 * sn; s.lado = 0.045 * cs; s.pernaEz = 0.08; s.pernaDz = -0.08; s.cabeca = 0.16 + 0.07 * Math.cos(a * 2 - 4.4); s.cabecaZ = 0.1 * Math.cos(a - 0.8);
+      s.bracoE = -0.3 - 0.2 * Math.sin(a - 0.7); s.antebracoE = -0.22; s.bracoEz = 0.2; s.bracoD = -0.3 + 0.2 * Math.sin(a - 0.7); s.antebracoD = -0.22; s.bracoDz = -0.2;
+    }
+    s.pernaEz -= s.lado; s.pernaDz -= s.lado;
+  }
+  function cacar(s, j, a, sn, cs, e) {
+    if (j === 2) {         // rola o corpo de uma perna para a outra, de braços abertos
+      s.tronco = 0.1 + 0.04 * Math.cos(a * 2); s.troncoZ = -0.24 * cs; s.troncoY = -0.24 * sn; s.lado = 0.075 * cs; s.pernaEz = 0.14; s.pernaDz = -0.14; s.cabeca = -0.02; s.cabecaZ = 0.17 * Math.cos(a - 0.7);
+      s.bracoE = mescla(-0.4, -1.3, e) + 0.18 * Math.sin(a - 0.7); s.antebracoE = -0.42; s.bracoEz = mescla(0.42, 0.26, e) - 0.12 * Math.cos(a - 0.6); s.bracoD = mescla(-0.4, -1.3, e) - 0.18 * Math.sin(a - 0.7); s.antebracoD = -0.42; s.bracoDz = -mescla(0.42, 0.26, e) - 0.12 * Math.cos(a - 0.6);
+    } else if (j === 3) {  // vem reta e depressa, os braços ficam para trás; só os ergue em cima do jogador
+      s.tronco = 0.1; s.troncoZ = -0.025 * cs; s.troncoY = -0.07 * sn; s.lado = 0.014 * cs; s.cabeca = -0.02; s.cabecaZ = 0.58 + 0.04 * Math.cos(a - 1); s.cabecaY = -0.12;
+      s.bracoE = mescla(0.42, -1.5, e) + 0.05 * sn; s.antebracoE = -0.12; s.bracoEz = mescla(0.26, 0.1, e); s.bracoD = mescla(0.42, -1.4, e) - 0.05 * sn; s.antebracoD = -0.12; s.bracoDz = -mescla(0.26, 0.1, e);
+    } else {               // blindado: ombro na frente, como quem empurra uma porta
+      s.tronco = 0.46 + 0.09 * Math.cos(a * 2 - 3.4); s.troncoZ = -0.12 * cs; s.troncoY = 0.2 - 0.22 * sn; s.lado = 0.05 * cs; s.pernaEz = 0.08; s.pernaDz = -0.08; s.cabeca = -0.24 + 0.06 * Math.cos(a * 2 - 4.2); s.cabecaY = -0.16; s.cabecaZ = 0.08 * Math.cos(a - 0.8);
+      s.bracoE = mescla(-0.35, -1.15, e) - 0.32 * Math.sin(a - 0.6); s.antebracoE = mescla(-0.9, -0.5, e); s.bracoEz = 0.2; s.bracoD = mescla(-0.35, -1.15, e) + 0.32 * Math.sin(a - 0.6); s.antebracoD = mescla(-0.9, -0.5, e); s.bracoDz = -0.2;
+    }
+    s.pernaEz -= s.lado; s.pernaDz -= s.lado;
+  }
+  function esperar(s, j, a, sn, cs) {
+    if (j === 1) { s.tronco += 0.2; s.cabeca -= 0.36; s.bracoE -= 0.2; s.antebracoE = -1.55; s.bracoEy = -0.3; s.bracoD -= 0.2; s.antebracoD = -1.7; s.bracoDy = 0.3; abaixar(s, 0.045 + 0.012 * sn); }
+    else if (j === 2) { s.tronco = s.tronco * 0.35 - 0.1 + 0.02 * sn; s.troncoZ = s.troncoZ * 0.6 + 0.05 * cs; s.cabeca += 0.06; s.bracoEz += 0.22 + 0.03 * sn; s.bracoDz -= 0.22 + 0.03 * sn; s.pernaEz += 0.08; s.pernaDz -= 0.08; }
+    else if (j === 3) { s.tronco = 0.01 + 0.008 * sn; s.troncoZ = 0.03 * cs; s.troncoY *= 0.3; s.cabeca = 0.14; s.cabecaZ = 0.62 + 0.04 * sn; s.cabecaY = -0.2; s.bracoE = 0.02; s.bracoD = 0.02; s.antebracoE = -0.05; s.antebracoD = -0.05; s.bracoEz = 0.05; s.bracoDz = -0.05; }
+    else { s.tronco += 0.08; s.cabeca += 0.12; s.bracoE = -0.34 + 0.05 * sn; s.bracoD = -0.34 - 0.05 * sn; s.antebracoE = -0.12; s.antebracoD = -0.12; s.bracoEz = 0.18; s.bracoDz = -0.18; s.pernaEz += 0.03; s.pernaDz -= 0.03; }
+  }
+  // O golpe de cada um. `k` = o bote (0 → 1 → 0), `f` = a fase: a hora em que pega é a mesma de todos.
+  function bater(s, j, k, f) {
+    var alto = f < 0.32 ? f / 0.32 : f < 0.5 ? 1 - (f - 0.32) / 0.18 : 0;
+    if (j === 1) { s.tronco += 0.12 * k + 0.1; s.cabeca -= 0.3 * k + 0.12; s.troncoY *= 1.4; s.bracoEz += 0.12; s.pernaE -= 0.18 * k; s.canelaE += 0.3 * k; s.canelaD += 0.2 * k; }
+    else if (j === 2) { s.tronco += 0.2 * k - 0.26 * alto; s.troncoY *= 0.5; s.bracoEz += 0.5 * alto + 0.15; s.bracoDz -= 0.5 * alto + 0.15; s.pernaEz += 0.09; s.pernaDz -= 0.09; }
+    else if (j === 3) { s.tronco *= 0.55; s.cabecaZ = 0.55; s.cabeca += 0.1; s.antebracoE += 0.25; s.antebracoD += 0.15; s.troncoY *= 0.6; }
+    else { s.tronco += 0.16 * k - 0.1 * alto; s.troncoZ += 0.12 * alto; s.cabeca += 0.08; s.canelaE += 0.22 * k; s.pernaE -= 0.12 * k; s.canelaD += 0.12 * k; }
+  }
+
+  // ── braço que alcança um ponto ───────────────────────────────────────────────────────────
+  var A1 = BONECO.braco, A2 = BONECO.mao;
+  /**
+   * Leva a mão ao ponto (x, y, z) do TRONCO (origem no quadril, z para a frente), misturando `k` com a pose. `lado` 'E' ou 'D';
+   * `abre` = quanto o cotovelo se afasta do corpo (rad). Ponto longe demais: o braço estica até onde dá.
+   */
+  function alcancar(s, lado, x, y, z, abre, k) {
+    var e = lado === 'E', vx = x - (e ? 1 : -1) * BONECO.ombroX, vy = y - BONECO.ombro, d2 = vx * vx + vy * vy + z * z, d = Math.sqrt(d2), M2 = (A1 + A2) * 0.995;
+    if (d > M2) { vx *= M2 / d; vy *= M2 / d; z *= M2 / d; d = M2; d2 = d * d; } else if (d < 0.12) { d = 0.12; d2 = 0.0144; }
+    var dobra = -Math.acos(prender((d2 - A1 * A1 - A2 * A2) / (2 * A1 * A2), -1, 1)), hy = A1 + A2 * Math.cos(dobra), hz = -A2 * Math.sin(dobra);
+    var rz = e ? abre : -abre, g = Math.acos(prender(-vy / (d * Math.cos(rz)), -1, 1)), rx = Math.atan2(hz, hy) - g;
+    var ry = Math.atan2(vx, z) - Math.atan2(d * Math.cos(g) * Math.sin(rz), d * Math.sin(g));
+    ry -= Math.round(ry / DP) * DP;
+    if (e) { s.bracoE = mescla(s.bracoE, rx, k); s.bracoEy = mescla(s.bracoEy, ry, k); s.bracoEz = mescla(s.bracoEz, rz, k); s.antebracoE = mescla(s.antebracoE, dobra, k); }
+    else { s.bracoD = mescla(s.bracoD, rx, k); s.bracoDy = mescla(s.bracoDy, ry, k); s.bracoDz = mescla(s.bracoDz, rz, k); s.antebracoD = mescla(s.antebracoD, dobra, k); }
+  }
+  /**
+   * O que as mãos fazem, por cima de qualquer pose: `nome` do gesto, `t` = segundos desde que começou, `dura` = os que ele
+   * leva (0 = enquanto durar), `k` = 0..1 de mistura, `alto` = altura do que se mexe: 0 no chão, 1 na cintura, 2 no peito.
+   */
+  function gesto(s, nome, t, dura, k, alto) {
+    var u = dura > 0 ? prender(t / dura, 0, 1) : 0, q, w, p;
+    if (nome === 'vasculhar') {          // uma mão afasta, a outra procura; de tempos em tempos troca de lado
+      q = Math.sin(t * 7.4); w = Math.sin(t * 3.1 + 1); p = alto > 1 ? 0.5 : alto > 0 ? 0.26 : 0.1;
+      s.tronco = mescla(s.tronco, (alto > 1 ? 0.16 : alto > 0 ? 0.5 : 0.62) + 0.04 * w, k); s.troncoY += k * 0.17 * w; s.troncoZ += k * 0.05 * q * w;
+      s.cabeca = mescla(s.cabeca, (alto > 1 ? 0.12 : 0.22) + 0.05 * q, k); s.cabecaY = mescla(s.cabecaY, -0.3 * w, k); s.cabecaZ += k * 0.08 * w;
+      alcancar(s, 'E', 0.13 + 0.09 * w, p + 0.07 * positivo(q), 0.46 + 0.08 * Math.sin(t * 7.4 + 0.8), 0.25, k);
+      alcancar(s, 'D', -0.13 + 0.09 * w, p + 0.07 * positivo(-q), 0.46 - 0.08 * Math.sin(t * 7.4 + 0.8), 0.25, k);
+    } else if (nome === 'enfaixar') {    // o antebraço direito atravessado; a esquerda dá as voltas da atadura e puxa
+      q = t * 8.2; w = Math.exp(-Math.pow((t % 1.53 - 1.4) / 0.09, 2));
+      s.tronco = mescla(s.tronco, 0.14, k); s.cabeca = mescla(s.cabeca, 0.42, k); s.cabecaY = mescla(s.cabecaY, -0.1, k); s.troncoY += k * 0.05 * Math.sin(q);
+      alcancar(s, 'D', 0.06, 0.3, 0.32, 0.5, k);
+      alcancar(s, 'E', 0.0 + 0.16 * w, 0.31 + 0.085 * Math.cos(q) * (1 - w), 0.29 + 0.085 * Math.sin(q) * (1 - w), 0.55, k);
+    } else if (nome === 'comer') {       // três mordidas
+      q = 0.5 - 0.5 * Math.cos(u * Math.PI * 6);
+      s.cabeca = mescla(s.cabeca, 0.24 - 0.12 * q + 0.03 * Math.sin(t * 19), k); s.tronco += k * 0.05;
+      alcancar(s, 'E', 0.1 - 0.09 * q, 0.38 + 0.29 * q, 0.31 - 0.175 * q, 0.6, k);
+    } else if (nome === 'beber' || nome === 'engolir') {   // leva à boca, joga a cabeça para trás, limpa e abaixa
+      q = curva(nome === 'beber' ? VIRA_COPO : VIRA_PILULA, u);
+      s.cabeca = mescla(s.cabeca, 0.12 - 0.66 * q, k); s.tronco -= k * 0.12 * q;
+      alcancar(s, 'E', 0.09 - 0.08 * q, 0.42 + 0.31 * q, 0.3 - 0.235 * q, 0.42 + 0.5 * q, k);
+    } else if (nome === 'beber-agua') {  // no poço ou na beira: as duas mãos em concha
+      q = positivo(Math.sin(t * 4.2 - 0.9));
+      s.tronco = mescla(s.tronco, 0.66 - 0.34 * q, k); s.cabeca = mescla(s.cabeca, 0.16 - 0.3 * q, k);
+      alcancar(s, 'E', 0.05, 0.12 + 0.5 * q, 0.44 - 0.25 * q, 0.35, k); alcancar(s, 'D', -0.05, 0.12 + 0.5 * q, 0.44 - 0.25 * q, 0.35, k);
+    } else if (nome === 'pegar') {       // agachado: a esquerda desce ao chão e volta para a mochila
+      q = curva(PEGA, u);
+      s.tronco = mescla(s.tronco, 0.42 + 0.42 * q, k); s.cabeca = mescla(s.cabeca, 0.1 + 0.12 * q, k); s.troncoY -= k * 0.22 * q;
+      alcancar(s, 'E', 0.12, 0.28 - 0.36 * q, 0.34 + 0.12 * q, 0.2, k);
+    } else if (nome === 'porta') {       // a mão vai à maçaneta e empurra com o ombro; `alto` 0 = puxa para fechar
+      q = curva(alto ? EMPURRA : PUXA, u);
+      s.troncoY += k * (alto ? -0.34 : 0.26) * q; s.tronco += k * (alto ? 0.12 : -0.08) * q; s.cabecaY += k * (alto ? 0.26 : -0.2) * q;
+      alcancar(s, 'E', 0.1, 0.27 + (alto ? 0.12 : 0) * q, 0.42 + (alto ? 0.2 : -0.16) * q, 0.25, k);
+    } else if (nome === 'arfar') {       // sem fôlego: curvado, a esquerda no joelho, os ombros subindo e descendo
+      q = Math.sin(t * 7.2);
+      s.tronco = mescla(s.tronco, 0.5 + 0.06 * q, k); s.cabeca = mescla(s.cabeca, 0.04 - 0.1 * q, k); s.bracoD = mescla(s.bracoD, -0.5 - 0.05 * q, k); s.bracoDz = mescla(s.bracoDz, -0.2, k); s.antebracoD = mescla(s.antebracoD, -0.2, k);
+      alcancar(s, 'E', 0.17, -0.06 - 0.03 * q, 0.31, 0.3, k);
+    }
+  }
+  var VIRA_COPO = [0, 0, 0.16, 0.1, 0.42, 1, 0.72, 1, 0.88, 0.3, 1, 0], VIRA_PILULA = [0, 0, 0.3, 0.55, 0.45, 1, 0.65, 0.9, 0.85, 0, 1, 0], PEGA = [0, 0, 0.42, 1, 0.55, 1, 0.9, 0, 1, 0];
+  var EMPURRA = [0, 0, 0.25, 0.05, 0.6, 1, 0.8, 0.9, 1, 0.4], PUXA = [0, 0, 0.3, 0, 0.65, 1, 1, 0.9];
+
   var GOLPE_EQUILIBRA = [0, -0.55, 0.32, -0.9, 0.52, 0.3, 0.72, 0.2, 1, -0.55];
   function quique(f) { return f <= 1 ? 0 : f < 1.3 ? 0.07 * Math.sin((f - 1) / 0.3 * Math.PI) : 0; }   // 4°
   // Pés parados enquanto o quadril balança para os lados.
@@ -347,8 +491,9 @@
     }
     // o peso vai para uma perna; a outra amolece o joelho
     w = deVezEm(t, 5.2, 1.1, 0.8, semente) * q;
-    s.lado += w * 0.034; s.pernaEz -= w * 0.039; s.pernaDz -= w * 0.039; s.troncoZ -= w * 0.05; s.cabecaZ += w * 0.035;
-    if (w > 0) { s.canelaD += w * 0.22; s.pernaD -= w * 0.12; } else { s.canelaE -= w * 0.22; s.pernaE += w * 0.12; }
+    s.lado += w * 0.05; s.pernaEz -= w * 0.057; s.pernaDz -= w * 0.057; s.troncoZ += w * 0.075; s.cabecaZ -= w * 0.06; s.troncoY += w * 0.09;
+    if (w > 0) { s.canelaD += w * 0.34; s.pernaD -= w * 0.19; } else { s.canelaE -= w * 0.34; s.pernaE += w * 0.19; }
+    s.bracoE += 0.05 * q * Math.sin(t * 0.83); s.antebracoE -= q * (0.16 + 0.12 * Math.sin(t * 0.61)); s.antebracoD -= q * 0.1; s.tronco += q * 0.03 * Math.sin(t * 0.47);
     w = deVezEm(t + 1.7, 3.7, 0.6, 0.45, semente + 4) * q;
     s.cabecaY += w * 0.62; s.troncoY += w * 0.16; s.cabeca += 0.08 * Math.abs(w) - 0.1 * q * Math.abs(deVezEm(t, 7.9, 0.8, 0.3, semente + 7));
   }
@@ -408,11 +553,36 @@
     return saida;
   }
 
+  var _ombroD = new THREE.Matrix4(), _cotoveloD = [null, null, null, null, null, null, null, new THREE.Matrix4()], _cano = new THREE.Matrix4(), _tronco = new THREE.Matrix4(), _segura = new THREE.Vector3();
+  /**
+   * Leva a mão esquerda à arma longa `id`, esteja a direita onde estiver. `k` = 0..1. O braço nem sempre chega ao
+   * guarda-mão: a mão então desliza pelo cano até onde alcança e, se nem assim, o braço direito traz a arma mais para
+   * a frente do peito. Apontando, só desliza: a mira não sai do lugar. Chame por último, com o braço direito já pronto.
+   */
+  function segurar(s, id, k) {
+    var info = k > 0.001 && id ? Malhas.armaInfo(id) : null, A, R = (A1 + A2) * 0.985, n, x, y, z, dx, dy, dz, a, b, c, t, falta;
+    if (!info || !info.apoio) return;
+    A = info.apoio;
+    for (n = 0; n < 4; n++) {
+      parteEm(_tronco, -BONECO.ombroX, BONECO.ombro, 0, s.bracoD, s.bracoDy, s.bracoDz, _ombroD);
+      parteEm(_ombroD, 0, -BONECO.braco, 0, s.antebracoD, 0, 0, _cotoveloD[7]);
+      armaNaMao(s, _cotoveloD, _cano, id);
+      _segura.set(A.x, A.y - 0.02, A.z).applyMatrix4(_cano); x = _segura.x - BONECO.ombroX; y = _segura.y - BONECO.ombro; z = _segura.z;
+      _segura.set(A.x, A.y - 0.02, A.z * 0.55).applyMatrix4(_cano); dx = _segura.x - BONECO.ombroX - x; dy = _segura.y - BONECO.ombro - y; dz = _segura.z - z;
+      a = dx * dx + dy * dy + dz * dz; b = x * dx + y * dy + z * dz; c = x * x + y * y + z * z - R * R;
+      if (c <= 0) t = 0; else { t = b * b - a * c; t = t > 0 && b < 0 ? Math.min(1, (-b - Math.sqrt(t)) / a) : prender(-b / a, 0, 1); }
+      x += dx * t; y += dy * t; z += dz * t; falta = Math.sqrt(x * x + y * y + z * z) - R;
+      if (falta < 0.004 || n === 3) break;
+      s.bracoDy += falta * 2.4 * k;
+    }
+    alcancar(s, 'E', x + BONECO.ombroX, y + BONECO.ombro, z, -0.3, k);
+  }
+  Malhas.segurar = segurar;
   Malhas.pose = pose;
   Malhas.poseDupla = poseDupla;
   Malhas.boneco = boneco;
   Malhas.CAMPOS = CAMPOS; Malhas.assentar = assentar; Malhas.abaixar = abaixar; Malhas.viver = viver;
-  Malhas.ciclo = ciclo; Malhas.CICLOS = CICLOS; Malhas.pousos = pousos;
+  Malhas.ciclo = ciclo; Malhas.CICLOS = CICLOS; Malhas.cicloDe = cicloDe; Malhas.alcancar = alcancar; Malhas.gesto = gesto; Malhas.pousos = pousos;
   Malhas.armaNaMao = armaNaMao;
   Malhas.poses = ['parado', 'andando', 'correndo', 'agachado', 'agachado-andando', 'pulando', 'ferido', 'mirando', 'mirando-curta', 'golpeando',
     'parado-afogado', 'parado-afogado-2', 'parado-afogado-3', 'arrastando', 'perseguindo', 'mancando', 'atacando', 'agarrando', 'caindo', 'caido', 'levantando', 'levantando-brucos'];

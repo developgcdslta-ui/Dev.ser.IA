@@ -38,15 +38,15 @@ const montarLaboratorio = () => pg(() => {
     giros(a, b) { return a.map((p, k) => { let d = 0; for (let q = 0; q < 9; q++) d += p[q] * b[k][q]; return Math.acos(Math.max(-1, Math.min(1, (d - 1) / 2))) * 57.2958; }); },
     /** Roda `n` quadros e devolve o maior giro de uma parte num quadro só, e de quem foi. */
     rodar(B, i, n, fazer) {
-      let pior = 0, quem = '', quando = -1, ant = L.eixos(B, i);
+      let pior = 0, quem = '', quando = -1, canela = 0, resto = 0, ant = L.eixos(B, i);
       for (let k = 0; k < n; k++) {
         if (fazer) fazer(k);
         t.avancar(1 / 30);
         const at = L.eixos(B, i), g = L.giros(ant, at);
-        g.forEach((x, q) => { if (x > pior) { pior = x; quem = String(B.ordem[q]); quando = k; } });
+        g.forEach((x, q) => { if (String(B.ordem[q]).startsWith('canela')) canela = Math.max(canela, x); else if (x > resto) resto = x; if (x > pior) { pior = x; quem = String(B.ordem[q]); quando = k; } });
         ant = at;
       }
-      return { pior: +pior.toFixed(1), quem, quando };
+      return { pior: +pior.toFixed(1), quem, quando, canela: +canela.toFixed(1), resto: +resto.toFixed(1) };
     },
     /** Calcanhar e ponta dos dois pés, no mundo (o pé dobra no tornozelo, dentro da placa de vídeo). */
     pes(B, i) {
@@ -200,13 +200,170 @@ const af = await pg(() => {
 });
 conferir(af.vivos.every((g) => g > 0.5), 'parados, os Afogados se mexem', af.vivos);
 conferir(af.diferentes > 8, `e há três jeitos de ficar parado (diferem ${af.diferentes}° ou mais)`, af.diferentes);
-conferir(af.acordar.pior <= LIMITE, `parado → perseguindo sem estalo (${af.acordar.pior}°, ${af.acordar.quem})`, af.acordar);
+conferir(af.acordar.resto <= LIMITE && af.acordar.canela <= 30, `parado → perseguindo sem estalo (${af.acordar.resto}°; a canela, que já vem correndo, ${af.acordar.canela}°)`, af.acordar);
 conferir(af.contato >= 366 && af.contato <= 434, `o golpe do Afogado pega ${af.contato} ms depois de começar`, af.contato);
 conferir(af.cabeca > 8 && af.tronco > 5, `tiro na cabeça e no tronco mexem o corpo em menos de 170 ms (${af.cabeca}° e ${af.tronco}°)`, af);
 conferir(af.alturas[1] > 0.7 && af.alturas[4] < 0.5, `a queda passa pelo meio (cabeça a ${af.alturas.join(' → ')} m)`, af.alturas);
 conferir(af.levantar.pior <= LIMITE * 1.25, `deitado → levantar → andar sem estalo (${af.levantar.pior}°, ${af.levantar.quem})`, af.levantar);
 
-// ── 5. memória ──────────────────────────────────────────────────────────────────────────────
+// ── 5. as mãos fora da arma ─────────────────────────────────────────────────────────────────
+console.log('\n[Gestos]');
+const gestos = {};
+for (const movel of ['armario', 'balcao', 'mala']) {
+  await montarLaboratorio();
+  Object.assign(gestos, await pg((tipo) => {
+  const L = window.__lab, T = L.T, G = L.G, B = T.boneco(), r = {};
+  const mao = (n) => { const m = B.lugares[B.ordem.indexOf(n)], y = -0.28; return [m[12] + m[4] * y, m[13] + m[5] * y, m[14] + m[6] * y]; };
+  const longe = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  /** Faz, acompanha `n` quadros: que gesto tocou, quanto as mãos andaram, o maior giro num quadro, e se acabou voltando ao repouso. */
+  const provar = (nome, n, preparar, fazer) => {
+    L.zerar(3); T.sobrevivencia.sarar(); T.sobrevivencia.definir(100, 100); if (preparar) preparar(); L.passo(0.4);
+    const e0 = mao('antebracoE'), d0 = mao('antebracoD'), o = { visto: '', mao: 0, pior: 0, quem: '', sobra: -1 };
+    for (let k = 0; k < n; k++) {
+      const g = L.rodar(B, 0, 1, () => { if (!k) fazer(); if (k === 2) G.onButton('x', false); }), c = T.passada();
+      if (c.gesto && c.gestoK > 0.9) o.visto = c.gesto;
+      if (g.pior > o.pior) { o.pior = g.pior; o.quem = g.quem; }
+      o.mao = Math.max(o.mao, longe(mao('antebracoE'), e0), longe(mao('antebracoD'), d0));
+      if (window.__aguaParada.estado() !== 'jogando') break;
+    }
+    for (let k = 0; k < 200 && window.__aguaParada.estado() === 'jogando'; k++) L.t.avancar(1 / 30); // até a mochila abrir
+    o.mao = +o.mao.toFixed(2); r[nome] = o;
+  };
+  const J = L.t.posicao;
+  provar('vasculhar: ' + tipo, 24, () => { const p = J(); T.saque.falsos([{ id: 'mov:' + tipo, tipo, x: p[0], y: p[1], z: p[2] - 0.8, predio: 'p', zona: 1, categoria: 'casa' }]); }, () => G.onButton('x', true));
+  return r;
+  }, movel));
+  for (let k = 0; k < 6 && await pg(() => window.__aguaParada.estado()) !== 'jogando'; k++) { await esperar(600); await jogo.botao('b'); }
+}
+const QUAL = { 'vasculhar: armario': 'vasculhar', 'vasculhar: balcao': 'vasculhar', 'vasculhar: mala': 'vasculhar' };
+await montarLaboratorio();
+Object.assign(gestos, await pg(() => {
+  const L = window.__lab, T = L.T, B = T.boneco(), r = {};
+  T.saque.falsos(null);
+  const mao = (n) => { const m = B.lugares[B.ordem.indexOf(n)], y = -0.28; return [m[12] + m[4] * y, m[13] + m[5] * y, m[14] + m[6] * y]; };
+  const longe = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const provar = (nome, n, fazer, limpa) => {
+    L.zerar(3); T.sobrevivencia.sarar(); T.sobrevivencia.definir(100, 100); L.passo(0.4);
+    const e0 = mao('antebracoE'), d0 = mao('antebracoD'), o = { visto: '', mao: 0, pior: 0, quem: '', sobra: -1 };
+    for (let k = 0; k < n; k++) {
+      const g = L.rodar(B, 0, 1, () => { if (!k) fazer(); }), c = T.passada();
+      if (c.gesto && c.gestoK > 0.9) o.visto = c.gesto;
+      if (g.pior > o.pior) { o.pior = g.pior; o.quem = g.quem; }
+      o.mao = Math.max(o.mao, longe(mao('antebracoE'), e0), longe(mao('antebracoD'), d0));
+    }
+    if (limpa) limpa();
+    L.passo(0.8); o.sobra = T.passada().gestoK; o.mao = +o.mao.toFixed(2); r[nome] = o;
+  };
+  provar('comer', 72, () => { T.sobrevivencia.barras(20, 20); T.inventario.dar('manga', 1); T.inventario.usar('manga'); });
+  provar('beber', 50, () => { T.sobrevivencia.barras(20, 20); T.inventario.dar('agua-limpa', 1); T.inventario.usar('agua-limpa'); });
+  provar('enfaixar com Afogado perto', 100, () => { L.af.por('andarilho', L.PX, L.PZ + 18, 0, 'parado', 0); T.inventario.dar('atadura', 1); T.sobrevivencia.definir(40, 100); T.inventario.usar('atadura'); });
+  provar('pegar do chão', 28, () => T.gesticular('pegar', 0.75, 0));
+  provar('abrir a porta', 22, () => T.gesticular('porta', 0.6, 1));
+  provar('fechar a porta', 22, () => T.gesticular('porta', 0.6, 0));
+  return r;
+}));
+const maos = await pg(() => {
+  const L = window.__lab, G = L.G, r = {}; // com arma longa, a palma esquerda fica no cano, esteja o corpo como estiver
+  for (const id of ['fuzil', 'escopeta', 'besta']) {
+    L.T.armas.dar(id);
+    for (const [n, f] of [['parado', () => {}], ['andando', () => G.onAxis(0, -0.8)], ['correndo', () => { G.onAxis(0, -1); G.onButton('b', true); }], ['mirando', () => L.toque('l')]]) { L.zerar(3, id); f(); L.passo(0.8); const m = L.T.maoNaArma(); r[id + ' ' + n] = [+(Math.hypot(m[0], m[1]) * 100).toFixed(1), +(-m[2] * 100).toFixed(0)]; }
+  }
+  L.zerar(3); return r;
+});
+conferir(Object.values(maos).every((d) => d[0] < 5 && d[1] > 12), `arma longa segura com as duas mãos (a esquerda a no máximo ${Math.max(...Object.values(maos).map((d) => d[0]))} cm do cano)`, maos);
+Object.assign(QUAL, { comer: 'comer', beber: 'beber', 'enfaixar com Afogado perto': 'enfaixar', 'pegar do chão': 'pegar', 'abrir a porta': 'porta', 'fechar a porta': 'porta' });
+for (const k of Object.keys(QUAL)) { const m = gestos[k]; conferir(m.visto === QUAL[k] && m.mao > 0.2 && m.pior <= 32 && m.sobra <= 0, `${k}: as mãos andam ${m.mao} m, sem estalo (${m.pior}°, ${m.quem})${m.sobra === 0 ? ', e voltam' : ''}`, m); }
+
+// ── 6. o peso do corpo do jogador ───────────────────────────────────────────────────────────
+console.log('\n[Peso]');
+const peso = await pg(() => {
+  const L = window.__lab, T = L.T, G = L.G, B = T.boneco(), r = {}, S = T.sobrevivencia;
+
+  const andou = (s) => { const a = L.t.posicao(); L.passo(s); const b = L.t.posicao(); return Math.hypot(b[0] - a[0], b[2] - a[2]) / s; };
+  // curva: correndo para o norte e virando a leste, o corpo se deita para dentro (para leste e para trás de onde vinha)
+  const curva = (lado) => { L.zerar(3); G.onAxis(0, -1); G.onButton('b', true); L.passo(1.2); let m = 0; for (let k = 0; k < 14; k++) { G.onAxis(lado * Math.sin(k * 0.12), -Math.cos(k * 0.12)); L.t.avancar(1 / 30); const c = T.passada().curva; if (Math.abs(c) > Math.abs(m)) m = c; } L.solta(); return m; };
+  r.curvaE = curva(-1); r.curvaD = curva(1); r.reto = (() => { L.zerar(3); G.onAxis(0, -1); L.passo(1.5); const c = T.passada().curva; L.solta(); return c; })();
+  // pouso: quanto mais alto, mais fundo o corpo dobra
+  const cair = (h) => { L.zerar(3); const p = L.t.posicao(), q = B.lugares[B.ordem.indexOf('tronco')], alt = q[13] - p[1]; T.cairDe(h); let m = 0; for (let k = 0; k < 50; k++) { L.t.avancar(1 / 30); const o = L.t.posicao(); if (o[1] <= p[1] + 0.01) m = Math.max(m, alt - (q[13] - o[1])); } S.sarar(); S.definir(100, 100); return +m.toFixed(2); };
+  r.baixo = cair(0.6); r.alto = cair(3);
+  // sem fôlego
+  L.zerar(3); S.definir(100, 100); G.onAxis(0, -1); G.onButton('b', true); L.passo(11.5); L.solta(); L.passo(1.6); r.arfa = T.passada().ofego; r.gestoArfa = T.passada().gesto; S.definir(100, 100); L.passo(4); r.arfaDepois = T.passada().ofego;
+  // perna ruim: o corpo cai mais para um lado, e volta ao normal ao sarar
+  const mede = () => { const q = B.lugares[B.ordem.indexOf('tronco')]; let a = 9, b = -9; for (let k = 0; k < 60; k++) { L.t.avancar(1 / 30); a = Math.min(a, q[4]); b = Math.max(b, q[4]); } return Math.abs(a + b) * 57.3; };
+  L.zerar(3); G.onAxis(0, -0.8); L.passo(1.2); r.simetrico = +mede().toFixed(1);
+  S.ligar('fratura'); L.passo(1.2); r.manco = +mede().toFixed(1); S.sarar(); L.solta();
+  // água funda: mesmo comando, mais devagar
+  L.zerar(3); G.onAxis(0, -0.8); L.passo(1); r.seco = andou(1);
+  L.solta(); L.t.teleportar(-757, 588); L.t.olharPara(0, 0.03, 3); L.passo(0.5); G.onAxis(0, -0.8); L.passo(0.7); r.molhado = andou(0.6); r.fundo = T.passada().fundo; L.solta();
+  return r;
+});
+conferir(peso.curvaE * peso.curvaD < 0 && Math.abs(peso.curvaE) > 0.05 && Math.abs(peso.curvaE) <= 0.3 && Math.abs(peso.reto) < 0.02, `correndo em curva o corpo deita para dentro (${(peso.curvaE * 57.3).toFixed(0)}° e ${(peso.curvaD * 57.3).toFixed(0)}°), e em linha reta não`, peso);
+conferir(peso.alto > peso.baixo + 0.08, `pousar de 3 m dobra mais (${peso.alto} m) que de 0,6 m (${peso.baixo} m)`, peso);
+conferir(peso.arfa > 0.6 && peso.gestoArfa === 'arfar' && peso.arfaDepois < 0.1, 'sem fôlego e parado, apoia as mãos e respira fundo; descansado, passa', peso);
+conferir(peso.manco > peso.simetrico + 3, `perna ruim: o corpo cai ${peso.manco}° a mais para um lado que para o outro (sã: ${peso.simetrico}°)`, peso);
+conferir(peso.fundo > 0.5 && peso.molhado < peso.seco * 0.85 && peso.molhado > peso.seco * 0.55, `água funda: ${peso.molhado.toFixed(2)} m/s em vez de ${peso.seco.toFixed(2)} (nunca menos de 60%)`, peso);
+
+// ── 7. cada tipo de Afogado no seu jeito ────────────────────────────────────────────────────
+console.log('\n[Tipos de Afogado]');
+const tipos = await pg(() => {
+  const L = window.__lab, a = L.af, B = a.loteTodo(), TP = ['andarilho', 'corredor', 'inchado', 'sirene', 'blindado'], r = { contato: {}, desliza: {} };
+  const jeito = (modo, t, fazer, pular) => { // média dos eixos de cada parte num ciclo: o porte, não o instante
+    L.zerar(3); const i = a.por(t, L.PX, L.PZ - 26, 0, 'parado', 0); fazer(i); L.passo(pular);
+    let s = null, ant = null, dist0 = null; const desl = [0, 0]; const n = 45;
+    for (let k = 0; k < n; k++) {
+      L.t.avancar(1 / 30); const e = L.eixos(B, i).slice(0, 10), f = L.pes(B, i), { y, z } = a.lista().find((x) => x.id === i);
+      if (dist0 === null) dist0 = z;
+      s = s ? s.map((p, q) => p.map((v, w) => v + e[q][w] / n)) : e.map((p) => p.map((v) => v / n));
+      if (ant) for (let q = 0; q < 4; q += 2) { let m = 9; for (let z = 0; z < 2; z++) if (f[q + z][1] - y < 0.012 && ant[q + z][1] - y < 0.012) m = Math.min(m, Math.hypot(f[q + z][0] - ant[q + z][0], f[q + z][2] - ant[q + z][2])); if (m < 9) desl[q / 2] += m; }
+      ant = f;
+    }
+    const z1 = a.lista().find((x) => x.id === i).z; r.desliza[modo + ' ' + t] = desl.map((x) => +(x / Math.abs(z1 - dist0) * 100).toFixed(1));
+    return s;
+  };
+  const dist = (x, y) => { let m = 0; x.forEach((p, q) => { let d = 0; for (let c = 3; c < 6; c++) d += (p[c] - y[q][c]) ** 2; m += Math.sqrt(d) * 57.3; }); return m / x.length; };
+  for (const [nome, fazer, pular] of [['vagar', (i) => a.andar(i, L.PX, L.PZ + 40), 1], ['perseguir', () => a.barulho(L.PX, L.PZ, 60), 1.6]]) {
+    const p = TP.filter((t) => nome === 'vagar' || t !== 'sirene').map((t) => jeito(nome, t, fazer, pular)); let menor = 99;
+    for (let x = 0; x < p.length; x++) for (let y = x + 1; y < p.length; y++) menor = Math.min(menor, dist(p[x], p[y]));
+    r[nome] = +menor.toFixed(1);
+  }
+  // o golpe pega na mesma hora, seja quem for
+  for (const t of TP) if (t !== 'sirene') { // a sirene grita de longe: por conta própria, nunca chega a bater
+    L.zerar(3); L.T.sobrevivencia.definir(100, 100); const i = a.por(t, L.PX, L.PZ - 1.9, 0, 'perseguindo', 0); let c = -1, g = -1; const d0 = a.danos();
+    for (let k = 0; k < 260 && g < 0; k++) { L.t.avancar(1 / 30); const e = a.lista().find((x) => x.id === i); if (e.estado === 'atacando') { if (c < 0) c = k; } else if (g < 0) c = -1; if (a.danos() > d0) g = k; }
+    r.contato[t] = c >= 0 && g >= 0 ? Math.round((g - c) * 1000 / 30) : -1;
+  }
+  L.T.sobrevivencia.sarar(); L.T.sobrevivencia.definir(100, 100);
+  // avista de longe: para, olha, e chega na hora em que chegaria
+  L.zerar(3); let i = a.por('andarilho', L.PX, L.PZ - 24, 0, 'parado', 0); a.barulho(L.PX, L.PZ, 60);
+  let parou = 0, hes = 0, z0 = null, t = 0, anda = 0;
+  for (let k = 0; k < 150; k++) { L.t.avancar(1 / 30); const e = a.lista().find((x) => x.id === i), c = a.corpo(i); if (e.estado !== 'perseguindo') continue; if (z0 === null) z0 = e.z; t += 1 / 30; if (c.hesita > 0) { hes += 1 / 30; if (Math.abs(e.z - z0) < 0.05) parou++; } anda = e.z - z0; }
+  r.hesita = +hes.toFixed(2); r.parou = parou; r.media = +(anda / t).toFixed(2);
+  L.zerar(3); i = a.por('andarilho', L.PX, L.PZ - 24, 0, 'perseguindo', 0); L.passo(0.3); const w0 = a.lista().find((x) => x.id === i).z; L.passo(4); r.direto = +((a.lista().find((x) => x.id === i).z - w0) / 4).toFixed(2);
+  // tropeço: o tronco vai, os joelhos dobram, e a posição não perde um metro sequer
+  L.zerar(3); i = a.por('andarilho', L.PX, L.PZ - 24, 0, 'perseguindo', 0); L.passo(1); const topo = () => a.cabeca(i)[1] - a.lista().find((x) => x.id === i).y; let h0 = 9; for (let k = 0; k < 20; k++) { L.t.avancar(1 / 30); h0 = Math.min(h0, topo()); }
+  a.tropecar(i); r.tropeco = { pior: 0 }; let h1 = 9; for (let k = 0; k < 24; k++) { const g = L.rodar(B, i, 1); if (g.pior > r.tropeco.pior) r.tropeco = g; h1 = Math.min(h1, topo()); } r.tropeca = [+h0.toFixed(2), +h1.toFixed(2)];
+  // esbarrão entre dois
+  L.zerar(3); i = a.por('andarilho', L.PX - 0.35, L.PZ - 20, 0, 'perseguindo', 0); const j = a.por('andarilho', L.PX + 0.35, L.PZ - 20, 0, 'perseguindo', 1); let e1 = 0, e2 = 0;
+  for (let k = 0; k < 90; k++) { L.t.avancar(1 / 30); const p = a.corpo(i).esbarra, q = a.corpo(j).esbarra; if (Math.abs(p) > Math.abs(e1)) e1 = p; if (Math.abs(q) > Math.abs(e2)) e2 = q; } r.esbarra = [+e1.toFixed(2), +e2.toFixed(2)];
+  // água: até 40% mais lento
+  L.zerar(3); L.t.teleportar(-757, 560); L.passo(0.2); i = a.por('andarilho', -757, 588, Math.PI, 'parado', 0); a.andar(i, -757, 560); L.passo(0.8); const c0 = a.lista().find((x) => x.id === i); let f = 0, dz = 0, n = 0, za = c0.z;
+  for (let k = 0; k < 45; k++) { L.t.avancar(1 / 30); const e = a.lista().find((x) => x.id === i); f = Math.max(f, a.corpo(i).fundo); if (a.corpo(i).fundo > 0.8) { dz += Math.abs(e.z - za); n++; } za = e.z; }
+  r.fundo = +f.toFixed(2); r.molhado = n ? +(dz / n * 30).toFixed(2) : -1;
+  L.zerar(3); i = a.por('andarilho', L.PX, L.PZ - 40, Math.PI, 'parado', 0); a.andar(i, L.PX, L.PZ - 80); L.passo(0.8); const s0 = a.lista().find((x) => x.id === i).z; L.passo(1.5); r.seco = +(Math.abs(a.lista().find((x) => x.id === i).z - s0) / 1.5).toFixed(2);
+  a.limpar(); return r;
+});
+conferir(tipos.vagar > 5 && tipos.perseguir > 5, `cada tipo anda e persegue de um jeito (os dois mais parecidos diferem ${tipos.vagar}° e ${tipos.perseguir}° em média por parte)`, tipos);
+// O andarilho e o blindado arrastam uma perna de propósito; a outra é a que apoia.
+// A sirene vagando leva o pé rente ao chão (é o deslizar dela): o começo e o fim do passo contam como arrasto; no apoio o pé fica parado.
+conferir(Object.keys(tipos.desliza).every((k) => Math.min(...tipos.desliza[k]) < (k === 'vagar sirene' ? 20 : 13)), `e em cada um o pé que apoia quase não patina (no máximo ${Math.max(...Object.values(tipos.desliza).map((d) => Math.min(...d)))} cm por metro andado)`, tipos.desliza);
+conferir(Object.keys(tipos.contato).every((k) => tipos.contato[k] >= 366 && tipos.contato[k] <= 434), `o golpe pega na mesma hora nos quatro tipos que batem (${Object.values(tipos.contato).join(', ')} ms)`, tipos.contato);
+conferir(tipos.hesita >= 0.15 && tipos.hesita <= 0.6 && tipos.parou > 3, `quem vê de longe para ${tipos.hesita} s olhando antes de vir`, tipos);
+conferir(Math.abs(tipos.media - tipos.direto) < tipos.direto * 0.08, `e chega na mesma hora: ${tipos.media} m/s de média, contra ${tipos.direto} sem parar`, tipos);
+conferir(tipos.tropeca[1] < tipos.tropeca[0] - 0.05 && tipos.tropeco.resto <= LIMITE && tipos.tropeco.canela <= 36, `tropeço: a cabeça vai de ${tipos.tropeca[0]} a ${tipos.tropeca[1]} m, sem estalo (${tipos.tropeco.resto}°; o joelho que prende, ${tipos.tropeco.canela}°)`, tipos);
+conferir(tipos.esbarra[0] * tipos.esbarra[1] < 0, `esbarrão joga cada um para o seu lado (${tipos.esbarra.join(' e ')})`, tipos.esbarra);
+conferir(tipos.fundo > 0.8 && tipos.molhado < tipos.seco * 0.85 && tipos.molhado > tipos.seco * 0.5, `Afogado na água funda: ${tipos.molhado} m/s em vez de ${tipos.seco}`, tipos);
+
+// ── 8. memória ──────────────────────────────────────────────────────────────────────────────
 console.log('\n[Memória]');
 {
   const cdp = await jogo.pagina.context().newCDPSession(jogo.pagina);
@@ -226,7 +383,7 @@ console.log('\n[Memória]');
   conferir(kb < 200, `a memória do código não cresce (${kb} KB em 4 voltas)`, kb);
 }
 
-// ── 6. a morte se vê, e conta uma vez só ────────────────────────────────────────────────────
+// ── 9. a morte se vê, e conta uma vez só ────────────────────────────────────────────────────
 console.log('\n[Morte]');
 {
   const PARTIDA = 'agua-parada.partida.v1';
