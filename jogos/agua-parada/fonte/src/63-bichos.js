@@ -308,6 +308,7 @@ var Bichos = (function () {
         '  float s = vPelo.w, nl = dot( n, solDir ), ceu = n.y * 0.5 + 0.5, beira = 1.0 - max( dot( n, olho ), 0.0 );',
         '  vec3 luz = luzSol * max( nl * 0.9 + 0.1, 0.0 ) * ( 1.0 - 0.9 * s ) + mix( luzChao, luzCeu, ceu ) * ( 1.0 - 0.4 * s );',
         '  luz += ( luzCeu * 0.5 + luzSol * 0.35 * ( 1.0 - s ) * max( -dot( olho, solDir ), 0.0 ) ) * beira * beira * beira * ( 0.35 + 0.65 * ceu );', // contorno de céu, e o pelo aceso contra o sol
+        '  luz += luzesDePerto( cameraPosition + vNevoa, n ); luz *= 1.0 - 0.16 * clima[ 0 ].x;',   // vela, fogueira, poste, lanterna; molhado escurece
         '  c *= luz;',
         '  float liso = vPelo.y * ( 1.0 - vPelo.x ); if ( liso > 0.01 ) { float e = max( dot( n, normalize( olho + solDir ) ), 0.0 ); e *= e; e *= e; e *= e; e *= e; c += ( luzSol * e * 0.5 + luzCeu * 0.05 ) * liso; }',
         '  gl_FragColor = vec4( c, 1.0 );',
@@ -467,10 +468,11 @@ var Bichos = (function () {
   }
   /** Meio segundo entre uma volta e outra: quem chegou perto acorda, quem ficou longe some. */
   function cuidarDosNinhos(jaVale) {
-    var p = Jogador.pos, cob = alcance(), i, d, dx, dz;
+    var p = Jogador.pos, cob = alcance(), i, d, dx, dz; lerClima();
     for (i = 0; i < N; i++) {
       if (EST[i] === LIVRE) continue;
       dx = X[i] - p.x; dz = Z[i] - p.z; d = Math.sqrt(dx * dx + dz * dz);
+      if (ninhos[NINHO[i]] && ninhos[NINHO[i]].dorme < 1e8 && recolhido(ESP[i]) && escondido(X[i], Z[i], 3)) { liberar(i); continue; }      // foi dormir, sem ninguém ver
       if (d > cob + (EST[i] === VOA ? 6 : 22)) { var q = ninhos[NINHO[i]]; if (EST[i] === VOA && q) q.dorme = Math.max(q.dorme, tempo + 45 + sorte() * 60); liberar(i); }
     }
     if (typeof Sobrevivencia !== 'undefined' && Sobrevivencia.morto) return;
@@ -479,7 +481,7 @@ var Bichos = (function () {
       var melhor = -1, menor = 1e9, como = 0;
       for (i = 0; i < ninhos.length; i++) {
         var n = ninhos[i];
-        if (n.ativos > 0 || n.dorme > tempo) continue;
+        if (n.ativos > 0 || n.dorme > tempo || recolhido(n.e)) continue;
         dx = n.x - p.x; dz = n.z - p.z; if (dx > cob + 30 || dx < -cob - 30 || dz > cob + 30 || dz < -cob - 30) continue;
         d = Math.sqrt(dx * dx + dz * dz);
         if (d >= menor || d > cob + n.r + 14) continue;
@@ -568,7 +570,13 @@ var Bichos = (function () {
     }
   }
   Eventos.ouvir('barulho', aoBarulho);
-  Eventos.ouvir('tempo', function (h) { if (Number.isFinite(h)) { hora = h; noite = h >= 19.5 || h < 5 ? 1 : h > 17.6 ? (h - 17.6) / 1.9 : h < 6 ? 6 - h : 0; } });
+  var chuva = 0, noitePresa = -1;
+  function lerClima() {
+    if (typeof Clima !== 'undefined') { hora = Clima.hora; chuva = Clima.chuva; }
+    noite = noitePresa >= 0 ? noitePresa : hora >= 19.5 || hora < 5 ? 1 : hora > 17.6 ? (hora - 17.6) / 1.9 : hora < 6 ? 6 - hora : 0;
+  }
+  /** Ninho quieto: à noite ninguém voa nem cisca, e na chuva forte o bando está abrigado. */
+  function recolhido(e) { return e === AVE ? noite > 0.75 || chuva > 0.35 : e === GARCA || e === GALINHA ? noite > 0.9 : false; }
 
   function passear(i, r) { // um ponto alcançável em volta do ninho
     var n = ninhos[NINHO[i]], e = ESP[i];
@@ -785,27 +793,31 @@ var Bichos = (function () {
     VOZ[i] -= dt;
     if (VOZ[i] > 0 || EST[i] > ANDA && EST[i] !== SEGUE) return;
     var e = ESP[i], d = DIST[i];
-    if (e === GALINHA) { VOZ[i] = 3 + sorte() * 9; if (i === INICIO[GALINHA] && (hora < 9 || sorte() < 0.12) && noite < 0.5) { VOZ[i] = 40 + sorte() * 60; som('galo', 0.9, X[i], Y[i], Z[i], 1); } else if (d < 22 && noite < 0.7) som('galinha', 0.5 + sorte() * 0.3, X[i], Y[i], Z[i], 0.92 + sorte() * 0.2); }
+    if (e === GALINHA) { VOZ[i] = 3 + sorte() * 9; if (i === INICIO[GALINHA] && (hora > 5 && hora < 9 || sorte() < 0.12) && noite < 0.5) { VOZ[i] = 40 + sorte() * 60; som('galo', 0.9, X[i], Y[i], Z[i], 1); } else if (d < 22 && noite < 0.7) som('galinha', 0.5 + sorte() * 0.3, X[i], Y[i], Z[i], 0.92 + sorte() * 0.2); }
     else if (e === BOI) { VOZ[i] = 18 + sorte() * 40; if (d < 60) { CAI[i] = 1.5; som('boi-muge', 0.6 + sorte() * 0.3, X[i], Y[i], Z[i], 0.92 + sorte() * 0.16); } }
     else if (e === CAVALO) { VOZ[i] = 30 + sorte() * 60; if (d < 40) { CAI[i] = 1; som('cavalo-bufa', 0.7, X[i], Y[i], Z[i], 1); } }
     else if (e === AVE) { VOZ[i] = 4 + sorte() * 16; if (d < 24 && noite < 0.4) som('passarinho', 0.4 + sorte() * 0.3, X[i], Y[i], Z[i], COR[i] === 2 ? 0.72 : COR[i] === 1 ? 0.8 : 1 + sorte() * 0.1); }
     else VOZ[i] = 30;
   }
 
-  // Sapo na beira, grilo no capim e um uivo ao longe: vêm de um lugar do mundo, à tardinha e à noite.
-  var proxSapo = 4, proxGrilo = 3, proxUivo = 60, proxPeixe = 5;
+  // Sapo na beira, peixe, galo ao amanhecer e um uivo ao longe: vêm de um lugar do mundo. (Grilo e coruja são de 20-som.)
+  var proxSapo = 4, proxGalo = 6, proxUivo = 60, proxPeixe = 5;
   function vale(dt) {
-    var p = Jogador.pos, a, r, x, z, k;
-    proxSapo -= dt; proxGrilo -= dt; proxUivo -= dt; proxPeixe -= dt;
+    var p = Jogador.pos, a, r, x, z, k, d;
+    proxSapo -= dt; proxGalo -= dt; proxUivo -= dt; proxPeixe -= dt;
     if (proxPeixe <= 0) {
       proxPeixe = 2.5 + sorte() * 6;
-      for (k = 0; k < 7; k++) { a = sorte() * DOIS_PI; r = 5 + sorte() * 30; x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r; if (fundoEm(x, z) > 0.45) { if (typeof Ar !== 'undefined' && Ar.anel) Ar.anel(x, Agua.nivel(x, z), z); som('peixe', 0.5 + sorte() * 0.4, x, p.y, z, 0.9 + sorte() * 0.3); break; } }
+      for (k = 0; k < 7; k++) { a = sorte() * DOIS_PI; r = 5 + sorte() * 30; x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r; if (fundoEm(x, z) > 0.45) { if (chuva < 0.1 && typeof Ar !== 'undefined' && Ar.anel) Ar.anel(x, Agua.nivel(x, z), z); som('peixe', 0.5 + sorte() * 0.4, x, p.y, z, 0.9 + sorte() * 0.3); break; } }
     }
-    if (proxSapo <= 0) {
-      proxSapo = (noite > 0.2 ? 0.7 : 5) + sorte() * (noite > 0.2 ? 2.2 : 14);
-      for (k = 0; k < 6; k++) { a = sorte() * DOIS_PI; r = 7 + sorte() * 28; x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r; var m = typeof Agua !== 'undefined' ? Agua.margem(x, z) : 9; if (m > -3 && m < 2.5) { som('sapo', 0.45 + sorte() * 0.4, x, p.y, z, 0.8 + sorte() * 0.5); break; } }
+    if (proxSapo <= 0) { // de dia, um ou outro; à noite, sempre; na chuva, o brejo inteiro
+      var muito = Math.max(noite, chuva > 0.05 ? 1 + chuva : 0); proxSapo = muito > 0.2 ? (0.7 + sorte() * 2.2) / Math.max(1, muito) : 5 + sorte() * 14;
+      for (k = 0; k < 6; k++) { a = sorte() * DOIS_PI; r = 7 + sorte() * 28; x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r; var m = typeof Agua !== 'undefined' ? Agua.margem(x, z) : 9; if (m > -3 && m < (chuva > 0.05 ? 9 : 2.5)) { som('sapo', 0.45 + sorte() * 0.4, x, p.y, z, 0.8 + sorte() * 0.5); break; } }
     }
-    if (proxGrilo <= 0) { proxGrilo = noite > 0.1 ? 1.2 + sorte() * 3 : 9 + sorte() * 14; a = sorte() * DOIS_PI; r = 4 + sorte() * 10; x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r; if (Mundo.zona(x, z) !== 3 && !Mundo.ocupado(x, z, 0.5)) som('grilo', 0.35 + sorte() * 0.35, x, p.y, z, 0.94 + sorte() * 0.12); }
+    if (proxGalo <= 0) { // antes do sol, de um quintal com galinha, mesmo longe
+      proxGalo = 6; k = -1; d = 170 * 170;
+      if (hora > 4.6 && hora < 7.6 && chuva < 0.3) for (var i = 0; i < ninhos.length; i++) { var n = ninhos[i]; if (n.e !== GALINHA) continue; r = (n.x - p.x) * (n.x - p.x) + (n.z - p.z) * (n.z - p.z); if (r < d) { d = r; k = i; } }
+      if (k >= 0) { d = Math.sqrt(d); r = Math.min(1, 55 / Math.max(d, 1)); som('galo', d < 40 ? 0.9 : 0.6, p.x + (ninhos[k].x - p.x) * r, p.y, p.z + (ninhos[k].z - p.z) * r, 0.94 + sorte() * 0.12); proxGalo = 9 + sorte() * 16; }
+    }
     if (proxUivo <= 0) { proxUivo = (noite > 0.5 ? 45 : 160) + sorte() * 90; a = sorte() * DOIS_PI; som('cao-uiva', 0.8, p.x + Math.sin(a) * 55, p.y, p.z + Math.cos(a) * 55, 0.92 + sorte() * 0.16); }
   }
 
@@ -912,7 +924,7 @@ var Bichos = (function () {
     Palco.cena.add(malha);
     Palco.aoDesenhar(compor);
   }
-  function novaPartida() { if (ninhos) limpar(); px0 = 1e9; tempo = 0; sorte = Sorte.de(Mundo.semente, 63, 7); hora = 16.5; noite = 0; }
+  function novaPartida() { if (ninhos) limpar(); px0 = 1e9; tempo = 0; sorte = Sorte.de(Mundo.semente, 63, 7); hora = 16.5; noite = 0; chuva = 0; }
 
   Sistemas.registrar({ nome: 'bichos', ordem: 63, iniciar: iniciar, novaPartida: novaPartida, carregar: novaPartida, atualizar: atualizar });
 
@@ -926,7 +938,7 @@ var Bichos = (function () {
     mandar: function (i, estado, ax, az) { mudar(i, ESTADOS.indexOf(estado), 1e6); AX[i] = ax; AZ[i] = az; },
     barulho: function (x, z, r, o) { Eventos.emitir('barulho', x, z, r, o || 'teste'); },
     estatua: function (v) { estatua = v; },
-    ouvir: function (fn) { aoSoar = fn; }, limpar: limpar, noite: function (v) { noite = v; }, escondido: escondido, malha: function () { return malha; }, canais: function (i) { return Array.from(D.subarray(i * TX * 4, (i + 1) * TX * 4)); },
+    ouvir: function (fn) { aoSoar = fn; }, limpar: limpar, noite: function (v) { noitePresa = v; lerClima(); }, escondido: escondido, malha: function () { return malha; }, canais: function (i) { return Array.from(D.subarray(i * TX * 4, (i + 1) * TX * 4)); },
   };
   return { get vivos() { return vivos; }, get noite() { return noite; }, limpar: limpar, susto: function (x, z, raio) { aoBarulho(x, z, raio, 'susto'); } };
 })();

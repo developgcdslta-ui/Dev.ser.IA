@@ -8,7 +8,7 @@
 //   boi       110→165→95 Hz em 1,7 s, boca que abre (300→650 Hz) e fecha
 //   cavalo    900→1500→450 Hz tremido a 11 Hz; bufada = ar com os lábios batendo a 24 Hz
 //   ave       assobio puro com varredura; bando = dezenas de batidas de asa que se afastam
-//   sapo      pulsos de 32 por segundo em 480 e 1500 Hz; grilo = 4,6 kHz em trios
+//   sapo      pulsos de 32 por segundo em 480 e 1500 Hz
 // Todas ficam abaixo do gemido do Afogado (9 m, 1,5): bicho avisa, não encobre.
 (function () {
   var S = SomReceitas;
@@ -92,7 +92,6 @@
     for (i = 0; i < n; i++) { var k = Math.sin(Math.PI * (i + 0.6) / (n + 0.6)), x = t + i / r; for (var h = 0; h < 2; h++) { var o = m.c.createOscillator(), g = m.c.createGain(), v = (h ? 0.3 : 0.55) * k; o.type = 'triangle'; o.frequency.setValueAtTime((h ? f * 3.1 : f) * (0.9 + 0.2 * k), x); g.gain.setValueAtTime(0, x); g.gain.linearRampToValueAtTime(v, x + 0.003); g.gain.exponentialRampToValueAtTime(v * 0.01, x + 0.024); g.gain.linearRampToValueAtTime(0, x + 0.026); o.connect(g); g.connect(s); o.start(x); o.stop(x + 0.03); } }
     return t + n / r + 0.03;
   };
-  S.grilo = function (m, s, t) { var f = R(4300, 4900), x = t, n = 3 + Math.floor(R(0, 3)), i, k; for (i = 0; i < n; i++, x += R(0.3, 0.36)) for (k = 0; k < 3; k++) assobio(m, s, f, f * 1.008, f * 0.99, 0.34, x + k * 0.034, 0.024); return x; };
   S.peixe = function (m, s, t) { // o peixe quebra a flor d'água: tapa, coluna de ar que fecha e pingos
     ruido(m, s, 'bandpass', 1400, 600, 0.8, 0.5, t, 0.004, 0.11);
     var o = m.c.createOscillator(), g = m.c.createGain(); o.frequency.setValueAtTime(R(320, 420), t + 0.03); o.frequency.exponentialRampToValueAtTime(R(800, 1000), t + 0.11); g.gain.setValueAtTime(0, t + 0.03); g.gain.linearRampToValueAtTime(0.4, t + 0.045); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15); g.gain.linearRampToValueAtTime(0, t + 0.155); o.connect(g); g.connect(s); o.start(t + 0.03); o.stop(t + 0.16);
@@ -100,11 +99,11 @@
     return t + 0.4;
   };
 
-  // [alcance, volume, prioridade, duração máxima, barramento]: prioridade 0 ou 1, nunca tira a vez do perigo
+  // [alcance, volume, prioridade, duração máxima, barramento, taxa]: prioridade 0 ou 1, nunca tira a vez do perigo
   if (!Som.registrar) return;
   var L = {
-    'cao-late': [16, 0.37, 1, 0.3], 'cao-uiva': [60, 0.239, 0, 3.2], 'galinha': [6, 0.383, 0, 1.2], 'galinha-susto': [9, 0.389, 1, 1.1], 'galo': [22, 0.214, 0, 1.9], 'boi-muge': [20, 0.319, 0, 2], 'cavalo-relincha': [20, 0.169, 1, 1.9], 'cavalo-bufa': [7, 0.716, 0, 0.8],
-    'bando-voa': [12, 0.747, 1, 1.7], 'passarinho': [8, 0.196, 0, 1], 'garca': [13, 0.367, 0, 1.5], 'sapo': [9, 0.422, 0, 0.7], 'grilo': [6, 0.31, 0, 2.2], 'peixe': [9, 0.635, 0, 0.6],
+    'cao-late': [16, 0.37, 1, 0.3], 'cao-uiva': [60, 0.239, 0, 3.2, undefined, 12000], 'galinha': [6, 0.383, 0, 1.2, undefined, 16000], 'galinha-susto': [9, 0.389, 1, 1.1, undefined, 16000], 'galo': [22, 0.214, 0, 1.9, undefined, 16000], 'boi-muge': [20, 0.319, 0, 2, undefined, 12000], 'cavalo-relincha': [20, 0.169, 1, 1.9, undefined, 16000], 'cavalo-bufa': [7, 0.716, 0, 0.8, undefined, 16000],
+    'bando-voa': [12, 0.747, 1, 1.7, undefined, 16000], 'passarinho': [8, 0.196, 0, 1], 'garca': [13, 0.367, 0, 1.5, undefined, 16000], 'sapo': [9, 0.422, 0, 0.7, undefined, 12000], 'peixe': [9, 0.635, 0, 0.6, undefined, 16000],
   };
-  for (var n in L) Som.registrar(n, L[n], n === 'cao-late' ? 3 : n === 'cao-uiva' || n === 'grilo' || n === 'galo' || n === 'boi-muge' || n === 'bando-voa' ? 1 : 2);
+  for (var n in L) Som.registrar(n, L[n], n === 'cao-late' ? 3 : n === 'cao-uiva' || n === 'galo' || n === 'boi-muge' || n === 'bando-voa' ? 1 : 2);
 })();

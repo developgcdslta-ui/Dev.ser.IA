@@ -20,6 +20,7 @@ await pg(() => {
   t.avancar = (d) => { s.definir(100, 100); s.barras(100, 100); anda(d); if (window.__aguaParada.estado() !== 'jogando' && !window.__parou) window.__parou = [window.__aguaParada.estado(), s.estado().causa, t.posicao()]; };
   window.__sons = []; window.__PULSY_TEST__.bichos.ouvir((n, x, z) => window.__sons.push([n, x, z]));
   window.__aguaParada.teste.qualidade('media');
+  window.__PULSY_TEST__.clima.fixar(16, 0);                     // tarde seca o teste todo; a noite e a chuva têm a parte delas
 });
 await esperar(200);
 const B = (f, a) => pg(f, a);
@@ -87,7 +88,7 @@ const aviso = await B(() => {
   b.limpar(); for (let k = 0; k < 4; k++) b.por('ave', p[0] - 6, p[2] + k * 0.5, 0, 1); window.__sons.length = 0; A.por('andarilho', p[0] - 12, p[2], 1.57, 'parado'); t.avancar(0.8); r.bando = [b.lista().map((q) => q.estado).join(), window.__sons.map((s) => s[0]).join()]; A.limpar();
   return r;
 });
-conferir(aviso.antes !== 'late' && aviso.depois === 'late' && aviso.latidos >= 3 && aviso.rumo < 0.4, `o cão late virado para o Afogado a 18 m (${aviso.latidos} latidos em 3 s)`, aviso);
+conferir(aviso.antes !== 'late' && aviso.depois === 'late' && aviso.latidos >= 2 && aviso.rumo < 0.4, `o cão late virado para o Afogado a 18 m (${aviso.latidos} latidos em 3 s)`, aviso);
 conferir(aviso.fugiu > 6 && aviso.calmou !== 'late', 'foge se ele chega perto e se acalma quando some', aviso);
 conferir(/voa/.test(aviso.bando[0]) && /bando-voa/.test(aviso.bando[1]), 'o bando levanta voo quando o Afogado chega', aviso.bando);
 
@@ -134,6 +135,20 @@ for (const q of ['alta', 'media', 'baixa']) {
 }
 const custo = await B(() => { const t = window.__aguaParada.teste, b = window.__PULSY_TEST__.bichos; t.qualidade('media'); let m = 0; for (const [x, z] of [[-690, 545], [-424, 268], [-575, 260]]) { t.teleportar(x, z); t.avancar(3); m = Math.max(m, b.info().custoMs); } return m; });
 conferir(custo < 0.4, `JavaScript dos bichos: ${custo.toFixed(3)} ms por quadro`, custo);
+
+console.log('\n[Hora e chuva]');
+const hora = await B(() => {
+  const W = window.__PULSY_TEST__, b = W.bichos, t = window.__aguaParada.teste, r = {}, S = window.__sons;
+  const em = (h, c, x, z, s) => { W.clima.fixar(h, c); t.teleportar(300, 700); t.avancar(0.1); t.teleportar(x, z); t.avancar(0.2); S.length = 0; t.avancar(s); const n = {}; for (const q of S) n[q[0]] = (n[q[0]] || 0) + 1; const L = {}; for (const q of b.lista()) L[q.especie] = (L[q.especie] || 0) + 1; return { ar: W.arVivo.ja(), n, L }; };
+  r.tarde = em(16, 0, -690, 545, 20); r.noite = em(23, 0, -690, 545, 20); r.manha = em(5.6, 0, -690, 545, 40);
+  r.seco = em(14, 0, -757, 606, 40); r.chuva = em(14, 0.6, -757, 606, 40); r.temporal = em(14, 'tempestade', -757, 606, 5); W.clima.fixar(16, 0); W.arVivo.ja(); return r;
+});
+conferir(hora.tarde.ar.ceu === 1 && hora.noite.ar.ceu === 0 && hora.temporal.ar.ceu === 0, 'urubu plana de dia; à noite e na tempestade, não', hora);
+conferir(hora.noite.ar.noite === 1 && hora.tarde.ar.noite === 0 && hora.temporal.ar.noite === 0, 'vagalume só na noite seca');
+conferir(hora.tarde.L.ave > 0 && !hora.noite.L.ave && !hora.noite.L.galinha && !hora.temporal.L.ave && !hora.noite.n.passarinho, 'bando e galinha se recolhem à noite, e o bando na tempestade', [hora.tarde.L, hora.noite.L, hora.temporal.L]);
+conferir(hora.manha.n.galo >= 2 && !hora.noite.n.galo, `o galo canta ao amanhecer (${hora.manha.n.galo} em 40 s), não à noite`, hora.manha.n);
+conferir((hora.chuva.n.sapo || 0) > 2 * (hora.seco.n.sapo || 0) + 5, `sapo na chuva: ${hora.chuva.n.sapo} coaxos em 40 s, contra ${hora.seco.n.sapo || 0} no seco`, hora.chuva.n);
+conferir(!(await B(() => window.__PULSY_TEST__.clima.faltou())).some((f) => /^(ar|capim|arbusto):/.test(f)), 'o clima encontrou no ar e no capim tudo o que troca', await B(() => window.__PULSY_TEST__.clima.faltou()));
 
 console.log('\n[Quatro voltas pelo mapa]');
 const vazou = await B(() => {

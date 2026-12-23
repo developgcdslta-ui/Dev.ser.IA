@@ -9,7 +9,7 @@
 var Ar = (function () {
   var NEB = 26, URUBU = 7, FOLHAS = 34, INSETOS = 70, TAM = 64;
   var PAPEIS = 14, PO = 24, FUMACA = 9, MOSCAS = 10, LIBELULAS = 3, VAGALUMES = 34, ANEIS = 3;
-  var A = { malha: null, cx: 1e9, cz: 1e9, neblinas: 0, mudou: -1, vila: 0, relogio: 0, antes: 0, lixos: null, pe: 20, idade: -1, dura: 11, prox: 0 };
+  var A = { malha: null, cx: 1e9, cz: 1e9, neblinas: 0, mudou: -1, vila: 0, relogio: 0, antes: 0, lixos: null, pe: 20, idade: -1, dura: 11, prox: 0, px: 1e9, pz: 1e9 };
   var U = null;                                                        // uniforms próprios, preenchidos em `material`
   var P = [], D = [], T = [];
   // canto da figura (x, y, z), sorteio e, em `aTipo`: 0 neblina, 1 urubu, 2 folha, 3 inseto, 4 papel, 5 pó do
@@ -43,13 +43,13 @@ var Ar = (function () {
 
   function material() {
     // noite 0..1; vila = papel solto; pe = redemoinho (x, y, z, força); lixo e agua = (x, y, z, 1 = existe); aneis = (x, y, z, quando nasceu)
-    U = { noite: { value: 0 }, vila: { value: 0 }, pe: { value: new THREE.Vector4() }, lixo: { value: new THREE.Vector4() }, agua: { value: new THREE.Vector4() }, aneis: { value: [new THREE.Vector4(0, 0, 0, -99), new THREE.Vector4(0, 0, 0, -99), new THREE.Vector4(0, 0, 0, -99)] } };
+    U = { ceu: { value: 1 }, noite: { value: 0 }, vila: { value: 0 }, pe: { value: new THREE.Vector4() }, lixo: { value: new THREE.Vector4() }, agua: { value: new THREE.Vector4() }, aneis: { value: [new THREE.Vector4(0, 0, 0, -99), new THREE.Vector4(0, 0, 0, -99), new THREE.Vector4(0, 0, 0, -99)] } };
     return new THREE.ShaderMaterial({
       name: 'ar', transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, fog: true, toneMapped: false,
-      uniforms: Palco.uniformes({ quanto: { value: 1 }, altura: { value: 0 }, solo: { value: Mundo.texSolo }, vento: Vegetacao.vento, noite: U.noite, vila: U.vila, pe: U.pe, lixo: U.lixo, agua: U.agua, aneis: U.aneis }),
+      uniforms: Palco.uniformes({ quanto: { value: 1 }, altura: { value: 0 }, solo: { value: Mundo.texSolo }, vento: Vegetacao.vento, noite: U.noite, ceu: U.ceu, vila: U.vila, pe: U.pe, lixo: U.lixo, agua: U.agua, aneis: U.aneis }),
       vertexShader: [
         'attribute vec4 aDado; attribute vec2 aTipo; uniform float tempo; uniform float quanto; uniform float altura; uniform vec3 solDir; uniform float fogFar;',
-        'uniform float noite; uniform float vila; uniform vec4 pe; uniform vec4 lixo; uniform vec4 agua; uniform vec4 aneis[ 3 ];',
+        'uniform float noite; uniform float ceu; uniform float vila; uniform vec4 pe; uniform vec4 lixo; uniform vec4 agua; uniform vec4 aneis[ 3 ];',
         'varying vec4 vF; varying vec3 vL;', '#include <fog_pars_vertex>', Vegetacao.VENTO_GLSL,
         'float acaso( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }',
         // volta para dentro da caixa em torno da câmera: o mesmo floco reaparece do outro lado
@@ -70,6 +70,7 @@ var Ar = (function () {
         '    q.y += abs( q.x ) * bate * 0.4;',
         '    vec3 fr = vec3( -sin( g ), 0.0, cos( g ) ), la = vec3( cos( g ) * 0.94, -0.34, sin( g ) * 0.94 ), al = cross( fr, la );',
         '    m = vec3( cameraPosition.x, altura, cameraPosition.z ) + c + ( fr * q.z + la * q.x + al * q.y * sign( al.y ) ) * 2.3;',
+        '    a = smoothstep( aDado.x * 0.4, aDado.x * 0.4 + 0.5, ceu );',           // à noite e na tempestade ninguém plana
         '  } else if ( aTipo.x < 2.5 ) {', // folha seca, rente ao chão, rolando no vento
         '    vec3 c = aDado.xyz * vec3( 26.0, 1.0, 26.0 ) + vec3( tempo * ( 0.9 + aDado.w * 0.9 ), 0.0, tempo * 0.5 + sin( tempo * 0.8 + aDado.w * 20.0 ) * 0.7 );',
         '    c = volta( c, vec3( 26.0 ) ); c.y = altura + 0.25 + ( 0.5 + 0.5 * sin( tempo * ( 0.5 + aDado.y ) + aDado.x * 30.0 ) ) * ( 0.5 + aDado.z * 2.3 );',
@@ -127,18 +128,18 @@ var Ar = (function () {
       fragmentShader: [
         'uniform sampler2D solo; varying vec4 vF; varying vec3 vL;', '#include <fog_pars_fragment>',
         'void main() {',
-        '  float nd = length( vNevoa ); vec3 d = vNevoa / max( nd, 0.001 ), n = nevoaCor( d );',
+        '  float nd = length( vNevoa ); vec3 d = vNevoa / max( nd, 0.001 ), n = nevoaCor( d ), hora = pow( clima[ 1 ].rgb, vec3( 0.4545 ) );',
         '  if ( vF.z < 0.5 ) {',
         '    float x = 1.0 - vF.x * vF.x, y = vF.y, r = texture2D( solo, vL.xy + vec2( vF.x * 0.09, y * 0.035 ) ).a;',
         '    float a = x * x * smoothstep( 0.0, 0.34, y ) * ( 1.0 - smoothstep( 0.3, 1.0, y ) ) * smoothstep( 0.28, 0.62, r ) * 0.62 * vF.w;',
         '    gl_FragColor = vec4( ( n * 0.8 + vec3( 0.16, 0.165, 0.16 ) ) * a, a );',
-        '  } else if ( vF.z < 1.5 ) gl_FragColor = vec4( mix( vec3( 0.075, 0.08, 0.09 ), n, 0.34 ), 1.0 );',
+        '  } else if ( vF.z < 1.5 ) gl_FragColor = vec4( mix( vec3( 0.075, 0.08, 0.09 ), n, 0.34 ) * vF.w, vF.w );',
         '  else if ( vF.z < 2.5 ) gl_FragColor = vec4( vL * vF.w, vF.w );',
         '  else if ( vF.z < 3.5 ) { float r = 1.0 - smoothstep( 0.2, 1.0, length( vF.xy ) ); gl_FragColor = vec4( vec3( 1.0, 0.86, 0.6 ) * r * vF.w * 0.8, 0.0 ); }',
-        '  else if ( vF.z < 4.5 || ( vF.z > 6.5 && vF.z < 7.5 ) ) gl_FragColor = vec4( vL * vF.w, vF.w );',
-        '  else if ( vF.z < 5.5 ) { float r = texture2D( solo, vF.xy * 0.085 + vL.xy ).a, a = ( 1.0 - smoothstep( 0.0, 1.0, length( vF.xy ) ) ) * ( 0.25 + 0.75 * smoothstep( 0.3, 0.7, r ) ) * vF.w * 0.62; gl_FragColor = vec4( mix( vec3( 0.52, 0.45, 0.34 ), n, 0.35 ) * a, a ); }',
-        '  else if ( vF.z < 6.5 ) { float r = texture2D( solo, vF.xy * 0.06 + vL.xy ).a, a = ( 1.0 - smoothstep( 0.15, 1.0, length( vF.xy ) ) ) * ( 0.4 + 0.6 * smoothstep( 0.2, 0.7, r ) ) * vF.w; gl_FragColor = vec4( mix( vec3( 0.20, 0.20, 0.21 ), n, 0.25 + 0.5 * vL.z ) * a, a ); }',
-        '  else if ( vF.z < 8.5 ) { float a = vL.x + vL.y > 0.0 ? 1.0 : 0.3; gl_FragColor = vec4( ( a < 1.0 ? n * 1.1 : vL ) * a, a ) * vF.w; }',
+        '  else if ( vF.z < 4.5 || ( vF.z > 6.5 && vF.z < 7.5 ) ) gl_FragColor = vec4( vL * hora * vF.w, vF.w );',
+        '  else if ( vF.z < 5.5 ) { float r = texture2D( solo, vF.xy * 0.085 + vL.xy ).a, a = ( 1.0 - smoothstep( 0.0, 1.0, length( vF.xy ) ) ) * ( 0.25 + 0.75 * smoothstep( 0.3, 0.7, r ) ) * vF.w * 0.62; gl_FragColor = vec4( mix( vec3( 0.52, 0.45, 0.34 ) * hora, n, 0.35 ) * a, a ); }',
+        '  else if ( vF.z < 6.5 ) { float r = texture2D( solo, vF.xy * 0.06 + vL.xy ).a, a = ( 1.0 - smoothstep( 0.15, 1.0, length( vF.xy ) ) ) * ( 0.4 + 0.6 * smoothstep( 0.2, 0.7, r ) ) * vF.w; gl_FragColor = vec4( mix( vec3( 0.20, 0.20, 0.21 ) * hora, n, 0.25 + 0.5 * vL.z ) * a, a ); }',
+        '  else if ( vF.z < 8.5 ) { float a = vL.x + vL.y > 0.0 ? 1.0 : 0.3; gl_FragColor = vec4( ( a < 1.0 ? n * 1.1 : vL * hora ) * a, a ) * vF.w; }',
         '  else if ( vF.z < 9.5 ) { float r = max( 1.0 - length( vF.xy ), 0.0 ); r *= r; gl_FragColor = vec4( ( vec3( 0.72, 1.0, 0.22 ) * r + vec3( 0.9, 1.0, 0.7 ) * smoothstep( 0.55, 0.9, r ) ) * vF.w, 0.0 ); }',
         '  else { float r = length( vF.xy ), o = smoothstep( 0.72, 0.86, r ) * ( 1.0 - smoothstep( 0.88, 1.0, r ) ) + 0.6 * smoothstep( 0.36, 0.5, r ) * ( 1.0 - smoothstep( 0.52, 0.66, r ) ) * step( 0.35, vL.x ), a = o * vF.w * 0.42; gl_FragColor = vec4( min( n * 1.25 + 0.05, vec3( 1.0 ) ) * a, a ); }',
         '}'].join('\n'),
@@ -179,7 +180,7 @@ var Ar = (function () {
       for (i = 0; i < R.length; i += 2) { d = (R[i].x - px) * (R[i].x - px) + (R[i].z - pz) * (R[i].z - pz); if (d < m) { m = d; var l = ((px - R[i].x) * R[i].nx + (pz - R[i].z) * R[i].nz > 0 ? 1 : -1) * R[i].w * 0.33; U.agua.value.set(R[i].x + R[i].nx * l, R[i].y, R[i].z + R[i].nz * l, 1); } }
     }
     i = Mundo.zona(px, pz); A.vila = i === 2 || i === 3 ? 1 : i === 4 || i === 5 ? 0.6 : 0;
-    if (A.idade < 0 && (A.prox -= 1) <= 0 && typeof Estradas !== 'undefined') for (i = 0; i < 12; i++) {
+    if (A.idade < 0 && (A.prox -= 1) <= 0 && alvo.ceu > 0.5 && typeof Estradas !== 'undefined') for (i = 0; i < 12; i++) {
       a = Math.random() * 6.2832; d = 12 + Math.random() * 26; x = px + Math.sin(a) * d; z = pz + Math.cos(a) * d;
       if (Estradas.tipoEm(x, z) === (i < 8 ? 'terra' : 'rodovia')) { soprarPo(x, z); break; }
     }
@@ -187,7 +188,10 @@ var Ar = (function () {
   function soprarPo(x, z) { A.idade = 0; A.dura = 9 + Math.random() * 6; A.prox = 25 + Math.random() * 40; U.pe.value.set(x, Mundo.altura(x, z), z, 0); }
   function andarAr(p) {
     var t = A.malha.material.uniforms.tempo.value, dt = limitar(t - A.antes, 0, 0.1), e = U.pe.value; A.antes = t;
-    A.relogio -= dt; if (A.relogio <= 0) { A.relogio = 1; olharEmVolta(p.x, p.z); }
+    A.relogio -= dt; if (A.relogio <= 0) { A.relogio = 1; olharEmVolta(p.x, p.z); lerClima(); }
+    if (Math.abs(p.x - A.px) + Math.abs(p.z - A.pz) > 60) { lerClima(); U.ceu.value = alvo.ceu; U.noite.value = alvo.noite; }      // chegou agora
+    A.px = p.x; A.pz = p.z;
+    U.ceu.value += (alvo.ceu - U.ceu.value) * Math.min(1, dt * 0.35); U.noite.value += (alvo.noite - U.noite.value) * Math.min(1, dt * 0.5); Vegetacao.vento.value += (alvo.vento - Vegetacao.vento.value) * Math.min(1, dt * 0.3);
     U.vila.value += (A.vila - U.vila.value) * dt * 0.8;
     if (A.idade < 0) return;
     A.idade += dt; e.x += (1.5 + Math.sin(t * 0.7)) * dt; e.z += 0.8 * dt * Math.cos(t * 0.45); e.y = Mundo.altura(e.x, e.z);
@@ -197,7 +201,15 @@ var Ar = (function () {
   var proxAnel = 0;
   /** Roda na flor d'água em (x, z), com a água na altura y. */
   function anel(x, y, z) { if (!U) return; U.aneis.value[proxAnel].set(x, y + 0.025, z, A.malha.material.uniforms.tempo.value); proxAnel = (proxAnel + 1) % ANEIS; }
-  Eventos.ouvir('tempo', function (h) { if (U && Number.isFinite(h)) U.noite.value = h >= 19 || h < 5 ? 1 : h > 17.5 ? (h - 17.5) / 1.5 : h < 6 ? 6 - h : 0; });
+  /** A hora e a chuva, uma vez por segundo: quem voa de dia, quem acende de noite, quanto venta. */
+  var alvo = { ceu: 1, noite: 0, vento: 1, presa: -1 };
+  function lerClima() {
+    if (typeof Clima === 'undefined') return;
+    var h = Clima.hora, c = Clima.chuva, ruim = Clima.estado === 'tempestade' || Clima.estado === 'aviso' ? 1 : limitar(c * 1.4, 0, 1), e = h >= 19 || h < 5 ? 1 : h > 17.5 ? (h - 17.5) / 1.5 : h < 6 ? 6 - h : 0;
+    alvo.noite = alvo.presa >= 0 ? alvo.presa : e * (1 - Math.min(1, c * 3));                // vagalume não sai na chuva
+    alvo.ceu = (h > 18.2 || h < 6.4 ? 0 : 1) * (1 - ruim);
+    alvo.vento = Clima.estado === 'aviso' ? 1.35 : 1 + 0.5 * c;
+  }
 
   function iniciar() {
     montar();
@@ -219,6 +231,6 @@ var Ar = (function () {
   }
   Sistemas.registrar({ nome: 'ar', ordem: 49, iniciar: iniciar });
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.ar = function () { return { visivel: A.malha.visible, neblinas: A.neblinas, triangulos: A.malha.geometry.attributes.position.count / 3 }; };
-  if (window.__PULSY_TEST__) window.__PULSY_TEST__.arVivo = { u: function () { return U; }, po: soprarPo, anel: anel, noite: function (v) { U.noite.value = v; } };
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.arVivo = { u: function () { return U; }, po: soprarPo, anel: anel, noite: function (v) { alvo.presa = v; U.noite.value = v; lerClima(); }, ja: function () { lerClima(); U.ceu.value = alvo.ceu; U.noite.value = alvo.noite; Vegetacao.vento.value = alvo.vento; return { ceu: alvo.ceu, noite: alvo.noite, vento: alvo.vento }; } };
   return { anel: anel, get neblinas() { return A.neblinas; } };
 })();
