@@ -56,7 +56,8 @@ var Icones = (function () {
     'soro-caseiro': function () { return garrafa('#cfdccf', '#b8573f', 0, g(0, p('M18 22.500h4v3h3v4h-3v3h-4v-3h-3v-4h3z', '#b8573f', FINO))); },
     'pastilha-purificadora': function () { return p('M8 9h24v23H8z', '#5d8fa3') + p('M8 9h24v5H8z', '#dfe5da') + c(15, 21, 4, '#f3f3ea') + c(24.5, 21, 4, '#f3f3ea') + c(20, 27.5, 4, '#f3f3ea') + p('M12.500 21h5M22 21h5M17.500 27.500h5', '', FINO); },
     atadura: function () { return p('M23 27h12v7H20z', '#f1ead6') + c(18, 19, 13.5, '#f1ead6') + c(18, 19, 8.5, '#e2d9bf') + c(18, 19, 3.6, '#8d8468') + p('M18 5.500c5 1 9 4 11 8M23 27c2 2 6 2.500 12 2', '', FINO); },
-    'kit-medico': function () { return p('M14 11V7h12v4', '', ' stroke-width="2.600"') + r(4.5, 11, 31, 23, '#b84a34', 3) + c(20, 22.5, 8, '#f3eedd') + p('M18 17.500h4v3h3v4h-3v3h-4v-3h-3v-4h3z', '#b84a34', FINO) + p('M7.500 14.500v15', '', ' stroke="' + LUZ + '" stroke-width="2"'); },
+    // Verde com cruz branca, o sinal comum de primeiros socorros: cruz vermelha é emblema protegido por lei.
+    'kit-medico': function () { return p('M14 11V7h12v4', '', ' stroke-width="2.600"') + r(4.5, 11, 31, 23, '#3f7a4f', 3) + p('M18 17.500h4v3h3v4h-3v3h-4v-3h-3v-4h3z', '#f3eedd', FINO) + p('M7.500 14.500v15', '', ' stroke="' + LUZ + '" stroke-width="2"'); },
     analgesico: function () { return cartela('#d9d2bb') + r(9, 5, 22, 6.5, '#5d7fa3'); }, antibiotico: function () { return cartela('#b8573f'); },
     'remedio-estomago': function () { return p('M13 9h14v4l3 4v16c0 2-1 3-3 3H13c-2 0-3-1-3-3V17l3-4z', '#8a5a2c') + r(12, 4, 16, 6, '#e8e4d3', 1.5) + r(10, 20, 20, 10, '#e6d9b5') + p('M14 25c2-3 4 3 6 0s4 3 6 0', '', ' stroke-width="1.700"'); },
     tala: function () { return g(-35, r(3, 12, 34, 5.5, '#b98a55', 1) + r(3, 22.5, 34, 5.5, '#a87a48', 1) + r(9, 10.5, 6, 19, '#f1ead6', 1) + r(25, 10.5, 6, 19, '#f1ead6', 1)); },
