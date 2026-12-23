@@ -291,7 +291,7 @@ var Construcoes = (function () {
     return null;
   }
   /** (x, y, z) está debaixo de teto? Vale para a chuva, o som e a luz. */
-  function dentro(x, y, z) { return !!predioEm(x, y, z); }
+  function dentro(x, y, z) { return !!predioEm(x, y, z) || (typeof Base !== 'undefined' && Base.coberto(x, y, z)); }   // o teto que o jogador fez também vale
   var PATIO = { posto: [-5, 15, 14], oficina: [-9.5, 8.5, 9], mercadinho: [-10, 9.5, 5.5] }; // [centro para a frente, meia largura, meia fundura]
   function sombras(cx, cz, r) {
     if (!B.lista) listar(Estradas.mapa());

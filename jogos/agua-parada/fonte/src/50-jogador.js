@@ -53,7 +53,7 @@ var Jogador = (function () {
   function som(nome, v, x, z) { if (typeof Som !== 'undefined' && typeof Som.tocar === 'function') Som.tocar(nome, v, x, z); }
   function morto() { return typeof Sobrevivencia !== 'undefined' && !!Sobrevivencia.morto; }
   function temArmas() { return typeof Armas !== 'undefined'; }
-  function limitarPitch(p) { var L = J.cam === 1 ? PITCH1 : PITCH3; return limitar(p, L[0], L[1]); }
+  function limitarPitch(p) { var L = J.cam === 1 ? PITCH1 : PITCH3; return limitar(p, L[0], construindo() ? Math.max(L[1], 1.31) : L[1]); }
 
   function iniciar() {
     J.boneco = Bonecos.criar(1, Palco.cena, undefined, { some: true });
@@ -67,6 +67,8 @@ var Jogador = (function () {
   /** Põe o jogador em (x, z). Com y acima do chão (save no meio do pulo), ele continua caindo dali. */
   function posicionar(x, z, rumo, y) {
     if (dono) largarDono();   // [VEÍCULOS]
+    if (construindo()) obra(false);   // [BASE] mudou de lugar, saiu da obra
+    escada.t = 0;
     x = limitar(x, -1020, 1020); z = limitar(z, -1020, 1020);
     var alto = Number.isFinite(y) ? y + 0.4 : Mundo.altura(x, z) + 1;
     var chao = Colisao.pisoEm(x, z, alto);
@@ -87,6 +89,7 @@ var Jogador = (function () {
   /** O que vai por cima da pose, embaixo da arma e depois dela (Armas mexe nos braços e no tronco). */
   function ajustarPose(pose) {
     if (J.morteT > 0) { pose.tombo = J.ladeira * Math.min(1, J.morteT / MORTE.queda); return; }
+    if (escada.t > 0) { bracosNaEscada(pose); return; }   // [BASE]
     var b = J.baque, k = sobeDesce(J.pouso, 0.08 + 0.04 * b, 0.16 + 0.42 * b), livre = J.livre, q;
     if (k > 0) { // quanto mais alto o tombo, mais fundo dobra; de muito alto, a mão esquerda vai quase ao chão e os braços buscam o equilíbrio
       Malhas.abaixar(pose, (0.12 + 0.27 * b) * k); pose.tronco += (0.2 + 0.5 * b) * k; pose.cabeca -= (0.12 + 0.25 * b) * k; pose.bracoEz += (0.22 + 0.3 * b) * k; pose.bracoDz -= (0.22 + 0.5 * b) * k; pose.bracoE -= 0.5 * b * k; pose.bracoD += 0.5 * b * k;
@@ -142,7 +145,7 @@ var Jogador = (function () {
   }
   function mostrarCorpo() {
     J.boneco.some.value = J.some; J.boneco.mostrar(J.cam === 3 && J.some < 0.98);
-    J.boneco.visivel = J.cam === 3 && J.some < 0.55 && !(gesto.k > 0.5 && GUARDA_A_ARMA[gesto.nome]);     // é o que as Armas leem: a arma some com o corpo já meio desfeito
+    J.boneco.visivel = J.cam === 3 && !construindo() && J.some < 0.55 && !(gesto.k > 0.5 && GUARDA_A_ARMA[gesto.nome]);     // é o que as Armas leem: a arma some com o corpo já meio desfeito
   }
 
   // Soltou o manche: já se apruma enquanto freia, em vez de escorregar no meio do passo.
@@ -156,6 +159,7 @@ var Jogador = (function () {
     var quer = '', alto = gesto.alto, dura = 0, fazendo = typeof Saque !== 'undefined' ? Saque.fazendo : '', usando = typeof Inventario !== 'undefined' ? Inventario.usando : '';
     if (vivo && J.noChao && !guardaDaArma() && !(armaAgora.recarregando > 0)) {
       if (fazendo === 'movel') quer = 'vasculhar';
+      else if (construindo() && Base.fazendo) { quer = 'vasculhar'; alto = 1; }   // [BASE] mãos na peça
       else if (fazendo === 'poco') { quer = 'beber-agua'; alto = 1; }
       else if (usando) quer = ENFAIXA[usando] ? 'enfaixar' : 'engolir';
       else if (gesto.vez) { quer = gesto.vez; dura = gesto.vezDura; alto = gesto.vezAlto; }
@@ -263,6 +267,39 @@ var Jogador = (function () {
   /** Sombra de disco do corpo: some no veículo (que tem a dele); com lugar, vai para lá (caiu da moto). */
   function semSombra(x, y, z) { J.sombra.visible = x !== undefined; if (x !== undefined) { J.sombra.position.set(x, y + 0.05, z); J.sombra.scale.set(1, 1, 1); } }
 
+  // ── [BASE] construir e subir na escada de mão (66-base.js) ────────────────────────────────
+  // Construindo o corpo continua a pé, dono de si: só não atira, não pula, não agacha e não corre; a câmera se afasta.
+  var CAM_OBRA = 4.5;
+  function construindo() { return J.modo === 'construcao'; }
+  function obra(sim) {
+    if (dono || construindo() === !!sim) return;
+    J.modo = sim ? 'construcao' : 'ape'; J.agachado = false; rotular(''); interacaoRelogio = 0; alvoId = -1; ima.t = 0;
+    Entrada.desligar('mirar'); Entrada.desligar('correr');
+    Eventos.emitir('modo', 0, 0, 0, J.modo); J.pitch = limitarPitch(J.pitch);
+  }
+  // Uma subida é um caminho pronto: encosta na escada (ex, ez), sobe até `y` e pisa em (x, z).
+  var escada = { t: 0, fase: 0, x: 0, y: 0, z: 0, ex: 0, ez: 0, passo: 0, som: 0 };
+  function subir(ex, ez, x, y, z, rumo) {
+    if (dono || escada.t > 0) return;
+    escada.t = 0.001; escada.fase = 0; escada.ex = ex; escada.ez = ez; escada.x = x; escada.y = y; escada.z = z; escada.passo = 0; escada.som = 0; J.vx = J.vz = J.vy = 0; J.noChao = true; J.agachado = false;
+    if (J.cam === 3) J.rumo = rumo;
+  }
+  function andarNaEscada(dt) {
+    var e = escada, dx = (e.fase < 2 ? e.ex : e.x) - J.pos.x, dz = (e.fase < 2 ? e.ez : e.z) - J.pos.z, d = Math.sqrt(dx * dx + dz * dz), falta = e.y - J.pos.y, passo = 1.9 * dt;
+    e.t += dt; mov.x = mov.y = 0; J.vx = J.vz = J.vy = 0; J.forca = 0;
+    if (e.fase === 1) {                       // sobe (ou desce) pelos degraus
+      J.pos.y += limitar(falta, -passo, passo); e.passo += passo; J.fase += passo / 0.7; J.fase -= Math.floor(J.fase);
+      if (e.passo - e.som > 0.35) { e.som = e.passo; if (typeof Som.passo === 'function') Som.passo('madeira', 0.8, J.pos.x, J.pos.z); }
+      if (Math.abs(falta) < 0.01) e.fase = 2;
+    } else if (d > 0.03) { passo = Math.min(1, 2.6 * dt / d); J.pos.x += dx * passo; J.pos.z += dz * passo; }   // encosta na escada; no fim, pisa no andar
+    else if (e.fase === 0) e.fase = 1; else e.t = 0;
+    if (e.t > 6) { J.pos.set(e.x, e.y, e.z); e.t = 0; }
+  }
+  function bracosNaEscada(pose) {
+    var s = Math.sin(J.fase * Math.PI * 2);
+    pose.bracoE = -2.2 - 0.5 * s; pose.bracoD = -2.2 + 0.5 * s; pose.antebracoE = -0.5 + 0.3 * s; pose.antebracoD = -0.5 - 0.3 * s; pose.cabeca -= 0.25;
+  }
+
   // ── ajuda de mira ────────────────────────────────────────────────────────────────────────
   function ajudaAgora() {
     if (Entrada.fonteOlhar === 'mouse') return AJUDAS.desligado;
@@ -332,14 +369,14 @@ var Jogador = (function () {
     interacaoRelogio = 0.12;
     var melhor = 1e9, fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw), rotulo = '', i;
     contato = null; contatoPorta = null;
-    if (typeof Construcoes !== 'undefined' && typeof Construcoes.portaPerto === 'function') {
+    if (!construindo() && typeof Construcoes !== 'undefined' && typeof Construcoes.portaPerto === 'function') {
       var porta = Construcoes.portaPerto(J.pos.x + fx * 0.6, J.pos.y + 1, J.pos.z + fz * 0.6, 1.5);
       if (porta) { contatoPorta = porta; rotulo = (ROTULOS[IDIOMA] || ROTULOS['pt-BR'])[porta.aberta ? 1 : 0]; melhor = 1.5; }
     }
     for (i = 0; i < interacoes.length; i++) {
       var c = null;
       try { c = interacoes[i](J.pos.x, J.pos.y, J.pos.z, fx, fz); } catch (e) { if (window.console && console.warn) console.warn('[interação]', e && e.message ? e.message : e); }
-      if (!c || !c.rotulo) continue;
+      if (!c || !c.rotulo || (construindo() && !c.obra)) continue;   // [BASE] na obra só vale o que é dela (porta, escada)
       var d = Number.isFinite(c.dist) ? c.dist : 1;
       if (d <= melhor) { melhor = d; contato = c; contatoPorta = null; rotulo = c.rotulo; }
     }
@@ -394,7 +431,7 @@ var Jogador = (function () {
 
     var podeCorrer = typeof Sobrevivencia === 'undefined' || Sobrevivencia.podeCorrer !== false;
     if (vivo && mirando && Entrada.apertou('mirar') && Entrada.acao('correr')) Entrada.desligar('correr'); // mirar sai da corrida
-    J.correndo = vivo && podeCorrer && !(armas && Armas.disparando) && Entrada.acao('correr') && J.forca > 0.05;
+    J.correndo = vivo && podeCorrer && !construindo() && !(armas && Armas.disparando) && Entrada.acao('correr') && J.forca > 0.05;
     if (J.correndo) { J.agachado = false; if (mirando) { Entrada.desligar('mirar'); mirando = false; } } // correr levanta e sai da mira
     J.abaixo = misturar(J.abaixo, J.agachado && vivo ? 1 : 0, suave(12, dt));
     if (J.abaixo < 0.002) J.abaixo = 0;
@@ -418,14 +455,16 @@ var Jogador = (function () {
     else if (J.forca > 0.05) virarPara(Math.atan2(dx, dz), suave(12, dt), 11 * dt);
 
     corpo.x = corpo0.x = J.pos.x; corpo.y = J.pos.y; corpo.z = corpo0.z = J.pos.z;
+    if (escada.t > 0 && vivo) andarNaEscada(dt); else {   // [BASE]
     Colisao.mover(corpo, J.vx * dt, J.vz * dt);
     if (typeof Afogados !== 'undefined' && Afogados.afastar && vivo && Afogados.afastar(corpo, dt)) Colisao.mover(corpo, 0, 0); // não atravessa quem está na frente
     J.pos.x = corpo.x; J.pos.z = corpo.z;
+    }
 
     var chao = Colisao.pisoEm(J.pos.x, J.pos.z, J.pos.y + 0.5);
     var pousou = false, queda = 0;
-    if (J.noChao) {
-      if (J.pos.y - chao > 0.6) J.noChao = false; else J.pos.y = chao; // desce rampa sem "voar"; sobe sempre
+    if (escada.t > 0) J.piso = J.pos.y; else if (J.noChao) {
+      if (J.pos.y - chao > 0.6) J.noChao = false; else J.pos.y = Math.max(chao, J.pos.y - 6 * dt); // desce rampa sem "voar"; sobe sempre. [BASE] O degrau de 50 cm da fundação se desce em 80 ms: num quadro só, a Sobrevivencia lia uma queda de 5 m e quebrava a perna
     }
     J.voo = J.noChao ? 0 : J.voo + dt;
     if (!J.noChao) {
@@ -557,7 +596,7 @@ var Jogador = (function () {
       J.corpoPerto = false;
     } else {
       var dentro = typeof Construcoes !== 'undefined' && Construcoes.dentro && Construcoes.dentro(J.pos.x, J.pos.y + 1, J.pos.z);
-      var querD = misturar(dentro ? CAM.distDentro : CAM.dist, CAM.distMira, m), lado = misturar(CAM.lado, CAM.ladoMira, m), mk = 0;
+      var querD = misturar(construindo() ? CAM_OBRA : dentro ? CAM.distDentro : CAM.dist, CAM.distMira, m), lado = misturar(CAM.lado, CAM.ladoMira, m), mk = 0;
       if (J.morteT > 0) { // afasta e sobe, para se ver a queda inteira
         mk = limitar(J.morteT / MORTE.tempo, 0, 1); mk = 1 - (1 - mk) * (1 - mk) * (1 - mk);
         querD = misturar(querD, dentro ? 2.6 : MORTE.dist, mk); lado *= 1 - mk;
@@ -724,6 +763,8 @@ var Jogador = (function () {
   });
 
   return {
+    // [BASE]
+    obra: obra, subir: subir, get subindo() { return escada.t > 0; },
     // [VEÍCULOS]
     entregar: entregar, receber: receber, semSombra: semSombra, fecharCampo: fecharCampo,
     levar: function (vx, vz) { J.vx = vx; J.vz = vz; }, olhou: function (yaw, pitch) { J.yaw = yaw; J.pitch = pitch; },
@@ -736,7 +777,7 @@ var Jogador = (function () {
     get boneco() { return J.boneco; }, get sombra() { return J.sombra; },
     get pos() { return J.pos; }, get rumo() { return J.rumo; }, get modo() { return J.modo; },
     /** No veículo é sempre 3: quem desenha arma na mão em 1ª pessoa (56-armas) fica quieto. A de lá é `Veiculos.camera`. */
-    get cam() { return dono ? 3 : J.cam; }, get yaw() { return J.yaw; }, get pitch() { return J.pitch; },
+    get cam() { return dono || construindo() ? 3 : J.cam; }, get yaw() { return J.yaw; }, get pitch() { return J.pitch; },
     get vx() { return J.vx; }, get vz() { return J.vz; }, get noChao() { return J.noChao; }, 
     /** Fase da passada em radianos: 0 e π são os instantes em que um pé pousa (o ponto mais baixo do balanço). */
     get passada() { return (J.fase - J.desloc) * Math.PI * 2; },

@@ -68,6 +68,9 @@ var Pedacos = (function () {
     o.g = (LIN.grama[1] + (LIN.palha[1] - LIN.grama[1]) * p) * o.tg;
     o.b = (LIN.grama[2] + (LIN.palha[2] - LIN.grama[2]) * p) * o.tb;
     o.palha = p;
+    // Terreno de base: chão pisado (capim ralo, nenhum arbusto); debaixo das peças não nasce nada.
+    var ob = typeof Base !== 'undefined' ? Base.terra(x, z) : 0;
+    if (ob) o.rocha = ob > 1 ? 1 : Math.max(o.rocha, 0.64);
     return o;
   }
 
@@ -188,6 +191,28 @@ var Pedacos = (function () {
     var c = { ped: ped, geo: geo, m: new Float32Array(m), x0: Math.min(x - r, sx - rs), x1: Math.max(x + r, sx + rs), z0: Math.min(z - r, sz - rs), z1: Math.max(z + r, sz + rs) };
     ped.corpos.push(c);
   }
+  // ── [BASE] o que o jogador constrói também faz sombra no chão ─────────────────────────────────
+  // Quem constrói registra fn(cx, cz) → geometria em metros do MUNDO (ou null). Ela entra com os corpos do pedaço quando ele
+  // nasce; mudou depois, `trocarObra` troca o corpo e repinta os quadros que ele toca.
+  var obras = [], UM = new THREE.Matrix4();
+  function deObra(ped) {
+    for (var i = 0; i < obras.length; i++) {
+      var g = obras[i](ped.cx, ped.cz);
+      if (g) { novoCorpo(ped, g, UM.elements); ped.corpos[ped.corpos.length - 1].obra = true; }
+    }
+  }
+  function trocarObra(cx, cz) {
+    var ped = P.ativos[chave(cx, cz)], k, i, tocou = [];
+    if (!ped || (P.gerando && P.gx === cx && P.gz === cz)) return;            // ainda não nasceu: entra sozinha
+    for (k = ped.corpos.length - 1; k >= 0; k--) if (ped.corpos[k].obra) { tocou.push(ped.corpos[k]); ped.corpos.splice(k, 1); }
+    k = ped.corpos.length; deObra(ped);
+    for (; k < ped.corpos.length; k++) tocou.push(ped.corpos[k]);
+    if (typeof repintarSombra !== 'function') return;
+    for (i = 0; i < P.lista.length; i++) for (k = 0; k < tocou.length; k++) if (toca(tocou[k], P.lista[i])) { repintarSombra(P.lista[i].cx, P.lista[i].cz); break; }
+  }
+  /** (x, z) fica num terreno de base (com folga)? Pedra e tronco não nascem lá. */
+  function emTerreno(x, z, folga) { return typeof Base !== 'undefined' && Base.loteEm(x, z, folga) >= 0; }
+
   function toca(c, ped) {
     var x0 = ped.cx * TAM, z0 = ped.cz * TAM;
     return c.x1 > x0 && c.x0 < x0 + TAM && c.z1 > z0 && c.z0 < z0 + TAM;
@@ -471,6 +496,7 @@ var Pedacos = (function () {
       obj.updateWorldMatrix(true, false);
       novoCorpo(ped, obj.geometry, obj.matrixWorld.elements);
     });
+    deObra(ped);   // [BASE]
     enfileirarSombras(ped);
   }
 
@@ -522,7 +548,7 @@ var Pedacos = (function () {
       x = junto ? pcx + (i ? Math.cos(a) * d : 0) : x0 + 2 + sorte() * (TAM - 4); z = junto ? pcz + (i ? Math.sin(a) * d : 0) : z0 + 2 + sorte() * (TAM - 4);
       e = i === 0 ? 0.8 + sorte() * 1.1 : 0.18 + sorte() * 0.4;
       var q1 = sorte(), q2 = sorte();
-      if (Mundo.ocupado(x, z, 1)) continue;
+      if (Mundo.ocupado(x, z, 1) || emTerreno(x, z, 1.5)) continue;
       y = Mundo.altura(x, z);
       tmpP.set(x, y - 0.12 * e, z); tmpQ.setFromEuler(tmpE.set((q1 - 0.5) * 0.3, q2 * 6.2832, 0)); tmpS.set(e, e * (0.8 + q1 * 0.4), e);
       tmpM.compose(tmpP, tmpQ, tmpS);
@@ -532,7 +558,7 @@ var Pedacos = (function () {
     }
     if (P.tronco && fechada > 0.3 && sorte() < 0.6) {
       x = x0 + 5 + sorte() * (TAM - 10); z = z0 + 5 + sorte() * (TAM - 10); e = 0.8 + sorte() * 0.5; q1 = sorte() * 6.2832;
-      if (Mundo.ocupado(x, z, 2.5)) return;
+      if (Mundo.ocupado(x, z, 2.5) || emTerreno(x, z, 2.5)) return;
       // deitado na ladeira: segue a inclinação do chão nas duas pontas
       var hx = Math.cos(q1) * 1.6 * e, hz = -Math.sin(q1) * 1.6 * e, sobe = Math.atan2(Mundo.altura(x + hx, z + hz) - Mundo.altura(x - hx, z - hz), 3.2 * e);
       y = Mundo.altura(x, z);
@@ -690,6 +716,7 @@ var Pedacos = (function () {
     pronto: pronto,
     preparar: preparar, prepararUmPouco: prepararUmPouco, vagaDe: vagaDe, naVista: naVista, enviar: enviar,
     /** Pesos e cor do chão em (x, z, altura, inclinação). O objeto devolvido é reaproveitado: leia logo. */
+    obra: function (fn) { obras.push(fn); }, trocarObra: trocarObra,   // [BASE]
     chaoEm: chaoEm, sombraEm: sombraEm, receberSombra: receberSombra,
     get texSombra() { return S.tex; }, get periodoSombra() { return TAM * LADO; },
     get lotes() { return lotes; },

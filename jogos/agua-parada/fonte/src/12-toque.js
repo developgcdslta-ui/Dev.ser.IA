@@ -12,7 +12,8 @@ var Toque = (function () {
     ape: { a: 'Atirar', mirar: 'Mirar', recarregar: 'Recarregar', agachar: 'Agachar', pular: 'Pular', interagir: 'Interagir',
       camera: 'Câmera', mochila: 'Mochila', start: 'Pausar' },
     veiculo: { acelerar: 'Acelerar', frear: 'Frear', 'freio-de-mao': 'Freio de mão', buzina: 'Buzina', 'olhar-tras': 'Olhar para trás', sair: 'Sair', camera: 'Câmera', mochila: 'Mochila', start: 'Pausar' },
-    construcao: { a: 'Colocar', camera: 'Câmera', start: 'Pausar' },
+    construcao: { colocar: 'Colocar', girar: 'Girar', ferramenta: 'Ferramenta', 'peca-anterior': 'Peça anterior', 'peca-proxima': 'Próxima peça', catalogo: 'Catálogo', 'sair-obra': 'Sair da obra',
+      interagir: 'Interagir', camera: 'Câmera', start: 'Pausar' },
   };
   var CORRER_EM = 80, ACOMPANHA = 90, CURSO = 52, ZONA_MORTA = 6; // px de desenho (× k)
   var modo = 'ape', k = 1;          // k = escala do desenho: altura / 411, entre 0,85 e 1,3
@@ -75,6 +76,7 @@ var Toque = (function () {
   var botoesMouse = 0, andouMouse = 0, mouseX = 0, mouseY = 0;
   function lerMouse(ev) {
     var b = ev.buttons;
+    if (modo === 'construcao') { if ((b & 1) !== (botoesMouse & 1)) Entrada.acaoDireta('colocar', !!(b & 1)); if ((b & 2) !== (botoesMouse & 2)) Entrada.acaoDireta('girar', !!(b & 2)); botoesMouse = b; return; }
     if (modo === 'veiculo') { if ((b & 2) !== (botoesMouse & 2)) Entrada.acaoDireta('olhar-tras', !!(b & 2)); botoesMouse = b; return; }
     if ((b & 1) !== (botoesMouse & 1)) Entrada.acaoDireta('atirar', !!(b & 1));
     if ((b & 2) !== (botoesMouse & 2)) Entrada.prender('mirar', !!(b & 2));
@@ -217,6 +219,23 @@ var Toque = (function () {
     el.querySelector('[data-texto]').textContent = s; el.setAttribute('aria-label', s); el.classList.toggle('pular', typeof Veiculos !== 'undefined' && Veiculos.velocidade > 2);
   }
 
+  // ── [BASE] botões da construção (plano 40 §2.3) ──────────────────────────────────────────
+  // Colocar fica no lugar do Atirar e, como ele, gira a mira ao arrastar. O que está escrito neles é da 66-base.
+  // [ação, desenho, da direita, de baixo, largura, altura, tamanho do ícone]
+  var DA_OBRA = [
+    ['colocar', '<path d="M3 21l8.500-8.500M9 6l3.500-3.500 9 4.500-2.500 2.500-2-.5-2.500 2.500L10 8z"/>', 54, 57, 76, 76, 38], ['girar', '<path d="M20 12a8 8 0 1 1-2.500-5.800M20.500 2.500v4.500H16"/>', 78, 147, 56, 56, 30],
+    ['ferramenta', '<path d="M4 7h13l-3-3M20 17H7l3 3"/>', 12, 143, 48, 48, 26], ['peca-anterior', '<path d="M15 4l-8 8 8 8"/>', 491, 12, 44, 44, 24], ['catalogo', '', 343, 12, 142, 44, 0],
+    ['peca-proxima', '<path d="M9 4l8 8-8 8"/>', 293, 12, 44, 44, 24], ['sair-obra', '<path d="M13 4H6v16h7M10.500 12H20M16.500 8.500L20 12l-3.500 3.500"/>', 144, 12, 84, 44, 20],
+  ];
+  function criarBotoesDaObra() {
+    for (var i = 0; i < DA_OBRA.length; i++) {
+      var D = DA_OBRA[i], el = novo('button', 'botao ve ob ob-' + D[0], camada);
+      el.setAttribute('data-acao', D[0]);
+      el.style.cssText = 'right:calc(' + D[2] + 'px*var(--k) + env(safe-area-inset-right));bottom:calc(' + D[3] + 'px*var(--k) + env(safe-area-inset-bottom));width:calc(' + D[4] + 'px*var(--k));height:calc(' + D[5] + 'px*var(--k))';
+      el.innerHTML = (D[6] ? '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:calc(' + D[6] + 'px*var(--k));height:calc(' + D[6] + 'px*var(--k))">' + D[1] + '</svg>' : '') + '<span data-texto></span>';
+    }
+  }
+
   function criarBarra() {
     var css = document.createElement('style'); css.textContent = ESTILO; document.head.appendChild(css);
     for (var i = 1; i <= 4; i++) {
@@ -285,10 +304,10 @@ var Toque = (function () {
   // ── cada botão ───────────────────────────────────────────────────────────────────────────
   // O dedo fica com o botão em que nasceu até levantar (captura): não escorrega para o vizinho.
   function ligarBotao(el) {
-    var b = el.getAttribute('data-pulsy-button'), nome = el.getAttribute('data-acao'), miraNele = b === 'a' && !nome;
+    var b = el.getAttribute('data-pulsy-button'), nome = el.getAttribute('data-acao'), miraNele = (b === 'a' && !nome) || nome === 'colocar';
     var dedo = { id: null, x: 0, y: 0, t: 0 };
     function definir(v) {
-      if (modo === 'veiculo' && nome) { Entrada.acaoDireta(nome, v); el.classList.toggle('apertado', v); return; }
+      if ((modo === 'veiculo' || modo === 'construcao') && nome) { Entrada.acaoDireta(nome, v); el.classList.toggle('apertado', v); return; }
       if (nome === 'mirar' && modo === 'ape' && opcoes.segurarMira) Entrada.prender('mirar', v);
       // fora do conjunto a pé, o botão com ação própria vale o botão lógico (conjuntos provisórios)
       else if (nome && (modo === 'ape' || !b)) Entrada.acaoDireta(nome, v);
@@ -328,7 +347,8 @@ var Toque = (function () {
     var w = window.innerWidth;
     for (i = 0; i < L.length; i++) {
       var r = L[i].getBoundingClientRect();
-      if (r.width > 0 && r.top > 80 * k) { L[i].style.left = (w - r.right) + 'px'; L[i].style.right = 'auto'; }
+      if (r.width > 0 && r.top > 80 * k && !/ob-(peca|cat)/.test(L[i].className)) { // ◀ peça ▶ fica no meio: espelhada, a seta de voltar iria para a direita
+        L[i].style.left = (w - r.right) + 'px'; L[i].style.right = 'auto'; }
     }
     if (atirar2) { atirar2.style.right = 'calc(16px * var(--k))'; atirar2.style.left = 'auto'; }
   }
@@ -389,12 +409,12 @@ var Toque = (function () {
     camada.addEventListener('contextmenu', protegido(function (ev) { ev.preventDefault(); }, 'toque'));
     camada.addEventListener('wheel', protegido(function (ev) {
       ev.preventDefault();
-      if (modo !== 'ape') return;
-      var nome = ev.deltaY > 0 ? 'trocar-arma' : 'arma-anterior';
+      if (modo !== 'ape' && modo !== 'construcao') return;
+      var nome = modo === 'construcao' ? (ev.deltaY > 0 ? 'peca-proxima' : 'peca-anterior') : ev.deltaY > 0 ? 'trocar-arma' : 'arma-anterior';
       Entrada.acaoDireta(nome, true); Entrada.acaoDireta(nome, false);
     }, 'toque'), { passive: false });
 
-    criarBotoesDoVeiculo();
+    criarBotoesDoVeiculo(); criarBotoesDaObra();
     var botoes = camada.querySelectorAll('.botao');
     for (var i = 0; i < botoes.length; i++) if (!/^atalho-/.test(chave(botoes[i]) || '')) ligarBotao(botoes[i]);
     criarBarra();
