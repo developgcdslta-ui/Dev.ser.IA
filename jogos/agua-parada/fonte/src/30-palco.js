@@ -87,9 +87,6 @@ var Palco = (function () {
       '  float nf = clamp( ( nd - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 );',
       '  nf = nf * ( 1.6 - 0.6 * nf );', // sobe cedo: camadas de profundidade já a meia distância
       '  gl_FragColor.rgb = mix( gl_FragColor.rgb, nevoaCor( vNevoa / max( nd, 0.001 ) ), nf );', ' }', '#endif'].join('\n');
-    // Vértice exatamente no plano da câmera (w = 0: olhar na horizontal bem em cima de um canto da grade
-    // do chão) faz a GPU por software perder a textura do triângulo inteiro. Um nada de w resolve.
-    C.project_vertex += '\n if ( abs( gl_Position.w ) < 1e-4 ) gl_Position.w = 1e-4;';
     // O valor é um Float32Array: o three clona os uniforms por material, mas guarda ESTE por referência.
     for (var nome in THREE.ShaderLib) {
       var u = THREE.ShaderLib[nome].uniforms;
@@ -270,6 +267,9 @@ var Palco = (function () {
     if (!P.renderer || P.perdido) return;
     tempo.value = (agora() / 1000) % 3600;
     P.camera.updateMatrixWorld();
+    // Câmera exatamente na horizontal e em cima de um vértice do chão: o vértice cai com w = 0 e há GPU que
+    // perde o triângulo (chão liso ou buraco aos pés). Uma inclinação de 0,1° resolve e não se vê.
+    if (Math.abs(P.camera.matrixWorld.elements[9]) < 0.0015) { P.camera.rotateX(-0.002); P.camera.updateMatrixWorld(); }
     for (var i = 0; i < antesDeDesenhar.length; i++) {
       try { antesDeDesenhar[i](P.camera, P.q); } catch (e) { if (window.console && console.warn) console.warn('[desenhar]', e && e.message ? e.message : e); }
     }

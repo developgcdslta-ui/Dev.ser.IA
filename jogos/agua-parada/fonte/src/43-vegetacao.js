@@ -213,7 +213,9 @@ var Vegetacao = (function () {
     V.capim = malha(g, V.mat, 'capim');
     // 5 cartões em volta e 2 deitados no alto: visto de cima também é cheio
     var h = geometria([[0, 1, 1, -0.06, 0.94, 0], [T, 1, 1, -0.06, 0.94, 0], [T * 2, 1, 1, -0.06, 0.94, 0],
-      [0.5, 0.95, 0.95, 0.12, 0.8, 0.62], [0.5 + T * 2, 0.95, 0.95, 0.12, 0.8, 0.62], [0.5 + T * 4, 0.95, 0.95, 0.12, 0.8, 0.62]], true);
+      [0.5, 0.95, 0.95, 0.12, 0.8, 0.62], [0.5 + T * 2, 0.95, 0.95, 0.12, 0.8, 0.62], [0.5 + T * 4, 0.95, 0.95, 0.12, 0.8, 0.62],
+      // a saia: duas folhas quase deitadas que fecham o pé contra o chão
+      [0.3, 0.95, 1.05, 0.34, 0.13, 0.52], [0.3 + Math.PI, 0.95, 1.05, 0.34, 0.13, 0.52]], true);
     var total = ARB * Pedacos.VAGAS;
     a = atributosDeInstancia(h, total);
     bPos = a[0]; bDado = a[1]; bCor = a[2];
