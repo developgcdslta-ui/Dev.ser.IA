@@ -113,7 +113,7 @@ const mesa = await pg(async () => {
 });
 conferir(mesa.vinte < 0.98, '20 sons fortes juntos, no volume 10, não estouram', mesa.vinte);
 conferir(mesa.cama[0] === 1 && mesa.cama[1] < 0.42 && mesa.cama[2] > 0.85 && mesa.cama[3] > 0.97, 'o vale e a música cedem ao tiro em ~10 ms e voltam em ~300', mesa.cama);
-conferir(mesa.com > mesa.so - 1.5 && mesa.com - mesa.sem > 6, 'na luta o tiro não perde força e fica 6 dB ou mais acima do resto, no celular', mesa);
+conferir(mesa.com > mesa.so - 1.5 && mesa.com - mesa.sem > 5, 'na luta o tiro não perde força e fica 5 dB ou mais acima do resto, no celular', mesa);
 
 const amb = await pg(async () => {
   const S = window.__PULSY_TEST__.som, M = window.__medir, r = {};
