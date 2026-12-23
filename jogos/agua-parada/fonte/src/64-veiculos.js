@@ -580,7 +580,8 @@ var Veiculos = (function () {
 
   // ── câmera ───────────────────────────────────────────────────────────────────────────────
   var olho = new THREE.Vector3(), alvo = new THREE.Vector3(), dirC = new THREE.Vector3(), cima = new THREE.Vector3(), qR = new THREE.Quaternion(), qV = new THREE.Quaternion(), eR = new THREE.Euler(0, 0, 0, 'YXZ'), mR = new THREE.Matrix4(), CIMA = new THREE.Vector3(0, 1, 0);
-  function bate(x, y, z, dx, dy, dz, d) { return Colisao.raio(x, y, z, dx, dy, dz, d, tiro) ? tiro.dist : 1e9; }
+  // poste, tronco e cerca de arame passam na frente sem puxar a câmera (puxavam 4 m num quadro só)
+  function bate(x, y, z, dx, dy, dz, d) { return Jogador.livreAte(x, y, z, dx, dy, dz, d); }
   function camera(imediato, dt) {
     var V = C.v, cam = Palco.camera, Q, v, tremeX = 0, tremeY = 0;
     if (!V) return;
@@ -613,7 +614,10 @@ var Veiculos = (function () {
       dirC.set(Math.sin(y3) * cp, sp, Math.cos(y3) * cp);
       // três raios (meio e lados) seguram a câmera antes da parede; volta devagar para não pulsar
       var sX = Math.cos(y3) * 0.28, sZ = -Math.sin(y3) * 0.28, livre = Math.min(bate(alvo.x, alvo.y, alvo.z, dirC.x, dirC.y, dirC.z, D + 0.3), bate(alvo.x + sX, alvo.y, alvo.z + sZ, dirC.x, dirC.y, dirC.z, D + 0.3), bate(alvo.x - sX, alvo.y, alvo.z - sZ, dirC.x, dirC.y, dirC.z, D + 0.3)) - 0.3;
-      livre = limitar(livre / D, 0.22, 1); C.livre = imediato || livre < C.livre ? (imediato ? livre : misturar(C.livre, livre, suave(24, dt))) : misturar(C.livre, livre, suave(3.2, dt));
+      // olha também por onde vai estar daqui a 0,2 s: ao passar rente a um caminhão ela já vem chegando, em vez de saltar 4 m
+      var logo = v > 4 ? Math.min(livre, bate(alvo.x + V.vx * 0.2 + sX, alvo.y, alvo.z + V.vz * 0.2 + sZ, dirC.x, dirC.y, dirC.z, D + 0.3) - 0.3, bate(alvo.x + V.vx * 0.2 - sX, alvo.y, alvo.z + V.vz * 0.2 - sZ, dirC.x, dirC.y, dirC.z, D + 0.3) - 0.3) : livre;
+      livre = limitar(livre / D, 0.22, 1); logo = limitar(logo / D, 0.22, 1);
+      C.livre = imediato ? livre : misturar(C.livre, logo, suave(logo < C.livre ? 20 : 3.2, dt));
       if (livre < C.livre - 0.25) C.livre = livre + 0.1;
       olho.copy(alvo).addScaledVector(dirC, D * C.livre);
       var chao = Mundo.altura(olho.x, olho.z) + 0.42; if (olho.y < chao) olho.y = chao;
