@@ -202,7 +202,7 @@ console.log('\n[Morte]');
   await T('relogio', 3, 15);
   await T('avancar', 0.6); // passa a folga entre golpes (0,45 s) do teste anterior
   const r = await pg((k) => {
-    window.__PULSY_TEST__.sobrevivencia.ferir(400, 'andarilho', 0, 0); window.__aguaParada.teste.avancar(0.1);
+    window.__PULSY_TEST__.sobrevivencia.ferir(400, 'andarilho', 0, 0); window.__aguaParada.teste.avancar(1.6);   // 1,4 s vendo o corpo cair
     window.PulsyGame.onButton('a', true); window.PulsyGame.onButton('a', false); window.PulsyGame.onButton('start', true); window.PulsyGame.onButton('start', false);
     return { e: window.__aguaParada.estado(), s: JSON.parse(localStorage.getItem(k)), t: document.getElementById('tela').textContent, som: window.__PULSY_TEST__.som.estado() };
   }, PARTIDA);
