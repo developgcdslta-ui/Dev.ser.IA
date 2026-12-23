@@ -14,9 +14,11 @@ var Afogados = (function () {
   var NOMES = ['livre', 'parado', 'vagando', 'investigando', 'perseguindo', 'atacando', 'caido'];
   var COS_VISAO = Math.cos(55 * Math.PI / 180);   // cone de 110 graus
   var PREPARO = 0.4, ARMA_EM = 0.29, GOLPE_VISTO = 0.85;           // ataque: levanta os braços, desce, volta
-  var PROCURA = 10, PERDE = 8, SOME = 13, AFUNDA = 9, DEITADO = 2.5, LEVANTA = 0.9, TOMBA = 0.5;
+  var PROCURA = 10, PERDE = 8, SOME = 13, AFUNDA = 9, DEITADO = 2, LEVANTA = 1.4, TOMBA = 0.52;
   var PERTO_MIN = 30, SURGE_DE = 45, SURGE_ATE = 90, LONGE = 130, RAIO = 0.35, DOIS_PI = Math.PI * 2;
   var VISTAS_POR_QUADRO = 6, REAGEM_JUNTOS = 8, CHAMA = 14;
+  var GOLPE_SOBE = 0.06, GOLPE_VOLTA = [0.31, 0.35, 0.4], TRONCO = 0, CABECA = 1, PERNAS = 2, MANCA_POR = 1.5;  // a reação de cada parte: sobe e volta (s)
+  var GEME_ATE = 16, PASSO_ATE = 12, BATE_EM = 0.34, OPCOES = { atras: false, tom: 1, atraso: 0 };   // BATE_EM: quando o corpo toca o chão dentro do som 'afogado-queda'
 
   function F() { return new Float32Array(MAX); }
   var X = F(), Z = F(), RUMO = F(), VIDA = F(), FASE = F(), TEMPO = F();
@@ -27,11 +29,12 @@ var Afogados = (function () {
   var PISO = F(), JEITO = F(), TAM = F();         // y do chão, variação de velocidade e tamanho de cada um
   var VISTO = F();                                // há quanto tempo a linha de visão foi testada
   var ATRASO = F(), PX = F(), PZ = F();           // ouviu agora, reage daqui a pouco
-  var DOR = F(), DORF = F(), DORL = F(), TONTO = F(), IMUNE = F();      // tranco do golpe: tempo, frente/trás, lado, parado, folga
+  var DOR = F(), DORF = F(), DORL = F(), DORS = F(), DORP = new Uint8Array(MAX), MANCO = F(), TONTO = F(), IMUNE = F();      // tranco do golpe: tempo, frente/trás, lado, parado, folga
   var CORRIDA = F(), GRITO = F(), PRESO = F(), DESVIO = F(), DESVIOT = F();
   var TOMBO = new Uint8Array(MAX);                // 1 = de bruços
+  var VIRA = F(), LADEIRA = F(), QUIETO = F(), DIST = F();   // caindo: para onde o corpo gira e a inclinação do chão; parado há quanto; distância do jogador
   var corpo = { x: 0, y: 0, z: 0, raio: RAIO, altura: 1.8 };
-  var lote = null, nAtivos = 0, quadro = 0, relogio = 0, ambienteLigado = true, sorte = Sorte.de(62, 0, 0), partidas = 0;
+  var lote = null, nAtivos = 0, quadro = 0, relogio = 0, ambienteLigado = true, sorte = Sorte.de(62, 0, 0), partidas = 0, TEMPOVIDA = 0, aoPisar = null;
   var cacando = 0;                                // quantos perseguem ou atacam (a música sobe com isso)
   var vistas = 0, gemido = 3, alertaDito = 0, roupas = null, vigia = false;
   var TIPOS = {};                                 // id → dados (Dados.afogado), refeito quando a tabela chega
@@ -39,7 +42,23 @@ var Afogados = (function () {
   var POCAS = 6, PCX = new Float32Array(POCAS), PCZ = new Float32Array(POCAS), PCT = new Float32Array(POCAS), PCR = new Float32Array(POCAS), PCD = new Float32Array(POCAS), pocaRelogio = 0, proxPoca = 0;
   var bateu = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 };
 
-  function som(nome, v, x, z) { if (typeof Som !== 'undefined' && typeof Som.tocar === 'function') Som.tocar(nome, v, x, z); }
+  function som(nome, v, x, z, op) { if (typeof Som !== 'undefined' && typeof Som.tocar === 'function') return Som.tocar(nome, v, x, z, op); return false; }
+  // Som de um deles: tom do corpo dele e abafado se há parede no meio. A linha de visão recente serve; sem ela, um
+  // raio na hora, dentro do mesmo teto por quadro (nos calmos VE é 0 por falta de teste, não por parede).
+  function voz(nome, v, i, atraso) {
+    var T = IDS[TIPO[i]];
+    OPCOES.tom = T === 'inchado' ? 0.8 : T === 'corredor' ? 1.15 : 1; OPCOES.atraso = atraso || 0;
+    OPCOES.atras = (nome !== 'afogado-passo' || VISTO[i] < 0.6) && tapado(i);
+    return som(nome, v, X[i], Z[i], OPCOES);
+  }
+  function tapado(i) {
+    if (VISTO[i] >= 0.6 && typeof Jogador !== 'undefined') {
+      if (vistas >= VISTAS_POR_QUADRO) return false;
+      var dx = Jogador.pos.x - X[i], dz = Jogador.pos.z - Z[i];
+      VISTO[i] = 9; enxerga(i, dx, dz, Math.sqrt(dx * dx + dz * dz));
+    }
+    return VE[i] === 0;
+  }
   function lerTipos() { for (var t = 0; t < IDS.length; t++) { var d = Dados.afogado(IDS[t]); if (d) TIPOS[IDS[t]] = d; } }
   lerTipos();
   Eventos.ouvir('dados-prontos', lerTipos);
@@ -55,10 +74,8 @@ var Afogados = (function () {
     // a pose própria de cada momento, ou a mais parecida que Malhas souber
     var p = Bonecos.temPose;
     POSES = {
-      parado: p('parado-afogado') ? 'parado-afogado' : 'parado', andar: p('arrastando') ? 'arrastando' : 'andando',
-      cacar: p('perseguindo') ? 'perseguindo' : 'andando', correr: 'correndo',
-      golpe: 'atacando', agarrar: p('agarrando') ? 'agarrando' : 'atacando', costas: 'caido', brucos: p('caindo') ? 'caindo' : 'caido',
-      proprias: p('perseguindo'),
+      parados: p('parado-afogado-2') ? ['parado-afogado', 'parado-afogado-2', 'parado-afogado-3'] : ['parado-afogado'], andar: 'arrastando', cacar: 'perseguindo', mancar: 'mancando', correr: 'correndo',
+      golpe: 'atacando', agarrar: 'agarrando', costas: 'caido', brucos: 'caindo', sobeCostas: 'levantando', sobeBrucos: 'levantando-brucos', proprias: true,
     };
     lote.mostrar(false);
     // Quem aparece é decidido na hora de desenhar, com a câmera daquele quadro (pausa, vitrine e fotos inclusive).
@@ -110,17 +127,17 @@ var Afogados = (function () {
     var T = TIPOS[tipo], E = T.escala || UM, V = Malhas.formaDoAfogado ? Malhas.formaDoAfogado(tipo) : UM;
     TIPO[i] = t; X[i] = x; Z[i] = z; RUMO[i] = sorte() * DOIS_PI; VIDA[i] = T.vida * dificuldade('vidaAfogado'); FASE[i] = sorte();
     AX[i] = x; AZ[i] = z; EX[i] = 0; EZ[i] = 0; HORDA[i] = 0; VE[i] = 0; VISTO[i] = 9; ATRASO[i] = 0;
-    DOR[i] = TONTO[i] = IMUNE[i] = CORRIDA[i] = GRITO[i] = PRESO[i] = DESVIO[i] = DESVIOT[i] = 0; TOMBO[i] = 0;
+    DOR[i] = DORS[i] = MANCO[i] = QUIETO[i] = LADEIRA[i] = TONTO[i] = IMUNE[i] = CORRIDA[i] = GRITO[i] = PRESO[i] = DESVIO[i] = DESVIOT[i] = 0; TOMBO[i] = 0;
     CAPA[i] = T.especial && T.especial.capacete ? T.especial.capacete : 0;
     MODO[i] = Math.floor(sorte() * 210);
     JEITO[i] = 0.88 + sorte() * 0.24; TAM[i] = 0.93 + sorte() * 0.13;
     PISO[i] = Colisao.pisoEm(x, z, Mundo.altura(x, z) + 0.6);
-    lote.formar(i, E[0] * V[0] * (0.95 + sorte() * 0.12), E[1] * V[1], E[2] * V[2]); lote.cairPara(i, 0, 0); lote.sombrear(i, x, z, -1); pintar(i, 1);
+    lote.formar(i, E[0] * V[0] * (0.95 + sorte() * 0.12), E[1] * V[1], E[2] * V[2]); lote.saltar(i); lote.sombrear(i, x, z, -1); pintar(i, 1);
     mudar(i, estado || (sorte() < 0.6 ? PARADO : VAGANDO));
     if (EST[i] === PARADO) AUX[i] = 20 + sorte() * 20;
     else if (EST[i] === VAGANDO) { AX[i] = x + (sorte() - 0.5) * 30; AZ[i] = z + (sorte() - 0.5) * 30; }
     nAtivos++;
-    lote.por(i, POSES.parado, FASE[i], X[i], PISO[i], Z[i], RUMO[i], TAM[i]);   // já no lugar: o 1º tiro acerta
+    lote.por(i, POSES.parados[MODO[i] % POSES.parados.length], FASE[i], X[i], PISO[i], Z[i], RUMO[i], TAM[i]);   // já no lugar: o 1º tiro acerta
     return i;
   }
 
@@ -174,8 +191,8 @@ var Afogados = (function () {
     // cai para onde foi empurrado; de costas ou de bruços conforme de que lado veio
     if (ux === 0 && uz === 0) { ux = -Math.sin(RUMO[i]); uz = -Math.cos(RUMO[i]); }
     TOMBO[i] = ux * Math.sin(RUMO[i]) + uz * Math.cos(RUMO[i]) > 0 ? 1 : 0;
-    lote.cairPara(i, ux, uz);
-    if (VIDA[i] > 0) som('afogado-queda', 0.6, X[i], Z[i]);   // a queda de quem morreu toca pelo evento afogado-morto
+    VIRA[i] = Math.atan2(ux, uz) + (TOMBO[i] ? 0 : Math.PI);   // golpe de lado: o corpo gira enquanto cai e termina de costas ou de bruços
+    if (VIDA[i] > 0) voz('afogado-queda', 0.7, i, TOMBA - BATE_EM / (IDS[TIPO[i]] === 'inchado' ? 0.8 : IDS[TIPO[i]] === 'corredor' ? 1.15 : 1));   // a queda de quem morreu toca pelo evento afogado-morto
   }
   /**
    * Fere o Afogado `id` e o empurra para (dx, dz). Tudo depois de dz é opcional: `parte` ('cabeca', 'tronco',
@@ -197,8 +214,10 @@ var Afogados = (function () {
     EX[i] += ex * 2.3 * f / massa; EZ[i] += ez * 2.3 * f / massa;
     // tranco do corpo: de que lado e de que direção veio, em relação a para onde ele olha
     var sr = Math.sin(RUMO[i]), cr = Math.cos(RUMO[i]);
-    DOR[i] = 1; DORF[i] = -(ex * sr + ez * cr); DORL[i] = ex * cr - ez * sr;
+    DORS[i] = GOLPE_SOBE; DORP[i] = parte === 'cabeca' ? CABECA : parte === 'pernas' ? PERNAS : TRONCO; DORF[i] = -(ex * sr + ez * cr); DORL[i] = ex * cr - ez * sr;
     VIDA[i] -= q;
+    if (DORP[i] === PERNAS) MANCO[i] = MANCA_POR;
+    if (VIDA[i] > 0) voz('afogado-ferido', 0.8, i);
     if (VIDA[i] <= 0) {
       VIDA[i] = 0; derrubar(i, ex, ez);
       EX[i] *= 1.35; EZ[i] *= 1.35;
@@ -250,7 +269,7 @@ var Afogados = (function () {
   Eventos.ouvir('barulho', aoBarulho);
   /** Quem viu o jogador geme e puxa os vizinhos: eles vêm olhar, não sabem ainda onde ele está. */
   function chamarVizinhos(i, raio) {
-    if (alertaDito <= 0) { alertaDito = 0.7; som('afogado-alerta', 0.8, X[i], Z[i]); }
+    if (alertaDito <= 0) { alertaDito = 0.7; voz('afogado-alerta', 0.8, i); }
     for (var j = 0; j < MAX; j++) {
       if (j === i || !calmo(EST[j]) || ATRASO[j] > 0) continue;
       var dx = X[j] - X[i], dz = Z[j] - Z[i];
@@ -324,7 +343,7 @@ var Afogados = (function () {
     } else if (e === PERSEGUINDO) {
       if (morto()) { mudar(i, VAGANDO); ax = sorte() * DOIS_PI; AX[i] = X[i] + Math.sin(ax) * 10; AZ[i] = Z[i] + Math.cos(ax) * 10; return; }
       if (ve || d < 3) { AX[i] = px; AZ[i] = pz; AUX[i] = TEMPO[i]; }
-      if (d <= T.alcance && TONTO[i] <= 0 && Math.abs(Jogador.pos.y - PISO[i]) < 1.4 && (d < 0.8 || enxerga(i, dx, dz, d))) { mudar(i, ATACANDO); som('afogado-ataque', 0.8, X[i], Z[i]); }
+      if (d <= T.alcance && TONTO[i] <= 0 && Math.abs(Jogador.pos.y - PISO[i]) < 1.4 && (d < 0.8 || enxerga(i, dx, dz, d))) { mudar(i, ATACANDO); voz('afogado-ataque', 0.8, i); }
       else if (TEMPO[i] - AUX[i] > PERDE) { ax = AX[i]; az = AZ[i]; mudar(i, INVESTIGANDO); AX[i] = ax; AZ[i] = az; AUX[i] = -1; }
     }
   }
@@ -348,37 +367,54 @@ var Afogados = (function () {
 
   // Tranco e jeito de cada um por cima da pose. Roda por instância: só contas.
   function ajuste(s, i) {
-    var k = DOR[i], torto = ((MODO[i] % 11) - 5) * 0.02;
+    var k = DOR[i], torto = ((MODO[i] % 11) - 5) * 0.02, f = DORF[i], l = DORL[i];
+    if (EST[i] === CAIDO) { // o corpo acompanha a ladeira
+      s.tombo = LADEIRA[i] * Math.min(1, TEMPO[i] / TOMBA) * (VIDA[i] > 0 && TEMPO[i] > DEITADO ? 1 - (TEMPO[i] - DEITADO) / LEVANTA : 1);
+      s.cabecaZ += torto;
+      if (k > 0 && DORP[i] === CABECA) { k = k * k * (3 - 2 * k); s.cabeca -= f * 0.7 * k; s.cabecaZ -= l * 0.5 * k; }
+      return;
+    }
+    if (EST[i] !== ATACANDO) Malhas.viver(s, TEMPOVIDA + i * 7.3, MODO[i], 0.3 + 0.7 * QUIETO[i], true);
     if (k > 0) {
       k = k * k * (3 - 2 * k);
-      s.tronco -= DORF[i] * 0.62 * k; s.cabeca -= DORF[i] * 0.5 * k;
-      s.bracoE += DORF[i] * 0.5 * k; s.bracoD += DORF[i] * 0.5 * k; s.bracoEz += 0.45 * k; s.bracoDz -= 0.45 * k;
-      if (s.troncoY !== undefined) { s.troncoY += DORL[i] * 0.55 * k; s.troncoZ -= DORL[i] * 0.3 * k; }
+      if (DORP[i] === CABECA) {          // a cabeça vai para trás primeiro e leva um pouco do peito
+        s.cabeca -= f * 0.87 * k; s.cabecaZ -= l * 0.6 * k; s.cabecaY += l * 0.35 * k; s.tronco -= f * 0.24 * k; s.troncoZ -= l * 0.14 * k;
+        s.bracoEz += 0.25 * k; s.bracoDz -= 0.25 * k; s.bracoE += f * 0.25 * k; s.bracoD += f * 0.25 * k;
+      } else if (DORP[i] === PERNAS) {   // o joelho falha e o corpo desaba para aquele lado
+        Malhas.abaixar(s, 0.15 * k); s.tronco += 0.34 * k; s.troncoZ += ((MODO[i] & 1) ? 0.26 : -0.26) * k; s.cabeca -= 0.2 * k; s.bracoE += 0.45 * k; s.bracoD += 0.35 * k; s.bracoEz += 0.3 * k; s.bracoDz -= 0.3 * k;
+      } else {
+        s.tronco -= f * 0.62 * k; s.cabeca += f * 0.2 * k;                 // o peito vai, a cabeça fica: chicote
+        s.bracoE += f * 0.5 * k; s.bracoD += f * 0.5 * k; s.bracoEz += 0.45 * k; s.bracoDz -= 0.45 * k; s.troncoY += l * 0.55 * k; s.troncoZ -= l * 0.3 * k;
+        Malhas.abaixar(s, 0.05 * k);
+      }
     }
-    if (s.cabecaZ !== undefined) s.cabecaZ += torto;
+    if (EST[i] === INVESTIGANDO && AUX[i] >= 0) s.cabecaY += Math.sin(TEMPO[i] * 0.9 + i) * 0.6;
+    s.cabecaZ += torto;
     if (EST[i] === ATACANDO && POSES.proprias && TEMPO[i] < PREPARO) { // exagera o preparo: em 1ª pessoa os braços têm de subir à vista
       var w = TEMPO[i] < ARMA_EM ? suaveU(TEMPO[i] / 0.2) : 1 - (TEMPO[i] - ARMA_EM) / (PREPARO - ARMA_EM), junto = MODO[i] & 1;
       s.bracoD -= (junto ? 1.25 : 0.6) * w; s.tronco -= 0.22 * w; s.cabeca += 0.12 * w;
       if (junto) { s.bracoE -= 1.15 * w; s.bracoEz -= 0.22 * w; s.bracoDz += 0.22 * w; }
-    } else if (EST[i] === ATACANDO && !POSES.proprias) { // boneco antigo: joga o tronco para trás no preparo e para a frente no golpe
-      var t = TEMPO[i]; s.tronco += t < ARMA_EM ? -0.3 * t / ARMA_EM : t < 0.6 ? 0.3 : 0;
-    } else if (EST[i] === PERSEGUINDO && !POSES.proprias) { s.bracoE = -1.15 + torto * 3; s.bracoD = -1.3 - torto * 3; s.tronco += 0.16; }
+    }
     if (GRITO[i] > 0) { var g = Math.min(1, GRITO[i] / 0.5); s.tronco -= 0.35 * g; s.cabeca -= 0.6 * g; s.bracoEz += 0.6 * g; s.bracoDz -= 0.6 * g; }
   }
 
   function andarCaido(i, dt) {
-    var vivo = VIDA[i] > 0, t = TEMPO[i], T = TOMBA, fase;
-    if (vivo && t > DEITADO + LEVANTA) { lote.cairPara(i, 0, 0); mudar(i, PERSEGUINDO); AX[i] = Jogador.pos.x; AZ[i] = Jogador.pos.z; IMUNE[i] = 1; return false; }
+    var vivo = VIDA[i] > 0, t = TEMPO[i];
+    if (vivo && t > DEITADO + LEVANTA) { mudar(i, PERSEGUINDO); AX[i] = Jogador.pos.x; AZ[i] = Jogador.pos.z; IMUNE[i] = 1; return false; }
     if (!vivo && t > SOME) { liberar(i); return true; }
-    // cai acelerando, com um quique curto no fim; vivo, levanta pelo mesmo caminho
-    if (t < T) { fase = t / T; fase = fase * (0.8 + 0.2 * fase); } else if (t < T + 0.16) fase = 1 - 0.035 * Math.sin((t - T) / 0.16 * Math.PI); else fase = 1;
-    if (vivo && t > DEITADO) fase = 1 - suaveU((t - DEITADO) / LEVANTA);
-    if (t >= T && t - dt < T) {
-      Efeitos.soltar('agua', 8, X[i], PISO[i] + 0.1, Z[i], 0, 0.7, 0, 2, 1); Efeitos.soltar('poeira', 3, X[i], PISO[i] + 0.1, Z[i], 0, 0.5, 0, 1.4, 1);
-      if (!vivo) { pintar(i, 0.72); if (!(dados(i).especial && dados(i).especial.poca)) Efeitos.poca(X[i], Z[i], 0.95, SOME + 5); }
+    if (t < TOMBA + 0.3) { // gira para cair reto e mede a ladeira onde o tronco vai ficar
+      var g = VIRA[i] - RUMO[i], frente = TOMBO[i] ? 1 : -1;
+      g -= Math.round(g / DOIS_PI) * DOIS_PI; RUMO[i] += g * suave(9, dt);
+      LADEIRA[i] = -frente * limitar(Math.atan2(Colisao.pisoEm(X[i] + Math.sin(RUMO[i]) * 1.1 * frente, Z[i] + Math.cos(RUMO[i]) * 1.1 * frente, PISO[i] + 0.5) - PISO[i], 1.1), -0.4, 0.4);
     }
     var fundo = !vivo && t > AFUNDA ? (t - AFUNDA) * 0.12 : 0;
-    lote.por(i, TOMBO[i] ? POSES.brucos : POSES.costas, fase, X[i], PISO[i] - fundo, Z[i], RUMO[i], TAM[i], ajuste);
+    if (vivo && t > DEITADO) lote.por(i, TOMBO[i] ? POSES.sobeBrucos : POSES.sobeCostas, (t - DEITADO) / LEVANTA, X[i], PISO[i], Z[i], RUMO[i], TAM[i], ajuste);
+    else lote.por(i, TOMBO[i] ? POSES.brucos : POSES.costas, Math.min(2, t / TOMBA), X[i], PISO[i] - fundo, Z[i], RUMO[i], TAM[i], ajuste);
+    if (t >= TOMBA && t - dt < TOMBA) { // o tronco bateu: som, respingo e poça onde ELE está, não nos pés
+      var M = lote.lugares[1], o = i * 16, cx = M[o + 12] + M[o + 4] * 0.15, cz = M[o + 14] + M[o + 6] * 0.15, cy = Math.max(PISO[i], M[o + 13] - 0.12);
+      Efeitos.soltar('agua', 9, cx, cy + 0.08, cz, 0, 0.7, 0, 2.2, 1); Efeitos.soltar('poeira', 5, cx, cy + 0.06, cz, 0, 0.45, 0, 1.7, 1);
+      if (!vivo) { pintar(i, 0.72); if (!(dados(i).especial && dados(i).especial.poca)) Efeitos.poca(cx, cz, 0.95, SOME + 5); }
+    }
     return true;
   }
   function suaveU(u) { u = limitar(u, 0, 1); return u * u * (3 - 2 * u); }
@@ -393,7 +429,7 @@ var Afogados = (function () {
       if (GRITO[i] < 0) GRITO[i] = Math.min(0, GRITO[i] + dt);
       else if (GRITO[i] > 0) {
         GRITO[i] += dt;
-        if (GRITO[i] >= S.grito.preparo) { GRITO[i] = -S.grito.intervalo; som('afogado-alerta', 1, X[i], Z[i]); Eventos.emitir('barulho', X[i], Z[i], S.grito.raio, 'sirene'); }
+        if (GRITO[i] >= S.grito.preparo) { GRITO[i] = -S.grito.intervalo; voz('sirene-grito', 1, i); Eventos.emitir('barulho', X[i], Z[i], S.grito.raio, 'sirene'); }
         return 0;
       } else if (EST[i] === PERSEGUINDO && VE[i]) GRITO[i] = 0.001;
       if (d < S.grito.distancia && d > T.alcance) return 0;
@@ -403,8 +439,8 @@ var Afogados = (function () {
 
   function atualizar(dt) {
     if (!garantir()) return;
-    quadro++; vistas = 0; alertaDito -= dt;
-    var p = Jogador.pos, px = p.x, pz = p.z, i, j, maisPerto = 1e9, quem = -1, cacam = 0;
+    quadro++; vistas = 0; alertaDito -= dt; TEMPOVIDA = (TEMPOVIDA + dt) % 3600; lote.andar(dt);
+    var p = Jogador.pos, px = p.x, pz = p.z, i, j, cacam = 0;
     if (ambienteLigado) povoar(dt, px, pz);
     andarPocas(dt, p);
     if (!nAtivos) { cacando = 0; if (lote.visivel) lote.mostrar(false); return; }
@@ -415,7 +451,9 @@ var Afogados = (function () {
       var T = dados(i), dx = px - X[i], dz = pz - Z[i], d = Math.sqrt(dx * dx + dz * dz) + 1e-6;
       if (d > LONGE) { liberar(i); continue; }
       TEMPO[i] += dt; VISTO[i] += dt;
-      if (DOR[i] > 0) DOR[i] = Math.max(0, DOR[i] - dt * 3.2);
+      DIST[i] = d;
+      if (DORS[i] > 0) { DORS[i] -= dt; DOR[i] = Math.min(1, DOR[i] + dt / GOLPE_SOBE); } else if (DOR[i] > 0) DOR[i] = Math.max(0, DOR[i] - dt / GOLPE_VOLTA[DORP[i]]);
+      if (MANCO[i] > 0) MANCO[i] -= dt;
       if (TONTO[i] > 0) TONTO[i] -= dt; else if (IMUNE[i] > 0) IMUNE[i] -= dt;
       if (ATRASO[i] > 0) { ATRASO[i] -= dt; if (ATRASO[i] <= 0 && calmo(e)) { investigar(i, PX[i], PZ[i]); e = INVESTIGANDO; } }
 
@@ -424,8 +462,6 @@ var Afogados = (function () {
         if (andarCaido(i, dt)) continue;
         e = EST[i];
       }
-      if (e !== CAIDO && d < maisPerto) { maisPerto = d; quem = i; }
-
       if (e === ATACANDO) {
         if (TEMPO[i] < ARMA_EM) girar(i, dx, dz, 9 * dt);                 // depois que arma o bote não acompanha mais: dá para sair do lado
         if (AUX[i] === 0 && TEMPO[i] >= PREPARO) { AUX[i] = 1; golpe(i, d); }
@@ -473,10 +509,18 @@ var Afogados = (function () {
     }
     cacando = cacam;
     lote.compor(Palco.camera);
-    // um gemido de vez em quando, do mais próximo: diz que há alguém antes de se ver
+    // gemidos: com três ou mais por perto, um dos quatro mais próximos a cada 1,2 a 3 s; sozinho, de vez em quando
     gemido -= dt;
-    if (gemido <= 0) { gemido = 2.5 + sorte() * 5; if (quem >= 0 && maisPerto < 35) som('afogado-gemido', EST[quem] === PERSEGUINDO ? 0.8 : 0.5, X[quem], Z[quem]); }
+    if (gemido <= 0) {
+      var n = 0;
+      for (i = 0; i < MAX; i++) if (EST[i] !== LIVRE && EST[i] !== CAIDO && DIST[i] < GEME_ATE) n++;
+      gemido = n >= 3 ? 1.2 + sorte() * 1.8 : 2.5 + sorte() * 5;
+      if (n) { i = oMaisPerto(Math.floor(sorte() * Math.min(4, n))); if (i >= 0) voz('afogado-gemido', EST[i] === PERSEGUINDO ? 0.8 : 0.5, i); }
+    }
   }
+  /** Quantos de pé estão mais perto do jogador do que `i`. */
+  function posto(i) { var n = 0; for (var j = 0; j < MAX; j++) if (j !== i && EST[j] !== LIVRE && EST[j] !== CAIDO && (DIST[j] < DIST[i] || (DIST[j] === DIST[i] && j < i))) n++; return n; }
+  function oMaisPerto(k) { for (var j = 0; j < MAX; j++) if (EST[j] !== LIVRE && EST[j] !== CAIDO && posto(j) === k) return j; return -1; }
   function girar(i, tx, tz, k) {
     var g = Math.atan2(tx, tz) - RUMO[i];
     g -= Math.round(g / DOIS_PI) * DOIS_PI;
@@ -514,13 +558,20 @@ var Afogados = (function () {
       var t = TEMPO[i];
       fase = t < ARMA_EM ? 0.32 * suaveU(t / ARMA_EM) : t < PREPARO ? 0.32 + 0.18 * (t - ARMA_EM) / (PREPARO - ARMA_EM) : 0.5 + 0.5 * Math.min(1, (t - PREPARO) / (GOLPE_VISTO - PREPARO));
       tipo = (MODO[i] & 1) ? POSES.agarrar : POSES.golpe;
+      QUIETO[i] = 0;
     } else if (passo > 0.0005) {
-      var veloz = passo / Math.max(dt, 1e-4), ciclo;
-      if (veloz > 4) { tipo = POSES.correr; ciclo = 2.7; }
-      else if (e === PERSEGUINDO || HORDA[i]) { tipo = POSES.cacar; ciclo = 1.65; }
-      else { tipo = POSES.andar; ciclo = 1.15; }
-      FASE[i] += passo / (ciclo * TAM[i]); FASE[i] -= Math.floor(FASE[i]); fase = FASE[i];
-    } else { tipo = POSES.parado; FASE[i] += dt * 0.3 * JEITO[i]; FASE[i] -= Math.floor(FASE[i]); fase = FASE[i]; }
+      // a fase anda com a distância, e o corpo mais fundo (inchado) dá o passo maior: o pé não escorrega
+      tipo = passo / Math.max(dt, 1e-4) > 4 ? POSES.correr : MANCO[i] > 0 ? POSES.mancar : e === PERSEGUINDO || HORDA[i] ? POSES.cacar : POSES.andar;
+      if (QUIETO[i] > 0.9) FASE[i] = 0;
+      var p = Malhas.pousos(tipo), antes = FASE[i], d = passo / (Malhas.CICLOS[tipo] * TAM[i] * (T.escala ? T.escala[2] : 1)), x = p[0] - antes, y = p[1] - antes;
+      QUIETO[i] = Math.max(0, QUIETO[i] - dt * 4);
+      FASE[i] += d; FASE[i] -= Math.floor(FASE[i]); fase = FASE[i];
+      x -= Math.floor(x); y -= Math.floor(y);
+      if (((x > 0 && x <= d) || (y > 0 && y <= d))) {
+        if (aoPisar) aoPisar(i, fase);
+        if (DIST[i] < PASSO_ATE && posto(i) < 3) voz('afogado-passo', 0.6, i);
+      }
+    } else { tipo = POSES.parados[MODO[i] % POSES.parados.length]; QUIETO[i] = Math.min(1, QUIETO[i] + dt * 1.5); FASE[i] += dt * 0.3 * JEITO[i]; FASE[i] -= Math.floor(FASE[i]); fase = FASE[i]; }
     lote.por(i, tipo, fase, X[i], PISO[i], Z[i], RUMO[i], TAM[i], ajuste);
   }
 
@@ -655,7 +706,7 @@ var Afogados = (function () {
       mortos: function () { return contaMortos; },
       surgir: function (tipo, n, x, z) { return surgir(tipo, n, x, z); },
       /** Um só, no ponto exato, olhando para `rumo`, no estado pedido (nome). */
-      por: function (tipo, x, z, rumo, estado, modo) { var i = criar(tipo, x, z, NOMES.indexOf(estado || 'parado')); if (i >= 0) { if (modo !== undefined) { MODO[i] = modo; pintar(i, 1); } RUMO[i] = rumo || 0; JEITO[i] = 1; TAM[i] = 1; if (EST[i] === PARADO) AUX[i] = 1e6; AX[i] = Jogador.pos.x; AZ[i] = Jogador.pos.z; lote.por(i, POSES.parado, 0, X[i], PISO[i], Z[i], RUMO[i], 1); } return i; },
+      por: function (tipo, x, z, rumo, estado, modo) { var i = criar(tipo, x, z, NOMES.indexOf(estado || 'parado')); if (i >= 0) { MODO[i] = modo || 0; RUMO[i] = rumo || 0; JEITO[i] = 1; TAM[i] = 1; pintar(i, 1); if (EST[i] === PARADO) AUX[i] = 1e6; AX[i] = Jogador.pos.x; AZ[i] = Jogador.pos.z; lote.saltar(i); lote.por(i, POSES.parados[MODO[i] % POSES.parados.length], 0, X[i], PISO[i], Z[i], RUMO[i], 1); } return i; },
       horda: function (x, z, n, direcao) { return surgirHorda(x, z, n, direcao); },
       lista: function () {
         var l = [];
@@ -667,6 +718,8 @@ var Afogados = (function () {
       vistasPorQuadro: function () { maxVistas = Math.max(maxVistas, vistas); return vistas; },
       ferir: function (id, dano, dx, dz, parte, derruba, forca) { return ferirEm(id, dano, dx, dz, parte, derruba, forca); },
       limpar: limpar,
+      aoPisar: function (fn) { aoPisar = fn; },
+      loteTodo: function () { return lote; },
       barulho: function (x, z, raio) { Eventos.emitir('barulho', x, z, raio, 'teste'); },
       ambiente: function (liga) { ambienteLigado = !!liga; },
       perto: perto,

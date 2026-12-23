@@ -57,6 +57,8 @@ var Mundo = (function () {
     return melhor;
   }
 
+  /** Altura da superfície da água em (x, z); -Infinity no seco (assim `aguaEm(x, z) > y` serve direto). */
+  function aguaEm(x, z) { var n = typeof Agua !== 'undefined' ? Agua.nivel(x, z) : null; return n === null ? -Infinity : n; }
   function normal(x, z, saida) {
     var nx = altura(x - 1, z) - altura(x + 1, z);
     var nz = altura(x, z - 1) - altura(x, z + 1);
@@ -292,7 +294,7 @@ var Mundo = (function () {
   });
 
   return {
-    semente: SEMENTE, METADE: METADE, altura: altura, ocupado: ocupado, zona: zona, normal: normal, plano: plano, criarSombra: criarSombra,
+    semente: SEMENTE, METADE: METADE, altura: altura, aguaEm: aguaEm, ocupado: ocupado, zona: zona, normal: normal, plano: plano, criarSombra: criarSombra,
     nomeZona: function (id) { var n = t('zonas'); return n[id] || n[0]; },
     /** Textura do solo (R capim, G terra, B rocha, A ruído) e a leitura do ruído na CPU. */
     get texSolo() { return M.texSolo; }, ruido: ruido, get ceu() { return M.ceu; },

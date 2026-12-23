@@ -21,7 +21,8 @@ var Jogo = (function () {
   var pausaOculta = false;    // aba/WebView oculta
   var pedido = null;          // 'retomar' | 'novo' chegou antes de o jogo poder atender (carregando ou na porta)
   var morreu = false;         // o jogador morreu neste passo: tratado depois de todos os sistemas
-  var fim = null;             // o que a tela da morte mostra
+  var fim = null;             // o que a tela da morte mostra (e a marca de que a morte já foi gravada)
+  var QUEDA = 1.4, caindo = 0; // segundos em que se vê o corpo cair antes da tela da morte
   var raf = 0, ultimo = 0, tMundo = 0, ultimoMenu = 0, desdeSave = 0, medidorAte = 0, esperaTela = 0;
   var SALVAR_A_CADA = 120;    // segundos de jogo
   var RETORNO_X = -760, RETORNO_Z = 700;  // ponto de retorno do capítulo 1: junto ao comboio (plano 30 §12.1)
@@ -150,7 +151,8 @@ var Jogo = (function () {
     tMundo += dt;
     if (typeof Clima === 'undefined') andarRelogio(dt);
     Sistemas.atualizar(dt); // cada sistema em try/catch (veja 00-base.js)
-    if (morreu) { morreu = false; morrer(); return; }
+    if (morreu) { morreu = false; if (!fim) morrer(); }
+    if (fim) { caindo -= dt; if (caindo <= 0) telaMorte(); return; }   // a morte já está gravada: só falta o corpo cair
     desdeSave += dt;
     if (desdeSave >= SALVAR_A_CADA) gravarPartidaAgora();
   }
@@ -263,11 +265,12 @@ var Jogo = (function () {
     prefs.camera = Jogador.cam;
     Saves.gravarPrefs(prefs);
     Entrada.soltarTudo();
-    Sistemas.aoPausar(true);
-    telaMorte();
+    caindo = QUEDA;           // o laço continua (estado 'jogando') e quem está morto não lê a entrada
   }
   function telaMorte() {
+    if (estado === 'jogando') Sistemas.aoPausar(true);
     estado = 'morte';
+    Entrada.soltarTudo();
     var causas = t('causas');
     function linha(nome, valor, extra) { return '<div><dt>' + Telas.escapar(nome) + '</dt><dd>' + Telas.escapar(valor) + (extra ? ' <em>' + Telas.escapar(extra) + '</em>' : '') + '</dd></div>'; }
     Telas.mostrar({
@@ -451,7 +454,7 @@ var Jogo = (function () {
     if (b === 'select' && estado !== 'porta') { alternarSom(); return; } // − em qualquer tela
     if (Telas.aberta) { Telas.botao(b); return; }
     if (estado === 'aguardando') { if (b === 'a' || b === 'start') seguir(); return; }
-    if (estado === 'jogando' && b === 'start') abrirPausa();
+    if (estado === 'jogando' && b === 'start' && !fim) abrirPausa();   // caindo, não há o que pausar
   }
   $('seguir').addEventListener('pointerup', protegido(function (ev) { ev.stopPropagation(); if (estado === 'aguardando' && !pausado()) seguir(); }, 'seguir'));
 
@@ -460,7 +463,8 @@ var Jogo = (function () {
     if (pausado()) {
       Entrada.soltarTudo();
       Som.pausar(true);
-      if (estado === 'jogando') { gravarPartidaAgora(); aguardar(); }
+      if (estado === 'jogando' && fim) telaMorte();      // caindo: quem volta encontra a tela da morte, sem morrer de novo
+      else if (estado === 'jogando') { gravarPartidaAgora(); aguardar(); }
     } else {
       // Voltou: o jogo continua PARADO até o jogador tocar ("Toque para seguir"). O título volta a tocar.
       if (estado === 'titulo') Som.pausar(false);

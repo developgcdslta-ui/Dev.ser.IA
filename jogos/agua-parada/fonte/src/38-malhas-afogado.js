@@ -251,10 +251,10 @@
     var o = new Obra(), n = null, cp = descalco ? T.peleFunda : 0x4b443a;
     o.variacao = 0.02;
     if (descalco) {                                                    // calça rasgada no joelho, pé descalço
-      torno(o, 'y', 5, [[0.02, 0, 0, 0.058, 0.063, T.calca, 2], [-0.11, 0, 0, 0.066, 0.07, T.calca, 2]], { tampas: 0, giro: 0.95, suave: 1.2, ajustar: function (a, q, p) { if (a) p[1] -= 0.09 * acaso(q * 9 + 2); } });
+      torno(o, 'y', 5, [[0.052, 0, 0.002, 0.036, 0.04, T.calca, 2], [0.0, 0, 0.004, 0.061, 0.067, T.calca, 2], [-0.11, 0, 0, 0.066, 0.07, T.calca, 2]], { tampas: 0, giro: 0.95, suave: 1.2, ajustar: function (a, q, p) { if (a > 1) p[1] -= 0.09 * acaso(q * 9 + 2); } });
       n = o.p.length / 3;
       torno(o, 'y', 4, [[-0.08, 0, -0.004, 0.048, 0.052, T.pele, 2], [-0.4, 0, -0.012, 0.031, 0.037, T.pele, 2]], { tampas: 0, giro: 0.78, suave: 1.7 });
-    } else torno(o, 'y', 5, [[0.02, 0, 0, 0.058, 0.063, T.calca, 2], [-0.2, 0, -0.004, 0.06, 0.066, T.calca, 2], [-0.38, 0, -0.008, 0.055, 0.061, T.calca, 2]], { tampas: 0, giro: 0.95, suave: 1.2, ajustar: function (a, q, p) { if (a === 2) p[1] -= 0.03 * acaso(q * 9 + 2); } });
+    } else torno(o, 'y', 5, [[0.052, 0, 0.002, 0.036, 0.04, T.calca, 2], [0.0, 0, 0.004, 0.061, 0.067, T.calca, 2], [-0.38, 0, -0.008, 0.055, 0.061, T.calca, 2]], { tampas: 0, giro: 0.95, suave: 1.2, ajustar: function (a, q, p) { if (a === 2) p[1] -= 0.03 * acaso(q * 9 + 2); } });
     K.perfil(o, [-0.07, -0.43, 0.165, -0.43, 0.05, -0.355, -0.06, -0.35], -0.038, 0.042, 'x', cp, cp, [false]);
     K.acabar(o, { tom: 0.12, escala: 0.13, oc: 0.08, forca: 0.45 });
     molhar(o, -0.3, 0.1, 0.4);
