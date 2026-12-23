@@ -41,7 +41,7 @@ async function subirEscada() {
   await T('olharPara', 0, 0.1, 1); for (let i = 0; i < 40 && p[1] < NIVEL + 3.05; i++) p = await caminhar(0.1);       // sem parede em cima, um passo a mais é a queda do outro lado
   return p;
 }
-async function paraOPiso() { await T('olharPara', Math.PI / 2, 0.1, 1); return caminhar(1.1); }
+async function paraOPiso() { await T('olharPara', Math.PI / 2, 0.1, 1); let p = await T('posicao'); for (let i = 0; i < 30 && p[0] > px(CX) + 1.6; i++) p = await caminhar(0.1); return p; }
 async function ir(x, z, yaw = 0, pitch = 0.1, cam = 1) { await pg(([a, b, c, d, e]) => { const t = window.__aguaParada.teste; t.teleportar(a, b); t.olharPara(c, d, e); t.avancar(0.35); }, [x, z, yaw, pitch, cam]); }
 async function entrarNaObra() { if ((await estado()).ligado) return true; await tocar(X); return (await estado()).ligado; }
 
@@ -152,6 +152,12 @@ const ruins = [];
   for (const [id, x, z] of P) { const r = await colocar(id, [x, Y, z]); const m = r.u ? r.u.split(' ') : []; if (!r.ok || Math.hypot(m[6] - x, m[8] - z) > 0.02) ruins.push([id, x - x0, z - z0, r]); }
   conferir(!ruins.length && (await quantasPecas()) === 12, 'as oito paredes, cada uma na aresta mirada', ruins);
   await de('inventario', 'dar', 'madeira', 30);
+  { // a face de fora (frente, +Z) sai para o lado sem piso, mesmo erguida de dentro; Girar troca a direção e, na segunda volta, o avesso
+    const giros = (await pecas()).slice(4).map((l) => l.split(' ')).map((m) => [Number(m[2]) - CX, Number(m[3]) - CZ, Number(m[5])].join());
+    conferir(giros.every((g) => { const [a, b, q] = g.split(',').map(Number); return a < 0 || a > 1 || b < 0 || b > 1 ? [a < 0 && q === 3, a > 1 && q === 1, b < 0 && q === 2, b > 1 && q === 0].some(Boolean) : false; }), 'erguidas de dentro, as tábuas de fora ficam para fora', giros);
+    await escolher('parede-de-madeira'); await mirar(x1 + 0.2, Y, z0 + 3); const g = [(await estado()).alvo[3]]; for (let i = 0; i < 4; i++) { await tocar('#toque .ob-girar'); await andar(0.05); g.push((await estado()).alvo[3]); }
+    conferir(g[1] % 2 !== g[0] % 2 && g[2] === (g[0] + 2) % 4 && g[4] === g[0], 'Girar vira a parede e, no segundo toque, põe do avesso', g);
+  }
   const r = await colocar('porta-de-madeira', [x0 + 1, Y + 1, z1]); conferir(r.ok, 'a porta entra no vão', r);
   const s = await colocar('escada-de-madeira', [x0 + 2.6, Y, z0 + 3], { giro: 2 }); conferir(s.ok, 'a escada, de duas células, girada pelo botão', s);
   for (const z of [3, 1]) { const q = await colocar('piso-de-madeira', [x0 + 1, Y + 3, z0 + z + (z === 3 ? 0.4 : -0.4)]); if (!q.ok) ruins.push(['piso', z, q]); }
@@ -278,7 +284,7 @@ console.log('\n[Base cheia]');
   for (const q of ['alta', 'media', 'baixa']) {
     await T('qualidade', q); await andar(0.4); const e = await estado(), v = await T('varrer', q), quem = await T('quemDesenha');
     const meus = Object.keys(quem).filter((k) => /^base/.test(k)).reduce((s, k) => s + quem[k][0], 0);
-    conferir(e.triangulos <= (e.niveis ? teto[q] : 7000) && e.triangulos > 1000 && meus <= 3, `${q}: ${e.triangulos} triângulos da base em ${meus} chamada(s); o quadro foi de ${semBase[q].desenhos}/${semBase[q].triangulos} para ${v.desenhos}/${v.triangulos}`, { e, quem });
+    conferir(e.triangulos <= teto[q] && e.triangulos > 1000 && meus <= 3, `${q}: ${e.triangulos} triângulos da base em ${meus} chamada(s); o quadro foi de ${semBase[q].desenhos}/${semBase[q].triangulos} para ${v.desenhos}/${v.triangulos}`, { e, quem });
   }
   await T('qualidade', 'media'); await andar(0.5); await jogo.capturar('base-400.png');
   const t = await pg((l) => {

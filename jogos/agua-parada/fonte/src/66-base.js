@@ -69,9 +69,8 @@ var Base = (function () {
   }
 
   // ── geometria e caixas ───────────────────────────────────────────────────────────────────
-  // O desenho das peças é do 57 (`Malhas.pecaDeBase`, três níveis de detalhe). O que ele não conhecer aparece como as próprias caixas.
+  // O desenho das peças é do 57 (`Malhas.pecaDeBase`, três níveis de detalhe); aqui fica o que barra o corpo e o tiro.
   // [x0, y0, z0, x1, y1, z1, marca]: marca 1 = só barra o corpo (vão de janela); 2 = não barra ninguém (só se escolhe com o retículo)
-  var COR = { madeira: 0x7d654a, metal: 0x7a8284, tijolo: 0x8d8a80, arame: 0x5a5f60 };
   var CAIXAS = {
     fundacao: [[0, -0.3, 0, 2, 0.49, 2]], piso: [[0, -0.1, 0, 2, -0.01, 2]], telhado: [[0, -0.1, 0, 2, 0.6, 2]], rampa: [[0, 0, 0, 2, 0.49, 2]], escada: [[0.15, 0, 0, 1.85, 3, 4]],
     parede: [[0, 0, -0.1, 2, 3, 0.1]], 'meia-parede': [[0, 0, -0.1, 2, 1.5, 0.1]], cerca: [[0, 0, -0.08, 2, 1.5, 0.08]], barricada: [[0.02, 0, -0.06, 1.98, 1.95, 0.14]],
@@ -79,22 +78,12 @@ var Base = (function () {
     vao: [[0, 0, -0.1, 0.55, 3, 0.1], [1.45, 0, -0.1, 2, 3, 0.1], [0.55, 2.1, -0.1, 1.45, 3, 0.1]], porta: [[0.55, 0, -0.04, 1.45, 2.1, 0.04]], portao: [[0, 0, -0.1, 4, 3, 0.1]],
     'escada-de-mao': [[0.65, 0, 0.1, 1.35, 3, 0.24, 2]], 'armadilha-de-espinhos': [[0.2, 0, 0.2, 1.8, 0.3, 1.8, 2]], 'cerca-de-arame': [[0, 0, -0.05, 2, 2.05, 0.05]],
   };
-  var FOLHAS = { porta: { x: 0.55, y: 0, z: 0, eixo: 'y', abre: -1.75 }, portao: { x: 0.15, y: 2.55, z: 0, eixo: 'x', abre: 1.45 } };
-  function gonzo(F) { return Malhas.FOLHAS && Malhas.FOLHAS[F.id] ? Malhas.FOLHAS[F.id] : FOLHAS[F.fam]; }
-  function deCaixas(F, dx, dy) {
-    var o = new Malhas.kit.Obra(), L = CAIXAS[F.id] || CAIXAS[F.fam] || [[0.35, 0, 0.4, 1.65, 0.9, F.dois ? 3.6 : 1.6]], c = COR[F.D.material] || COR.madeira;
-    for (var i = 0; i < L.length; i++) if (L[i][6] !== 1) Malhas.kit.cl(o, L[i][0] - dx, L[i][1] - dy, L[i][2], L[i][3] - dx, L[i][4] - dy + (F.fam === 'fundacao' ? 0.01 : 0), L[i][5], c);
-    return Malhas.kit.geometria(o);
-  }
+  function gonzo(F) { return Malhas.FOLHAS[F.id]; }
   /** `folha`: só a parte que se move, com a dobradiça na origem. O portão vem sem ela (variação 9), que é posta por cima. */
-  function daFabrica(F, v, n, folha) {
-    var g = null, H = gonzo(F);
-    if (typeof Malhas.pecaDeBase === 'function') g = folha ? Malhas.folhaDeBase(F.id, n) : Malhas.pecaDeBase(F.id, F.fam === 'portao' ? 9 : v, n);
-    return g || Malhas.kit.guardar('66|' + F.id + (folha ? '|f' : ''), function () { return deCaixas(F, folha ? H.x : 0, folha ? H.y : 0); });
-  }
+  function daFabrica(F, v, n, folha) { return folha ? Malhas.folhaDeBase(F.id, n) : Malhas.pecaDeBase(F.id, F.fam === 'portao' ? 9 : v, n); }
   function variacaoDe(F, p, cx, cz, andar) {
     var v = p && F.estrutura && typeof Estruturas !== 'undefined' && Estruturas.variacao ? Estruturas.variacao(p) : 0;
-    return v || (cx * 7 + cz * 13 + andar * 5) % (F.estrutura || !Malhas.variacoesDeBase ? 1 : Malhas.variacoesDeBase(F.id) || 1);
+    return v || (cx * 7 + cz * 13 + andar * 5) % (F.estrutura ? 1 : Malhas.variacoesDeBase(F.id) || 1);
   }
   function caixasDe(F) {
     if (F.caixas) return F.caixas;
@@ -332,7 +321,7 @@ var Base = (function () {
       c = L[i]; if (c[6] === 2) continue;
       if (abriu) c = F.fam === 'portao' ? VERGA : p.dados.a < 0 ? ABERTA2 : ABERTA;
       b = noMundo(c, lotes[p.lote], p.cx, p.cz, y, p.giro);
-      var op = { x: (b[0] + b[3]) / 2, z: (b[2] + b[5]) / 2, lx: (b[3] - b[0]) / 2, lz: (b[5] - b[2]) / 2, y: b[1], altura: b[4] - b[1], tipo: F.camada === 'folha' ? 'porta' : F.som, base: p, fura: c[6] === 1 || (F.b.passo && !F.b.tiro && F.fam !== 'janela') };
+      var op = { x: (b[0] + b[3]) / 2, z: (b[2] + b[5]) / 2, lx: (b[3] - b[0]) / 2, lz: (b[5] - b[2]) / 2, y: b[1], altura: b[4] - b[1], tipo: F.camada === 'folha' ? 'porta' : F.D.material === 'arame' ? 'arame' : F.som, base: p, fura: c[6] === 1 || (F.b.passo && !F.b.tiro && F.fam !== 'janela') };
       if (F.camada === 'fund' || (F.camada === 'laje' && p.andar === 0)) op.degrau = 0.51;
       if (F.fam === 'escada' || F.fam === 'rampa' || F.fam === 'telhado') {                         // sobe ao longo da frente: a caixa vai girada, não em volta
         op.lx = (c[3] - c[0]) / 2; op.lz = (c[5] - c[2]) / 2; op.rumo = p.rumo; op.sobe = F.fam === 'telhado' ? 0.6 : c[4];
@@ -347,7 +336,7 @@ var Base = (function () {
     var y = nivel(q, andar, h), m = F.dois ? 1 : 0, ex = F.aresta ? LX[giro] * m - FX[giro] : FX[giro] * m, ez = F.aresta ? LZ[giro] * m - FZ[giro] : FZ[giro] * m, i;
     var p = { n: n, id: F.id, lote: q.i, cx: cx, cz: cz, andar: andar, giro: giro, x: q.x0 + (cx + 0.5) * CEL + ex, y: y, z: q.z0 + (cz + 0.5) * CEL + ez, rumo: giro * Math.PI / 2, vida: vida, dados: dados || {} };
     // o que é só deste módulo fica fora da vista de quem grava ou copia a peça
-    Object.defineProperty(p, 'o', { value: { F: F, h: h, ap: F.camada === 'laje' && andar > 0 ? F.dist : 0, ok: true, ids: [], M: null, ini: -1, nivel: 0, d: 0, gasta: 0, vira: 1 } });
+    Object.defineProperty(p, 'o', { value: { F: F, h: h, ap: F.camada === 'laje' && andar > 0 ? F.dist : 0, ok: true, ids: [], M: null, ini: -1, nivel: 0, id: '', variacao: 0, x: 0, z: 0, gasta: 0, vira: 1 } });
     // parede na divisa do terreno, com a célula do lado de dentro: vira do avesso, para a face de fora olhar para fora
     if (F.camada === 'corpo' && !F.dois && !dentroDoLote(q, cx - FX[giro], cz - FZ[giro])) p.o.vira = -1;
     for (i = 0; i < nOc; i++) q[F.camada][oc[i]] = p;
@@ -516,7 +505,6 @@ var Base = (function () {
   // ── o desenho do terreno ─────────────────────────────────────────────────────────────────
   // Cada peça tem um trecho fixo do vértice (posição, normal, cor já com a sombra do telhado e o desgaste), com os três níveis; o
   // índice diz qual deles se vê. Pôr uma peça escreve só o trecho dela e refaz o índice.
-  var TETO = { alta: 11900, media: 7900, baixa: 4900 }, PERTO = { alta: 12, media: 7.5, baixa: 4 }, MEDIO = { alta: 28, media: 18, baixa: 9 };
   /** Põe a malha solta da folha (dobradiça na origem) no lugar dela; `k` = quanto está aberta, com o lado no sinal. */
   function folhaNoLugar(m, p, k) {
     var q = lotes[p.lote], H = gonzo(p.o.F), ang = k * H.abre, C = CO[p.giro], S2 = SE[p.giro], x = H.x - 1, z = H.z - 1;
@@ -578,7 +566,7 @@ var Base = (function () {
     }
     function alojar(p) {
       var o = p.o, L;
-      o.M = malhaDe(o.F, variacaoDe(o.F, p, p.cx, p.cz, p.andar)); o.gasta = p.vida / o.F.vida;
+      o.id = p.id; o.variacao = o.F.fam === 'portao' ? 9 : variacaoDe(o.F, p, p.cx, p.cz, p.andar); o.M = malhaDe(o.F, o.variacao); o.gasta = p.vida / o.F.vida;
       L = livres.get(o.M.nv);
       if (L && L.length) o.ini = L.pop(); else { if (usados + o.M.nv > capV) crescer(usados + o.M.nv); o.ini = usados; usados += o.M.nv; }
       escrever(p, false);
@@ -587,24 +575,17 @@ var Base = (function () {
 
     /** Escolhe o nível de cada peça, das mais perto para as mais longe, sem passar do teto da qualidade. */
     function refazerIndice() {
-      var q = lotes[dono], L = q.pecas, i, k, p, o, soma = 0, teto = TETO[qual] || 8000, perto = PERTO[qual] || 18, n = 0, I, v, cresce;
+      var L = lotes[dono].pecas, i, k, o, soma = 0, n = 0, I, v;
       px = Jogador.pos.x; pz = Jogador.pos.z; ordem.length = 0;
-      for (i = 0; i < L.length; i++) { p = L[i]; if (p.o.ini < 0) continue; p.o.d = (p.x - px) * (p.x - px) + (p.z - pz) * (p.z - pz); p.o.nivel = 2; soma += p.o.M.ind[2].length / 3; ordem.push(p); }
-      ordem.sort(function (a, b) { return a.o.d - b.o.d; });
-      if (perto > 4) subir(0, 4.5, soma + (teto - soma) * 0.45);       // o que está ao alcance da mão, inteiro; depois todos os que podem vão a 1, e a sobra leva os mais perto a 0
-      subir(1, MEDIO[qual] || 18, teto); subir(0, perto, teto);
+      for (i = 0; i < L.length; i++) if (L[i].o.ini >= 0) { o = L[i].o; o.x = L[i].x; o.z = L[i].z; ordem.push(o); }
+      Malhas.niveisDeBase(ordem, px, pz, qual || 'media');
+      for (i = 0; i < ordem.length; i++) soma += ordem[i].M.ind[ordem[i].nivel].length / 3;
       if (soma * 3 > capI) { capI = Math.ceil(soma * 3.6); geo.setIndex(aI = atributo(new Uint32Array(capI), 1)); }
       I = aI.array;
-      for (i = 0; i < ordem.length; i++) { o = ordem[i].o; v = o.M.ind[o.nivel]; if (anda && ordem[i] === anda.p) { for (k = 0; k < v.length; k++) if (!o.M.mov[v[k]]) I[n++] = v[k] + o.ini; } else for (k = 0; k < v.length; k++) I[n++] = v[k] + o.ini; }
+      for (i = 0; i < ordem.length; i++) { o = ordem[i]; v = o.M.ind[o.nivel]; if (anda && o === anda.p.o) { for (k = 0; k < v.length; k++) if (!o.M.mov[v[k]]) I[n++] = v[k] + o.ini; } else for (k = 0; k < v.length; k++) I[n++] = v[k] + o.ini; }
       tri = n / 3; geo.setDrawRange(0, n);
       aI.clearUpdateRanges(); aI.addUpdateRange(0, n); aI.needsUpdate = true; indiceSujo = false;
       malha.visible = n > 0;
-      function subir(alvo, raio, ate) {
-        for (i = 0; i < ordem.length && ordem[i].o.d < raio * raio; i++) {
-          o = ordem[i].o; if (o.nivel <= alvo) continue;
-          cresce = (o.M.ind[alvo].length - o.M.ind[o.nivel].length) / 3; if (soma + cresce > ate) break; soma += cresce; o.nivel = alvo;
-        }
-      }
     }
     function assumir(l) {
       var i, L;
@@ -905,7 +886,7 @@ var Base = (function () {
     if (F.camada === 'folha') { d = q.corpo[aresta(q, cx, cz, g) + a * q.nE]; if (d && d.o.F.fam === 'vao') { cx = d.cx; cz = d.cz; g = d.giro; } }       // a porta acompanha o vão
     else if (F.camada !== 'mao') { // a face de fora (+Z) fica para o lado sem piso; se os dois lados são iguais, para quem constrói (a barricada, para longe)
       i = dentroDoLote(q, cx, cz) && temPiso(q, cx, cz, a) ? 1 : 0; j = dentroDoLote(q, cx - FX[g], cz - FZ[g]) && temPiso(q, cx - FX[g], cz - FZ[g], a) ? 1 : 0;
-      if ((i > j || (i === j && F.fam === 'barricada')) && dentroDoLote(q, cx - FX[g], cz - FZ[g])) { cx -= FX[g]; cz -= FZ[g]; if (F.dois) { cx += LX[g]; cz += LZ[g]; } g = (g + 2) % 4; }
+      if ((i > j || (i === j && F.fam === 'barricada')) !== S.giros > 1 && dentroDoLote(q, cx - FX[g], cz - FZ[g])) { cx -= FX[g]; cz -= FZ[g]; if (F.dois) { cx += LX[g]; cz += LZ[g]; } g = (g + 2) % 4; }
     }
     if (tentar(F, cx, cz, a, g)) return;
     d = A.motivo;
@@ -988,8 +969,8 @@ var Base = (function () {
   function girar() {
     var F = LISTA[S.peca], q = lotes[S.lote];
     if (S.ferr !== 'colocar') return;
-    // parede: o botão troca a direção da grade e ela fica presa; o resto dá um quarto de volta
-    if (F.aresta) S.eixo = S.alvo.giro % 2 ? 0 : 1; else S.giros = (S.giros + 1) % 4;
+    // um quarto de volta. Na parede isso troca a direção da grade, que fica presa; do segundo toque em diante ela vem do avesso
+    S.giros = (S.giros + 1) % 4; if (F.aresta) S.eixo = S.alvo.giro % 2 ? 0 : 1;
     if (F.aresta) ant.ar = -1; som('menu', 'menu', 0.8);
   }
   function modoObra(dt) {
@@ -1275,7 +1256,7 @@ var Base = (function () {
     estado: function () {
       var A = S.alvo, f = Vista.malhas;
       return { ligado: S.ligado, lote: S.lote, peca: LISTA.length ? LISTA[S.peca].id : '', ferr: S.ferr, motivo: A.motivo, alvo: [A.cx, A.cz, A.andar, A.giro], fazendo: S.faz ? S.faz.que : '', marcada: S.marcada ? S.marcada.n : 0, foco: S.foco ? S.foco.n : 0, catalogo: S.catalogo, fantasma: !!f[0] && f[0].visible,
-        niveis: typeof Malhas.pecaDeBase === 'function', dono: Desenho.dono, triangulos: Desenho.triangulos, vertices: Desenho.vertices, pendentes: Desenho.pendentes, sombras: Sombra.feitas, pior: Desenho.pior() };
+        dono: Desenho.dono, triangulos: Desenho.triangulos, vertices: Desenho.vertices, pendentes: Desenho.pendentes, sombras: Sombra.feitas, pior: Desenho.pior() };
     },
     escolher: function (id) { S.peca = ficha(id).i; trocarPeca(0); }, desenhar: function () { Desenho.passo(0); Desenho.tudo(); Desenho.passo(0); }, porta: usarPorta, escada: usarEscada, terra: terra,
     semMonte: function (l) { var L = typeof Recursos !== 'undefined' && Recursos.estoque ? Recursos.estoque(l) : null; if (L) { L.length = 0; if (Recursos.mudou) Recursos.mudou(l); } },
