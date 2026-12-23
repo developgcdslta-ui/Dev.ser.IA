@@ -151,6 +151,7 @@ var Colisao = (function () {
   /** Y do piso mais alto que não passa de y, em (x, z): o chão do mundo ou o topo de uma forma. */
   function pisoEm(x, z, y) {
     var alto = Mundo.altura(x, z), lista = grade.get(celula(z) * LADO + celula(x));
+    if (typeof Estradas !== 'undefined') alto += Estradas.capa(x, z);
     if (!lista) return alto;
     for (var i = 0; i < lista.length; i++) {
       var f = lista[i];

@@ -29,7 +29,7 @@ const surg = await pg(() => {
   for (let k = 0; k < 4; k++) n += a.surgir('andarilho', 2, p[0] + fx * (12 + k * 3) + fz * (k - 1.5) * 3, p[2] + fz * (12 + k * 3) - fx * (k - 1.5) * 3);
   t.avancar(0.1);
   const l = a.lista();
-  return { n, lote: a.lote(), dist: l.map((e) => Math.hypot(e.x - p[0], e.z - p[2])), chao: l.every((e) => Math.abs(e.y - t.mundo(e.x, e.z).altura) < 0.01), info: window.__aguaParada.info() };
+  return { n, lote: a.lote(), dist: l.map((e) => Math.hypot(e.x - p[0], e.z - p[2])), chao: l.every((e) => { const d = e.y - t.mundo(e.x, e.z).altura; return d > -0.01 && d < 0.056; }), info: window.__aguaParada.info() };
 });
 conferir(surg.n === 8 && surg.dist.every((d) => d >= 8 && d <= 27), 'surgem 8 Afogados entre 10 e 25 m do jogador', surg.dist.map((d) => +d.toFixed(1)));
 conferir(surg.lote.partes === 10 && surg.lote.capacidade === 40 && surg.lote.visivel && surg.lote.ativos === 8 && surg.chao, `lote de 40 com ${surg.lote.partes} partes desenhadas, pés no chão`, surg.lote);

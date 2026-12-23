@@ -488,17 +488,17 @@ var Armas = (function () {
         'vec3 cima = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);',
         'float alto = dot(refl, cima), borda = pow(1.0 - max(dot(vista, normal), 0.0), 3.0);',
         'vec3 ceu = mix(vec3(0.075, 0.062, 0.045), vec3(0.34, 0.4, 0.46), smoothstep(-0.25, 0.45, alto));',
-        'outgoingLight += ceu * aco * (0.2 + 0.75 * borda) * (0.35 + aMax * 1.6);',
+        'outgoingLight += clima[ 1 ].rgb * ceu * aco * (0.2 + 0.75 * borda) * (0.35 + aMax * 1.6);',
         '#if NUM_DIR_LIGHTS > 0',
         'float raia = max(dot(refl, directionalLights[0].direction), 0.0);',
-        'outgoingLight += vec3(1.0, 0.84, 0.62) * aco * (pow(raia, 28.0) * 1.5 + pow(raia, 6.0) * 0.16);',
+        'outgoingLight += clima[ 1 ].rgb * vec3(1.0, 0.84, 0.62) * aco * (pow(raia, 28.0) * 1.5 + pow(raia, 6.0) * 0.16);',
         '#endif',
         'outgoingLight *= uTom;',
         'if (uTiro.w > 0.0) { vec3 ate = uTiro.xyz + vViewPosition; float d2 = dot(ate, ate); vec3 nl = ate / sqrt(d2 + 1e-5);',
         '  outgoingLight += (diffuseColor.rgb + 0.05) * vec3(1.0, 0.62, 0.26) * uTiro.w * (0.25 + 0.75 * max(dot(normal, nl), 0.0)) / (0.03 + d2); }',
         '#include <opaque_fragment>'].join('\n'));
     };
-    m.customProgramCacheKey = function () { return 'arma-de-perto-1'; };
+    m.customProgramCacheKey = function () { return 'arma-de-perto-2'; };
     return m;
   }
 
