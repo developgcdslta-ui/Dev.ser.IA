@@ -456,7 +456,7 @@ var Estradas = (function () {
       var ai = i === 0 ? 0.8 : i === nx ? nx - 0.8 : i, aj = j === 0 ? 0 : j;
       if (i === 1 && nx > 2) ai = 1.1; if (i === nx - 1 && nx > 2) ai = nx - 1.1;
       var lx = (ai / nx * 2 - 1) * o.hx, lz = (aj / nz * 2 - 1) * o.hz, x = o.x + lx * c + lz * s, z = o.z - lx * s + lz * c, m = Math.abs(((lx + 200 * M) / M) % 2 - 1);
-      var v = vertice(x, z, (a.x + a.l * (0.17 + 0.66 * m)) / TL, lz / METROS_V + 0.4, 0, 0, 0.97, i && j && i < nx && j < nz ? 1 : 0);
+      var v = vertice(x, z, (a.x + a.l * (0.17 + 0.66 * m)) / TL, lz / METROS_V + 0.4, 0, 0, o.tom || 0.97, i && j && i < nx && j < nz ? 1 : 0);
       buf.p[v * 3 + 1] = Mundo.altura(x, z) + ALTO; l.push(v);
     }
     for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) { var k = j * (nx + 1) + i; quad(l[k + nx + 1], l[k + nx + 2], l[k], l[k + 1]); }
