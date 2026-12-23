@@ -1,0 +1,339 @@
+// Água: o rio, a represa, os açudes e as poças. Tudo o que é parado e escuro no vale.
+//
+//   Agua.nivel(x, z)   altura da superfície da água em (x, z), em metros, ou null se ali é seco
+//   Agua.fundo(x, z)   profundidade em (x, z), em metros: 0 no seco, uns 5 cm numa poça, até 1,05 no rio
+//   Agua.margem(x, z)  distância até a beira do rio, açude ou represa: negativa dentro d'água (poça não conta)
+//   Agua.escavar(x, z, y)  o leito e o barranco; é chamada DENTRO de Mundo.altura: pura e barata
+//   Agua.perto(x, z)   distância até o centro da poça ou a beira mais próxima, para o som de ambiente (até ~60 m)
+//
+// Rio e represa saem de `rio` e `agua` do mapa.json; os açudes, da lista daqui; as poças, da semente de
+// cada pedaço (mais as do comboio, à mão). O nível do rio só desce, do norte para o sul, e o relevo se
+// abre num vale até ele. As estradas passam por cima, em aterro: Estradas.ajustar vem depois.
+// UMA chamada de desenho para toda a água: a malha é refeita quando o jogador troca de pedaço.
+var Agua = (function () {
+  var CEL = 32, LADO = 64, METADE = 1024, TAM = 64, ALCANCE = 46, FUNDO = 1.05, PASSO = 9;
+  var MAX_TRI = 1700, N_POCA = 11;
+  // [x, z, meio-eixo em x, meio-eixo em z, giro]
+  var ACUDES = [[-757, 588, 19, 12, 0.35], [-300, 352, 21, 13, -0.4], [-610, 560, 13, 9, 0.9], [-880, 470, 24, 15, 0.2], [-560, 452, 15, 10, -0.7]];
+  // Poças postas à mão: no comboio, na valeta da rodovia, no pátio do posto e no quintal do sítio.
+  // [x, z, comprimento, largura, rumo em graus (0 = ao longo de x)]
+  var FIXAS = [[-758.6, 697.6, 1.9, 1.0, 4], [-753.4, 704.6, 1.5, 0.9, 30], [-764.8, 709.6, 5.5, 1.1, 4], [-742, 708.8, 7, 1.2, 4], [-775, 691.2, 5, 1.0, 4], [-728.5, 695.6, 1.7, 1.1, 12], [-717.4, 704.2, 1.3, 0.9, 80], [-748, 690.2, 6, 1.15, 4],
+    [-693, 541.5, 2.2, 1.3, 20], [-708.4, 532.4, 1.5, 1.0, 60], [-683, 600, 1.3, 0.8, 90], [-551, 682, 2.3, 1.4, 15], [-566, 683.5, 1.6, 1.0, 70], [-424, 266, 2.4, 1.5, 30], [-415, 254, 1.5, 1.1, 100], [-430.5, 251, 1.7, 1.1, 10]];
+  var A = { pronto: false, fazendo: false, rio: [], lagos: [], indice: null, pocas: new Map(), malha: null, cx: 1e9, cz: 1e9, corpos: 0, total: 0, mudou: 0 };
+  var o = { s: 1e9, nivel: 0 };                                       // resposta de `beira`, reaproveitada
+
+  function degrau(a, b, v) { v = limitar((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
+
+  // ── corpos d'água ──────────────────────────────────────────────────────────────────────────
+  function preparar() {
+    A.pronto = true; A.fazendo = true;                                 // enquanto prepara, o relevo é o cru
+    var m = typeof Estradas !== 'undefined' ? Estradas.mapa() : {}, R = m.rio || [], i, k, p, n, seg;
+    var ondas = Sorte.de(Mundo.semente, 47, 1), f0 = ondas() * 6.28, f1 = ondas() * 6.28, andou = 0;
+    for (i = 0; i < R.length - 1; i++) {
+      var a = R[i], b = R[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.sqrt(dx * dx + dz * dz), q = Math.max(1, Math.round(L / PASSO));
+      for (k = i ? 1 : 0; k <= q; k++) {
+        var t = k / q, x = a[0] + dx * t, z = a[1] + dz * t; andou += L / q;
+        // curvas pequenas entre os pontos do mapa, que ficam onde estão
+        var solto = Math.sin(Math.PI * t), v = (Math.sin(andou * 0.031 + f0) * 6 + Math.sin(andou * 0.083 + f1) * 2.2) * solto;
+        A.rio.push({ x: x - dz / L * v, z: z + dx / L * v, w: (a[2] + (b[2] - a[2]) * t) / 2 * (0.9 + 0.12 * Math.sin(andou * 0.11 + f1)), y: 0, nx: 0, nz: 0 });
+      }
+    }
+    // Nível: a descida que menos mexe no terreno (regressão monótona: blocos que subiriam viram um só, na média).
+    var blocos = [];
+    for (i = 0; i < A.rio.length; i++) {
+      p = A.rio[i]; var e = A.rio[Math.max(0, i - 1)], d = A.rio[Math.min(A.rio.length - 1, i + 1)], ux = d.x - e.x, uz = d.z - e.z, l = Math.sqrt(ux * ux + uz * uz) || 1;
+      p.nx = -uz / l; p.nz = ux / l;
+      for (n = 0, k = -2; k <= 2; k++) n += Mundo.altura(p.x + p.nx * k * (p.w * 0.5 + 7), p.z + p.nz * k * (p.w * 0.5 + 7)) / 5;
+      blocos.push({ y: n - 2, n: 1 });
+      while (blocos.length > 1 && blocos[blocos.length - 1].y > blocos[blocos.length - 2].y) { var B1 = blocos.pop(), B0 = blocos[blocos.length - 1]; B0.y = (B0.y * B0.n + B1.y * B1.n) / (B0.n + B1.n); B0.n += B1.n; }
+    }
+    for (i = 0, k = 0; k < blocos.length; k++) for (n = 0; n < blocos[k].n; n++) A.rio[i++].y = blocos[k].y;
+    for (k = 0; k < 30; k++) for (i = A.rio.length - 2; i > 0; i--) A.rio[i].y = (A.rio[i - 1].y + A.rio[i].y + A.rio[i + 1].y) / 3; // sem degrau na água; a média não quebra a descida
+    if (m.agua && m.agua.ret) {
+      var r = m.agua.ret, h = [], xx, zz;
+      for (xx = r[0]; xx <= r[1]; xx += 40) for (zz = r[2]; zz <= r[3]; zz += 25) h.push(Mundo.altura(xx, zz));
+      h.sort(function (g1, g2) { return g1 - g2; });
+      A.lagos.push({ x: (r[0] + r[1]) / 2, z: (r[2] + r[3]) / 2, hx: (r[1] - r[0]) / 2, hz: (r[3] - r[2]) / 2, c: 1, s: 0, ret: true, y: h[Math.floor(h.length * 0.45)] });
+    }
+    for (i = 0; i < ACUDES.length; i++) {
+      var u = ACUDES[i], c = Math.cos(u[4]), s = Math.sin(u[4]), baixo = 1e9;
+      for (k = 0; k < 12; k++) { var g = k * Math.PI / 6, ex = Math.cos(g) * (u[2] + 3), ez = Math.sin(g) * (u[3] + 3); baixo = Math.min(baixo, Mundo.altura(u[0] + ex * c - ez * s, u[1] + ex * s + ez * c)); }
+      A.lagos.push({ x: u[0], z: u[1], hx: u[2], hz: u[3], c: c, s: s, ret: false, y: baixo - 0.3, giro: u[4] });
+    }
+    A.indice = new Array(LADO * LADO);
+    for (i = 0; i < A.rio.length - 1; i++) { seg = { a: A.rio[i], b: A.rio[i + 1], lago: null }; indexar(seg, (seg.a.x + seg.b.x) / 2, (seg.a.z + seg.b.z) / 2, PASSO * 0.6 + Math.max(seg.a.w, seg.b.w) + ALCANCE, 0, 0); }
+    for (i = 0; i < A.lagos.length; i++) { p = A.lagos[i]; indexar({ lago: p }, p.x, p.z, ALCANCE, p.ret ? p.hx : Math.max(p.hx, p.hz), p.ret ? p.hz : Math.max(p.hx, p.hz)); }
+    A.fazendo = false;
+  }
+  function indexar(corpo, x, z, r, ex, ez) {
+    for (var cz = Math.max(0, Math.floor((z - ez - r + METADE) / CEL)); cz <= Math.min(LADO - 1, Math.floor((z + ez + r + METADE) / CEL)); cz++)
+      for (var cx = Math.max(0, Math.floor((x - ex - r + METADE) / CEL)); cx <= Math.min(LADO - 1, Math.floor((x + ex + r + METADE) / CEL)); cx++) { var k = cz * LADO + cx; (A.indice[k] || (A.indice[k] = [])).push(corpo); }
+  }
+  /** Distância com sinal até a beira d'água mais próxima (em `o.s`, negativa dentro) e o nível dela (`o.nivel`). */
+  function beira(x, z) {
+    o.s = 1e9;
+    if (!A.pronto) preparar();
+    if (A.fazendo) return o;
+    var cx = Math.floor((x + METADE) / CEL), cz = Math.floor((z + METADE) / CEL);
+    var lista = A.indice[limitar(cz, 0, LADO - 1) * LADO + limitar(cx, 0, LADO - 1)];
+    if (lista === undefined) return o;
+    for (var i = 0; i < lista.length; i++) {
+      var c = lista[i], g = c.lago, s, y;
+      if (g) {
+        var dx = x - g.x, dz = z - g.z, lx = dx * g.c + dz * g.s, lz = dz * g.c - dx * g.s;
+        if (g.ret) { var qx = Math.abs(lx) - g.hx, qz = Math.abs(lz) - g.hz; s = Math.sqrt(Math.max(qx, 0) * Math.max(qx, 0) + Math.max(qz, 0) * Math.max(qz, 0)) + Math.min(0, Math.max(qx, qz)); s += Math.sin(x * 0.07) * 2.5 + Math.sin(z * 0.09 + x * 0.03) * 2; } else {
+          var k0 = Math.sqrt(lx * lx / (g.hx * g.hx) + lz * lz / (g.hz * g.hz)), k1 = Math.sqrt(lx * lx / Math.pow(g.hx, 4) + lz * lz / Math.pow(g.hz, 4));
+          s = k1 < 1e-6 ? -Math.min(g.hx, g.hz) : k0 * (k0 - 1) / k1; // elipse, boa perto da beira
+          s = Math.max(s, -Math.min(g.hx, g.hz)) + Math.sin(Math.atan2(lz, lx) * 3 + g.x) * 0.9;
+        }
+        y = g.y;
+      } else {
+        var a = c.a, b = c.b, ex = b.x - a.x, ez = b.z - a.z, t = limitar(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez), 0, 1), px = x - a.x - ex * t, pz = z - a.z - ez * t;
+        s = Math.sqrt(px * px + pz * pz) - (a.w + (b.w - a.w) * t); y = a.y + (b.y - a.y) * t;
+      }
+      if (s < o.s) { o.s = s; o.nivel = y; }
+    }
+    return o;
+  }
+  /** O relevo com o leito e o barranco: dentro, o fundo; fora, o terreno desce até a água sem fazer paredão. */
+  function escavar(x, z, y) {
+    beira(x, z);
+    var s = o.s, n = o.nivel;
+    if (s > ALCANCE) return y;
+    if (s <= 0) return n - FUNDO * (1 - Math.pow(1 - Math.min(1, -s / 5.5), 2));
+    var teto = n + 0.05 + s * 0.2 + s * s * 0.016, chao = n + Math.min(0.5, s * 0.2);
+    if (y > teto) { var k = degrau(ALCANCE - 14, ALCANCE, s); y = teto + (y - teto) * k; }
+    if (y < chao) y += (chao - y) * (1 - degrau(5, 32, s));
+    return y;
+  }
+
+  // ── poças ──────────────────────────────────────────────────────────────────────────────────
+  function chave(cx, cz) { return (cx + 512) * 1024 + cz + 512; }
+  /** Altura do chão DESENHADO: a mesma célula de 4 m e a mesma diagonal de 42-pedacos. */
+  function naMalha(x, z) {
+    var i = Math.floor(x / 4), j = Math.floor(z / 4), u = x / 4 - i, v = z / 4 - j, b = Mundo.altura(i * 4 + 4, j * 4), c = Mundo.altura(i * 4, j * 4 + 4), a;
+    if (u + v < 1) { a = Mundo.altura(i * 4, j * 4); return a + (b - a) * u + (c - a) * v; }
+    a = Mundo.altura(i * 4 + 4, j * 4 + 4); return a + (c - a) * (1 - u) + (b - a) * (1 - v);
+  }
+  function porPoca(l, x, z, rx, rz, giro, naPista) {
+    var c = Math.cos(giro), s = Math.sin(giro), y = naMalha(x, z), k;
+    for (k = 0; k < 4; k++) { var ex = k < 2 ? (k ? -rx : rx) : 0, ez = k < 2 ? 0 : (k === 3 ? -rz : rz); if (Math.abs(naMalha(x + ex * c - ez * s, z + ex * s + ez * c) - y) > (naPista ? 0.1 : 0.16)) return false; } // ladeira não junta água
+    l.push({ x: x, z: z, rx: rx, rz: rz, c: c, s: s, y: y + (naPista ? 0.05 : 0.0), pista: naPista });
+    return true;
+  }
+  function pocasDe(cx, cz) {
+    var id = chave(cx, cz), l = A.pocas.get(id), i, k;
+    if (l) return l;
+    l = [];
+    if (A.pocas.size > 220) A.pocas.clear();
+    A.pocas.set(id, l);
+    if (typeof Estradas === 'undefined') return l;
+    for (i = 0; i < FIXAS.length; i++) { var f = FIXAS[i]; if (Math.floor(f[0] / TAM) === cx && Math.floor(f[1] / TAM) === cz) porPoca(l, f[0], f[1], f[2], f[3], f[4] * Math.PI / 180, Estradas.ocupa(f[0], f[1], 0)); }
+    var s = Sorte.de(Mundo.semente + 47, cx, cz), quer = 2 + Math.floor(s() * 3);
+    for (k = 0; k < 16 && quer > 0; k++) {
+      var x = (cx + 0.08 + s() * 0.84) * TAM, z = (cz + 0.08 + s() * 0.84) * TAM, r = 0.7 + s() * s() * 1.9, e = 0.55 + s() * 0.35, g = s() * 3.14;
+      var pista = Estradas.ocupa(x, z, 0), livre = !pista && !Estradas.ocupa(x, z, 3);
+      if (!pista && (!livre || k < 5 || (typeof Construcoes !== 'undefined' && Construcoes.ocupa && Construcoes.ocupa(x, z, r + 1)))) continue; // as primeiras tentativas são só para a pista
+      if (beira(x, z).s < 5) continue;
+      if (pista) r = Math.min(r, 1.3);
+      if (porPoca(l, x, z, r, r * e, g, pista)) quer--;
+    }
+    return l;
+  }
+  /** Poça que cobre (x, z), ou null. `folga` aumenta a poça, em metros. */
+  function pocaEm(x, z, folga) {
+    var l = pocasDe(Math.floor(x / TAM), Math.floor(z / TAM));
+    for (var i = 0; i < l.length; i++) { var p = l[i], dx = x - p.x, dz = z - p.z, u = (dx * p.c + dz * p.s) / (p.rx * 0.86 + folga), v = (dz * p.c - dx * p.s) / (p.rz * 0.86 + folga); if (u * u + v * v < 1) return p; }
+    return null;
+  }
+
+  function nivel(x, z) {
+    beira(x, z);
+    if (o.s < 1.5) { var n = o.nivel; if (Mundo.altura(x, z) < n) return n; }
+    var p = pocaEm(x, z, 0);
+    return p ? Math.max(p.y, Mundo.altura(x, z)) + 0.02 : null;
+  }
+  function fundo(x, z) {
+    beira(x, z);
+    if (o.s < 1.5) { var n = o.nivel, d = n - Mundo.altura(x, z); if (d > 0) return d; }
+    return pocaEm(x, z, 0) ? 0.05 : 0;
+  }
+  function margem(x, z) { return beira(x, z).s; }
+  /** Nada nasce dentro d'água nem dentro de poça (para Mundo.ocupado). */
+  function ocupa(x, z, folga) { var f = Number.isFinite(folga) ? folga : 0; return beira(x, z).s < 0.3 + f * 0.6 || !!pocaEm(x, z, Math.min(f, 0.5) * 0.5); }
+  /** Quanto o chão é lama em (x, z), pela água por perto: 0..1. */
+  function lama(x, z) { beira(x, z); return o.s > 9 ? 0 : 1 - degrau(1.5, 9, o.s); }
+  function perto(x, z) {
+    var d = Math.max(0, beira(x, z).s), cx = Math.floor(x / TAM), cz = Math.floor(z / TAM);
+    var l = pocasDe(cx, cz);
+    for (var i = 0; i < l.length; i++) d = Math.min(d, Math.max(0, Math.sqrt((l[i].x - x) * (l[i].x - x) + (l[i].z - z) * (l[i].z - z)) - l[i].rx));
+    return d;
+  }
+
+  // ── a malha: tudo o que há em volta do jogador, numa geometria só ─────────────────────────────
+  // aAgua = [borda (0 = beira, 1 = longe dela), profundidade, 1 corpo grande | 0 poça, sorte]
+  // aCor  = cor do lixo que boia (alfa 0 = é água)
+  var P = new Float32Array(MAX_TRI * 9), D = new Float32Array(MAX_TRI * 12), C = new Uint8Array(MAX_TRI * 12), nv = 0, cheio = false;
+  function v(x, y, z, borda, prof, grande, sorte, cor) {
+    var a = nv * 3, b = nv * 4;
+    P[a] = x; P[a + 1] = y; P[a + 2] = z; D[b] = borda; D[b + 1] = prof; D[b + 2] = grande; D[b + 3] = sorte;
+    C[b] = cor ? cor >> 16 & 255 : 0; C[b + 1] = cor ? cor >> 8 & 255 : 0; C[b + 2] = cor ? cor & 255 : 0; C[b + 3] = cor ? 255 : 0;
+    nv++;
+  }
+  function cabe(n) { if (nv + n * 3 <= MAX_TRI * 3) return true; cheio = true; return false; }
+  // fora da beira é seco mesmo que o chão esteja mais baixo (o corte de uma estrada ao pé da barragem)
+  function borda(x, z, p) { var s = beira(x, z).s, b = p / 0.4; return limitar(s > 0.5 ? Math.min(b, -s * 0.4) : b, -1, 1); }
+  function corpo(x, z, y) { var p = y - Mundo.altura(x, z); v(x, y, z, borda(x, z, p), p, 1, 0, 0); }
+  // Trecho do rio: seis pontos de uma margem à outra, medidos uma vez só: [x, z, borda, profundidade]
+  var CORTE = [-1.0, -0.82, -0.35, 0.35, 0.82, 1.0];
+  function corte(a) {
+    if (a.corte) return a.corte;
+    a.corte = new Float32Array(24);
+    for (var k = 0; k < 6; k++) { var f = CORTE[k] * a.w + (k ? k === 5 ? 2.5 : 0 : -2.5), x = a.x + a.nx * f, z = a.z + a.nz * f, p = a.y - Mundo.altura(x, z); a.corte[k * 4] = x; a.corte[k * 4 + 1] = z; a.corte[k * 4 + 2] = borda(x, z, p); a.corte[k * 4 + 3] = p; }
+    return a.corte;
+  }
+  function doCorte(c, k, y) { v(c[k * 4], y, c[k * 4 + 1], c[k * 4 + 2], c[k * 4 + 3], 1, 0, 0); }
+  // Beira da poça, medida uma vez só: N_POCA + 1 pontos (x, y, z) e, no fim, a altura do meio
+  function anelDe(p) {
+    if (p.anel) return p.anel;
+    p.anel = new Float32Array(N_POCA * 3 + 4);
+    for (var w = 0; w <= N_POCA; w++) { var t = w / N_POCA * 6.2832, lx = Math.cos(t) * p.rx * 1.15, lz = Math.sin(t) * p.rz * 1.15, x = p.x + lx * p.c - lz * p.s, z = p.z + lx * p.s + lz * p.c; p.anel[w * 3] = x; p.anel[w * 3 + 1] = naMalha(x, z) + (p.pista ? 0.055 : 0.012); p.anel[w * 3 + 2] = z; }
+    p.anel[N_POCA * 3 + 3] = naMalha(p.x, p.z) + (p.pista ? 0.055 : 0.012);
+    return p.anel;
+  }
+  // quatro cantos em volta (a e b na altura ya, c e d na yb)
+  function quadro(ax, az, bx, bz, cx, cz, dx, dz, ya, yb) { if (!cabe(2)) return; corpo(ax, az, ya); corpo(bx, bz, ya); corpo(cx, cz, yb); corpo(ax, az, ya); corpo(cx, cz, yb); corpo(dx, dz, yb); }
+  function tabua(x, y, z, comp, larg, giro, cor, alto) { // lixo: uma chapa boiando, um pouco torta
+    if (!cabe(2)) return;
+    var c = Math.cos(giro), s = Math.sin(giro), ux = c * comp, uz = s * comp, wx = -s * larg, wz = c * larg, t = alto || 0.02;
+    v(x - ux - wx, y + t * 0.4, z - uz - wz, 1, 1, 1, 0, cor); v(x - ux + wx, y + t, z - uz + wz, 1, 1, 1, 0, cor); v(x + ux + wx, y + t * 1.6, z + uz + wz, 1, 1, 1, 0, cor);
+    v(x - ux - wx, y + t * 0.4, z - uz - wz, 1, 1, 1, 0, cor); v(x + ux + wx, y + t * 1.6, z + uz + wz, 1, 1, 1, 0, cor); v(x + ux - wx, y + t, z + uz - wz, 1, 1, 1, 0, cor);
+  }
+  var LIXO = [0x6b5a42, 0x7d6a4c, 0x4d5a3a, 0x9aa3a0, 0x8a4b36, 0x57633f];
+  function lixo(x, z, y, s) {
+    var t = s();
+    if (Mundo.altura(x, z) > y - 0.12) return;
+    if (t < 0.4) tabua(x, y, z, 0.5 + s() * 0.7, 0.07 + s() * 0.06, s() * 3.14, LIXO[Math.floor(s() * 2)], 0.03);
+    else if (t < 0.75) for (var i = 0; i < 3; i++) tabua(x + (s() - 0.5) * 1.6, y, z + (s() - 0.5) * 1.6, 0.05 + s() * 0.1, 0.05 + s() * 0.05, s() * 3.14, LIXO[2 + (s() < 0.5 ? 0 : 3)], 0.015); // folhas
+    else tabua(x, y, z, 0.15, 0.07, s() * 3.14, LIXO[3 + Math.floor(s() * 2)], 0.05);     // garrafa, lata
+  }
+  function refazer(px, pz) {
+    var i, k, j, s, longe = 200;
+    nv = 0; cheio = false;
+    for (i = 0; i < A.rio.length - 1; i++) {
+      var a = A.rio[i], b = A.rio[i + 1];
+      if (Math.abs(a.x - px) > longe || Math.abs(a.z - pz) > longe) continue;
+      var ca = corte(a), cb = corte(b);
+      for (k = 0; k < 5 && cabe(2); k++) { doCorte(ca, k, a.y); doCorte(ca, k + 1, a.y); doCorte(cb, k + 1, b.y); doCorte(ca, k, a.y); doCorte(cb, k + 1, b.y); doCorte(cb, k, b.y); }
+      s = Sorte.de(Mundo.semente, i, 471);
+      if (s() < 0.35) { k = (s() * 2 - 1) * a.w * 0.8; lixo(a.x + a.nx * k, a.z + a.nz * k, a.y, s); }
+    }
+    for (i = 0; i < A.lagos.length; i++) {
+      var g = A.lagos[i];
+      if (Math.abs(g.x - px) > longe + g.hx || Math.abs(g.z - pz) > longe + g.hz) continue;
+      if (g.ret) {
+        for (var x = g.x - g.hx - 6; x < g.x + g.hx + 6; x += 15) for (var z = g.z - g.hz - 6; z < g.z + g.hz + 6; z += 15) if (Math.abs(x - px) < longe && Math.abs(z - pz) < longe) quadro(x, z, x, z + 15, x + 15, z + 15, x + 15, z, g.y, g.y);
+      } else {
+        var AN = [0, 0.55, 0.88, 1.0], N = 18;
+        for (j = 0; j < 3; j++) for (k = 0; k < N; k++) {
+          var q0 = k / N * 6.2832, q1 = (k + 1) / N * 6.2832, r0 = AN[j], r1 = AN[j + 1], e0 = 0, e1 = j === 2 ? 2.4 : 0;
+          function em(q, r, e) { var lx = Math.cos(q) * (g.hx * r + e), lz = Math.sin(q) * (g.hz * r + e); return [g.x + lx * g.c - lz * g.s, g.z + lx * g.s + lz * g.c]; }
+          var p0 = em(q0, r0, e0), p1 = em(q0, r1, e1), p2 = em(q1, r1, e1), p3 = em(q1, r0, e0);
+          if (j) quadro(p0[0], p0[1], p3[0], p3[1], p2[0], p2[1], p1[0], p1[1], g.y, g.y); else if (cabe(1)) { corpo(p0[0], p0[1], g.y); corpo(p2[0], p2[1], g.y); corpo(p1[0], p1[1], g.y); }
+        }
+        s = Sorte.de(Mundo.semente, i, 472);
+        for (k = 0; k < 5; k++) { var t = s() * 6.28, rr = Math.sqrt(s()) * 0.85, lx = Math.cos(t) * g.hx * rr, lz = Math.sin(t) * g.hz * rr; lixo(g.x + lx * g.c - lz * g.s, g.z + lx * g.s + lz * g.c, g.y, s); }
+      }
+    }
+    A.corpos = nv;
+    // poças, de perto para longe: na qualidade baixa só as primeiras são desenhadas
+    var cx = Math.floor(px / TAM), cz = Math.floor(pz / TAM);
+    for (var anel = 0; anel <= 2; anel++) for (j = -anel; j <= anel; j++) for (i = -anel; i <= anel; i++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== anel) continue;
+      var l = pocasDe(cx + i, cz + j);
+      for (k = 0; k < l.length; k++) if (cabe(N_POCA)) {
+        var p = l[k], so = (p.x * 0.37 + p.z * 0.71) % 1, ys = anelDe(p), yc = ys[N_POCA * 3 + 3], w;
+        for (w = 0; w < N_POCA; w++) { v(p.x, yc, p.z, 1, 0.12, 0, so, 0); v(ys[w * 3 + 3], ys[w * 3 + 4], ys[w * 3 + 5], 0, 0, 0, so, 0); v(ys[w * 3], ys[w * 3 + 1], ys[w * 3 + 2], 0, 0, 0, so, 0); }
+      }
+    }
+    A.total = nv; A.mudou++;
+    var at = A.malha.geometry.attributes;
+    Pedacos.enviar(at.position, faixas[0], nv * 3); Pedacos.enviar(at.aAgua, faixas[1], nv * 4); Pedacos.enviar(at.aCor, faixas[2], nv * 4);
+  }
+  var faixas = [{ start: 0, count: 0 }, { start: 0, count: 0 }, { start: 0, count: 0 }];
+
+  // ── material ───────────────────────────────────────────────────────────────────────────────
+  // Escreve cor de TELA, como o céu: o reflexo é a própria função do céu e da névoa olhada ao contrário
+  // (a serra vem junto), escurecida rente ao horizonte (o barranco e o mato da outra margem) e mais forte
+  // de lado que de cima. Sem segundo desenho da cena.
+  function material() {
+    return new THREE.ShaderMaterial({
+      name: 'agua', transparent: true, depthWrite: false, fog: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, side: THREE.DoubleSide,
+      uniforms: Palco.uniformes({ solo: { value: Mundo.texSolo }, texSombra: { value: Pedacos.texSombra } }),
+      vertexShader: [
+        'attribute vec4 aAgua; attribute vec4 aCor; varying vec4 vAgua; varying vec4 vCor; varying vec2 vXZ;', '#include <fog_pars_vertex>',
+        'void main() {', '  vAgua = aAgua; vCor = aCor; vXZ = position.xz;', '  vec4 mvPosition = viewMatrix * vec4( position, 1.0 );', '  gl_Position = projectionMatrix * mvPosition;', '#include <fog_vertex>', '}'].join('\n'),
+      fragmentShader: [
+        'uniform sampler2D solo; uniform sampler2D texSombra; uniform float tempo; varying vec4 vAgua; varying vec4 vCor; varying vec2 vXZ;', '#include <fog_pars_fragment>',
+        'void main() {',
+        '  float nd = length( vNevoa ); vec3 d = vNevoa / max( nd, 0.001 );',
+        '  float grande = vAgua.z, liso = 1.0 / ( 1.0 + nd * 0.05 );',
+        '  vec2 som = texture2D( texSombra, vXZ * ' + (1 / Pedacos.periodoSombra).toFixed(8) + ' ).rg;',
+        '  float sol = 1.0 - som.r * 0.9;',
+        '  float n1 = texture2D( solo, vXZ * 0.052 + vAgua.w ).a, n2 = texture2D( solo, vXZ * 0.31 + tempo * 0.0011 * grande ).a;',
+        '  float borda = vAgua.x + ( n1 - 0.5 ) * mix( 1.15, 0.5, grande ) + ( n2 - 0.5 ) * 0.3;',
+        '  float agua = smoothstep( 0.16, 0.3, borda ), lama = smoothstep( mix( 0.02, -0.5, grande ), 0.2, borda );',
+        '  if ( lama < 0.02 && vCor.a < 0.5 ) discard;',
+        '  vec3 luz = ( vec3( 0.52, 0.55, 0.58 ) + vec3( 0.56, 0.47, 0.34 ) * sol ) * ( 1.0 - 0.3 * som.g );',
+        // água parada: o reflexo mal treme
+        '  vec2 o1 = texture2D( solo, vXZ * 0.17 + vec2( tempo * 0.006, tempo * 0.004 ) ).ga - 0.5, o2 = texture2D( solo, vXZ * 0.043 - vec2( tempo * 0.003, 0.0 ) ).ag - 0.5;',
+        '  vec3 r = normalize( vec3( d.x + ( o1.x * 0.07 + o2.x * 0.05 ) * liso, max( -d.y, 0.0 ) + 0.012 + abs( o1.y ) * 0.05 * liso, d.z + ( o1.y * 0.07 + o2.y * 0.05 ) * liso ) );',
+        '  vec3 refl = nevoaCor( r );',
+        '  float nu = texture2D( solo, r.xz / ( r.y + 0.2 ) * 0.085 + vec2( 0.0011, -0.0006 ) * tempo ).a;',
+        '  refl = mix( refl, vec3( 0.80, 0.77, 0.71 ), smoothstep( 0.45, 0.7, nu ) * smoothstep( 0.05, 0.3, r.y ) * 0.6 );',
+        '  float mato = texture2D( solo, vec2( atan( r.x, r.z ) * 0.8, 0.3 ) ).a;', // o que cresce na outra margem, de cabeça para baixo
+        '  refl *= mix( 1.0, 0.5, ( 1.0 - smoothstep( 0.03, 0.09 + 0.2 * mato, r.y ) ) * mix( 0.45, 1.0, grande ) );',
+        '  float F = 1.0 - clamp( -d.y, 0.0, 1.0 ); F = 0.1 + 0.8 * F * F * F;',
+        '  vec3 turva = mix( mix( vec3( 0.17, 0.145, 0.105 ), vec3( 0.34, 0.29, 0.19 ), grande ), vec3( 0.13, 0.145, 0.10 ), smoothstep( 0.03, 0.55, vAgua.y ) ) * luz;',
+        '  vec3 c = mix( turva, refl * mix( 0.78, 0.72 + 0.28 * sol, grande ), F );',
+        '  float g = max( dot( r, nevoa[ 0 ] ), 0.0 );',
+        '  c += vec3( 1.0, 0.86, 0.62 ) * ( pow( g, 420.0 ) * 0.9 + pow( g, 36.0 ) * 0.13 ) * sol;',
+        // nata de limo em placas, na água grande e perto da beira; espuma suja encostada na lama
+        '  float placa = smoothstep( 0.57, 0.66, n1 * 0.72 + n2 * 0.28 + ( 1.0 - smoothstep( 0.2, 1.3, vAgua.y ) ) * 0.05 ) * grande;',
+        '  c = mix( c, vec3( 0.36, 0.40, 0.20 ) * luz * ( 0.75 + 0.6 * o1.x ), placa * 0.72 );',
+        '  float esp = smoothstep( 0.2, 0.3, borda ) * ( 1.0 - smoothstep( 0.32, 0.5, borda ) ) * smoothstep( 0.5, 0.62, texture2D( solo, vXZ * 0.9 ).g );',
+        '  c = mix( c, vec3( 0.70, 0.68, 0.58 ) * luz, esp * 0.5 * mix( 0.35, 1.0, grande ) );',
+        '  vec3 barro = vec3( 0.235, 0.18, 0.12 ) * luz + refl * 0.1 * F;', // a beira molhada
+        '  float a = mix( lama * mix( 0.62, 0.8, grande ), 0.97, agua );',
+        '  c = mix( barro, c, agua );',
+        '  if ( vCor.a > 0.5 ) { c = vCor.rgb * luz * ( 0.75 + 0.5 * n2 ); a = 1.0; }',
+        '  float nf = clamp( ( nd - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 ); nf = nf * ( 1.6 - 0.6 * nf );',
+        '  gl_FragColor = vec4( mix( c, nevoaCor( d ), nf ), a );', '}'].join('\n'),
+    });
+  }
+
+  function iniciar() {
+    var g = new THREE.BufferGeometry(), p = new THREE.BufferAttribute(P, 3), d = new THREE.BufferAttribute(D, 4), c = new THREE.BufferAttribute(C, 4, true);
+    [p, d, c].forEach(function (a) { a.setUsage(THREE.DynamicDrawUsage); });
+    g.setAttribute('position', p); g.setAttribute('aAgua', d); g.setAttribute('aCor', c);
+    A.malha = new THREE.Mesh(g, material());
+    A.malha.name = 'agua'; A.malha.frustumCulled = false; A.malha.matrixAutoUpdate = false; A.malha.renderOrder = -0.4; // logo acima do asfalto
+    A.malha.userData.semSombra = true; A.malha.visible = false;
+    Palco.cena.add(A.malha);
+    Palco.aoDesenhar(function (camera, q) {
+      var p = camera.position, cx = Math.floor(p.x / TAM), cz = Math.floor(p.z / TAM);
+      if (cx !== A.cx || cz !== A.cz) { A.cx = cx; A.cz = cz; refazer(p.x, p.z); }
+      var n = Math.min(A.total, A.corpos + (Number.isFinite(q.pocas) ? q.pocas : 40) * N_POCA * 3);
+      A.malha.geometry.setDrawRange(0, n);
+      A.malha.visible = n > 0;
+    });
+  }
+  Sistemas.registrar({ nome: 'agua', ordem: 47, iniciar: iniciar });
+
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.agua = {
+    nivel: nivel, fundo: fundo, margem: margem, perto: perto, pocas: function (cx, cz) { return pocasDe(cx, cz); },
+    rio: function () { beira(0, 0); return A.rio.map(function (p) { return [p.x, p.z, p.w, p.y]; }); }, lagos: function () { beira(0, 0); return A.lagos.map(function (l) { return { x: l.x, z: l.z, y: l.y, hx: l.hx, hz: l.hz }; }); },
+    malha: function () { return { triangulos: A.total / 3, corpos: A.corpos / 3, desenha: A.malha.geometry.drawRange.count / 3, cheia: cheio, vezes: A.mudou }; },
+  };
+  return { nivel: nivel, fundo: fundo, margem: margem, escavar: escavar, ocupa: ocupa, lama: lama, perto: perto, get corpos() { beira(0, 0); return A.lagos; }, get rio() { beira(0, 0); return A.rio; }, get mudou() { return A.mudou; } };
+})();

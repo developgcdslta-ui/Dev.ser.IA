@@ -8,7 +8,7 @@ var Mundo = (function () {
     [-700, 620, 250, 1], [-420, 260, 190, 2], [300, 120, 270, 3],
     [560, 640, 220, 4], [620, -420, 240, 5], [-300, -700, 330, 6],
   ];
-  var M = { ceu: null, texSombra: null, texSolo: null, dadosSolo: null, zonaAtual: -1, relogio: 0 };
+  var M = { ceu: null, texSombra: null, texSolo: null, dadosSolo: null, zonaAtual: -1, relogio: 0, aberto: 0 };
   // Fases das ondas tiradas da semente: outro número, outro vale.
   var fase = (function () { var s = Sorte.de(SEMENTE, 7, 11); var f = []; for (var i = 0; i < 8; i++) f.push(s() * 6.2832); return f; })();
 
@@ -32,12 +32,16 @@ var Mundo = (function () {
     var s = limitar((-z - 180) / 760, 0, 1);
     var serra = s * s * 58 + s * (Math.sin(x * 0.006 + fase[6]) * 9 + Math.cos(x * 0.019 + z * 0.015 + fase[7]) * 5);
     var y = serra + ondas * (1 + s * 1.3) * (1 - plano(x, z) * 0.86);
+    // As estradas se preparam na primeira altura pedida e têm de ver o vale SEM o rio: a pista cruza em aterro.
+    if (!M.aberto) { M.aberto = 1; if (typeof Estradas !== 'undefined') Estradas.ajustar(x, z, y); M.aberto = 2; }
+    if (M.aberto === 2 && typeof Agua !== 'undefined') y = Agua.escavar(x, z, y);
     return typeof Estradas !== 'undefined' ? Estradas.ajustar(x, z, y) : y; // a estrada aplaina o chão por onde passa
   }
 
-  /** Há estrada ou construção em (x, z)? Mato, árvore e pedra não nascem ali. `margem` em metros. */
+  /** Há estrada, água ou construção em (x, z)? Mato, árvore e pedra não nascem ali. `margem` em metros. */
   function ocupado(x, z, margem) {
     if (typeof Estradas !== 'undefined' && Estradas.ocupa(x, z, margem)) return true;
+    if (typeof Agua !== 'undefined' && Agua.ocupa(x, z, margem)) return true;
     return typeof Construcoes !== 'undefined' && !!Construcoes.ocupa && Construcoes.ocupa(x, z, margem);
   }
 
@@ -198,7 +202,7 @@ var Mundo = (function () {
         '  vec3 d = normalize( vDir );',
         '  float alt = d.y;',
         '  vec3 s = nevoa[ 0 ];',
-        '  vec3 c = nevoaCor( vec3( d.x, max( alt, 0.0 ), d.z ) );',
+        '  vec3 c = ceuCor( vec3( d.x, max( alt, 0.0 ), d.z ) );',
         '  float sol = max( dot( d, s ), 0.0 ), nuvem = 0.0;',
         '  if ( alt > 0.015 ) {',
         //   duas camadas de ruído num teto plano; a terceira leitura, um passo na direção do sol, dá o volume
@@ -223,10 +227,11 @@ var Mundo = (function () {
         '  float w = 0.0016;',
         '  float m1 = smoothstep( h1 + w, h1 - w, alt ), m2 = smoothstep( h2 + w, h2 - w, alt );',
         '  float existe = smoothstep( 0.06, 0.4, peso ); m1 *= existe; m2 *= existe;', // sem isto sobra um risco no horizonte sul
-        '  vec3 base = nevoaCor( normalize( vec3( d.x, 0.0, d.z ) ) );',
+        '  vec3 base = nevoaCor( d );',
+        '  float frio = 1.0 - 0.75 * smoothstep( 0.0, 0.9, dot( d.xz, s.xz ) * 1.15 );', // do lado do sol a serra não fica azul
         '  float cova = r( vec2( az * 1.3, alt * 3.0 ) );', // encostas e vales na silhueta
-        '  c = mix( c, mix( base, vec3( 0.40, 0.48, 0.56 ), ( 0.22 + 0.5 * clamp( alt / h1, 0.0, 1.0 ) ) * ( 0.8 + 0.4 * cova ) ), m1 );',
-        '  c = mix( c, mix( base, vec3( 0.29, 0.36, 0.39 ), 0.62 * smoothstep( 0.0, 1.0, alt / h2 ) * ( 0.8 + 0.4 * cova ) ), m2 );',
+        '  c = mix( c, mix( base, vec3( 0.40, 0.48, 0.57 ), 0.75 * smoothstep( 0.15, 0.9, alt / h1 ) * ( 0.8 + 0.4 * cova ) * frio ), m1 );',
+        '  c = mix( c, mix( base, vec3( 0.29, 0.36, 0.39 ), 0.5 * smoothstep( 0.45, 1.0, alt / h2 ) * ( 0.8 + 0.4 * cova ) * frio ), m2 );',
         '  float livre = 1.0 - max( m1, m2 );',
         '  float disco = smoothstep( 0.99925, 0.99955, sol ) * ( 1.0 - nuvem * 0.75 ) * livre;',
         '  c += vec3( 1.0, 0.86, 0.6 ) * pow( sol, 260.0 ) * 0.16 * livre;',

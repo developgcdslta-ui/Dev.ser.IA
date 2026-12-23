@@ -48,6 +48,11 @@ var Vegetacao = (function () {
     // 1: capim baixo e cheio, lâminas largas
     for (i = 0; i < 60; i++) lamina(BAIXO, 16 + s() * (L - 32), (0.28 + s() * 0.55) * L, 2.6 + s() * 3, (s() - 0.5) * 100, 112 + i * 1.6 + s() * 26);
     // 2: folhagem de arbusto: folhas do escuro (dentro) para o claro (fora e em cima)
+    // primeiro a saia: folhas escuras até a linha do chão. Sem ela o cartão é uma bola e o arbusto parece boiar
+    for (i = 0; i < 150; i++) {
+      g.save(); g.translate(FOLHA * L + L * (0.5 + (s() - 0.5) * 0.66), L * (0.72 + s() * 0.27)); g.rotate(s() * 6.2832); g.fillStyle = tom(44 + s() * 44);
+      g.beginPath(); g.moveTo(-10, 0); g.quadraticCurveTo(0, -7, 11, 0); g.quadraticCurveTo(0, 7, -10, 0); g.fill(); g.restore();
+    }
     for (i = 0; i < 420; i++) {
       var f = i / 420, a = s() * 6.2832, d = Math.sqrt(s()) * (0.36 + 0.1 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7)), fx = L * (0.5 + Math.cos(a) * d), fy = L * (0.52 + Math.sin(a) * d * 0.98);
       g.save(); g.translate(FOLHA * L + limitar(fx, 14, L - 14), limitar(fy, 14, L - 6)); g.rotate(s() * 6.2832);
@@ -299,7 +304,7 @@ var Vegetacao = (function () {
         var c = Pedacos.chaoEm(x, z, y, Math.sqrt(nrm.x * nrm.x + nrm.z * nrm.z) / Math.max(0.2, nrm.y));
         if (c.rocha > 0.6 || Mundo.ocupado(x, z, 0.9)) continue;
         var p = (base + n) * 4, tam = (k ? 0.75 : 1.15) + r1 * 0.75, seco = r2 < 0.22;
-        arbPos[p] = x; arbPos[p + 1] = y - 0.08; arbPos[p + 2] = z; arbPos[p + 3] = r3 * 6.2832;
+        arbPos[p] = x; arbPos[p + 1] = y - 0.03 - tam * 0.12; arbPos[p + 2] = z; arbPos[p + 3] = r3 * 6.2832;
         arbDado[p] = tam * 1.25; arbDado[p + 1] = tam * (0.8 + r2 * 0.3); arbDado[p + 2] = 0; arbDado[p + 3] = FOLHA;
         var t = 0.8 + r1 * 0.4;
         if (seco) guardarCor(arbCor, p, 0.27 * t, 0.2 * t, 0.085 * t); else guardarCor(arbCor, p, (0.095 + r3 * 0.05) * t, 0.135 * t, 0.05 * t);
@@ -430,7 +435,7 @@ var Vegetacao = (function () {
     /** Pior giro de 360° contando só o ambiente (chão, céu, árvores, pedras, capim e arbustos). */
     W.ambienteGiro = function () {
       var fora = [], r = { desenhos: 0, triangulos: 0, tufos: 0 }, nossos = Pedacos.lotes.reduce(function (t, L) { return t.concat(L.saidas.map(function (x) { return x.inst; })); }, []).concat([V.capim, V.arb, Mundo.ceu]), i;
-      Palco.cena.traverse(function (o) { if ((o.isMesh || o.isPoints || o.isSprite) && o.visible && o.name !== 'chao' && nossos.indexOf(o) < 0) { fora.push(o); o.visible = false; } });
+      Palco.cena.traverse(function (o) { if ((o.isMesh || o.isPoints || o.isSprite) && o.visible && o.name !== 'chao' && nossos.indexOf(o) < 0 && o.name !== 'agua' && o.name !== 'ar') { fora.push(o); o.visible = false; } });
       for (i = 0; i < 24; i++) {
         Jogador.olharPara(i * Math.PI / 12, 0.1);
         for (var f = 0; f < fora.length; f++) fora[f].visible = false; // o olhar pode religar o boneco

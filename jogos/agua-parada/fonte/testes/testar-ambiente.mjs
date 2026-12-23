@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Ambiente: luz, névoa, céu, chão, vegetação e sombra pintada.
+ * Ambiente: luz, névoa, céu, chão, vegetação, água, ar e sombra pintada.
  *
  *     (a partir de modelo-3d/) node ../jogos/agua-parada/fonte/testes/testar-ambiente.mjs [--capturas <pasta>]
  */
@@ -33,7 +33,7 @@ await jogo.pg(() => window.__PULSY_TEST__.ambienteOcupar(null));
 
 console.log('\n— Tetos por qualidade (só o ambiente, pior giro em 5 lugares)');
 const LUGARES = [[-760, 700], [-640, 520], [-380, -520], [300, 120], [560, 640]];
-const TETO = { alta: [25, 45000, 4200], media: [25, 28000, 2000], baixa: [25, 18000, 700] };
+const TETO = { alta: [27, 45000, 4200], media: [27, 28000, 2000], baixa: [25, 18000, 700] };
 for (const q of ['alta', 'media', 'baixa']) {
   let d = 0, t = 0, n = 0;
   await T('qualidade', q);
@@ -44,6 +44,36 @@ for (const q of ['alta', 'media', 'baixa']) {
   }
   conferir(d <= TETO[q][0] && t <= TETO[q][1] && n <= TETO[q][2] && n > 50, `${q}: ${d} chamadas, ${t} triângulos, ${n} tufos (teto ${TETO[q].join(' / ')})`, { d, t, n });
 }
+
+console.log('\n— Água e ar');
+await T('qualidade', 'media');
+const agua = await jogo.pg(() => {
+  const W = window.__PULSY_TEST__, A = W.agua, t = window.__aguaParada.teste, r = { sobe: 0, secos: 0, fundo: 0, raso: 9, paredao: 0, naPista: 0, lagosSecos: 0 };
+  const R = A.rio(), h = (x, z) => t.mundo(x, z).altura; r.pontos = R.length; r.lagos = A.lagos().length;
+  for (let i = 0; i < R.length; i++) {
+    const [x, z, w, y] = R[i]; if (i && y > R[i - 1][3] + 1e-6) r.sobe++;
+    if (Math.abs(z) > 1000 || W.estradas.ocupa(x, z, 18)) continue;
+    const f = A.fundo(x, z), n = A.nivel(x, z); if (n === null || Math.abs(n - f - h(x, z)) > 0.02) r.secos++;
+    r.fundo = Math.max(r.fundo, f); r.raso = Math.min(r.raso, f);
+  }
+  for (const l of A.lagos()) if (!(A.fundo(l.x, l.z) > 0.8)) r.lagosSecos++;
+  // nas pistas principais não há rio: a estrada passa em aterro (só poça, de uns 5 cm)
+  for (const e of W.estradas.trechos()) for (let k = 0; k <= e.L; k += 6) { const u = k / e.L, x = e.a[0] + (e.b[0] - e.a[0]) * u, z = e.a[1] + (e.b[1] - e.a[1]) * u; if (W.estradas.ocupa(x, z, 0) && A.fundo(x, z) > 0.06) r.naPista++; }
+  r.seco = [A.nivel(-700, 560), A.fundo(-700, 560)]; r.poca = [A.nivel(-758.6, 697.6) - h(-758.6, 697.6), A.fundo(-758.6, 697.6)];
+  t.teleportar(-752, 612); t.olharPara(0, 0.1, 1); r.malha = A.malha(); r.ar = W.ar();
+  t.qualidade('baixa'); t.olharPara(0, 0.1, 1); r.arNaBaixa = W.ar().visivel; r.malhaBaixa = A.malha().desenha;
+  return r;
+});
+conferir(agua.pontos > 100 && agua.sobe === 0 && agua.secos === 0, `o rio do mapa só desce e tem água em todo o curso (${agua.pontos} pontos)`, agua);
+conferir(agua.lagos === 6 && agua.lagosSecos === 0, 'represa e açudes cheios', agua);
+conferir(agua.fundo < 1.2 && agua.raso > 0.25, `dá para atravessar a pé: fundo entre ${agua.raso.toFixed(2)} e ${agua.fundo.toFixed(2)} m`, agua);
+conferir(agua.naPista === 0, 'nenhuma estrada fica debaixo do rio', agua.naPista);
+conferir(agua.seco[0] === null && agua.seco[1] === 0 && agua.poca[1] > 0 && agua.poca[1] < 0.1 && agua.poca[0] >= 0, 'Agua.nivel e Agua.fundo: seco no pasto, dedo d’água na poça do comboio', { seco: agua.seco, poca: agua.poca });
+conferir(agua.malha.corpos > 60 && !agua.malha.cheia && agua.ar.visivel && agua.ar.neblinas > 3, `malha da água com ${agua.malha.triangulos} triângulos, neblina baixa em ${agua.ar.neblinas} lugares`, agua);
+conferir(!agua.arNaBaixa && agua.malhaBaixa <= agua.malha.triangulos, 'na qualidade baixa o ar some e há menos poças', agua);
+await T('teleportar', -60, 300);
+v = await veg();
+conferir(v.ocupados === 0 && v.arbOcupados === 0, 'nada nasce dentro do rio', v);
 
 console.log('\n— Detalhe das árvores');
 await T('qualidade', 'alta');

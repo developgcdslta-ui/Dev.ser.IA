@@ -27,35 +27,41 @@ var Bonecos = (function () {
     if (g) return g;
     var n = 0, k, i, o = 0;
     for (k = 0; k < P.geometrias.length; k++) n += P.geometrias[k].attributes.position.count;
-    var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), tin = new Float32Array(n * 3), parte = new Float32Array(n);
+    var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), tin = new Float32Array(n * 3), parte = new Float32Array(n), peca = new Float32Array(n);
     for (k = 0; k < P.geometrias.length; k++) {
       var a = P.geometrias[k].attributes;
       for (i = 0; i < a.position.count; i++, o++) {
         pos[o * 3] = a.position.getX(i); pos[o * 3 + 1] = a.position.getY(i); pos[o * 3 + 2] = a.position.getZ(i);
         nor[o * 3] = a.normal.getX(i); nor[o * 3 + 1] = a.normal.getY(i); nor[o * 3 + 2] = a.normal.getZ(i);
         tin[o * 3] = a.color.getX(i); tin[o * 3 + 1] = a.color.getY(i); tin[o * 3 + 2] = a.color.getZ(i);
-        parte[o] = k;
+        parte[o] = k; if (a.peca) peca[o] = a.peca.getX(i);
       }
     }
     g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.BufferAttribute(tin, 3)); g.setAttribute('parte', new THREE.BufferAttribute(parte, 1));
+    g.setAttribute('peca', new THREE.BufferAttribute(peca, 1));
     fundidas[id] = g;
     return g;
   }
-  // Três linhas da matriz (a, b, c) e a cor, na coluna da parte e na linha do boneco.
-  var LER = 'attribute float parte;\nuniform highp sampler2D ossos;\n'
-    + 'vec4 osso(int k) { return texelFetch(ossos, ivec2(int(parte + 0.5) * 4 + k, gl_InstanceID), 0); }\n';
-  function articular(material, textura, chave) {
+  // Três linhas da matriz (a, b, c) e a cor, na coluna da parte e na linha do boneco. PEÇAS TROCÁVEIS
+  // (veja 38-malhas-afogado.js): o alfa da cor diz que peça a instância usa em cada lugar, e o vértice
+  // de um lugar (`peca` > 0) lê posição, normal e cor da textura `pecas` em vez dos atributos.
+  var LER = 'attribute float parte;\nattribute float peca;\nuniform highp sampler2D ossos;\nuniform highp sampler2D pecas;\nuniform int pecasTronco;\n'
+    + 'vec4 osso(int k) { return texelFetch(ossos, ivec2(int(parte + 0.5) * 4 + k, gl_InstanceID), 0); }\n'
+    + 'vec3 daPeca(int k) { int c = int(peca + 0.5), w = int(osso(3).w + 0.5); int linha = c >= 1000 ? pecasTronco + w / 16 : w % 16;\n'
+    + ' return texelFetch(pecas, ivec2(c >= 1000 ? c - 1000 : c - 1, linha * 3 + k), 0).xyz; }\n';
+  function articular(material, textura, chave, trocas, umido) {
     material.onBeforeCompile = function (sh) {
-      sh.uniforms.ossos = { value: textura };
+      sh.uniforms.ossos = { value: textura }; sh.uniforms.pecas = { value: trocas.tex }; sh.uniforms.pecasTronco = { value: trocas.tronco };
+      if (umido !== undefined && Malhas.luzDePersonagem) Malhas.luzDePersonagem(sh, umido);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\n' + LER)
-        .replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= osso(3).rgb;')
+        .replace('#include <color_vertex>', '#include <color_vertex>\n if (peca > 0.5) vColor.rgb = daPeca(2);\n vColor.rgb *= peca == 0.0 ? osso(3).rgb : texelFetch(ossos, ivec2(3, gl_InstanceID), 0).rgb;')
         // escala diferente por eixo: a normal divide pelo quadrado do comprimento de cada coluna
-        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n { vec3 a = osso(0).xyz, b = osso(1).xyz, c = osso(2).xyz;\n'
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if (peca > 0.5) objectNormal = daPeca(1);\n { vec3 a = osso(0).xyz, b = osso(1).xyz, c = osso(2).xyz;\n'
           + ' objectNormal /= a * a + b * b + c * c; objectNormal = vec3(dot(a, objectNormal), dot(b, objectNormal), dot(c, objectNormal)); }')
-        .replace('#include <begin_vertex>', 'vec4 noOsso = vec4(position, 1.0);\n vec3 transformed = vec3(dot(osso(0), noOsso), dot(osso(1), noOsso), dot(osso(2), noOsso));');
+        .replace('#include <begin_vertex>', 'vec4 noOsso = vec4(peca > 0.5 ? daPeca(0) : position, 1.0);\n vec3 transformed = vec3(dot(osso(0), noOsso), dot(osso(1), noOsso), dot(osso(2), noOsso));');
     };
     material.customProgramCacheKey = function () { return chave; };
     return material;
@@ -66,7 +72,7 @@ var Bonecos = (function () {
     var n = Math.max(1, Math.floor(Number.isFinite(capacidade) ? capacidade : 1)), k, i;
     var B = { capacidade: n, partes: PARTES, malha: null, matrizes: [], pose: {}, cena: cena, visivel: true, ordem: P.medidas.ordem, lugares: [], desenhados: 0 };
     // As matrizes e os tons de cada boneco ficam aqui, pelo número dele; `compor` leva à placa só os que se veem.
-    var aceso = new Uint8Array(n), tons3 = [], P3 = new Float32Array(n * 3), luz = new Float32Array(n).fill(1);
+    var aceso = new Uint8Array(n), tons3 = [], P3 = new Float32Array(n * 3), luz = new Float32Array(n).fill(1), vestido = new Uint8Array(n);
     var forma = new Float32Array(n * 3).fill(1), queda = new Float32Array(n * 2);
     for (k = 0; k < PARTES; k++) {
       B.lugares.push(new Float32Array(n * 16)); tons3.push(new Float32Array(n * 3).fill(1));
@@ -75,8 +81,10 @@ var Bonecos = (function () {
     var ossos = new Float32Array(PARTES * 4 * n * 4);
     var textura = new THREE.DataTexture(ossos, PARTES * 4, n, THREE.RGBAFormat, THREE.FloatType);
     textura.magFilter = THREE.NearestFilter; textura.minFilter = THREE.NearestFilter; textura.needsUpdate = true;
+    var G = P.trocas, trocas = { tronco: G ? G.tronco : 0, tex: G ? new THREE.DataTexture(G.dados, G.largura, G.altura, THREE.RGBAFormat, THREE.FloatType) : textura };
+    if (G) { trocas.tex.magFilter = trocas.tex.minFilter = THREE.NearestFilter; trocas.tex.needsUpdate = true; }
     // Material próprio, cópia do 'personagem': o de Malhas continua servindo a armas e mãos.
-    var mat = articular(Malhas.material('personagem').clone(), textura, 'bonecos-1');
+    var mat = articular(Malhas.material('personagem').clone(), textura, 'bonecos-2', trocas, variante === 'afogado' ? 1 : 0);
     mat.name = 'bonecos';
     var malha = B.malha = new THREE.InstancedMesh(fundir(variante, P), mat, n);
     for (i = 0; i < n; i++) malha.setMatrixAt(i, _w.identity());  // quem posiciona são os ossos
@@ -84,7 +92,7 @@ var Bonecos = (function () {
     malha.frustumCulled = false; // as instâncias andam pelo mundo: uma esfera fixa ficaria velha
     malha.matrixAutoUpdate = false;
     malha.castShadow = true;     // só vale quando o Palco liga a sombra do sol
-    malha.customDepthMaterial = articular(new THREE.MeshDepthMaterial(), textura, 'bonecos-fundo-1');
+    malha.customDepthMaterial = articular(new THREE.MeshDepthMaterial(), textura, 'bonecos-fundo-2', trocas);
     cena.add(malha);
 
     /**
@@ -113,6 +121,8 @@ var Bonecos = (function () {
     };
     /** Corpo do boneco `i`: largura, altura e fundo em relação ao modelo. */
     B.formar = function (i, lx, ly, lz) { forma[i * 3] = lx; forma[i * 3 + 1] = ly; forma[i * 3 + 2] = lz; };
+    /** Peças trocáveis do boneco `i` (número de `Malhas.pecasDoAfogado`; 0 = nenhuma). */
+    B.vestir = function (i, pecas) { vestido[i] = pecas; };
     /** Para que lado o boneco `i` tomba (direção no chão, unitária). (0, 0) = de costas, o padrão. */
     B.cairPara = function (i, fx, fz) { queda[i * 2] = fx; queda[i * 2 + 1] = fz; };
     /** Tom do boneco `i` (multiplica a cor do vértice). `tons` (opcional) = um hex por parte, vezes o tom. */
@@ -150,7 +160,7 @@ var Bonecos = (function () {
         for (q = 0; q < PARTES; q++) {
           var de = B.lugares[q], o = j * 16, tq = tons3[q], w = (k * PARTES + q) * 16;
           for (a = 0; a < 3; a++, w += 4) { ossos[w] = de[o + a]; ossos[w + 1] = de[o + 4 + a]; ossos[w + 2] = de[o + 8 + a]; ossos[w + 3] = de[o + 12 + a]; }
-          ossos[w] = tq[j * 3] * luz[j]; ossos[w + 1] = tq[j * 3 + 1] * luz[j]; ossos[w + 2] = tq[j * 3 + 2] * luz[j]; ossos[w + 3] = 1;
+          ossos[w] = tq[j * 3] * luz[j]; ossos[w + 1] = tq[j * 3 + 1] * luz[j]; ossos[w + 2] = tq[j * 3 + 2] * luz[j]; ossos[w + 3] = vestido[j];
         }
         k++;
       }
@@ -164,7 +174,7 @@ var Bonecos = (function () {
       malha.visible = B.visivel && B.desenhados > 0;
     };
     B.descartar = function () {
-      B.cena.remove(malha); malha.dispose(); mat.dispose(); malha.customDepthMaterial.dispose(); textura.dispose();
+      B.cena.remove(malha); malha.dispose(); mat.dispose(); malha.customDepthMaterial.dispose(); textura.dispose(); if (G) trocas.tex.dispose();
     };
     return B;
   }
