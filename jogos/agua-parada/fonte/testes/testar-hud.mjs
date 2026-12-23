@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 /**
- * Vida, fôlego, morte, HUD, telas, preferências e som (52, 72, 70, 80, 60 e 20).
+ * Vida, fôlego, morte, HUD, telas e preferências (52, 72, 70, 80 e 60). O som tem o seu: testar-som.mjs.
  *
  *     (a partir de modelo-3d/)  node ../jogos/agua-parada/fonte/testes/testar-hud.mjs [--capturas <pasta>]
  *
- * O retículo é conferido com uma arma simulada por cima da real (`hud.simularArma`). O som é medido
- * com OfflineAudioContext (nível, duração, estouro): ninguém ouviu nada aqui.
+ * O retículo é conferido com uma arma simulada por cima da real (`hud.simularArma`).
  */
 import { abrir, conferir, esperar, terminar } from './comum.mjs';
 
@@ -244,42 +243,6 @@ console.log('\n[Morte]');
   await jogo.botao('a'); await jogo.estado(['jogando'], 3000); await calmo(); await T('avancar', 2);
   const cai = await vida();
   conferir(alto && cai.vida < 80 && cai.vida > 40, 'cair de 8 m machuca (8 por metro acima de 3)', cai.vida);
-}
-
-// ── som ─────────────────────────────────────────────────────────────────────────────────────
-console.log('\n[Som]');
-{
-  const nomes = await pg(() => window.__PULSY_TEST__.som.nomes());
-  const pedidos = ['tiro-pistola', 'tiro-escopeta', 'tiro-fuzil', 'vazio', 'recarregar', 'golpe-ar', 'golpe-carne', 'golpe-metal', 'impacto-terra', 'impacto-madeira', 'impacto-metal', 'afogado-gemido', 'afogado-alerta', 'afogado-ataque', 'afogado-queda', 'porta', 'dano', 'morte', 'coracao'];
-  conferir(pedidos.every((n) => nomes.includes(n)), `os ${pedidos.length} sons pedidos existem (${nomes.length} no total)`, pedidos.filter((n) => !nomes.includes(n)));
-  const medidas = [];
-  for (const n of nomes) medidas.push(await pg((x) => window.__PULSY_TEST__.som.medir(x, x === 'morte' ? 4 : 2.6), n));
-  console.log(medidas.map((m) => `    ${m.nome.padEnd(16)} pico ${m.pico.toFixed(3)}  rms ${m.rms.toFixed(4)}  ${m.dur.toFixed(2)} s`).join('\n'));
-  conferir(medidas.every((m) => !m.nan && m.pico > 0.015 && m.pico < 0.95 && m.dur > 0.02), 'todos soam, sem NaN e sem estourar', medidas.filter((m) => m.nan || m.pico <= 0.015 || m.pico >= 0.95));
-  conferir(medidas.every((m) => m.dur < 3.4), 'nenhum fica pendurado', medidas.filter((m) => m.dur >= 3.4));
-  const de = (n) => medidas.find((m) => m.nome === n).pico;
-  conferir(de('tiro-escopeta') > de('golpe-carne') && de('golpe-carne') > de('passo') && de('tiro-pistola') > de('afogado-gemido') && de('menu') > 0.03 && de('menu') < de('confirmar'), 'o tiro é mais forte que o golpe, e o golpe mais que o passo; o menu é discreto mas se ouve');
-  const amb = await pg(() => window.__PULSY_TEST__.som.medir('ambiente', 12)), per = await pg(() => window.__PULSY_TEST__.som.medir('perseguicao', 12)), tum = await pg(() => window.__PULSY_TEST__.som.medir('tumulto', 3));
-  console.log(`    ambiente rms ${amb.rms} pico ${amb.pico} · perseguição rms ${per.rms} pico ${per.pico} · tumulto pico ${tum.pico}`);
-  conferir(!amb.nan && amb.rms > 0.003 && amb.rms < 0.06 && amb.pico < 0.35, 'o ambiente é contínuo e baixo', amb);
-  conferir(per.rms > amb.rms * 1.15 && per.pico < 0.6, 'a perseguição cresce sobre o ambiente', { amb, per });
-  conferir(!tum.nan && tum.pico < 1, '16 sons fortes juntos não passam de 1', tum);
-
-  await pg(() => window.__PULSY_TEST__.sobrevivencia.definir(100)); await esperar(300);
-  const lados = await pg(() => { const s = window.__PULSY_TEST__.som, p = window.__aguaParada.teste.posicao(); return { ctx: s.estado().ctx, perto: s.tocar('afogado-gemido', 1, p[0] + 3, p[2]), repetido: s.tocar('afogado-gemido', 1, p[0] + 3, p[2]), longe: s.tocar('afogado-alerta', 1, p[0] + 400, p[2]), nada: s.tocar('nao-existe', 1) }; });
-  conferir(lados.ctx === 'running' && lados.perto === true && lados.repetido === false && lados.longe === false && lados.nada === false, 'com posição: perto toca, repetido no mesmo instante e longe demais não', lados);
-  let maxV = 0;
-  for (let i = 0; i < 5; i++) { maxV = Math.max(maxV, await pg(() => { const s = window.__PULSY_TEST__.som; for (const n of s.nomes()) s.tocar(n, 0.05); return s.vozes(); })); await esperar(70); }
-  conferir(maxV > 8 && maxV <= 18, 'há um teto de vozes ao mesmo tempo', maxV);
-  await pg(() => window.PulsyGame.onPause(true)); await esperar(300);
-  const parado = await pg(() => window.__PULSY_TEST__.som.estado());
-  conferir(parado.ctx === 'suspended' && !parado.relogio, 'a pausa suspende o áudio', parado);
-  await pg(() => window.PulsyGame.onPause(false)); await esperar(200);
-  conferir((await pg(() => window.__PULSY_TEST__.som.estado())).ctx === 'suspended', 'e ele só volta quando o jogador segue');
-  await jogo.pagina.mouse.click(420, 300); await esperar(400);
-  conferir((await pg(() => window.__PULSY_TEST__.som.estado())).ctx === 'running', 'seguindo, volta');
-  const tenso = await pg(() => { const a = window.__PULSY_TEST__.afogados, t = window.__aguaParada.teste, p = t.posicao(); a.surgir('andarilho', 3, p[0], p[2] - 8); t.avancar(1.5); const v = window.__PULSY_TEST__.som.estado().alvo; a.limpar(); return v; });
-  conferir(tenso > 0.4, 'Afogado por perto aperta a música', tenso);
 }
 
 const erros = jogo.erros(), viol = await jogo.violacoes();
