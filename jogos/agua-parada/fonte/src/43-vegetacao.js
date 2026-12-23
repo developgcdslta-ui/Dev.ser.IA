@@ -452,6 +452,7 @@ var Vegetacao = (function () {
     W.ambienteGiro = function () {
       var fora = [], r = { desenhos: 0, triangulos: 0, tufos: 0 }, nossos = Pedacos.lotes.reduce(function (t, L) { return t.concat(L.saidas.map(function (x) { return x.inst; })); }, []).concat([V.capim, V.arb, Mundo.ceu]), i;
       Palco.cena.traverse(function (o) { if ((o.isMesh || o.isPoints || o.isSprite) && o.visible && o.name !== 'chao' && nossos.indexOf(o) < 0 && o.name !== 'agua' && o.name !== 'ar') { fora.push(o); o.visible = false; } });
+      var bichos = W.bichos ? W.bichos.malha() : null; if (bichos) bichos.layers.disable(0);      // aqui só o ambiente; os bichos têm teto próprio em testar-bichos
       for (i = 0; i < 24; i++) {
         Jogador.olharPara(i * Math.PI / 12, 0.1);
         for (var f = 0; f < fora.length; f++) fora[f].visible = false; // o olhar pode religar o boneco
@@ -460,6 +461,7 @@ var Vegetacao = (function () {
         r.desenhos = Math.max(r.desenhos, q.desenhos); r.triangulos = Math.max(r.triangulos, q.triangulos); r.tufos = Math.max(r.tufos, V.capim.geometry.instanceCount);
       }
       for (i = 0; i < fora.length; i++) fora[i].visible = true;
+      if (bichos) bichos.layers.enable(0);
       return r;
     };
     W.sombraReal = function (v) { return Palco.sombra(v); };
