@@ -27,9 +27,11 @@ var Fabricacao = (function () {
   function tem(id) { return lote >= 0 ? Math.max(base().conta(id), Inventario.conta(id)) : Inventario.conta(id); }
   function emPerigo() { return typeof Afogados !== 'undefined' && Afogados.perseguindo > 0 && Afogados.perto(Jogador.pos.x, Jogador.pos.z, PERSEGUE) > 0; }
 
+  /** Arremessável ainda não se joga (56-armas): a receita só aparece quando houver `Armas.arremessar`. */
+  function semUso(id) { var A = Dados.arma(id); return !!A && A.tipo === 'arremesso' && typeof Armas.arremessar !== 'function'; }
   function lista(aba) {
     var c = capitulo();
-    return Dados.lista('receitas').filter(function (r) { return (!aba || r.aba === aba) && r.cap <= c; });
+    return Dados.lista('receitas').filter(function (r) { return (!aba || r.aba === aba) && r.cap <= c && !semUso(r.da[0]); });
   }
   /** Quantas vezes os ingredientes dão, sem olhar bancada nem ferramenta. */
   function quantas(R) {

@@ -146,12 +146,16 @@ Atualize a cada onda fechada.
 | 2026-12-23 | Clima (`53`, `24`) | Pronta: dia de 24 min, noite, chuva, tempestade, lanterna; muda visão, audição, velocidade e número dos Afogados. A pilha da lanterna ainda não gasta |
 | 2026-12-23 | Bichos e ar (`63`, `22`, `49`) | Pronta: 6 espécies, vento no capim, papel, fumaça. Falta varal, placa e portão batendo |
 | 2026-12-23 | Etapa 4: sedã, picape, moto e bicicleta (`55`, `61`, `64`, `23`) | Pronta. Faltam mangueira, guardar no porta-malas e teste de rampa e água |
+| 2026-12-23 | Medição da 0.4.0 no Galaxy S10+ (issue 1) | **Feita.** 58 a 60 fps a pé, dirigindo, na chuva e à noite; porta em 6 a 8 s. Os quadros soltos são um estado do aparelho, não do jogo. **A placa de vídeo está a 78 a 90% do que resta quando quente, na alta:** o que entrar de novo na alta sai dessa folga |
+| 2026-12-23 | Jogabilidade e câmera | Pronta: medida com dedo simulado e protegida por `testar-jogabilidade`. Faltam a troca de câmera sem corte no veículo e o aviso de cano encostado na quina |
+| 2026-12-23 | Etapa 5: modo construção (`66`), peças (`57`), estruturas (`67`), fabricação (`59`), baú, dormir, ataque à base (`71`), recursos (`69`), sons (`25`) | Pronta para testar no aparelho. Receitas todas à vista até existir a História |
 
 Medida da 0.4.0, pior giro em seis lugares, sem Afogados: alta 43 chamadas e 56,6 mil triângulos; média 41 e 48,1 mil; baixa 33 e 37,8 mil. O aperto continua nos **triângulos da baixa** (teto de 38 mil, dentro do sobrado). O aparelho aguentou 65 mil na alta com folga.
 
 Provisório: objetivos fixos até existir `78-historia`; granada, garrafa e isca só têm a malha; `testes/galeria-malhas.js` ainda desenha com o material antigo.
 
 ### O que a próxima sessão deve fazer primeiro
-1. Ler na issue 1 a medição da 0.4.0 no aparelho e achar os quadros soltos.
-2. Etapa 5: construir a base e fabricar.
-3. Mãos da 1ª pessoa no estilo do corpo novo; item na mão ao comer e beber.
+1. Ler na issue 1 a medição da 0.5.0 no aparelho.
+2. Arremessáveis (garrafa, isca, granada), que já se fabricam mas ainda não se jogam.
+3. Tirar da carga a fatia de 2,2 a 2,9 s sem resposta e os engasgos em (-705, 690), (-435, 345) e (-420, 300).
+4. Mãos da 1ª pessoa no estilo do corpo novo; item na mão ao comer e beber.

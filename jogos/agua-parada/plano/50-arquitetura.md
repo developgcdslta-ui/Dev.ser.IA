@@ -16,7 +16,7 @@ jogos/agua-parada/
 ```
 Sempre a partir de `modelo-3d/` (depois de `npm install`):
 ```bash
-npm run montar -- --projeto ../jogos/agua-parada/fonte --saida ../jogos/agua-parada/cartucho.html
+npm run montar -- --minificar --projeto ../jogos/agua-parada/fonte --saida ../jogos/agua-parada/cartucho.html
 node ../ferramentas/validar-cartucho.mjs ../jogos/agua-parada/cartucho.html
 node ../jogos/agua-parada/fonte/testes/testar.mjs
 ```
@@ -196,12 +196,16 @@ Base.conta(idItem) / Base.gastar(pares) → boolean  // materiais da mochila e d
 Base.aoMudar(fn(lote, peca, que))                  // 'por' | 'tirar' | 'ferir' | 'carregar'
 Base.entrar() / Base.sair()                        // modo construção; Base.construindo
 // 67-estruturas.js · o que cada estrutura faz (peca.dados é dele: objeto simples e pequeno, salvo junto da peça)
-Estruturas.bancadas(x, z) → { fogueira, bancada, 'bancada-mecanica' }   // booleanos: o que está a até 3 m e funciona
+Estruturas.bancadas(x, z) → { fogueira, bancada, 'bancada-mecanica', gerador }   // a até 3 m e funcionando; gerador = ligado no terreno (a mecânica leva metade do tempo)
 Estruturas.baus(lote) → [peca]    // peca.dados.i = [[idItem, qtd], …]   Estruturas.cama → { x, y, z, rumo } | null (ponto de retorno)
 Estruturas.fachos → [{ x, y, z, rumo, alcance }] acesos agora (holofotes)
-// 57-malhas-base.js · Malhas.pecaDeBase(id, variacao) → geometria (célula de (0,0,0) a (2,3,2), parede ao longo de X em z = 0)
+// 57-malhas-base.js · Malhas.pecaDeBase(id, variacao, nivel) → geometria   Malhas.niveisDeBase(lista, x, z, qualidade)   Malhas.folhaDeBase(id)   face de fora = +Z
+//    (célula de (0,0,0) a (2,3,2), parede ao longo de X em z = 0)
 // 59-fabricacao.js · Fabricacao.lista(aba) → receitas à vista       .falta(id) → '' | motivo       .fazer(id) → 'feito' | motivo
-// 74-mochila.js · Jogo.abrirMochila({ bau: { titulo, carga, itens, mudou() } }) abre os dois lados, pôr e tirar
+// 74-mochila.js · Jogo.abrirMochila({ bau: { titulo, carga, itens, mudou() } }) abre os dois lados, pôr e tirar; ({ fabricar: 'bancada' }) abre na aba Fabricar
+// 69-recursos.js · Recursos.estoque(lote) → [[idItem, qtd], …] vivo | null      Recursos.mudou(lote)      Recursos.cortada(x, z) → boolean
+// 42-pedacos.js · Pedacos.arvorePerto(x, z, fx, fz, alcance)  .arvoreDe(idColisao)  .tirarArvore(a, matriz)  .repintarSombra(cx, cz)  .obra / .trocarObra
+// Colisao.ocupante, Jogador.obra / .subir / .subindo / .livreAte(x, y, z, dx, dy, dz, D), Vegetacao.replantar(x0, x1, z0, z1)
 // 71-ataque.js · Ataque.estado → '' | 'aviso' | 'ativo'
 // 53-clima.js · Clima.porLuz(x, y, z, tipo, forca, alcance) → luz { forca }     Clima.tirarLuz(luz)
 ```

@@ -61,7 +61,7 @@ console.log('\n[Receitas]');
 {
   const TUDO = { fogueira: true, bancada: true, 'bancada-mecanica': true };
   const L = await de('fabricacao', 'lista');
-  conferir(L.length === 51, 'sem história, as 51 receitas estão à vista', L.length);
+  conferir(L.length === 47, 'sem história, as 47 receitas que servem estão à vista (4 de arremesso esperam)', L.length);
   await cena([], [], TUDO, -1);
   const r = await pg((perto) => {
     const F = window.__PULSY_TEST__.fabricacao, I = window.__PULSY_TEST__.inventario, ruins = [], sem = [], soltas = [];
@@ -81,7 +81,7 @@ console.log('\n[Receitas]');
     }
     return { ruins, sem, soltas };
   }, TUDO);
-  conferir(!r.ruins.length, 'as 51 gastam exatamente os ingredientes e dão exatamente o resultado', r.ruins);
+  conferir(!r.ruins.length, 'as 47 gastam exatamente os ingredientes e dão exatamente o resultado', r.ruins);
   conferir(!r.sem.length, 'nenhuma sai sem ingrediente, e a tentativa não gasta nada', r.sem);
   conferir(!r.soltas.length, 'a ferramenta não se gasta', r.soltas);
   const nomes = await pg(() => { const tem = new Set(window.__PULSY_TEST__.mochila.icones()), F = window.__PULSY_TEST__.fabricacao, f = new Set(); F.lista().forEach((R) => [R.da, ...R.usa, [R.bancada], ...(R.ferramenta ? [[R.ferramenta]] : [])].forEach(([id]) => { if (!tem.has(id)) f.add(id); })); return [...f]; });
@@ -258,7 +258,7 @@ for (const [l, a] of [[828, 411], [740, 360], [915, 412], [1280, 720]]) {
   await abrirFab('bancada');
   const ruins = [], ids = (await de('fabricacao', 'lista')).map((r) => r.id);
   for (const id of ids) { await receita(id); if ((await fab()).sel !== id) ruins.push([id, 'não escolheu']); const m = await medir('.m-folha'); if (!limpo(m)) ruins.push([id, m]); if (id === 'rec-besta' || id === 'rec-lanca-chamas') await jogo.capturar(`fabricar-${id}-${l}x${a}.png`); }
-  conferir(!ruins.length, `${l}×${a}: as 51 receitas cabem inteiras, alvos de 44 px e texto de 12 px`, ruins.slice(0, 4));
+  conferir(!ruins.length, `${l}×${a}: as 47 receitas cabem inteiras, alvos de 44 px e texto de 12 px`, ruins.slice(0, 4));
   await fechar(); await abrirBau();
   let m = await medir('.m-bau'); conferir(limpo(m), `${l}×${a}: o baú também`, m); await jogo.capturar(`bau-${l}x${a}.png`);
   await tocar('.b-grade[data-lado="0"] button[aria-label^="Prego"]', 0, 480); m = await medir('.m-quantos'); conferir(limpo(m) && !!(await bau()).q, `${l}×${a}: e o "quantos"`, m);
