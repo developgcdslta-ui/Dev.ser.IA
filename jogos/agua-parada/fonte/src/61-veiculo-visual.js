@@ -94,8 +94,8 @@ var VeiculoVisual = (function () {
   function criarSombra() {
     var N = 48, d = new Uint8Array(N * N * 4), i, j;
     for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
-      var u = Math.abs(i / (N - 1) * 2 - 1), w = Math.abs(j / (N - 1) * 2 - 1), ex = Math.max(0, u - 0.6) / 0.4, ez = Math.max(0, w - 0.76) / 0.24, r = Math.min(1, Math.sqrt(ex * ex + ez * ez)), o = (j * N + i) * 4;
-      r = 1 - r; r = r * r * (3 - 2 * r); d[o] = 8; d[o + 1] = 10; d[o + 2] = 13; d[o + 3] = Math.round(Math.min(1, r * 1.25) * 215);
+      var u = Math.abs(i / (N - 1) * 2 - 1), w = Math.abs(j / (N - 1) * 2 - 1), ex = Math.max(0, u - 0.3) / 0.7, ez = Math.max(0, w - 0.55) / 0.45, r = Math.min(1, Math.sqrt(ex * ex + ez * ez)), o = (j * N + i) * 4;
+      r = 1 - r; r = r * r * (3 - 2 * r); d[o] = d[o + 1] = d[o + 2] = 0; d[o + 3] = Math.round(r * 205);
     }
     var tex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.UnsignedByteType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
     var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);

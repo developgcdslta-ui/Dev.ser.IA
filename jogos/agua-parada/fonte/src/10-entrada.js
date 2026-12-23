@@ -22,7 +22,7 @@ var Entrada = (function () {
   //   'alterna' cada aperto liga ou desliga (mirar);
   //   'toque'   dispara AO SOLTAR antes de TOQUE s;
   //   'segurar' dispara depois de N s apertado e vale enquanto continuar apertado.
-  // Plano 40-controles-e-telas.md §0, §1.1 e §1.3. A construção ainda usa o mapa provisório.
+  // Plano 40-controles-e-telas.md §0, §1.1, §1.3 e §1.4.
   var TOQUE = 0.3;
   var ACOES = {
     ape: {
@@ -38,7 +38,11 @@ var Entrada = (function () {
       acelerar: ['a', 'direta'], frear: ['b', 'direta'], sair: ['x', 'direta'], buzina: ['y', 'toque'], camera: ['y', 'segurar', 0.5],
       'olhar-tras': ['l', 'direta'], 'freio-de-mao': ['r', 'direta'], pausa: ['start', 'direta'], mochila: ['select', 'direta'],
     },
-    construcao: { interagir: ['a', 'direta'], camera: ['y', 'direta'], pausa: ['start', 'direta'] },
+    // Construindo não há `atirar`: o Ⓐ é `colocar`, e a arma nunca fica sabendo. `interagir` (porta e escada da base) vem só pelo botão de toque e pela tecla F.
+    construcao: {
+      colocar: ['a', 'direta'], girar: ['x', 'direta'], ferramenta: ['y', 'toque'], camera: ['y', 'segurar', 0.5], 'peca-anterior': ['l', 'direta'], 'peca-proxima': ['r', 'direta'],
+      'sair-obra': ['b', 'direta'], catalogo: ['select', 'direta'], pausa: ['start', 'direta'],
+    },
   };
   // Por modo, os botões de duas funções: { b, toque, segurar, limite } (montado uma vez, sem alocar por quadro).
   var DUPLOS = {};
@@ -251,7 +255,12 @@ var Entrada = (function () {
     KeyE: ['sair', ''], KeyF: ['sair', ''], KeyH: ['buzina', ''], Space: ['freio-de-mao', 'a'], ShiftLeft: ['forte', ''], ShiftRight: ['forte', ''], KeyB: ['olhar-tras', ''],
     KeyV: ['camera', ''], KeyC: ['camera', ''], Tab: ['mochila', ''], KeyI: ['mochila', ''],
   };
-  function teclaDeAcao(codigo) { return modo === 'veiculo' ? TECLAS_VEICULO[codigo] || (TECLAS_ACAO[codigo] ? ['', ''] : undefined) : TECLAS_ACAO[codigo]; }
+  // Construindo (plano 40 §1.4): R gira, T troca a ferramenta, Q e E passam as peças, Tab abre o catálogo, Backspace sai.
+  var TECLAS_OBRA = {
+    Space: ['colocar', 'a'], KeyR: ['girar', ''], KeyT: ['ferramenta', ''], KeyV: ['camera', ''], KeyQ: ['peca-anterior', ''], KeyE: ['peca-proxima', ''], KeyF: ['interagir', ''],
+    Tab: ['catalogo', ''], KeyI: ['catalogo', ''],
+  };
+  function teclaDeAcao(codigo) { if (modo === 'construcao') return TECLAS_OBRA[codigo] || (TECLAS_ACAO[codigo] ? ['', ''] : undefined); return modo === 'veiculo' ? TECLAS_VEICULO[codigo] || (TECLAS_ACAO[codigo] ? ['', ''] : undefined) : TECLAS_ACAO[codigo]; }
   window.addEventListener('keydown', protegido(function (ev) {
     var b = TECLAS[ev.code];
     var t = teclaDeAcao(ev.code);

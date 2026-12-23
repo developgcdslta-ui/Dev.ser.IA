@@ -289,6 +289,21 @@ var Vegetacao = (function () {
     V.faltam = 0;
     for (k = 0; k < SLOTS; k++) if (!V.cheia[k]) V.faltam++;
   }
+  // Células para plantar de novo no lugar (entrou ou saiu uma peça da base em cima delas): uma por passo, e o capim de
+  // antes continua à mostra até o novo ficar pronto. Assim nada pisca e pôr uma peça nunca custa mais que uma célula.
+  var refazer = [];
+  /** O chão do retângulo mudou: o capim de lá é plantado outra vez. */
+  function replantarEm(x0, x1, z0, z1) {
+    for (var b = Math.floor(z0 / CEL); b <= Math.floor(z1 / CEL); b++) for (var a = Math.floor(x0 / CEL); a <= Math.floor(x1 / CEL); a++) {
+      var k = (((b % N) + N) % N) * N + ((a % N) + N) % N;
+      if (V.cx[k] === a && V.cz[k] === b && V.cheia[k] && refazer.indexOf(k) < 0) refazer.push(k);
+    }
+  }
+  function replantarUma() {
+    var k = refazer.shift();
+    if (V.cheia[k]) plantarCelula(k);     // vazia: já está na fila das que faltam
+  }
+
   /** Planta por até `orcamento` ms, da célula mais perto para a mais longe. */
   function plantarAlgum(orcamento) {
     var fim = agora() + orcamento, p = Jogador.pos;
@@ -413,7 +428,7 @@ var Vegetacao = (function () {
       if (!V.pronto) return;
       var p = Jogador.pos;
       centrar(p.x, p.z);
-      if (V.faltam > 0) plantarAlgum(ORC_MS);
+      if (V.faltam > 0) plantarAlgum(ORC_MS); else if (refazer.length) replantarUma();
     },
   });
 
@@ -427,7 +442,8 @@ var Vegetacao = (function () {
   }
   /** Só para testes: replanta tudo (para trocar o que `Mundo.ocupado` responde). */
   function replantar() { V.cheia.fill(0); V.celX = 1e9; V.versao++; V.quantos.fill(0); V.cx.fill(1e6); Palco.desenhar(); }
-  if (window.__PULSY_TEST__) window.__PULSY_TEST__.vegetacao = { diagnostico: diagnostico, replantar: replantar };
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.vegetacao = { diagnostico: diagnostico, replantar: replantar,
+    /** Quantos tufos há no retângulo. */ em: function (x0, x1, z0, z1) { var n = 0; for (var i = 0; i < SLOTS; i++) for (var k = 0; k < V.quantos[i]; k++) { var o = (i * K + k) * 4; if (pos[o] > x0 && pos[o] < x1 && pos[o + 2] > z0 && pos[o + 2] < z1) n++; } return n; } };
 
   // Ganchos do testar-ambiente.mjs: o módulo é o último do ambiente, então enxerga todos os outros.
   if (window.__PULSY_TEST__) {
@@ -491,5 +507,5 @@ var Vegetacao = (function () {
     };
   }
 
-  return { VENTO_GLSL: VENTO_GLSL, vento: vento, diagnostico: diagnostico, get tufosNaTela() { return V.capim ? V.capim.geometry.instanceCount : 0; } };
+  return { replantar: replantarEm, VENTO_GLSL: VENTO_GLSL, vento: vento, diagnostico: diagnostico, get tufosNaTela() { return V.capim ? V.capim.geometry.instanceCount : 0; } };
 })();

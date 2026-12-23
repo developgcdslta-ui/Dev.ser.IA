@@ -23,11 +23,11 @@ var Sombras = (function () {
     malha.name = 'sombras'; malha.frustumCulled = false; malha.matrixAutoUpdate = false; malha.userData.semSombra = true;
     Palco.cena.add(malha);
   }
-  /** Miolo escuro sob os pés e a penumbra larga em volta, sem puxar para o azul. */
+  /** Miolo escuro sob os pés e a penumbra larga em volta, em preto puro: com qualquer cor, de noite ela ficaria mais clara que o chão. */
   function mancha() {
     var c = document.createElement('canvas'), g, r;
     c.width = c.height = 64; g = c.getContext('2d'); r = g.createRadialGradient(32, 26, 1, 32, 32, 31);
-    [[0, 0.86], [0.22, 0.7], [0.5, 0.36], [0.78, 0.1], [1, 0]].forEach(function (q) { r.addColorStop(q[0], 'rgba(9,8,6,' + q[1] + ')'); });
+    [[0, 0.82], [0.22, 0.66], [0.5, 0.34], [0.78, 0.1], [1, 0]].forEach(function (q) { r.addColorStop(q[0], 'rgba(0,0,0,' + q[1] + ')'); });
     g.fillStyle = r; g.fillRect(0, 0, 64, 64);
     return new THREE.CanvasTexture(c);
   }

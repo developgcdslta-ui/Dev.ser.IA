@@ -2,6 +2,8 @@
 //   círculo = tronco, pedra, poste;   caixa = parede, piso, móvel, carro (pode ser girada);
 //   caixa com `sobe` = rampa: o topo cresce ao longo do +Z local (escada, tabuleiro inclinado).
 // Todo topo serve de piso: o que está até DEGRAU acima dos pés se sobe andando, o resto barra.
+// Marcas de uma forma: `degrau` = degrau próprio dela (a fundação de meio metro se sobe andando); `fura` = barra o corpo,
+// mas não o raio (cerca de arame, vão de janela); `base` = é peça da base do jogador (66), que faz as contas dela.
 // Nada aqui aloca depois de inserir: `mover`, `raio` e `pisoEm` podem rodar por quadro e por tiro.
 var Colisao = (function () {
   var CEL = 4, LIMITE = 1020, DEGRAU = 0.42;
@@ -25,7 +27,7 @@ var Colisao = (function () {
   /** Círculo em pé (tronco, pedra, poste): base em y, topo em y + altura. `tipo` volta no raio. */
   function inserirCirculo(x, z, raio, y, altura, tipo) {
     var tem = Number.isFinite(y);
-    return inserir({ id: 0, visto: 0, r: raio, x: x, z: z, lx: raio, lz: raio, hx: raio, hz: raio, c: 1, s: 0, sobe: 0,
+    return inserir({ id: 0, visto: 0, r: raio, x: x, z: z, lx: raio, lz: raio, hx: raio, hz: raio, c: 1, s: 0, sobe: 0, deg: DEGRAU, fura: false, base: null,
       y: tem ? y : -1e9, topo: tem && Number.isFinite(altura) ? y + altura : 1e9, tipo: tipo || 'circulo' });
   }
   /**
@@ -37,7 +39,7 @@ var Colisao = (function () {
     var co = Math.cos(rumo), se = Math.sin(rumo), hx = c.lx, hz = c.lz;
     if (Math.abs(se) < 1e-6) { se = 0; co = co < 0 ? -1 : 1; }
     else if (Math.abs(co) < 1e-6) { co = 0; se = se < 0 ? -1 : 1; }
-    return inserir({ id: 0, visto: 0, r: 0, x: c.x, z: c.z, hx: hx, hz: hz, c: co, s: se, sobe: Number.isFinite(c.sobe) ? c.sobe : 0,
+    return inserir({ id: 0, visto: 0, r: 0, x: c.x, z: c.z, hx: hx, hz: hz, c: co, s: se, sobe: Number.isFinite(c.sobe) ? c.sobe : 0, deg: c.degrau || DEGRAU, fura: !!c.fura, base: c.base || null,
       lx: Math.abs(co) * hx + Math.abs(se) * hz, lz: Math.abs(se) * hx + Math.abs(co) * hz,
       y: y, topo: Number.isFinite(c.altura) ? y + c.altura : 1e9, tipo: c.tipo || 'caixa' });
   }
@@ -108,7 +110,7 @@ var Colisao = (function () {
         for (var i = 0; i < lista.length; i++) {
           var f = lista[i];
           if (corpo.y + alto <= f.y) continue;                                   // passa por baixo
-          if (f.topo - corpo.y <= DEGRAU) continue;                              // é piso ou degrau
+          if (f.topo - corpo.y <= f.deg) continue;                               // é piso ou degrau
           if (f.sobe && topoEm(f, corpo.x, corpo.z) - corpo.y <= DEGRAU) continue; // rampa vencível aqui
           var e = separar(f, corpo.x, corpo.z, r);
           if (e > pior) { pior = e; sx = tx; sz = tz; achou = true; }
@@ -153,6 +155,21 @@ var Colisao = (function () {
       }
     }
     return true;
+  }
+
+  /**
+   * A primeira forma que NÃO é peça de base e encosta na caixa (x0..x1, y0..y1, z0..z1), ou null: pedra, carro,
+   * monte de material. Caixa girada conta pelo quadrado em volta dela.
+   */
+  function ocupante(x0, x1, z0, z1, y0, y1) {
+    for (var cz = celula(z0), c1 = celula(z1), a1 = celula(x1); cz <= c1; cz++) for (var cx = celula(x0); cx <= a1; cx++) {
+      var lista = grade.get(cz * LADO + cx);
+      for (var i = 0; lista && i < lista.length; i++) {
+        var f = lista[i];
+        if (!f.base && f.y < y1 && f.topo > y0 && f.x + f.lx > x0 && f.x - f.lx < x1 && f.z + f.lz > z0 && f.z - f.lz < z1) return f;
+      }
+    }
+    return null;
   }
 
   /** Y do piso mais alto que não passa de y, em (x, z): o chão do mundo ou o topo de uma forma. */
@@ -242,7 +259,7 @@ var Colisao = (function () {
         var lista = grade.get(cz * LADO + cx);
         if (lista) for (var i = 0; i < lista.length; i++) {
           var f = lista[i];
-          if (f.visto === marca) continue;
+          if (f.visto === marca || f.fura) continue;
           f.visto = marca;
           t = contra(f, ox, oy, oz, dx, dy, dz, melhor);
           if (t >= 0 && t < melhor) { melhor = t; quem = f; bx = nx; by = ny; bz = nz; }
@@ -280,6 +297,6 @@ var Colisao = (function () {
 
   return {
     mover: mover, raio: raio, pisoEm: pisoEm, inserirCaixa: inserirCaixa, inserirCirculo: inserirCirculo,
-    remover: remover, esconder: esconder, livre: livre, DEGRAU: DEGRAU, get total() { return total; },
+    remover: remover, esconder: esconder, livre: livre, ocupante: ocupante, DEGRAU: DEGRAU, get total() { return total; },
   };
 })();

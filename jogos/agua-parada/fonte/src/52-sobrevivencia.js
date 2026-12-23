@@ -21,7 +21,7 @@ var Sobrevivencia = (function () {
 
   var S = {
     vida: 100, folego: 100, fome: 100, sede: 100, morto: false, causa: '', nasceu: 1,
-    dif: DIFICULDADES.normal, folga: 0, semGolpe: 99, semGasto: 9, cansado: false, correndo: false,
+    dif: DIFICULDADES.normal, folga: 0, semGolpe: 99, semGasto: 9, cansado: false, correndo: false, dormindo: false,
     est: { sangramento: 0, enjoo: 0, fratura: 0 }, alivio: 0, aosPoucos: 0, aosPoucosEm: 0, folegoLivre: 0, folegoRapido: 0, avisoFome: 0, avisoSede: 0,
   };
   var sorteio = Sorte.de(52, 11, 7);
@@ -161,6 +161,7 @@ var Sobrevivencia = (function () {
     var dx = p.x - antes.x, dz = p.z - antes.z, dy = p.y - antes.y;
     var dist = Math.sqrt(dx * dx + dz * dz), vel = dt > 0 ? dist / dt : 0;
     antes.x = p.x; antes.y = p.y; antes.z = p.z;
+    if (S.dormindo) { queda = 0; if (S.folga > 0) S.folga -= dt; return; }
     if (dt > 0) medirQueda(dt, dy, dist);
     if (S.morto) return;
     if (S.folga > 0) S.folga -= dt;
@@ -193,7 +194,7 @@ var Sobrevivencia = (function () {
     for (var i = 0; i < ESTADOS.length; i++) tirarEstado(ESTADOS[i]);
     S.alivio = 0; S.aosPoucosEm = 0; S.folegoLivre = 0; S.folegoRapido = 0; S.avisoFome = 0; S.avisoSede = 0;
   }
-  function zerarQuadro() { S.folga = 0; S.semGolpe = 99; S.semGasto = 9; S.cansado = false; S.correndo = false; antes.valendo = false; queda = 0; avisado = -1; }
+  function zerarQuadro() { S.dormindo = false; S.folga = 0; S.semGolpe = 99; S.semGasto = 9; S.cansado = false; S.correndo = false; antes.valendo = false; queda = 0; avisado = -1; }
 
   /** Acorda depois da morte: as barras do §12.1, sem ferimento, contando os dias vivos a partir de `dia`. */
   function acordar(dia) {
@@ -233,6 +234,26 @@ var Sobrevivencia = (function () {
     },
   });
 
+  // ── dormir (30 §1.6) ────────────────────────────────────────────────────────────────────
+  // Uma noite inteira são 8 horas; menos que isso cobra e cura na proporção. A perna quebrada sara em duas noites.
+  // Dormindo, a fome e a sede de sempre param: vale só o custo da noite. Quem conduz a cena é 67-estruturas.
+  var NOITE = 8, SONO = { fome: 10, sede: 15, vida: 40, fratura: DURACAO.fratura / 2 }, LONGE = 25, MINIMO = 10;
+  /** O que impede de dormir agora: '' | 'hora' | 'perto' | 'fome' | 'sede'. O telhado é com a cama. */
+  function semSono() {
+    var h = Clima.hora, p = Jogador.pos;
+    if (S.morto) return 'hora';
+    if (h >= 6 && h < 20 && !(Clima.chuva > 0.05)) return 'hora';
+    if (typeof Afogados !== 'undefined' && Afogados.perto(p.x, p.z, LONGE) > 0) return 'perto';
+    return S.fome < MINIMO ? 'fome' : S.sede < MINIMO ? 'sede' : '';
+  }
+  /** Passa `horas` de sono: custos, cura e fôlego. */
+  function dormir(horas) {
+    var k = limitar(horas / NOITE, 0, 2), i, id; if (S.morto || !(k > 0)) return;
+    S.fome = Math.max(1, S.fome - SONO.fome * k); S.sede = Math.max(1, S.sede - SONO.sede * k); S.folego = 100; S.cansado = false;
+    for (i = 0; i < ESTADOS.length; i++) { id = ESTADOS[i]; if (S.est[id] > 0) { S.est[id] -= id === 'fratura' ? SONO.fratura * k : horas * 60; if (S.est[id] < 0.5) tirarEstado(id); } }
+    curar(SONO.vida * k);
+  }
+
   function passo() { return manco() || pesado() ? 0.7 : 1; }
 
   if (window.__PULSY_TEST__) {
@@ -257,6 +278,8 @@ var Sobrevivencia = (function () {
     get podeCorrer() { return podeCorrer(); }, get correndo() { return S.correndo; },
     get temFomeESede() { return true; },
     consumir: consumir, ajudaria: ajudaria,
+    semSono: semSono, dormir: dormir, /** Liga e desliga o sono: enquanto dura, fome e sede só gastam por `dormir`. */
+    set dormindo(v) { S.dormindo = !!v; }, get dormindo() { return S.dormindo; },
     /** Segundos que faltam de um estado ('sangramento', 'enjoo', 'fratura'); 0 = não tem. */
     tem: function (id) { return S.est[id] || 0; }, get manco() { return manco(); },
     /** Multiplicador da velocidade de andar: 0,7 com peso demais ou a perna machucada. O Jogador multiplica `vmax` por ele. */
