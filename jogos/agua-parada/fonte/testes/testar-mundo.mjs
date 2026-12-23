@@ -192,6 +192,14 @@ await pg(() => window.ir(-700, 540));
   });
   conferir(JSON.stringify(v.a) === JSON.stringify(v.b), 'sair e voltar não vaza forma, geometria, textura nem porta', v);
 
+  const so = await pg(() => {
+    window.ir(-700, 540); window.__aguaParada.teste.avancar(3);
+    const T = window.__PULSY_TEST__, casa = T.predios.lista().find((p) => p.id === 'casa-do-sitio'); let maior = 0, longe = 1;
+    for (let a = 0; a < 6.28; a += 0.2) { const s = T.cenario.sombra(casa.x + Math.cos(a) * (casa.hx + 2.2), casa.z + Math.sin(a) * (casa.hz + 2.2)); maior = Math.max(maior, s); longe = Math.min(longe, s); }
+    return { maior, longe };
+  });
+  conferir(so.maior === null || (so.maior > 0.8 && so.longe < 0.2), 'a casa faz sombra no chão de um lado só', so);
+
   const c = await pg(() => {
     const T = window.__PULSY_TEST__, saida = {};
     for (const [n, x, z] of [['começo', -760, 700], ['sítio', -697, 540], ['posto', -575, 662], ['vila', -450, 252], ['vila oeste', -575, 260], ['dentro do sobrado', -570, 273]]) { for (const q of ['alta', 'media', 'baixa']) { const t = window.__aguaParada.teste; t.qualidade(q); window.ir(x, z); const g = t.varrer(q); T.cenario.mostrar(false); const v = t.varrer(q); T.cenario.mostrar(true); saida[n + ' (' + q + ')'] = { desenhos: g.desenhos, triangulos: g.triangulos, d: g.desenhos - v.desenhos, t: g.triangulos - v.triangulos }; } }

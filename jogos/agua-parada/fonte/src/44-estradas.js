@@ -495,9 +495,10 @@ var Estradas = (function () {
       E.textura = pintarTextura();
       E.material = new THREE.MeshLambertMaterial({ map: E.textura, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
       E.material.name = 'estradas';
+      if (typeof Pedacos.receberSombra === 'function') Pedacos.receberSombra(E.material); // árvore e casa fazem sombra na pista
     }
     var m = new THREE.Mesh(malhaDoPedaco(l, sombras), E.material);
-    m.name = 'estrada'; m.matrixAutoUpdate = false; m.receiveShadow = true;
+    m.name = 'estrada'; m.matrixAutoUpdate = false; m.receiveShadow = true; m.userData.semSombra = true;
     m.renderOrder = -0.5; // antes das sombras de disco e de qualquer outro transparente
     grupo.add(m);
     E.ativas.push({ cx: cx, cz: cz, malha: m });

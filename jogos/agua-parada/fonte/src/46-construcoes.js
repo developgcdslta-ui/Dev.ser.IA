@@ -179,7 +179,7 @@ var Construcoes = (function () {
     listar(m);
     return B.lista.map(function (p) { return { x: p.x, z: p.z, hx: p.hx + 0.3, hz: p.hz + 0.3, rumo: p.rumo }; });
   }
-  /** O ponto está dentro de um prédio, ou a menos de `margem` metros da parede? */
+  /** O ponto está dentro de um prédio, a menos de `margem` metros da parede, ou no pátio dele? */
   function ocupa(x, z, margem) {
     if (!B.lista) listar(Estradas.mapa());
     var m = Number.isFinite(margem) ? margem : 0;
@@ -188,6 +188,8 @@ var Construcoes = (function () {
       if (l) for (var i = 0; i < l.length; i++) {
         var p = l[i], ex = x - p.x, ez = z - p.z;
         if (Math.abs(ex * p.c - ez * p.s) <= p.hx + m && Math.abs(ex * p.s + ez * p.c) <= p.hz + m) return true;
+        var q = PATIO[p.arq]; // no pátio, o mato só avança pela beirada
+        if (q && Math.abs(ex * p.c - ez * p.s) <= q[1] - 1 && Math.abs(ex * p.s + ez * p.c - q[0]) <= q[2] - 1) return true;
       }
     }
     return false;
@@ -222,6 +224,24 @@ var Construcoes = (function () {
       r.push({ x: p.x + lx * p.c + lz * p.s, z: p.z - lx * p.s + lz * p.c, hx: w * 1.25 + 0.6, hz: h * 1.25 + 0.6, rumo: p.rumo, forca: 1 });
       if (A.cobertura) r.push({ x: p.x + (4.7 - p.hz) * p.s, z: p.z + (4.7 - p.hz) * p.c, hx: 9.4, hz: 5.8, rumo: p.rumo, forca: 0.75 });
     }
+  }
+
+  // Volume de cada prédio para a sombra no chão: um caixote e, se for o caso, as duas águas do telhado.
+  function vultos(cx, cz, mais) {
+    var l = B.porPedaco.get(chave(cx, cz));
+    if (l) for (var i = 0; i < l.length; i++) {
+      var p = l[i], A = p.A, w = A.nx * CEL, h = A.nz * CEL, alt = ANDAR * A.plantas.length * (A.pe || 1), y = Mundo.altura(p.x, p.z) + ACIMA;
+      var lx = (A.ox || 0) + w / 2 - p.hx, lz = (A.oz || 0) + h / 2 - p.hz, x = p.x + lx * p.c + lz * p.s, z = p.z - lx * p.s + lz * p.c;
+      mais(bloco(1, 1, 1, 0), x, y, z, p.rumo, w + 0.2, alt + (A.teto === 'telhado' ? 0 : 0.5), h + 0.2);
+      if (A.teto === 'telhado') mais(cumeeira(), x, y + alt - 0.1, z, p.rumo, w + 0.2, h / 4 + 0.2, h + 0.8);
+      if (A.cobertura) mais(bloco(1, 1, 1, 0), p.x + (4.7 - p.hz) * p.s, y + 4.9, p.z + (4.7 - p.hz) * p.c, p.rumo, 16, 0.5, 9.4);
+    }
+  }
+  function cumeeira() {
+    if (B.pecas.cumeeira) return B.pecas.cumeeira;
+    var g = new THREE.BufferGeometry(), a = -0.5, b = 0.5;
+    g.setAttribute('position', new THREE.Float32BufferAttribute([a, 0, a, a, 1, 0, b, 1, 0, a, 0, a, b, 1, 0, b, 0, a, a, 0, b, b, 0, b, b, 1, 0, a, 0, b, b, 1, 0, a, 1, 0, a, 0, a, a, 0, b, a, 1, 0, b, 0, a, b, 1, 0, b, 0, b], 3));
+    return (B.pecas.cumeeira = g);
   }
 
   // ── montagem ───────────────────────────────────────────────────────────────────────────────
@@ -632,7 +652,7 @@ var Construcoes = (function () {
   }
 
   return {
-    aquecer: aquecer, patamares: patamares, sombras: sombras, ocupa: ocupa, dentro: dentro, portaPerto: portaPerto, usarPorta: usarPorta, diagnostico: diagnostico,
+    aquecer: aquecer, vultos: vultos, patamares: patamares, sombras: sombras, ocupa: ocupa, dentro: dentro, portaPerto: portaPerto, usarPorta: usarPorta, diagnostico: diagnostico,
     get portas() { return B.portas.length; },
   };
 })();

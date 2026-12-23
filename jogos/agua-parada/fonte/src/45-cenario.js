@@ -176,6 +176,7 @@ var Cenario = (function () {
       var malha = new THREE.Mesh(g, Malhas.material('cenario'));
       malha.name = cam === 1 ? 'interior' : 'cenario'; malha.matrixAutoUpdate = false;
       malha.castShadow = cam !== 1; malha.receiveShadow = true; malha.visible = false;
+      malha.userData.semSombra = true; // quem pinta a sombra no chão é o vulto (`porVulto`), que já existe quando o pedaço nasce
       obra.grupo.add(malha);
       if (cam === 1) obra.dentro = malha; else obra.fora = malha;
       obra.vert = 0; obra.dados = null;
@@ -365,11 +366,28 @@ var Cenario = (function () {
     if (l) for (i = 0; i < l.fns.length; i += 16) obra.passos.push(lote(l.fns, i));
     for (i = 0; i < fornecedores.length; i++) fornecedores[i](cx, cz, obra);
     if (!obra.passos.length) return;
-    C.obras.push(obra);
+    C.obras.push(obra); obra.vulto = porVulto(cx, cz, grupo);
     // longe do jogador (a borda do mundo carregado, além da neblina) a obra pode esperar na fila;
     // perto (carregamento, retomada, teleporte) tem de estar de pé já
     var p = Jogador.pos, dx = Math.max(0, Math.abs(p.x - (cx + 0.5) * TAM) - TAM / 2), dz = Math.max(0, Math.abs(p.z - (cz + 0.5) * TAM) - TAM / 2);
     if (dx * dx + dz * dz < PERTO * PERTO * 0.7) andar(obra, 1e15); else C.fila.push(obra);
+  }
+  // O pedaço pinta no chão a sombra das malhas que encontra ao nascer, mas a obra pode ainda estar na
+  // fila. O vulto é uma malha invisível, pronta na hora: volumes simples dos prédios e as formas leves
+  // dos objetos.
+  function porVulto(cx, cz, grupo) {
+    var l = C.porPedaco.get(chave(cx, cz)), L = [], total = 0, i, k;
+    function mais(g, x, y, z, rumo, ex, ey, ez) { L.push([g, x, y, z, Math.cos(rumo), Math.sin(rumo), ex, ey, ez]); total += g.attributes.position.count; }
+    if (l) for (i = 0; i < l.objetos.length; i++) { var o = l.objetos[i]; mais(leve(geometria(o.id, o.v)), o.x, Mundo.altura(o.x, o.z), o.z, o.rumo, o.escala, o.escala, o.escala); }
+    if (l) for (i = 0; i < l.fns.length; i += 2) if (l.fns[i] === porPoste) { var p = l.fns[i + 1]; mais(leve(geometria('poste-rural')), p.x, Mundo.altura(p.x, p.z), p.z, p.rumo, 1, 1, 1); }
+    if (typeof Construcoes !== 'undefined') Construcoes.vultos(cx, cz, mais);
+    if (!total) return null;
+    var P = new Float32Array(total * 3), n = 0;
+    for (i = 0; i < L.length; i++) { var t = L[i], a = t[0].attributes.position.array; for (k = 0; k < a.length; k += 3) { var x = a[k] * t[6], z = a[k + 2] * t[8]; P[n++] = t[1] + x * t[4] + z * t[5]; P[n++] = t[2] + a[k + 1] * t[7]; P[n++] = t[3] - x * t[5] + z * t[4]; } }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    var m = new THREE.Mesh(g, Malhas.material('cenario')); // nunca é desenhada: só os vértices interessam
+    m.name = 'vulto'; m.visible = false; m.matrixAutoUpdate = false; grupo.add(m);
+    return m;
   }
   function lote(fns, i) { return function (obra) { for (var k = i; k < i + 16 && k < fns.length; k += 2) fns[k](obra, fns[k + 1]); }; }
   function aoDescartar(cx, cz, grupo) {
@@ -377,6 +395,7 @@ var Cenario = (function () {
       var o = C.obras[i];
       if (o.cx !== cx || o.cz !== cz) continue;
       if (o.fora) { grupo.remove(o.fora); o.fora.geometry.dispose(); }
+      if (o.vulto) { grupo.remove(o.vulto); o.vulto.geometry.dispose(); }
       if (o.dentro) { grupo.remove(o.dentro); o.dentro.geometry.dispose(); }
       for (var k = 0; k < o.ids.length; k++) Colisao.remover(o.ids[k]);
       if (o.aoSair) o.aoSair(o);
@@ -399,7 +418,13 @@ var Cenario = (function () {
       if (C.relogio > 0) return;
       C.relogio = 0.2;
       var q = Palco.info().qualidade; C.detalhe = DETALHE[q] || 12; C.verDentro = VE_DENTRO[q] || 8;
-      for (var i = 0; i < C.obras.length; i++) mostrar(C.obras[i]);
+      var J = Jogador.pos;
+      if (typeof Construcoes !== 'undefined' && Construcoes.dentro(J.x, J.y, J.z)) C.detalhe *= 0.55; // de dentro de casa, só se vê a vizinhança pelas janelas
+      for (var i = 0; i < C.obras.length; i++) {
+        var o = C.obras[i];
+        if (o.fora) o.fora.userData.semSombra = false; // o pedaço já nasceu: a sombra em tempo real do Palco volta a valer
+        mostrar(o);
+      }
     },
     descartar: function () { leves.clear(); for (var k in C.proprias) C.proprias[k].dispose(); C.proprias = Object.create(null); }, // as leves nunca foram à GPU
   });
@@ -409,6 +434,7 @@ var Cenario = (function () {
     // liga e desliga tudo o que é deste conjunto, para medir quanto custa
     mostrar: function (v) { Palco.cena.traverse(function (o) { if (o.name === 'cenario' || o.name === 'interior' || o.name === 'estrada' || o.name === 'portas') o.scale.setScalar(v ? 1 : 0), o.layers.set(v ? 0 : 5); }); },
     pesos: function () { var r = {}, i, l = Malhas.objetos; for (i = 0; i < l.length; i++) r[l[i]] = [Malhas.triangulos(Malhas.objeto(l[i], 0)), Malhas.triangulos(leve(Malhas.objeto(l[i], 0)))]; l = Malhas.pecas; for (i = 0; i < l.length; i++) r['p:' + l[i]] = [Malhas.triangulos(Malhas.peca(l[i], 'alvenaria')), Malhas.triangulos(leve(Malhas.peca(l[i], 'alvenaria')))]; l = Malhas.veiculos; for (i = 0; i < l.length; i++) r['v:' + l[i]] = [Malhas.triangulos(geometria(l[i], 0)), Malhas.triangulos(leve(geometria(l[i], 0)))]; return r; },
+    sombra: function (x, z) { return Pedacos.sombraEm ? Pedacos.sombraEm(x, z) : null; },
     tempos: function () { var r = [C.aquecer, C.aquecer2, C.pior]; C.pior = 0; return r; },
     terminar: function () { while (C.fila.length) andar(C.fila.shift(), 1e15); },
   };
