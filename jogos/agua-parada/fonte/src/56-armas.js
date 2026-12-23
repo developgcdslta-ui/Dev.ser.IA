@@ -386,7 +386,7 @@ var Armas = (function () {
   var RECARGAS = {
     'pistola': {
       cheia: 0.82, entra: 0.5625, sai: 0.125, cai: 0.235, traz: 0.34, solta: true,
-      arma: [0, 0, 0, 0, 0, 0, 0, 0.125, -0.045, 0.045, 0.0, 0.3, 0.12, -0.5, 0.5, -0.045, 0.05, 0.0, 0.34, 0.14, -0.55, 0.5625, -0.045, 0.066, -0.005, 0.43, 0.14, -0.55, 0.63, -0.05, 0.05, 0.01, 0.3, 0.14, -0.4, 0.72, -0.075, 0.04, 0.03, 0.16, 0.2, -0.12, 0.79, -0.075, 0.035, 0.045, 0.2, 0.2, -0.12, 0.83, -0.075, 0.04, 0.015, 0.1, 0.2, -0.08, 1, -0.04, 0.02, 0, 0.05, 0.1, 0],
+      arma: [0, 0, 0, 0, 0, 0, 0, 0.125, -0.05, 0.1, -0.02, 0.3, 0.12, -0.5, 0.5, -0.05, 0.105, -0.02, 0.34, 0.14, -0.55, 0.5625, -0.05, 0.122, -0.025, 0.43, 0.14, -0.55, 0.63, -0.05, 0.095, 0.01, 0.3, 0.14, -0.4, 0.72, -0.075, 0.04, 0.03, 0.16, 0.2, -0.12, 0.79, -0.075, 0.035, 0.045, 0.2, 0.2, -0.12, 0.83, -0.075, 0.04, 0.015, 0.1, 0.2, -0.08, 1, -0.04, 0.02, 0, 0.05, 0.1, 0],
       mao: [0, -0.03, -0.06, 0.0, 0, 0, 0, 0.12, -0.05, -0.1, 0.02, 0, 0, 0, 0.26, -0.06, -0.36, 0.08, 0, 0, 0, 0.34, -0.05, -0.36, 0.08, 0, 0, 0, 0.5, 0.034, -0.2, 0.05, 0.1, 0, 0.1, 0.5625, 0.03, -0.108, 0.03, 0.1, 0, 0.1, 0.61, 0.03, -0.108, 0.03, 0.1, 0, 0.1, 0.7, -0.012, 0.05, 0.02, -0.28, 0.1, -0.2, 0.725, 0.0, 0.034, 0.02, -0.28, 0.1, -0.2, 0.785, 0.0, 0.034, 0.056, -0.28, 0.1, -0.2, 0.82, -0.02, 0.055, 0.08, -0.28, 0.1, -0.2, 0.92, -0.05, -0.05, 0.03, 0, 0, -0.2, 1, -0.03, -0.06, 0.0, 0, 0, 0],
       movel: [0, 0.72, 0, 0.785, 1, 0.815, 1, 0.826, 0, 1, 0],
       etapas: [[0.13, 'pente-sai'], [0.3, '*pente'], [0.5625, 'pente-entra', 0.075], [0.815, 'ferrolho', 0, true]],
@@ -467,7 +467,7 @@ var Armas = (function () {
   var uTiro = { value: new THREE.Vector4(0, 0, -1, 0) }, uTom = { value: 1 };
   function materialDePerto() {
     var m = Malhas.material('personagem').clone();
-    m.name = 'arma-de-perto'; m.fog = false;
+    m.name = 'arma-de-perto';
     m.onBeforeCompile = function (s) {
       s.uniforms.uTiro = uTiro; s.uniforms.uTom = uTom;
       s.fragmentShader = 'uniform vec4 uTiro; uniform float uTom;\n' + s.fragmentShader.replace('#include <opaque_fragment>', [
@@ -815,7 +815,11 @@ var Armas = (function () {
       var alto = f < 0.32 ? suaveS(f / 0.32) : f < 0.5 ? 1 - suaveS((f - 0.32) / 0.18) : 0, bate = f < 0.32 ? 0 : f < 0.5 ? suaveS((f - 0.32) / 0.18) : 1 - suaveS((f - 0.5) / 0.4);
       pose.bracoE = misturar(pose.bracoE, -0.55 - 0.35 * alto + 0.85 * bate, w1);                // o outro braço puxa para trás na hora do contato
       pose.antebracoE = misturar(pose.antebracoE, -1.05 - 0.25 * bate, w1); pose.bracoEz = misturar(pose.bracoEz, 0.24, w1);
-      if (G.lado < 0 && G.mistura < 0.5) { pose.troncoY -= 1.7 * w1 * (0.45 * -alto + 0.5 * bate); pose.bracoDz += w1 * (0.75 * alto - 0.55 * bate); pose.troncoZ = (pose.troncoZ || 0) + w1 * 0.1 * bate; pose.cabecaY = -pose.troncoY * 0.8; }   // o golpe de volta vem do outro lado
+      if (G.mistura < 0.5) {
+        if (G.lado > 0) { pose.troncoY += w1 * (0.76 * alto - 1.05 * bate); pose.bracoDz += w1 * (0.75 * alto + 0.25 * bate); }                 // da direita para a esquerda
+        else { pose.troncoY -= w1 * 1.1 * bate; pose.bracoDz -= w1 * 1.4 * bate; pose.bracoD -= w1 * 0.4 * bate; pose.troncoZ = (pose.troncoZ || 0) + w1 * 0.1 * bate; }   // de volta: arma no ombro esquerdo, termina aberta à direita
+        pose.cabecaY = -pose.troncoY * 0.8;
+      }
       return;
     }
     // arma longa anda atravessada no peito; curta, baixa ao lado do corpo. Correndo, só o peso menor.
