@@ -11,8 +11,11 @@ var Entrada = (function () {
   var eixoConsole = { x: 0, y: 0 };
   var eixoConsoleD = { x: 0, y: 0 };
   var eixoToque = { x: 0, y: 0 };
-  var arrasteCamera = 0;        // giro acumulado pelo dedo ou mouse (radianos), consumido por quadro
+  var arrasteCamera = 0;        // giro acumulado pelo dedo (radianos), consumido por quadro
   var arrastePitch = 0;
+  var arrasteMouse = 0;         // o do mouse vem separado: a ajuda de mira não vale para ele
+  var arrasteMousePitch = 0;
+  var fonteOlhar = 'toque';     // de onde veio o último olhar: 'toque' | 'console' | 'mouse'
   var ouvinte = null;
   // Ações por modo do jogador: ação → [botão lógico, tipo, segundos]. Tipos:
   //   'direta'  vale enquanto o botão está apertado (borda ao apertar);
@@ -53,20 +56,21 @@ var Entrada = (function () {
   var desde = Object.create(null); // botão de duas funções → relógio em que foi apertado
   var virou = Object.create(null); // botão → já passou do limite e virou "segurar"
   var ligada = Object.create(null); // ação 'alterna' ligada
+  var presa = Object.create(null); // ação 'alterna' ligada só enquanto um botão estiver apertado (mouse direito)
   var direta = Object.create(null); // ação apertada sem botão lógico (tecla própria, botão de toque próprio)
   var borda = Object.create(null); // ação → apertou desde a última leitura
   function limparAcoes() {
     borda = Object.create(null); desde = Object.create(null); virou = Object.create(null);
-    ligada = Object.create(null); direta = Object.create(null);
+    ligada = Object.create(null); direta = Object.create(null); presa = Object.create(null);
   }
   Eventos.ouvir('modo', function (a, b, c, novo) { if (ACOES[novo]) { modo = novo; limparAcoes(); } });
 
   /** A ação vale agora? (direta: botão apertado; segurar: passou do limite; alterna: ligada) */
   function acao(nome) {
-    if (direta[nome]) return true;
     var d = ACOES[modo][nome];
+    if (direta[nome] && !(d && d[1] === 'alterna')) return true; // na que alterna, manda o ligado, não o dedo
     if (!d) return false;
-    if (d[1] === 'alterna') return !!ligada[nome];
+    if (d[1] === 'alterna') return !!ligada[nome] || !!presa[nome];
     if (d[1] === 'toque') return false;
     if (d[1] === 'segurar') return !!virou[d[0]] && segurado(d[0]);
     return segurado(d[0]);
@@ -112,6 +116,11 @@ var Entrada = (function () {
     direta[nome] = !!v;
   }
 
+  /** Liga uma ação que alterna só enquanto `v` (botão direito do mouse, ou "Mirar: segurar" nas opções). */
+  function prender(nome, v) { if (v && !presa[nome]) borda[nome] = true; presa[nome] = !!v; if (!v) ligada[nome] = false; }
+  /** O jogo desliga uma ação (correr, pular e usar saem da mira; mirar sai da corrida). */
+  function desligar(nome) { ligada[nome] = false; presa[nome] = false; direta[nome] = false; }
+
   function seguradoBruto(b) { return !!(estado.console[b] || estado.teclado[b] || estado.toque[b]); }
   function segurado(b) { return !bloqueado[b] && seguradoBruto(b); }
 
@@ -129,7 +138,7 @@ var Entrada = (function () {
     eixoConsole.x = eixoConsole.y = 0;
     eixoConsoleD.x = eixoConsoleD.y = 0;
     eixoToque.x = eixoToque.y = 0;
-    arrasteCamera = 0; arrastePitch = 0;
+    arrasteCamera = 0; arrastePitch = 0; arrasteMouse = 0; arrasteMousePitch = 0; giroCheio = 0;
     bloqueado = {};
     limparAcoes();
   }
@@ -139,7 +148,8 @@ var Entrada = (function () {
     var todos = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'l', 'r', 'start', 'select'];
     for (var i = 0; i < todos.length; i++) if (seguradoBruto(todos[i])) bloqueado[todos[i]] = true;
     borda = Object.create(null); desde = Object.create(null); virou = Object.create(null); direta = Object.create(null);
-    arrasteCamera = 0; arrastePitch = 0;
+    presa = Object.create(null);
+    arrasteCamera = 0; arrastePitch = 0; arrasteMouse = 0; arrasteMousePitch = 0; giroCheio = 0;
   }
 
   /** Direção de andar, -1..1. O analógico manda; o direcional é reserva (o Console aperta os dois). */
@@ -155,16 +165,43 @@ var Entrada = (function () {
     return saida;
   }
 
-  /** Giro da câmera neste quadro: analógico direito e o arrasto do dedo. Também anda o relógio dos botões. */
+  // ── olhar ────────────────────────────────────────────────────────────────────────────────
+  // Curva e números: plano 40 §7. Analógico: |v|^1,8 com 150°/s de yaw e 90°/s de pitch; encostado no
+  // fim por 0,35 s, cresce até 1,6 vez (virar para trás sem perder a mira fina).
+  var YAW_MAX = 2.618, PITCH_MAX = 1.571, MORTA = 0.12;
+  var ganho = 1, ganhoMira = 1 / 1.2, sinalY = 1;   // escala de 1 a 10: cada ponto vale 1,2 vez
+  var fator = 1, freio = 1, giroCheio = 0;
+  /**
+   * Preferências do jogador (campos do plano 40 §9; o que faltar fica no padrão): sens, sensMira,
+   * inverterY, mao, manche, atirar2, mirarModo, ima. Pode ser chamada a qualquer hora, inclusive na pausa.
+   */
+  function configurar(p) {
+    p = p || {};
+    var olhar = Number.isFinite(p.sens) ? limitar(p.sens, 1, 10) : 5;
+    ganho = Math.pow(1.2, olhar - 5);
+    ganhoMira = Math.pow(1.2, (Number.isFinite(p.sensMira) ? limitar(p.sensMira, 1, 10) : olhar - 1) - 5); // sem campo próprio: um ponto abaixo do olhar
+    sinalY = p.inverterY === true ? -1 : 1;
+    if (typeof Toque !== 'undefined') Toque.configurar(p);
+    if (typeof Jogador !== 'undefined') Jogador.ajudaDeMira(p.ima);
+  }
+  /** O Jogador diz a cada passo como o olhar rende: mirando?, quanto o zoom fechou (0..1) e o freio sobre um alvo. */
+  function ajustarOlhar(mirando, zoom, freioDoAlvo) { fator = (mirando ? ganhoMira : ganho) * zoom; freio = freioDoAlvo; }
+
+  /** Giro da câmera neste quadro: dedo, mouse e analógico direito. Também anda o relógio dos botões. */
   function camera(dt, saida) {
     tique(dt);
-    var gx = eixoConsoleD.x;
-    var gy = eixoConsoleD.y;
-    if (Math.abs(gx) < 0.12) gx = 0;
-    if (Math.abs(gy) < 0.12) gy = 0;
-    saida.yaw = -gx * 2.6 * dt - arrasteCamera;
-    saida.pitch = gy * 1.6 * dt + arrastePitch;
-    arrasteCamera = 0; arrastePitch = 0;
+    var gx = eixoConsoleD.x, gy = eixoConsoleD.y, m = Math.sqrt(gx * gx + gy * gy), f = fator * freio;
+    saida.yaw = 0; saida.pitch = 0;
+    if (m > MORTA) {
+      fonteOlhar = 'console';
+      var v = Math.min(1, (m - MORTA) / (1 - MORTA));
+      giroCheio = v > 0.88 ? giroCheio + dt : 0;
+      var c = Math.pow(v, 1.8) / m * (1 + 0.6 * limitar((giroCheio - 0.35) / 0.3, 0, 1)) * dt * f;
+      saida.yaw = -gx * c * YAW_MAX; saida.pitch = gy * c * PITCH_MAX * sinalY;
+    } else giroCheio = 0;
+    saida.yaw -= arrasteCamera * f + arrasteMouse * fator;
+    saida.pitch += (arrastePitch * f + arrasteMousePitch * fator) * sinalY;
+    arrasteCamera = 0; arrastePitch = 0; arrasteMouse = 0; arrasteMousePitch = 0;
     return saida;
   }
 
@@ -189,6 +226,7 @@ var Entrada = (function () {
     Space: ['pular', 'a'], KeyV: ['camera', ''], KeyC: ['agachar', ''], ControlLeft: ['agachar', ''],
     ShiftLeft: ['correr', ''], ShiftRight: ['correr', ''], KeyE: ['interagir', ''], KeyF: ['interagir', ''],
     KeyR: ['recarregar', ''], KeyQ: ['trocar-arma', ''], Tab: ['mochila', ''], KeyI: ['mochila', ''],
+    Digit1: ['atalho-1', ''], Digit2: ['atalho-2', ''], Digit3: ['atalho-3', ''], Digit4: ['atalho-4', ''],
   };
   window.addEventListener('keydown', protegido(function (ev) {
     var b = TECLAS[ev.code];
@@ -213,12 +251,16 @@ var Entrada = (function () {
   // ── o toque: quem desenha e liga os botões é o módulo Toque (12-toque.js); aqui só chega o resultado ──
   function doToque(b, v) { definir('toque', b, v); }
   function mancheToque(x, y) { eixoToque.x = x; eixoToque.y = y; }
-  function arrastar(dYaw, dPitch) { arrasteCamera += dYaw; arrastePitch += dPitch; }
+  function arrastar(dYaw, dPitch) { arrasteCamera += dYaw; arrastePitch += dPitch; fonteOlhar = 'toque'; }
+  function arrastarMouse(dYaw, dPitch) { arrasteMouse += dYaw; arrasteMousePitch += dPitch; fonteOlhar = 'mouse'; }
+  function pausar() { if (ouvinte) ouvinte('start'); }
 
   function aoApertar(fn) { ouvinte = fn; }
 
   return {
     console: doConsole, eixo: eixo, eixoDireito: eixoDireito, segurado: segurado,
     mover: movimento, olhar: camera, acao: acao, apertou: apertou, soltarTudo: soltarTudo, exigirSoltar: exigirSoltar, aoApertar: aoApertar, toque: doToque, mancheToque: mancheToque, arrastar: arrastar, acaoDireta: acaoDireta, tique: tique,
+    arrastarMouse: arrastarMouse, prender: prender, desligar: desligar, pausar: pausar,
+    configurar: configurar, ajustarOlhar: ajustarOlhar, get fonteOlhar() { return fonteOlhar; },
   };
 })();
