@@ -55,6 +55,13 @@ var Colisao = (function () {
     }
   }
 
+  /** Tira a forma de todas as contas sem mexer na grade (o veículo não bate em si mesmo); false a devolve. */
+  function esconder(id, sim) {
+    var f = formas.get(id);
+    if (!f || !!f.fora === !!sim) return;
+    if (sim) { f.fora = true; f.y0 = f.y; f.topo0 = f.topo; f.y = 1e8; f.topo = 1e8 + 1; } else { f.fora = false; f.y = f.y0; f.topo = f.topo0; }
+  }
+
   // Espaço local da caixa (inverso de rotation.y): lx = dx·c − dz·s, lz = dx·s + dz·c.
   function topoEm(f, x, z) {
     if (!f.sobe) return f.topo;
@@ -272,6 +279,6 @@ var Colisao = (function () {
 
   return {
     mover: mover, raio: raio, pisoEm: pisoEm, inserirCaixa: inserirCaixa, inserirCirculo: inserirCirculo,
-    remover: remover, livre: livre, DEGRAU: DEGRAU, get total() { return total; },
+    remover: remover, esconder: esconder, livre: livre, DEGRAU: DEGRAU, get total() { return total; },
   };
 })();

@@ -401,7 +401,16 @@ var Pedacos = (function () {
     P.pronto = true;
   }
 
-  function finalizar(cx, cz) {
+  // Terminar um pedaço (chão, plantas, o que cada módulo põe nele, sombra) custa de 5 a 15 ms: vai uma etapa por vez, e
+  // o orçamento do quadro decide quantas cabem. O grupo só entra em cena na última, inteiro.
+  function finalizar(cx, cz, etapa) {
+    var ped = P.ativos[chave(cx, cz)];
+    if (etapa === 1) { povoar(ped, ped.sorte); return false; }
+    if (etapa > 1 && etapa < 2 + aoGerarFns.length) {
+      try { aoGerarFns[etapa - 2](cx, cz, ped.grupo, ped.sorte); } catch (e) { avisar(e); }
+      return false;
+    }
+    if (etapa > 1) { fechar(ped); return true; }
     var x0 = cx * TAM, z0 = cz * TAM;
     var pos = new Float32Array(V * V * 3), nor = new Float32Array(V * V * 3), cores = new Float32Array(V * V * 3), sol = new Float32Array(V * V * 3);
     var o = 0;
@@ -431,16 +440,15 @@ var Pedacos = (function () {
     var grupo = new THREE.Group();
     grupo.matrixAutoUpdate = false;
     grupo.add(malha);
-    var ped = { cx: cx, cz: cz, chave: chave(cx, cz), grupo: grupo, malha: malha, vaga: vagaDe(cx, cz), ids: [], corpos: [], vivo: true };
-    var sorte = Sorte.de(Mundo.semente, cx, cz);
-    povoar(ped, sorte);
-    Palco.cena.add(grupo);
+    ped = { cx: cx, cz: cz, chave: chave(cx, cz), grupo: grupo, malha: malha, vaga: vagaDe(cx, cz), ids: [], corpos: [], vivo: true, sorte: Sorte.de(Mundo.semente, cx, cz) };
     P.ativos[ped.chave] = ped;
     P.lista.push(ped);
+    return false;
+  }
+  function fechar(ped) {
+    var grupo = ped.grupo, malha = ped.malha;
+    Palco.cena.add(grupo);
     P.gerados++;
-    for (var f = 0; f < aoGerarFns.length; f++) {
-      try { aoGerarFns[f](cx, cz, grupo, sorte); } catch (e) { avisar(e); }
-    }
     // o que os outros módulos puseram no grupo (casas, cercas, sucata) também faz sombra
     grupo.traverse(function (obj) {
       if (!obj.isMesh || obj === malha || obj.isInstancedMesh || obj.userData.semSombra || !obj.geometry.attributes.position) return;
@@ -557,12 +565,13 @@ var Pedacos = (function () {
   }
 
   /** Gera por até `orcamento` ms. Devolve true se ainda há o que gerar. */
+  function pronto(cx, cz) { return !!P.ativos[chave(cx, cz)] && !(P.gerando && P.gx === cx && P.gz === cz); }
   function gerarAlgum(orcamento) {
     var t0 = agora();
     if (!P.gerando) {
       if (P.filaI >= P.fila.length) return false;
       P.gx = P.fila[P.filaI++]; P.gz = P.fila[P.filaI++];
-      P.gerando = true; P.linha = 0;
+      P.gerando = true; P.linha = 0; P.etapa = 0;
     }
     var x0 = P.gx * TAM - CEL, z0 = P.gz * TAM - CEL;
     while (P.linha < G) {
@@ -571,7 +580,7 @@ var Pedacos = (function () {
       P.linha++;
       if (agora() - t0 > orcamento) return true;
     }
-    finalizar(P.gx, P.gz);
+    while (!finalizar(P.gx, P.gz, P.etapa++)) if (agora() - t0 > orcamento) return true;
     P.gerando = false;
     return P.filaI < P.fila.length;
   }
@@ -579,6 +588,25 @@ var Pedacos = (function () {
   function seguir(x, z) {
     var cx = Math.floor(x / TAM), cz = Math.floor(z / TAM);
     if (cx !== P.centroX || cz !== P.centroZ) recentralizar(cx, cz);
+  }
+  // De carro (26 m/s) a grade anda na frente de quem dirige e o que está no caminho nasce primeiro. A pé, nada muda.
+  var DE_CARRO = 9, FRENTE = 26, FOLGA = 3, vai = { x: 0, z: 0, v: 0 };
+  function seguirNaFrente(x, z, vx, vz) {
+    var v = Math.sqrt(vx * vx + vz * vz); vai.v = v;
+    if (v < DE_CARRO) { seguir(x, z); return; }
+    vai.x = vx / v; vai.z = vz / v;
+    var a = Math.min(FRENTE, v), fx = x + vai.x * a, fz = z + vai.z * a, mx = (P.centroX + 0.5) * TAM, mz = (P.centroZ + 0.5) * TAM, meio = TAM / 2 + FOLGA;
+    // a folga evita refazer a fila quando se corre em cima da linha entre dois pedaços
+    if (Math.abs(fx - mx) > meio || Math.abs(fz - mz) > meio) { recentralizar(Math.floor(fx / TAM), Math.floor(fz / TAM)); ordenarNaFrente(x, z); }
+  }
+  /** O mais perto do caminho primeiro: quem está atrás conta 2,5 vezes a distância. */
+  function ordenarNaFrente(x, z) {
+    var f = P.fila, i, j;
+    for (i = 0; i < f.length; i += 2) {
+      var m = i, menor = 1e9;
+      for (j = i; j < f.length; j += 2) { var dx = (f[j] + 0.5) * TAM - x, dz = (f[j + 1] + 0.5) * TAM - z, d = Math.sqrt(dx * dx + dz * dz), k = d * (1.6 - 0.9 * (dx * vai.x + dz * vai.z) / (d + 1)); if (k < menor) { menor = k; m = j; } }
+      var a = f[i], b = f[i + 1]; f[i] = f[m]; f[i + 1] = f[m + 1]; f[m] = a; f[m + 1] = b;
+    }
   }
 
   /** Tudo em volta de (x, z) agora, sem fatiar: só em carregamento, novo jogo, retomada e teleporte. */
@@ -603,18 +631,30 @@ var Pedacos = (function () {
     atualizar: function () {
       if (!P.pronto) return;
       var p = Jogador.pos;
-      seguir(p.x, p.z);
-      // primeiro a sombra do pedaço que já nasceu; o próximo pedaço só começa com a fila dela vazia
-      if (!pintarAlgum(1.5)) gerarAlgum(ORC_MS);
+      if (medir) { var t0 = agora(); fatia(p); var ms = agora() - t0; medir.push(ms); return; }
+      fatia(p);
     },
     descartar: soltarTudo,
   });
+  var medir = null;
+  function fatia(p) {
+    seguirNaFrente(p.x, p.z, Jogador.vx || 0, Jogador.vz || 0);
+    // depressa, o chão vem antes da sombra dele: sombra atrasada ninguém vê, buraco sim
+    if (vai.v > DE_CARRO && P.fila.length > P.filaI + 2) { if (gerarAlgum(ORC_MS)) return; }
+    // primeiro a sombra do pedaço que já nasceu; o próximo pedaço só começa com a fila dela vazia
+    if (!pintarAlgum(1.5)) gerarAlgum(ORC_MS);
+  }
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.pedacos = {
+    pronto: function (x, z) { return pronto(Math.floor(x / TAM), Math.floor(z / TAM)); },
+    /** Liga a medida e devolve as fatias (ms) desde a última chamada. */
+    fatias: function () { var m = medir || []; medir = []; return m; },
+  };
 
   return {
     TAM: TAM, VAGAS: VAGAS,
     aoGerar: function (fn) { aoGerarFns.push(fn); },
     aoDescartar: function (fn) { aoDescartarFns.push(fn); },
-    pronto: function (cx, cz) { return !!P.ativos[chave(cx, cz)]; },
+    pronto: pronto,
     preparar: preparar, vagaDe: vagaDe, naVista: naVista, enviar: enviar,
     /** Pesos e cor do chão em (x, z, altura, inclinação). O objeto devolvido é reaproveitado: leia logo. */
     chaoEm: chaoEm, sombraEm: sombraEm, receberSombra: receberSombra,

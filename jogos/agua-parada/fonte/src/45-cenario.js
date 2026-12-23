@@ -87,6 +87,7 @@ var Cenario = (function () {
       var ve = Malhas.veiculo(id), l = [ve.carroceria.clone()];
       for (var i = 0; i < ve.rodas.length; i++) { var g = ve.roda.clone(); if (ve.rodas[i].giro) g.rotateY(ve.rodas[i].giro); g.translate(ve.rodas[i].x, ve.rodas[i].y, ve.rodas[i].z); l.push(g); }
       C.proprias[k] = Malhas.fundir(l);
+      if (ve.arriado) C.proprias[k].translate(0, -ve.arriado, 0); // pneu murcho: a lataria desce junto
       for (i = 0; i < l.length; i++) l[i].dispose();
     } else C.proprias[k] = PROPRIAS[id] ? PROPRIAS[id](v || 0) : Malhas.objeto('caixote', 0);
     if (!C.proprias[k].boundingBox) C.proprias[k].computeBoundingBox();
