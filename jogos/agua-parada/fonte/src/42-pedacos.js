@@ -76,9 +76,24 @@ var Pedacos = (function () {
   var LUZ_COM_SOMBRA = [
     '#include <lights_fragment_end>',
     'vec2 som = texture2D( texSombra, vXZ * ' + (1 / (TAM * LADO)).toFixed(8) + ' ).rg;',
-    'reflectedLight.directDiffuse *= ( 1.0 - som.r * 0.94 ) * ( 1.0 - som.g * 0.25 );',
-    'reflectedLight.indirectDiffuse *= 1.0 - som.g * 0.55;',
+    // a sombra pintada é a do sol da tarde (e da lua): de manhã cedo, com a luz do outro lado, ela não vale
+    'reflectedLight.directDiffuse = ( reflectedLight.directDiffuse - dePerto ) * ( 1.0 - som.r * 0.94 * clima[ 8 ].x ) * ( 1.0 - som.g * 0.25 ) * ( 1.0 - 0.26 * clima[ 0 ].x ) + dePerto;',
+    'reflectedLight.indirectDiffuse *= ( 1.0 - som.g * 0.55 ) * ( 1.0 - 0.26 * clima[ 0 ].x );',
   ].join('\n');
+  // Chão molhado: escurece (acima) e devolve o céu, mais nas depressões e quanto mais de lado se olha. É a mesma
+  // conta da água de 47, sem o fundo: o céu é a própria função da névoa.
+  var MOLHADO = [
+    'if ( clima[ 0 ].x > 0.004 ) {',
+    '  vec3 dm = vNevoa / max( length( vNevoa ), 0.001 );',
+    '  float cova = texture2D( texSolo, vXZ * 0.031 ).a * 0.65 + texture2D( texSolo, vXZ * 0.17 ).a * 0.35;',
+    '  vec2 tr = texture2D( texSolo, vXZ * 0.63 + vec2( 0.0, tempo * 0.11 * clima[ 8 ].y ) ).rg - 0.5;',
+    '  float Fm = 1.0 - clamp( -dm.y, 0.0, 1.0 ); Fm *= Fm;',
+    '  float poca = smoothstep( 0.62 - 0.2 * clima[ 0 ].x, 0.72 - 0.14 * clima[ 0 ].x, cova );',
+    '  vec3 rm = normalize( vec3( dm.x + tr.x * 0.16, max( -dm.y, 0.0 ) + 0.03 + abs( tr.y ) * 0.12, dm.z + tr.y * 0.16 ) );',
+    '  float km = clima[ 0 ].x * ( BRILHO_SECO + poca * BRILHO_POCA ) * ( 0.12 + 0.88 * Fm );',
+    '  gl_FragColor.rgb = mix( gl_FragColor.rgb, nevoaCor( rm ) * 0.95, km );',
+    '}', '#include <fog_fragment>'].join('\n');
+  function molhar(texto, seco, poca) { return texto.replace('#include <fog_fragment>', MOLHADO.replace('BRILHO_SECO', seco).replace('BRILHO_POCA', poca)); }
 
   /**
    * Faz um material Lambert PRÓPRIO de coisa deitada no chão (asfalto, calçada, poça) receber a sombra
@@ -87,27 +102,28 @@ var Pedacos = (function () {
    */
   function receberSombra(material) {
     material.onBeforeCompile = function (sh) {
-      sh.uniforms.texSombra = { value: S.tex };
+      sh.uniforms.texSombra = { value: S.tex }; sh.uniforms.texSolo = { value: Mundo.texSolo }; sh.uniforms.tempo = U.tempo;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vXZ;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texSombra;\nvarying vec2 vXZ;')
+      sh.fragmentShader = molhar(sh.fragmentShader, '0.52', '0.4').replace('#include <common>', '#include <common>\nuniform sampler2D texSombra;\nuniform sampler2D texSolo;\nuniform float tempo;\nvarying vec2 vXZ;')
         .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
     };
-    material.customProgramCacheKey = function () { return 'recebe-sombra-1'; };
+    material.customProgramCacheKey = function () { return 'recebe-sombra-2'; };
     return material;
   }
 
+  var U = Palco.uniformes(null);
   function materialDoChao() {
     var m = new THREE.MeshLambertMaterial({ vertexColors: true });
     m.name = 'chao';
     m.onBeforeCompile = function (sh) {
       sh.uniforms.texSolo = { value: Mundo.texSolo };
-      sh.uniforms.texSombra = { value: S.tex };
+      sh.uniforms.texSombra = { value: S.tex }; sh.uniforms.tempo = U.tempo;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 solo;\nvarying vec3 vSolo;\nvarying vec2 vXZ;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolo = solo;\nvXZ = position.xz;');
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nvarying vec3 vSolo;\nvarying vec2 vXZ;')
+      sh.fragmentShader = molhar(sh.fragmentShader, '0.12', '0.5')
+        .replace('#include <common>', '#include <common>\nuniform float tempo;\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nvarying vec3 vSolo;\nvarying vec2 vXZ;')
         .replace('#include <color_fragment>', [
           // duas escalas de detalhe (2,4 m aos pés e 10,7 m, girada) e duas de manchas (97 m e 27 m)
           'vec2 xr = vec2( 0.8 * vXZ.x + 0.6 * vXZ.y, -0.6 * vXZ.x + 0.8 * vXZ.y );',
@@ -125,7 +141,7 @@ var Pedacos = (function () {
         ].join('\n'))
         .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
     };
-    m.customProgramCacheKey = function () { return 'chao-1'; };
+    m.customProgramCacheKey = function () { return 'chao-2'; };
     return m;
   }
 

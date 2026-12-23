@@ -3,6 +3,8 @@
 // A cena é um fim de tarde úmido: sol baixo e quente de sudoeste, céu frio e fraco enchendo a
 // sombra, névoa que muda de cor conforme se olha a favor ou contra o sol. A direção do sol é UMA só
 // (`Palco.direcaoSol`) e vale para luz, céu, névoa e sombra pintada no chão.
+// A HORA é do 53-clima: ele escreve nas listas daqui (`Palco.luzes`, `.nevoa`, `.clima`, `.ceuDados`), que
+// os shaders leem por referência. Mudar o tempo é mudar número: nenhum programa de vídeo é refeito.
 // Orçamento por qualidade em plano/45-direcao-visual.md.
 //
 //   longe      distância em que a névoa fecha (m)
@@ -26,18 +28,20 @@ var AUTO_Q = { janelaMs: 2000, ruimMs: 20.5, boaMs: 17.6, janelasRuins: 2, janel
 var Palco = (function () {
   var P = {
     renderer: null, cena: null, camera: null, canvas: null, sol: null, hemisferio: null, ceu: null,
-    escolha: 'auto', q: QUALIDADES.media, tela: 'cabin', perdido: false, antialias: false, sombra: false, querSombra: false, quadroSombra: 0,
+    escolha: 'auto', q: QUALIDADES.media, tela: 'cabin', perdido: false, antialias: false, sombra: false, querSombra: false, quadroSombra: 0, fracaoLonge: 1, tetoLonge: 1e3,
     auto: { inicio: 0, soma: 0, n: 0, ruins: 0, boas: 0 },
     medida: { qps: 0, ms: 0, quadros: 0, desde: 0 },
   };
-  var antesDeDesenhar = [];
+  var antesDeDesenhar = [], preparos = [];
 
   // ── luz ──────────────────────────────────────────────────────────────────────────────────
   // 27° acima do horizonte, vindo de sudoeste (oeste = -X, sul = +Z). Do chão para o sol.
   var direcaoSol = new THREE.Vector3(-0.70, 0.50, 0.69).normalize();
+  // De onde a luz vem AGORA. É a mesma de `direcaoSol` (o sol da tarde e a lua), menos no começo da manhã.
+  var direcaoLuz = direcaoSol.clone();
   var LUZ = { sol: 0xffdcb2, forcaSol: 5.0, ceu: 0xa3b7cb, chao: 0x665d47, forcaCeu: 2.9, exposicao: 0.84 };
   // As mesmas luzes já divididas por PI (o Lambert do three divide), para os shaders próprios.
-  var luz = { sol: { value: new Float32Array(3) }, ceu: { value: new Float32Array(3) }, chao: { value: new Float32Array(3) }, direcao: { value: direcaoSol } };
+  var luz = { sol: { value: new Float32Array(3) }, ceu: { value: new Float32Array(3) }, chao: { value: new Float32Array(3) }, direcao: { value: direcaoLuz } };
   var tempo = { value: 0 }; // segundos, para vento e nuvens
 
   function linear(hex, forca, saida) {
@@ -77,27 +81,77 @@ var Palco = (function () {
     '  return mix( c, serra, s * 0.82 );',
     '}',
   ].join('\n');
+  // ── o que o clima diz a todo material com névoa ──────────────────────────────────────────
+  // [0] molhado, neblina baixa (força, altura do chão ali, espessura)   [1] claridade de fora (rgb, 1 = 16:30) e a
+  // força da luz mínima dos personagens   [2] lanterna: lugar, força   [3] rumo, cosseno da borda (−2 = luz em volta)
+  // [4][5] e [6][7] luzes do mundo mais perto: lugar, força; cor, alcance   [8] sombra pintada (0..1), chuva, relâmpago, olho da noite
+  var clima = { value: new Float32Array(36) };
+  (function (c) { c[3] = 3; c[4] = c[5] = c[6] = c[7] = 1; c[32] = 1; })(clima.value);
+  // Só do céu: [0] nuvem escura, estrelas  [1] nuvem clara, céu fechado  [2] serra de longe, lua  [3] serra de perto,
+  // disco do sol  [4] rumo da lua  [5] raio: ângulo, desenho, força  [6] cor do disco
+  var ceuDados = { value: new Float32Array(28) };
+  ceuDados.value.set([0.44, 0.49, 0.54, 0, 0.86, 0.82, 0.74, 0, 0.40, 0.48, 0.57, 0, 0.29, 0.36, 0.39, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0.86, 0.6, 0]);
+  // Quanto as luzes de perto põem no ponto `m` (do mundo) de normal `n`. Tudo por conta: nenhuma luz a mais na cena.
+  var LUZES_GLSL = [
+    'vec3 pontoDeLuz( vec4 p, vec4 c, vec3 m, vec3 n ) {',
+    '  vec3 v = p.xyz - m; float d2 = dot( v, v ), k = max( 1.0 - d2 / ( c.w * c.w ), 0.0 );',
+    '  return c.rgb * ( p.w * k * k * ( 0.35 + 0.65 * max( dot( n, v ) / sqrt( d2 + 0.01 ), 0.0 ) ) / ( 1.0 + d2 * 0.22 ) );',
+    '}',
+    'float acesoAqui = 0.0;', // quanto de lanterna, vela ou fogo há neste ponto: onde há, o olho da noite volta a ver cor
+    'vec3 luzesDePerto( vec3 m, vec3 n ) {',
+    '  vec3 s = vec3( 0.0 ), olhos = s;',
+    '  if ( clima[ 2 ].w > 0.0 ) {',
+    '    vec3 v = m - clima[ 2 ].xyz; float d = length( v ); v /= max( d, 0.01 );',
+    '    float f = 0.3 + 0.7 * max( -dot( n, v ), 0.0 );',
+    '    if ( clima[ 3 ].w > -1.0 ) {', // lanterna: miolo forte, borda larga e fraca, 25 m
+    '      float c = dot( v, clima[ 3 ].xyz ), k = max( 1.0 - d / 27.0, 0.0 );',
+    '      f *= ( 0.24 * smoothstep( clima[ 3 ].w, clima[ 3 ].w + 0.16, c ) + 0.95 * smoothstep( 0.915, 0.978, c ) ) * k * ( 0.3 + 0.7 * k ) * min( 0.1 + d * 0.24, 1.0 ) * 6.8 / ( 1.0 + d * 0.13 );',
+    '      s += vec3( 1.0, 0.93, 0.76 ) * f * clima[ 2 ].w;',
+    '    } else {', // sem lanterna: os olhos acostumados, uns 7 m em volta
+    '      float k = max( 1.0 - d / 7.5, 0.0 ); olhos = vec3( 0.62, 0.72, 0.86 ) * f * k * k * clima[ 2 ].w;',
+    '    }',
+    '  }',
+    '  if ( clima[ 4 ].w > 0.0 ) s += pontoDeLuz( clima[ 4 ], clima[ 5 ], m, n );',
+    '  if ( clima[ 6 ].w > 0.0 ) s += pontoDeLuz( clima[ 6 ], clima[ 7 ], m, n );',
+    '  acesoAqui = max( s.r, s.g );',
+    '  return s + olhos;',
+    '}',
+  ].join('\n');
   function trocarTrechos() {
-    var C = THREE.ShaderChunk;
+    var C = THREE.ShaderChunk, L = THREE.ShaderLib;
+    // Luz de perto e molhado em todo material iluminado; a luz mínima do personagem segue a hora, e o que não
+    // tem luz (mancha de sangue no chão) escurece junto com o vale.
+    C.lights_fragment_end += ['', '#ifdef USE_FOG',
+      ' reflectedLight.directDiffuse *= 1.0 - 0.18 * clima[ 0 ].x; reflectedLight.indirectDiffuse *= 1.0 - 0.18 * clima[ 0 ].x;',
+      ' vec3 dePerto = diffuseColor.rgb * luzesDePerto( cameraPosition + vNevoa, inverseTransformDirection( normal, viewMatrix ) );',
+      ' reflectedLight.directDiffuse += dePerto;', '#endif'].join('\n');
+    L.lambert.fragmentShader = L.lambert.fragmentShader.replace('+ totalEmissiveRadiance;', '+ totalEmissiveRadiance\n#ifdef USE_FOG\n * clima[ 1 ].w\n#endif\n;');
+    L.basic.fragmentShader = L.basic.fragmentShader.replace('vec3 outgoingLight = reflectedLight.indirectDiffuse;', 'vec3 outgoingLight = reflectedLight.indirectDiffuse;\n#ifdef USE_FOG\n outgoingLight *= clima[ 1 ].rgb + luzesDePerto( cameraPosition + vNevoa, vec3( 0.0, 1.0, 0.0 ) );\n#endif');
     C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vNevoa;\n#endif';
     // da vista para o mundo sem inversa: vetor × matriz = transposta × vetor. É o caminho câmera → ponto.
     C.fog_vertex = '#ifdef USE_FOG\n vNevoa = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;\n#endif';
-    C.fog_pars_fragment = '#ifdef USE_FOG\n uniform float fogNear;\n uniform float fogFar;\n varying vec3 vNevoa;\n' + NEVOA_GLSL + '\n#endif';
+    C.fog_pars_fragment = '#ifdef USE_FOG\n uniform float fogNear;\n uniform float fogFar;\n varying vec3 vNevoa;\n uniform vec4 clima[ 9 ];\n' + NEVOA_GLSL + '\n' + LUZES_GLSL + '\n#endif';
     C.fog_fragment = ['#ifdef USE_FOG', ' {', '  float nd = length( vNevoa );', // distância de verdade: girar a câmera não muda a névoa
       '  float nf = clamp( ( nd - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 );',
       '  nf = nf * ( 1.6 - 0.6 * nf );', // sobe cedo: camadas de profundidade já a meia distância
+      '  if ( clima[ 8 ].w > 0.004 ) {', // no escuro o olho perde a cor: o que não tem luz de perto puxa para o azul
+      '   float lu = dot( gl_FragColor.rgb, vec3( 0.3, 0.59, 0.11 ) );',
+      '   gl_FragColor.rgb = mix( gl_FragColor.rgb, lu * vec3( 0.80, 1.0, 1.32 ), clima[ 8 ].w * ( 1.0 - smoothstep( 0.02, 0.3, acesoAqui ) ) * ( 1.0 - smoothstep( 0.4, 0.7, lu ) ) );', '  }',
+      '  if ( clima[ 0 ].y > 0.004 ) {', // neblina baixa: enche a baixada e deixa a copa e o telhado de fora
+      '   float b = 1.0 - smoothstep( -0.5, clima[ 0 ].w, cameraPosition.y + vNevoa.y - clima[ 0 ].z );',
+      '   nf = max( nf, b * clima[ 0 ].y * ( 1.0 - exp( -nd * 0.03 ) ) );', '  }',
       '  gl_FragColor.rgb = mix( gl_FragColor.rgb, nevoaCor( vNevoa / max( nd, 0.001 ) ), nf );', ' }', '#endif'].join('\n');
     // O valor é um Float32Array: o three clona os uniforms por material, mas guarda ESTE por referência.
     for (var nome in THREE.ShaderLib) {
       var u = THREE.ShaderLib[nome].uniforms;
-      if (u && u.fogColor) u.nevoa = nevoa;
+      if (u && u.fogColor) { u.nevoa = nevoa; u.clima = clima; }
     }
   }
 
   /** Uniforms de um ShaderMaterial próprio que quer a névoa e a luz do jogo (com `fog: true`). */
   function uniformes(extra) {
     var u = {
-      fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 2 }, nevoa: nevoa,
+      fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 2 }, nevoa: nevoa, clima: clima,
       luzSol: luz.sol, luzCeu: luz.ceu, luzChao: luz.chao, solDir: luz.direcao, tempo: tempo,
     };
     for (var k in extra) u[k] = extra[k];
@@ -148,7 +202,7 @@ var Palco = (function () {
     P.hemisferio = new THREE.HemisphereLight(LUZ.ceu, LUZ.chao, LUZ.forcaCeu);
     P.cena.add(P.hemisferio);
     P.sol = new THREE.DirectionalLight(LUZ.sol, LUZ.forcaSol);
-    P.sol.position.copy(direcaoSol).multiplyScalar(60);
+    P.sol.position.copy(direcaoLuz).multiplyScalar(60);
     P.cena.add(P.sol);
     linear(LUZ.sol, LUZ.forcaSol / Math.PI, luz.sol.value);
     linear(LUZ.ceu, LUZ.forcaCeu / Math.PI, luz.ceu.value);
@@ -163,6 +217,25 @@ var Palco = (function () {
     window.addEventListener('resize', protegido(redimensionar, 'resize'));
     redimensionar();
     return true;
+  }
+
+  /** As três luzes da cena, em linear e já com a força: 9 números [sol, céu, chão]. */
+  function luzes(v) {
+    P.sol.color.setRGB(v[0], v[1], v[2]); P.sol.intensity = 1;
+    P.hemisferio.color.setRGB(v[3], v[4], v[5]); P.hemisferio.groundColor.setRGB(v[6], v[7], v[8]); P.hemisferio.intensity = 1;
+    for (var i = 0; i < 3; i++) { luz.sol.value[i] = v[i] / Math.PI; luz.ceu.value[i] = v[3 + i] / Math.PI; luz.chao.value[i] = v[6 + i] / Math.PI; }
+  }
+  /** De onde vem a luz (vetor unitário, do chão para ela). */
+  function apontar(x, y, z) {
+    if (Math.abs(direcaoLuz.x - x) + Math.abs(direcaoLuz.y - y) + Math.abs(direcaoLuz.z - z) < 1e-4) return;
+    direcaoLuz.set(x, y, z);
+    if (P.sombra) acertarEixos(); else P.sol.position.copy(direcaoLuz).multiplyScalar(60);
+  }
+  /** Até onde se enxerga: fração do alcance da qualidade e um teto em metros (chuva). */
+  function alcance(fracao, teto) { P.fracaoLonge = fracao; P.tetoLonge = teto; acertarNeblina(); }
+  function acertarNeblina() {
+    if (!P.cena) return;
+    P.cena.fog.far = Math.min(P.q.longe * P.fracaoLonge, P.tetoLonge); P.cena.fog.near = P.cena.fog.far * NEVOA_PERTO;
   }
 
   function redimensionar() {
@@ -181,7 +254,7 @@ var Palco = (function () {
 
   function aplicarQualidade(nome) {
     P.q = QUALIDADES[nome] || QUALIDADES.media;
-    if (P.cena) { P.cena.fog.far = P.q.longe; P.cena.fog.near = P.q.longe * NEVOA_PERTO; }
+    acertarNeblina();
     if (P.camera) { P.camera.far = P.q.longe + 5; P.camera.updateProjectionMatrix(); }
     redimensionar();
     acertarSombra();
@@ -226,6 +299,7 @@ var Palco = (function () {
     o.receiveShadow = true;
     o.castShadow = o.name !== 'chao' && !o.userData.semSombra;
   }
+  function acertarEixos() { eixoX.set(0, 1, 0).cross(direcaoLuz).normalize(); eixoY.copy(direcaoLuz).cross(eixoX); }
   function acertarSombra() {
     if (!P.renderer) return;
     var liga = P.querSombra && P.q.mapaSombra > 0;
@@ -241,21 +315,21 @@ var Palco = (function () {
       s.camera.near = 1; s.camera.far = 120;
       s.camera.updateProjectionMatrix();
       s.bias = -0.0006; s.normalBias = 0.05;
-      eixoX.set(0, 1, 0).cross(direcaoSol).normalize(); eixoY.copy(direcaoSol).cross(eixoX);
+      acertarEixos();
       P.cena.add(P.sol.target);
     } else {
       s.dispose(); s.map = null; // devolve a memória do mapa
-      P.sol.position.copy(direcaoSol).multiplyScalar(60); P.sol.target.position.set(0, 0, 0); P.sol.target.updateMatrixWorld();
+      P.sol.position.copy(direcaoLuz).multiplyScalar(60); P.sol.target.position.set(0, 0, 0); P.sol.target.updateMatrixWorld();
     }
   }
   function seguirComSombra() {
     if (P.quadroSombra++ % 30 === 0) P.cena.traverse(marcarSombra); // objetos novos entram em até meio segundo
     if (typeof Jogador === 'undefined') return;
     var p = Jogador.pos, ponto = 2 * MEIO / P.q.mapaSombra;
-    var a = Math.round(p.dot(eixoX) / ponto) * ponto, b = Math.round(p.dot(eixoY) / ponto) * ponto, c = p.dot(direcaoSol);
-    centro.set(0, 0, 0).addScaledVector(eixoX, a).addScaledVector(eixoY, b).addScaledVector(direcaoSol, c);
+    var a = Math.round(p.dot(eixoX) / ponto) * ponto, b = Math.round(p.dot(eixoY) / ponto) * ponto, c = p.dot(direcaoLuz);
+    centro.set(0, 0, 0).addScaledVector(eixoX, a).addScaledVector(eixoY, b).addScaledVector(direcaoLuz, c);
     P.sol.target.position.copy(centro); P.sol.target.updateMatrixWorld();
-    P.sol.position.copy(centro).addScaledVector(direcaoSol, 60);
+    P.sol.position.copy(centro).addScaledVector(direcaoLuz, 60);
   }
   /** Liga ou desliga a sombra em tempo real (preferência do jogador). Só aparece na qualidade alta. */
   function sombra(sim) { P.querSombra = !!sim; acertarSombra(); return P.sombra; }
@@ -285,6 +359,7 @@ var Palco = (function () {
   function aquecer() {
     if (!P.renderer || P.perdido) return;
     var mexidos = [];
+    for (var a = 0; a < preparos.length; a++) preparos[a]();
     P.cena.traverse(function (o) {
       if (o.visible && !(o.isInstancedMesh && !o.count) && !o.frustumCulled) return;
       mexidos.push(o, o.visible, o.frustumCulled, o.isInstancedMesh ? o.count : -1);
@@ -357,9 +432,14 @@ var Palco = (function () {
   }
 
   return {
-    direcaoSol: direcaoSol, NEVOA_GLSL: NEVOA_GLSL, uniformes: uniformes, preparar: preparar, aoDesenhar: aoDesenhar, sombra: sombra,
+    direcaoSol: direcaoSol, NEVOA_GLSL: NEVOA_GLSL, LUZES_GLSL: LUZES_GLSL,
+    // o clima escreve aqui (veja 53-clima.js)
+    nevoa: nevoa.value, clima: clima.value, ceuDados: ceuDados, luzes: luzes, apontar: apontar, alcance: alcance, LUZ: LUZ,
+    uniformes: uniformes, preparar: preparar, aoDesenhar: aoDesenhar, sombra: sombra,
     definirCeu: function (malha) { P.ceu = malha; },
     amostrar: amostrar,
+    /** `fn()` roda no fim do carregamento, antes de qualquer programa compilar: última hora de mexer em material. */
+    antesDeAquecer: function (fn) { preparos.push(fn); },
     criar: criar, aquecer: aquecer, desenhar: desenhar, medir: medir, zerarMedida: zerarMedida, escolher: escolher, modoTela: modoTela,
     materialLeve: materialLeve, info: info, redimensionar: redimensionar,
     get cena() { return P.cena; }, get camera() { return P.camera; }, get perdido() { return P.perdido; },
