@@ -441,6 +441,8 @@ var Vegetacao = (function () {
       for (i = 0; i < fora.length; i++) fora[i].visible = true;
       return r;
     };
+    W.sombraReal = function (v) { return Palco.sombra(v); };
+    W.passo = function (dt) { Sistemas.atualizar(dt); };
     W.ambienteAndar = function (x, z) { Jogador.posicionar(x, z, Jogador.rumo); };
     /** Cor média de 6 faixas horizontais da tela, lida no mesmo instante do desenho. */
     W.ambienteCores = function () {

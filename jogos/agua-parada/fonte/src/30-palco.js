@@ -8,10 +8,11 @@
 //   longe      distância em que a névoa fecha (m)
 //   capim      raio do capim (m); capimTeto = quantos tufos podem ir para a GPU de uma vez
 //   sombra     sombra do sol em tempo real: SEMPRE false aqui; só o jogador liga (Palco.sombra(true))
+//   mapaSombra lado do mapa dela quando ligada; 0 = esta qualidade não aceita
 var QUALIDADES = {
-  alta: { nome: 'alta', pr: 2, prCheia: 1.75, longe: 120, capim: 36, capimTeto: 4200, sombra: false },
-  media: { nome: 'media', pr: 1.5, prCheia: 1.3, longe: 95, capim: 28, capimTeto: 2000, sombra: false },
-  baixa: { nome: 'baixa', pr: 1, prCheia: 1, longe: 70, capim: 19, capimTeto: 700, sombra: false },
+  alta: { nome: 'alta', pr: 2, prCheia: 1.75, longe: 120, capim: 36, capimTeto: 4200, sombra: false, mapaSombra: 1024 },
+  media: { nome: 'media', pr: 1.5, prCheia: 1.3, longe: 95, capim: 28, capimTeto: 2000, sombra: false, mapaSombra: 0 },
+  baixa: { nome: 'baixa', pr: 1, prCheia: 1, longe: 70, capim: 19, capimTeto: 700, sombra: false, mapaSombra: 0 },
 };
 var ORDEM_QUALIDADE = ['baixa', 'media', 'alta'];
 var COR_NEBLINA = 0xa4aca5; // média da névoa: só o fundo antes de o céu existir
@@ -22,7 +23,7 @@ var AUTO_Q = { janelaMs: 2000, ruimMs: 20.5, boaMs: 17.6, janelasRuins: 2, janel
 var Palco = (function () {
   var P = {
     renderer: null, cena: null, camera: null, canvas: null, sol: null, hemisferio: null, ceu: null,
-    escolha: 'auto', q: QUALIDADES.media, tela: 'cabin', perdido: false, antialias: false, sombra: false,
+    escolha: 'auto', q: QUALIDADES.media, tela: 'cabin', perdido: false, antialias: false, sombra: false, querSombra: false, quadroSombra: 0,
     auto: { inicio: 0, soma: 0, n: 0, ruins: 0, boas: 0 },
     medida: { qps: 0, ms: 0, quadros: 0, desde: 0 },
   };
@@ -170,6 +171,7 @@ var Palco = (function () {
     if (P.cena) { P.cena.fog.far = P.q.longe; P.cena.fog.near = P.q.longe * NEVOA_PERTO; }
     if (P.camera) { P.camera.far = P.q.longe + 5; P.camera.updateProjectionMatrix(); }
     redimensionar();
+    acertarSombra();
   }
 
   /** 'auto' | 'alta' | 'media' | 'baixa' — a escolha do jogador (fica nas preferências). */
@@ -201,6 +203,50 @@ var Palco = (function () {
   /** Esquece a medida (depois de pausa ou menu, o 1º quadro chega com um dt enorme). */
   function zerarMedida() { P.auto.inicio = 0; P.medida.desde = 0; P.medida.quadros = 0; }
 
+  // ── sombra do sol em tempo real (opcional, só na qualidade alta) ─────────────────────────
+  // O chão já tem a sombra pintada do que é fixo (42-pedacos). Esta soma a de quem se mexe e a que as
+  // coisas fazem umas nas outras: um mapa só, 34 × 34 m em volta do jogador, que anda de ponto em ponto
+  // do mapa para a borda não tremer. Desenha tudo o que está perto mais uma vez: por isso é opcional.
+  var MEIO = 17, eixoX = new THREE.Vector3(), eixoY = new THREE.Vector3(), centro = new THREE.Vector3();
+  function marcarSombra(o) {
+    if (!o.isMesh || !o.material || !o.material.isMeshLambertMaterial) return;
+    o.receiveShadow = true;
+    o.castShadow = o.name !== 'chao' && !o.userData.semSombra;
+  }
+  function acertarSombra() {
+    if (!P.renderer) return;
+    var liga = P.querSombra && P.q.mapaSombra > 0;
+    if (liga === P.sombra) return;
+    P.sombra = liga; P.quadroSombra = 0;
+    P.renderer.shadowMap.enabled = liga;
+    P.renderer.shadowMap.type = THREE.PCFShadowMap;
+    P.sol.castShadow = liga;
+    var s = P.sol.shadow;
+    if (liga) {
+      s.mapSize.set(P.q.mapaSombra, P.q.mapaSombra);
+      s.camera.left = -MEIO; s.camera.right = MEIO; s.camera.top = MEIO; s.camera.bottom = -MEIO;
+      s.camera.near = 1; s.camera.far = 120;
+      s.camera.updateProjectionMatrix();
+      s.bias = -0.0006; s.normalBias = 0.05;
+      eixoX.set(0, 1, 0).cross(direcaoSol).normalize(); eixoY.copy(direcaoSol).cross(eixoX);
+      P.cena.add(P.sol.target);
+    } else {
+      s.dispose(); s.map = null; // devolve a memória do mapa
+      P.sol.position.copy(direcaoSol).multiplyScalar(60); P.sol.target.position.set(0, 0, 0); P.sol.target.updateMatrixWorld();
+    }
+  }
+  function seguirComSombra() {
+    if (P.quadroSombra++ % 30 === 0) P.cena.traverse(marcarSombra); // objetos novos entram em até meio segundo
+    if (typeof Jogador === 'undefined') return;
+    var p = Jogador.pos, ponto = 2 * MEIO / P.q.mapaSombra;
+    var a = Math.round(p.dot(eixoX) / ponto) * ponto, b = Math.round(p.dot(eixoY) / ponto) * ponto, c = p.dot(direcaoSol);
+    centro.set(0, 0, 0).addScaledVector(eixoX, a).addScaledVector(eixoY, b).addScaledVector(direcaoSol, c);
+    P.sol.target.position.copy(centro); P.sol.target.updateMatrixWorld();
+    P.sol.position.copy(centro).addScaledVector(direcaoSol, 60);
+  }
+  /** Liga ou desliga a sombra em tempo real (preferência do jogador). Só aparece na qualidade alta. */
+  function sombra(sim) { P.querSombra = !!sim; acertarSombra(); return P.sombra; }
+
   /** `fn(camera, qualidade)` roda logo antes de cada desenho, com a câmera já no lugar (corte de instâncias). */
   function aoDesenhar(fn) { antesDeDesenhar.push(fn); }
 
@@ -211,6 +257,7 @@ var Palco = (function () {
     for (var i = 0; i < antesDeDesenhar.length; i++) {
       try { antesDeDesenhar[i](P.camera, P.q); } catch (e) { if (window.console && console.warn) console.warn('[desenhar]', e && e.message ? e.message : e); }
     }
+    if (P.sombra) seguirComSombra();
     P.renderer.render(P.cena, P.camera);
   }
 
@@ -270,7 +317,7 @@ var Palco = (function () {
   }
 
   return {
-    direcaoSol: direcaoSol, NEVOA_GLSL: NEVOA_GLSL, uniformes: uniformes, preparar: preparar, aoDesenhar: aoDesenhar,
+    direcaoSol: direcaoSol, NEVOA_GLSL: NEVOA_GLSL, uniformes: uniformes, preparar: preparar, aoDesenhar: aoDesenhar, sombra: sombra,
     definirCeu: function (malha) { P.ceu = malha; },
     amostrar: amostrar,
     criar: criar, desenhar: desenhar, medir: medir, zerarMedida: zerarMedida, escolher: escolher, modoTela: modoTela,

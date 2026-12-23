@@ -72,6 +72,30 @@ var Pedacos = (function () {
 
   function v3(c) { return 'vec3( ' + c[0].toFixed(4) + ', ' + c[1].toFixed(4) + ', ' + c[2].toFixed(4) + ' )'; }
 
+  var LUZ_COM_SOMBRA = [
+    '#include <lights_fragment_end>',
+    'vec2 som = texture2D( texSombra, vXZ * ' + (1 / (TAM * LADO)).toFixed(8) + ' ).rg;',
+    'reflectedLight.directDiffuse *= ( 1.0 - som.r * 0.94 ) * ( 1.0 - som.g * 0.25 );',
+    'reflectedLight.indirectDiffuse *= 1.0 - som.g * 0.55;',
+  ].join('\n');
+
+  /**
+   * Faz um material Lambert PRÓPRIO de coisa deitada no chão (asfalto, calçada, poça) receber a sombra
+   * pintada. Não use nos materiais de Malhas: parede e copa ficariam na sombra que elas mesmas fazem.
+   * Chame antes do primeiro desenho do material.
+   */
+  function receberSombra(material) {
+    material.onBeforeCompile = function (sh) {
+      sh.uniforms.texSombra = { value: S.tex };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vXZ;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texSombra;\nvarying vec2 vXZ;')
+        .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
+    };
+    material.customProgramCacheKey = function () { return 'recebe-sombra-1'; };
+    return material;
+  }
+
   function materialDoChao() {
     var m = new THREE.MeshLambertMaterial({ vertexColors: true });
     m.name = 'chao';
@@ -98,13 +122,7 @@ var Pedacos = (function () {
           'vec3 ro = ' + v3(LIN.rocha) + ' * ( 0.20 + 0.8 * d1.b + 0.8 * d2.b );',
           'diffuseColor.rgb = mix( mix( gr, te, pTerra ), ro, pRocha ) * vColor.rgb * ( 0.82 + 0.36 * man );',
         ].join('\n'))
-        .replace('#include <lights_fragment_end>', [
-          '#include <lights_fragment_end>',
-          'vec2 som = texture2D( texSombra, vXZ * ' + (1 / (TAM * LADO)).toFixed(8) + ' ).rg;',
-          'reflectedLight.directDiffuse *= 1.0 - som.r * 0.94;',
-          'reflectedLight.indirectDiffuse *= 1.0 - som.g * 0.55;',
-          'reflectedLight.directDiffuse *= 1.0 - som.g * 0.25;',
-        ].join('\n'));
+        .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
     };
     m.customProgramCacheKey = function () { return 'chao-1'; };
     return m;
@@ -218,7 +236,7 @@ var Pedacos = (function () {
       var nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
       var chao = alturaNaGrade(c.ped, (ax + ex + fx) / 3, (az + ez + fz) / 3);
       ay = Math.max(0, ay - chao); ey = Math.max(0, ey - chao); fy = Math.max(0, fy - chao);
-      if (ay + ey + fy < 0.02) continue; // enterrado
+      if (ay < 0.15 && ey < 0.15 && fy < 0.15) continue; // enterrado ou rente ao chão (estrada, calçada)
       if (nx * d.x + ny * d.y + nz * d.z > 0) { // só as faces voltadas para o sol: cada raio conta uma vez
         triangulo(bx, bz, 0, (ax - kx * ay - ox) * K, (az - kz * ay - oz) * K, (ex - kx * ey - ox) * K, (ez - kz * ey - oz) * K, (fx - kx * fy - ox) * K, (fz - kz * fy - oz) * K, 1, 0.5);
       }
@@ -544,7 +562,7 @@ var Pedacos = (function () {
       if (!P.pronto) return;
       var p = Jogador.pos;
       seguir(p.x, p.z);
-      // sombra pendente antes de gerar o próximo: nunca os dois no mesmo quadro
+      // primeiro a sombra do pedaço que já nasceu; o próximo pedaço só começa com a fila dela vazia
       if (!pintarAlgum(1.5)) gerarAlgum(ORC_MS);
     },
     descartar: soltarTudo,
@@ -557,7 +575,7 @@ var Pedacos = (function () {
     pronto: function (cx, cz) { return !!P.ativos[chave(cx, cz)]; },
     preparar: preparar, vagaDe: vagaDe, naVista: naVista, enviar: enviar,
     /** Pesos e cor do chão em (x, z, altura, inclinação). O objeto devolvido é reaproveitado: leia logo. */
-    chaoEm: chaoEm, sombraEm: sombraEm,
+    chaoEm: chaoEm, sombraEm: sombraEm, receberSombra: receberSombra,
     get texSombra() { return S.tex; }, get periodoSombra() { return TAM * LADO; },
     get lotes() { return lotes; },
     /** Joga tudo fora e gera de novo em volta de (x, z). Só fora do laço (testes, mudança no mapa). */

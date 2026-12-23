@@ -222,6 +222,7 @@ var Mundo = (function () {
         '  float h2 = peso * ( 0.0 + 0.12 * a3 + 0.035 * a2 + 0.012 * r( vec2( az * 7.0, 0.9 ) ) ) + 0.004;',
         '  float w = 0.0016;',
         '  float m1 = smoothstep( h1 + w, h1 - w, alt ), m2 = smoothstep( h2 + w, h2 - w, alt );',
+        '  float existe = smoothstep( 0.03, 0.14, peso ); m1 *= existe; m2 *= existe;', // sem isto sobra um risco no horizonte sul
         '  vec3 base = nevoaCor( normalize( vec3( d.x, 0.0, d.z ) ) );',
         '  float cova = r( vec2( az * 1.3, alt * 3.0 ) );', // encostas e vales na silhueta
         '  c = mix( c, mix( base, vec3( 0.40, 0.48, 0.56 ), ( 0.22 + 0.5 * clamp( alt / h1, 0.0, 1.0 ) ) * ( 0.8 + 0.4 * cova ) ), m1 );',

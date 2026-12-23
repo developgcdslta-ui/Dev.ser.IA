@@ -45,6 +45,18 @@ for (const q of ['alta', 'media', 'baixa']) {
   conferir(d <= TETO[q][0] && t <= TETO[q][1] && n <= TETO[q][2] && n > 50, `${q}: ${d} chamadas, ${t} triângulos, ${n} tufos (teto ${TETO[q].join(' / ')})`, { d, t, n });
 }
 
+console.log('\n— Sombra em tempo real (opcional)');
+const real = await jogo.pg(() => {
+  const t = window.__aguaParada.teste, W = window.__PULSY_TEST__, r = {}, olhar = () => { t.olharPara(0.15, 0.1, 3); return window.__aguaParada.info(); };
+  t.teleportar(-697, 575);
+  t.qualidade('media'); r.naMedia = W.sombraReal(true);
+  t.qualidade('alta'); r.naAlta = W.ambiente().sombraReal; const com = olhar();
+  r.desligou = W.sombraReal(false) === false; const sem = olhar();
+  return Object.assign(r, { com: [com.desenhos, com.triangulos, com.texturas], sem: [sem.desenhos, sem.triangulos, sem.texturas] });
+});
+conferir(real.naMedia === false && real.naAlta === true && real.desligou, 'a escolha do jogador só vale na qualidade alta', real);
+conferir(real.com[0] > real.sem[0] && real.com[2] > real.sem[2], `ligada custa ${real.com[0] - real.sem[0]} chamadas e ${real.com[1] - real.sem[1]} triângulos; desligada, devolve a memória`, real);
+
 console.log('\n— Andar 600 m');
 await T('qualidade', 'media');
 await T('teleportar', -760, 300);
