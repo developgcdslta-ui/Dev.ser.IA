@@ -1,5 +1,9 @@
-// A tela da mochila e a do saque: uma folha de papel da mineradora por cima do jogo parado. Feita para o polegar:
-// tocar escolhe, os botões grandes agem, arrastar a arma até um atalho a põe lá. Plano 40 §5 (só tela cheia).
+// A tela da mochila, a do saque e a do baú: uma folha de papel da mineradora por cima do jogo parado. Feita para o
+// polegar: tocar escolhe, os botões grandes agem, arrastar a arma até um atalho a põe lá. Plano 40 §5 (só tela cheia).
+//   Fabricar   uma aba da folha: categoria, receita, ingredientes e o botão (segurar repete). A conta é da Fabricacao (59).
+//   Baú        { bau: { titulo, carga, itens: [[id, qtd, balas?], …], mudou() } }: mochila de um lado, baú do outro.
+// As listas longas rolam com o dedo pelo próprio navegador (touch-action: pan-y): quando ele começa a rolar, manda
+// `pointercancel` e o toque deixa de ser escolha.
 //
 // O DOM nasce uma vez, ao carregar; abrir só preenche o que mudou. Os desenhos dos itens são símbolos SVG feitos
 // por código (`Icones`), um por item ou por família com a cor trocada, e servem também ao HUD.
@@ -147,6 +151,10 @@ var Icones = (function () {
     machado: function () { return arma('<g transform="rotate(-10 32 16)">' + p('M3 15h50v5H3z', CABO) + p('M44 12c-2-6 0-9 2-10 4 3 10 3 14 1 2 8 2 16 0 24-5-4-10-5-14-5z', ACO2) + p('M59 5c1.500 7 1.500 14 0 20', '', ' stroke="rgba(255,255,255,.6)" stroke-width="1.800"') + '</g>'); },
     maos: function () { return p('M20 12h6V6h4v7h2V4h4v9h2V6h4v8h2V9h4v13c0 5-5 8-12 8-6 0-9-3-12-7l-6-8 3-2z', '#c08a62'); },
   };
+  // Onde se fabrica: a fogueira, a mesa de madeira com morsa e a mesa de aço com a engrenagem.
+  D.fogueira = function () { return p('M5 30l27 5M35 30L8 35', '', ' stroke-width="6.500"') + p('M5 30l27 5M35 30L8 35', '', ' stroke="#8a5c34" stroke-width="3.400"') + p('M20 3c1 6 9 9 9 18 0 6-4 9.500-9 9.500S11 27 11 21c0-4 2-6 3.500-8.500 1 1.500 1.500 2.500 2.500 3C18.500 12 18 7 20 3z', '#d9661f') + p('M20.500 15c0 4 4 5 4 9.500 0 3-2 4.500-4.500 4.500s-4.500-1.500-4.500-4.500c0-2 1-3 2-4 .5 1 1 1.500 1.500 1.500 1-2 .5-4.500 1.500-7z', '#f0c44c', FINO); };
+  D.bancada = function () { return p('M7 21h5v15H7zM28 21h5v15h-5z', '#8a5c34') + p('M12 29h16', '', ' stroke-width="2.600"') + r(3, 16, 34, 6, '#b98a55', 1) + p('M7 19h10M21 19.500h12', '', FINO) + p('M8 16v-4h4V8h5v8zM19 16V8h4v8z', '#7f8a8c') + p('M23 11.500h8M31 8.500v6', '', ' stroke-width="2.200"'); };
+  D['bancada-mecanica'] = function () { var s = '', i; for (i = 0; i < 8; i++) s += '<rect x="12" y="1.500" width="4" height="5" rx=".6" fill="#d0902c" stroke-width="1.300" transform="rotate(' + i * 45 + ' 14 9)"/>'; return s + c(14, 9, 5.6, '#d0902c') + c(14, 9, 2, '#1b211c', SEM) + p('M27 16V6h4V3h4v13z', '#a83f26') + p('M5 22h6v14H5zM29 22h6v14h-6z', '#59636a') + r(11, 24, 18, 8, '#7c888d') + p('M17 28h6', '', ' stroke-width="2"') + r(2.5, 16, 35, 6, '#98a2a4', 1); };
   D['garrafa-incendiaria'] = function () { return garrafa('#d0902c', '#e2dcc6', 0) + p('M20 3c3-3 1-4 4-6', '#ecb23c'); };
   D.granada = function () { return p('M16 9h8v4h-8z', '#8c9088') + p('M24 9c5 0 7 4 7 9', '', ' stroke-width="2.400"') + p('M9 23c0-6 5-10 11-10s11 4 11 10-5 13-11 13S9 29 9 23z', '#5f6b45') + p('M9.500 21h21M10 28h20M16 14c-1 7-1 15 0 21M24 14c1 7 1 15 0 21', '', FINO); };
   D['isca-sonora'] = function () { return D.despertador() + p('M3 12c-2 5-2 13 0 18M37 12c2 5 2 13 0 18', '', ' stroke="#d9861f" stroke-width="2.400"'); };
@@ -176,9 +184,97 @@ var Mochila = (function () {
   var COLUNAS = 6, CELAS = 36, ARRASTAR = 12;              // 30 pilhas na mochila + 4 atalhos + folga para a roupa
   var ABAS = [null, { comida: 1, agua: 1 }, { remedio: 1 }, { arma: 1, municao: 1 }, { material: 1, peca: 1, ferramenta: 1, chave: 1, roupa: 1 }];
   var BARRAS = ['vida', 'fome', 'sede', 'folego'], ICONE_ESTADO = { sangramento: 'ferida', enjoo: 'enjoo', fratura: 'perna', peso: 'mochila', fome: 'fome', sede: 'sede' };
+  var FAB = 5, ABA_ICONE = ['agua-limpa', 'atadura', 'madeira', 'martelo', 'besta', 'municao-9mm'];   // a aba Fabricar e o desenho de cada categoria
+  var SEGURA = 380, RITMO = [620, 460, 340, 260];          // ms: segurar no baú abre o "quantos"; a 1ª, 2ª, … vez de quem segura Fabricar
+  var VOLTA = 125.7;                                       // comprimento do anel (raio 20)
+  var ROT = {
+    'pt-BR': {
+      fabricar: 'Fabricar', abas: ['Comida', 'Remédio', 'Material', 'Equipamento', 'Armas', 'Munição'], inteiro: ['Água e comida', 'Remédio', 'Material', 'Equipamento', 'Arma', 'Munição'],
+      soDa: 'Só o que dá para fazer', nada: 'Nada daqui dá para fazer agora', nadaTexto: 'Desmarque o filtro para ver o que falta em cada receita.',
+      obra: 'Modo construção', obraTexto: 'Parede, porta, telhado, baú', obraMartelo: 'Precisa de martelo na mochila',
+      da: 'Dá para fazer', falta: 'Falta', faltaN: 'falta {n}', rende: 'Rende {n}', tenho: 'você tem {n}', leva: 'Leva {n} min', sao: 'são {n}',
+      postos: { maos: 'Mãos', fogueira: 'Fogueira', bancada: 'Bancada', 'bancada-mecanica': 'Bancada mecânica' }, perto: 'aqui perto', longe: 'longe daqui', acesa: 'acesa, aqui perto', apagada: 'nenhuma acesa aqui', qualquer: 'em qualquer lugar', gerador: 'com gerador: metade do tempo',
+      temF: 'não se gasta', faltaF: 'falta', pede: 'Pede {n}', com: 'Com {n}', feito: 'Feito: {n}', segure: 'Segure para fazer mais', baus: 'Os baús do terreno entram na conta',
+      motivos: { perigo: 'Tem Afogado atrás de você', bancada: 'Precisa de {n} por perto', ferramenta: 'Falta a ferramenta: {n}', vestido: 'Está no seu corpo: tire para usar', itens: 'Falta {n}', 'ja-tem': 'Só se leva uma arma de cada', peso: 'Não cabe: peso demais', espaco: 'Não cabe: mochila cheia', desconhecida: 'Ainda não' },
+      mochila: 'Mochila', bau: 'Baú', materiais: 'Guardar materiais', quantos: 'Escolher quantos', bauVazio: 'Vazio. Toque numa coisa da mochila para guardar aqui.', mochilaVazia: 'Não sobrou nada na mochila.', dica: 'Toque passa a pilha. Segure para escolher quantos.', dicaQ: 'Toque no que quer dividir',
+      cheio: 'Aqui não cabe mais', semMaterial: 'Nenhum material na mochila', fixo: 'Isso fica com você', paraBau: 'No baú: {n}', paraMochila: 'Na mochila: {n}', guarda: 'Guardar {n}', pega: 'Pegar {n}', de: 'de {n}', metade: 'Metade', tudo: 'Tudo', menos: 'Menos', mais: 'Mais',
+    },
+    en: {
+      fabricar: 'Craft', abas: ['Food', 'Medicine', 'Material', 'Gear', 'Weapons', 'Ammo'], inteiro: ['Water and food', 'Medicine', 'Material', 'Gear', 'Weapon', 'Ammo'],
+      soDa: 'Only what I can make', nada: 'Nothing here can be made right now', nadaTexto: 'Untick the filter to see what each recipe is missing.',
+      obra: 'Build mode', obraTexto: 'Walls, doors, roof, chest', obraMartelo: 'Needs a hammer in the backpack',
+      da: 'Ready to make', falta: 'Missing', faltaN: '{n} short', rende: 'Makes {n}', tenho: 'you have {n}', leva: 'Takes {n} min', sao: 'it is {n}',
+      postos: { maos: 'Bare hands', fogueira: 'Campfire', bancada: 'Workbench', 'bancada-mecanica': 'Machine bench' }, perto: 'right here', longe: 'not nearby', acesa: 'lit, right here', apagada: 'none lit here', qualquer: 'anywhere', gerador: 'generator on: half the time',
+      temF: 'not used up', faltaF: 'missing', pede: 'Needs {n}', com: 'With {n}', feito: 'Made: {n}', segure: 'Hold to keep making', baus: 'Chests on this lot count too',
+      motivos: { perigo: 'A Drowned is after you', bancada: 'Needs nearby: {n}', ferramenta: 'Missing tool: {n}', vestido: 'You are wearing it: take it off first', itens: 'Missing {n}', 'ja-tem': 'You can carry one of each weapon', peso: 'No room: too heavy', espaco: 'No room: backpack full', desconhecida: 'Not yet' },
+      mochila: 'Backpack', bau: 'Chest', materiais: 'Store materials', quantos: 'Choose how many', bauVazio: 'Empty. Tap something in the backpack to store it here.', mochilaVazia: 'Nothing left in the backpack.', dica: 'Tap moves the stack. Hold to choose how many.', dicaQ: 'Tap what you want to split',
+      cheio: 'No more room here', semMaterial: 'No materials in the backpack', fixo: 'That stays with you', paraBau: 'In the chest: {n}', paraMochila: 'In the backpack: {n}', guarda: 'Store {n}', pega: 'Take {n}', de: 'of {n}', metade: 'Half', tudo: 'All', menos: 'Less', mais: 'More',
+    },
+    es: {
+      fabricar: 'Fabricar', abas: ['Comida', 'Remedio', 'Material', 'Equipo', 'Armas', 'Munición'], inteiro: ['Agua y comida', 'Remedio', 'Material', 'Equipo', 'Arma', 'Munición'],
+      soDa: 'Solo lo que puedo hacer', nada: 'Nada de aquí se puede hacer ahora', nadaTexto: 'Desmarca el filtro para ver qué falta en cada receta.',
+      obra: 'Modo construcción', obraTexto: 'Pared, puerta, techo, baúl', obraMartelo: 'Necesita un martillo en la mochila',
+      da: 'Se puede hacer', falta: 'Falta', faltaN: 'falta {n}', rende: 'Rinde {n}', tenho: 'tienes {n}', leva: 'Tarda {n} min', sao: 'son las {n}',
+      postos: { maos: 'Manos', fogueira: 'Fogata', bancada: 'Banco', 'bancada-mecanica': 'Banco mecánico' }, perto: 'aquí cerca', longe: 'lejos de aquí', acesa: 'encendida, aquí cerca', apagada: 'ninguna encendida', qualquer: 'en cualquier lugar', gerador: 'con generador: mitad del tiempo',
+      temF: 'no se gasta', faltaF: 'falta', pede: 'Pide {n}', com: 'Con {n}', feito: 'Hecho: {n}', segure: 'Mantén pulsado para hacer más', baus: 'Los baúles del terreno también cuentan',
+      motivos: { perigo: 'Un Ahogado te persigue', bancada: 'Necesita cerca: {n}', ferramenta: 'Falta la herramienta: {n}', vestido: 'Lo llevas puesto: quítatelo primero', itens: 'Falta {n}', 'ja-tem': 'Solo se lleva un arma de cada', peso: 'No cabe: demasiado peso', espaco: 'No cabe: mochila llena', desconhecida: 'Todavía no' },
+      mochila: 'Mochila', bau: 'Baúl', materiais: 'Guardar materiales', quantos: 'Elegir cuántos', bauVazio: 'Vacío. Toca algo de la mochila para guardarlo aquí.', mochilaVazia: 'No quedó nada en la mochila.', dica: 'Tocar pasa la pila. Mantén para elegir cuántos.', dicaQ: 'Toca lo que quieres dividir',
+      cheio: 'Aquí no cabe más', semMaterial: 'Ningún material en la mochila', fixo: 'Eso se queda contigo', paraBau: 'En el baúl: {n}', paraMochila: 'En la mochila: {n}', guarda: 'Guardar {n}', pega: 'Tomar {n}', de: 'de {n}', metade: 'Mitad', tudo: 'Todo', menos: 'Menos', mais: 'Más',
+    },
+  };
+  // `12k` = 12 px na tela de 411 de altura, crescendo com ela (a casca chama isso de calc(12px*var(--k))).
+  var CSS = ('#mochila.mochila .m-folha.fabricar>.m-grade,.m-folha.fabricar>.m-detalhe,.m-folha.fabricar>.m-lado,.m-fab{display:none}#mochila.mochila .m-folha.fabricar>.m-fab{display:grid}'
+    + '.m-abas button.fab{flex:1.62;margin-left:4k;display:flex;align-items:center;justify-content:center;gap:5k}.m-abas .fab .it{width:26k;height:26k}'
+    // fabricar: categorias, lista, detalhe
+    + '.m-fab{grid-column:1/4;min-height:0;grid-template-columns:max(84px,86k) minmax(0,1fr) minmax(0,1.26fr);grid-template-rows:minmax(0,1fr);gap:0 12k}'
+    + '.f-cats{display:flex;flex-direction:column;gap:4k;min-height:0}'
+    + '#mochila .f-cats button{position:relative;flex:1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:max(12px,12k);line-height:1.05;border-radius:3px;background:rgba(255,250,232,.34);box-shadow:inset 0 0 0 1px rgba(27,33,28,.28);color:#4d4a35}'
+    + '.f-cats .it{width:46k;height:27k}#mochila .f-cats .atual{background:var(--tinta);color:var(--papel);box-shadow:0 0 0 2px var(--placa)}.f-cats .atual .it{filter:drop-shadow(0 0 .8px #efe6cc) drop-shadow(0 0 .8px #efe6cc)}'
+    + '.f-cats b{position:absolute;right:2px;top:2px;min-width:1.45em;padding:0 3px;text-align:center;font-size:max(12px,12k);line-height:1.3;background:var(--placa);color:var(--tinta);border-radius:2px}.f-cats b:empty{display:none}'
+    + '.f-meio{display:flex;flex-direction:column;min-height:0;min-width:0}'
+    + '#mochila .f-filtro{flex:none;display:flex;align-items:center;gap:9k;height:44px;font-size:max(12px,15k);text-align:left;padding:0 4px 0 2px}'
+    + '.f-filtro s{flex:none;width:24k;height:24k;border:2.5px solid currentColor;border-radius:3px;position:relative}.f-filtro.liga s::after{content:"";position:absolute;left:28%;top:2%;width:30%;height:64%;border:solid var(--alerta);border-width:0 4px 4px 0;transform:rotate(40deg)}'
+    + '.f-lista,.b-grade{touch-action:pan-y;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-padding:3px 0 16px}.f-lista::-webkit-scrollbar,.b-grade::-webkit-scrollbar{display:none}#mochila .f-lista button,#mochila .b-grade button{touch-action:pan-y}'
+    + '.f-lista{flex:1;min-height:0;display:flex;flex-direction:column;gap:4k;padding:2px 2px 12k;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}'
+    + '#mochila .f-linha{position:relative;flex:none;min-height:54k;display:grid;grid-template-columns:48k minmax(0,1fr) auto;gap:0 9k;align-items:center;padding:3k 8k 3k 6k;text-align:left;background:rgba(255,250,232,.42);box-shadow:inset 0 0 0 1px rgba(27,33,28,.32);border-radius:2px}'
+    + '.f-linha .it{width:100%;height:40k}.f-linha span{display:block;font-size:16k;line-height:1.08;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.f-linha small{display:block;margin-top:2px;font-size:max(12px,12.5k);line-height:1.15;font-weight:700;color:var(--alerta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + '.f-linha.pode small{color:#2f5a3c}.f-linha b{min-width:1.7em;padding:2px 5px;background:var(--tinta);color:var(--papel);font-size:max(12px,15k);line-height:1.2;text-align:center}#mochila .f-linha.nao{background:rgba(255,250,232,.16);box-shadow:inset 0 0 0 1px rgba(27,33,28,.2)}.f-linha.nao .it,.f-linha.nao span{opacity:.62}'
+    + '#mochila .f-linha.sel{background:#fffaea;box-shadow:inset 0 0 0 3px var(--tinta),0 0 0 2px var(--placa)}.f-linha.sel .it,.f-linha.sel span{opacity:1}'
+    + '#mochila .f-obra{background:var(--tinta);color:var(--papel);box-shadow:none;overflow:hidden}.f-obra::after{content:"";position:absolute;right:0;top:0;bottom:0;width:30k;background:repeating-linear-gradient(-55deg,var(--tinta) 0 9px,var(--placa) 9px 18px)}.f-obra .it{filter:drop-shadow(0 0 .8px #efe6cc) drop-shadow(0 0 .8px #efe6cc)}#mochila .f-obra small{color:var(--placa)}#mochila .f-obra.apagado{opacity:.62}#mochila .f-obra.apagado small{color:#f0b7a6}.f-obra.apagado::after{filter:grayscale(1)}'
+    + '.f-nada{margin:auto 0;padding:0 10k}#mochila .f-nada p{margin-top:6k;font:500 max(12px,14k)/1.35 system-ui,Roboto,sans-serif}'
+    + '.f-det{display:flex;flex-direction:column;min-height:0;min-width:0;border-left:1px dotted rgba(27,33,28,.5);padding:2px 0 0 13k}.f-det .m-ficha{align-items:flex-start}.f-det .m-efeitos{margin-top:5k;flex-wrap:nowrap;overflow:hidden}.f-det .m-efeitos li{white-space:nowrap}.f-det .m-foto{position:relative}'
+    + '.f-usa{display:grid;gap:5k;margin-top:10k}.f-ing{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;padding:6k 2px 4k;background:rgba(255,250,232,.5);box-shadow:inset 0 0 0 1px rgba(27,33,28,.32);border-radius:2px;text-align:center}'
+    + '.f-ing .it{width:38k;height:34k}.f-ing b{margin-top:2px;font-size:16k;line-height:1.15;font-variant-numeric:tabular-nums}.f-ing b s{text-decoration:none;opacity:.6;font-weight:700}.f-ing span{font-size:max(12px,12k);line-height:1.05;min-height:2.1em;display:flex;align-items:center}'
+    + '.f-ing.nao{background:rgba(168,63,38,.1);box-shadow:inset 0 0 0 2px var(--alerta)}.f-ing.nao b{color:var(--alerta)}.f-ing em{position:absolute;right:0;top:0;padding:1px 5px;background:var(--alerta);color:#fff;font-style:normal;font-size:max(12px,12k);line-height:1.25;border-radius:0 2px 0 2px}'
+    + '.f-usa.falta .f-ing{padding-top:max(19px,19k)}.f-usa.falta .it{height:28k}.f-ing em{left:0;text-align:center;border-radius:2px 2px 0 0!important}'
+    + '.f-pede{display:flex;gap:12k;margin-top:9k;min-height:36k}.f-pede div{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6k;font-size:max(12px,13k);line-height:1.1}.f-pede .it{flex:none;width:32k;height:32k}.f-pede .ic{flex:none;font-size:24k}'
+    + '.f-pede small{display:block;font-size:max(12px,12k);line-height:1.1;font-weight:600;color:#4d4a35}.f-pede .ok small{color:#2f5a3c}.f-pede .nao{color:var(--alerta)}.f-pede .nao small{color:inherit}.f-pede .nao .it{opacity:.6}'
+    + '.f-corpo{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}.f-corpo>*{flex:none}#mochila .f-fala{margin-top:10k;font:italic 500 max(12px,13k)/1.3 system-ui,Roboto,sans-serif;color:#4d4a35}#mochila .m-nota.bem{color:#2f5a3c}.m-abas .fab i{margin-left:0;top:-.35em}#mochila .f-det .m-nota{margin-top:0}'
+    + '.f-pe{display:grid;grid-template-columns:minmax(0,1fr) 196k;gap:16k;align-items:center}.f-pe .m-peso{margin:0}'
+    + '#mochila .f-fazer{position:relative;height:56k;min-height:46px;border:3px solid var(--tinta);border-radius:6px;background:var(--placa);font-size:20k;display:flex;align-items:center;justify-content:center;gap:9k}#mochila .f-fazer.apagado{background:none;opacity:.45}#mochila .f-fazer.apertado{background:var(--tinta)!important}'
+    + '.f-anel{position:relative;width:38k;height:38k;flex:none}.f-anel .roda{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:5}.f-anel circle{stroke:rgba(27,33,28,.22)}.f-anel circle+circle{stroke:var(--placa);stroke-dasharray:125.7;stroke-dashoffset:125.7}.f-fazer.apertado .f-anel circle{stroke:rgba(240,233,212,.25)}.f-fazer.apertado .f-anel circle+circle{stroke:var(--placa)}.f-anel .it{position:absolute;left:21%;top:21%;width:58%;height:58%}'
+    + '.f-mais{position:absolute;left:50%;top:-6px;transform:translateX(-50%);padding:1px 7px;background:#2f5a3c;color:#fff;font-size:17k;line-height:1.2;border-radius:3px;opacity:0;pointer-events:none}.f-mais.a{animation:f-sobe-a .9s ease-out}.f-mais.b{animation:f-sobe-b .9s ease-out}@keyframes f-sobe-a{0%{opacity:0;top:24px}25%,60%{opacity:1}100%{opacity:0;top:-14px}}@keyframes f-sobe-b{0%{opacity:0;top:24px}25%,60%{opacity:1}100%{opacity:0;top:-14px}}'
+    // baú: dois lados
+    + '.m-bau{position:absolute;inset:0;display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8k 27k;padding:15k calc(12k + env(safe-area-inset-right)) 10k calc(12k + env(safe-area-inset-left));background-color:var(--papel);background-image:var(--fibra),radial-gradient(ellipse 260px 170px at 97% 98%,rgba(92,70,30,.32),transparent 72%),radial-gradient(ellipse 360px 110px at 6% 103%,rgba(60,80,62,.4),transparent 74%),linear-gradient(rgba(255,250,230,.25),rgba(120,98,54,.16))}'
+    + '.m-bau::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(-55deg,var(--tinta) 0 13px,var(--placa) 13px 26px);opacity:.92}.m-bau::after{content:"";position:absolute;left:50%;top:20k;bottom:12k;border-left:1px dotted rgba(27,33,28,.55)}'
+    + '#mochila.bau .m-bau{display:grid;animation:m-entrar .14s ease-out}.b-topo{display:flex;align-items:center;gap:14k;min-width:0;min-height:44px}.b-topo>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between}#mochila .b-topo h2{font-size:23k;white-space:nowrap}.b-topo b{font-size:max(12px,15k)}'
+    + '#mochila .b-topo .trilho{flex:none;width:100%;height:10k;margin-top:4px}.b-topo u{position:absolute;left:83.33%;top:0;bottom:0;width:2px;background:var(--alerta)}.b-topo .cheio b{color:var(--alerta)}.b-topo .cheio .trilho i{--c:repeating-linear-gradient(-55deg,var(--alerta) 0 6px,#6e2415 6px 12px)}#mochila .b-topo .m-fechar{flex:none;width:118k}'
+    + '.b-grade{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:max(48px,(100% - 12k)/4);align-content:start;gap:4k;min-height:0;padding:3px;margin:0 -3px}.b-grade.muito{grid-auto-rows:max(48px,(100% - 12k)/4.4);-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}#mochila .b-grade .m-cela{min-height:0}.b-grade .m-cela.fixo .it{opacity:.4}.b-grade .m-cela.chegou{animation:b-chegou .5s ease-out}@keyframes b-chegou{0%{background:var(--placa)}100%{background:rgba(255,250,232,.42)}}'
+    + '#mochila .b-vazio{position:absolute;left:8%;right:8%;top:76k;padding:8k 12k;background:var(--papel);text-align:center;font:600 max(12px,14k)/1.35 system-ui,Roboto,sans-serif}'
+    + '.b-pe{display:flex;align-items:center;gap:8k;min-width:0}#mochila .b-pe button{flex:none;height:50k;min-height:44px;padding:0 14k;border:2px solid var(--tinta);border-radius:4px;font-size:16k;line-height:1.05}#mochila .b-pe .forte{background:var(--placa)}#mochila .b-pe .liga{background:var(--tinta);color:var(--papel);box-shadow:0 0 0 3px var(--placa)}#mochila .b-pe .m-nota{flex:1;min-width:0;margin:0;padding:0}#mochila .b-pe .m-nota.viva{font-size:max(12px,14k)}'
+    // quantos
+    + '.m-quantos{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,12,10,.5);z-index:3}.m-quantos.aberto{display:flex}.q-caixa{width:min(92vw,470k);padding:16k 18k;background-color:var(--papel);background-image:var(--fibra),linear-gradient(rgba(255,250,230,.35),rgba(120,98,54,.12));box-shadow:0 0 0 3px var(--tinta),0 10px 30px rgba(0,0,0,.5);animation:m-entrar .12s ease-out}'
+    + '.q-caixa .m-ficha{justify-content:flex-start}.q-caixa .m-ficha>div{flex:1}.q-n{flex:none;font-size:38k;line-height:1;font-variant-numeric:tabular-nums;text-align:right}.q-n small{display:block;font-size:max(12px,13k);color:#4d4a35}'
+    + '.q-regua{display:grid;grid-template-columns:52k minmax(0,1fr) 52k;gap:12k;align-items:center;margin:12k 0}#mochila .q-regua>button{height:48k;min-width:44px;min-height:44px;border:2px solid var(--tinta);border-radius:4px;font-size:28k;line-height:1}#mochila .q-regua .q-corre{position:relative;width:100%;border:0;height:48k;min-height:44px}#mochila .q-corre.apertado{background:none!important}#mochila .q-corre .trilho{position:absolute!important;left:0;right:0;top:50%;margin-top:-7px;height:14px!important}.q-corre u{position:absolute;top:50%;width:26px;height:34px;margin:-17px 0 0 -13px;background:var(--placa);border:3px solid var(--tinta);border-radius:4px}'
+    + '.q-acoes{display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:8k}#mochila .q-acoes button{height:50k;min-height:44px;border:2px solid var(--tinta);border-radius:4px;font-size:17k}#mochila .q-acoes .forte{background:var(--placa)}'
+    + '.m-fantasma.voa .it{left:-24px;top:-22px;width:48px;height:44px}.m-fantasma.voa{transition:transform .19s cubic-bezier(.3,.1,.3,1)}').replace(/(-?[\d.]+)k\b/g, 'calc($1px*var(--k))');
   var el = null, e = {}, celas = [], vagas = [];
   var M = { aberta: false, modo: '', aba: 0, sel: '', selVestido: false, lista: [], foco: 0, quanto: false, confirmar: 0, fonte: null, aoFechar: null, nota: '', notaAte: 0, abriu: 0, ms: 0 };
-  var dedo = { id: null, x: 0, y: 0, alvo: null, item: '', arrastando: false };
+  var F = { cat: 2, sel: '', soDa: false, ordem: [], posto: '', vezes: 0, relogio: 0, gira: false };   // a aba Fabricar
+  var B = { b: null, lados: [[], []], lado: 0, foco: 0, divide: false, q: null, relogio: 0, chegou: '' };    // o baú; q = { id, lado, k, n, total }
+  var dedo = { id: null, x: 0, y: 0, alvo: null, item: '', arrastando: false, segurou: false };
+
+  function rot(k, n) { var s = (ROT[IDIOMA] || ROT['pt-BR'])[k]; return n === undefined ? s : String(s).replace('{n}', n); }
 
   function esc(s) { return Telas.escapar(s); }
   function som(nome, v) { if (typeof Som !== 'undefined') Som.tocar(nome, v === undefined ? 1 : v); }
@@ -194,21 +290,32 @@ var Mochila = (function () {
     el = $('mochila');
     if (!el || e.grade) return;
     Icones.montar();
-    var i, h;
+    var i, h, estilo = document.createElement('style');
+    estilo.textContent = CSS; document.head.appendChild(estilo);
     el.innerHTML = '<div class="m-folha"><nav class="m-abas"></nav><button class="m-fechar" data-m="fechar">' + ic('fechar') + '<span></span></button>'
       + '<div class="m-grade"></div><section class="m-detalhe"></section>'
       + '<aside class="m-lado"><div class="m-corpo"><svg class="m-boneco" viewBox="0 0 100 172" aria-hidden="true"><defs><clipPath id="m-recorte"><path d="' + CORPO + '"/></clipPath></defs>'
       + '<path class="fundo" d="' + CORPO + '"/><g clip-path="url(#m-recorte)"><g class="agua-corpo"><path d="M-60 4q15-8 30 0t30 0 30 0 30 0 30 0 30 0V190H-60z"/></g></g><path class="borda" d="' + CORPO + '"/>'
       + '<g class="mk mk-sangramento"><path d="M20 62l15 5-3 11-15-5z"/><path d="M19 68l13 4"/></g><g class="mk mk-fratura"><path d="M57 118l13-2 2 26-12 2z"/><path d="M58 126l13-2M59 135l12-2"/></g><g class="mk mk-enjoo"><path d="M42 21c0-6 9-7 12-2s-2 9-6 7 0-6 3-5"/></g></svg>'
       + '<div class="m-barras"></div></div><div class="m-estados"></div><h4 class="m-t-mao"></h4><div class="m-vagas"></div>'
-      + '<div class="m-peso"><span class="rot"></span><b></b><div class="trilho"><i></i><u></u></div></div></aside></div>'
+      + '<div class="m-peso"><span class="rot"></span><b></b><div class="trilho"><i></i><u></u></div></div></aside>'
+      + '<section class="m-fab"><div class="f-cats"></div><div class="f-meio"><button class="f-filtro" data-m="filtro"><s></s><span></span></button><div class="f-lista"></div></div><div class="f-det"><div class="f-corpo"></div><p class="m-nota"></p>'
+      + '<div class="f-pe"><div class="m-peso"><span class="rot"></span><b></b><div class="trilho"><i></i><u></u></div></div><button class="f-fazer" data-m="fazer"><span class="f-anel"><svg class="roda" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20"/><circle cx="25" cy="25" r="20"/></svg>' + Icones.html('martelo') + '</span><span class="f-rot"></span></button></div></div></section></div>'
+      + '<div class="m-bau"><div class="b-topo"><div><h2></h2><b></b><div class="trilho"><i></i><u></u></div></div></div><div class="b-topo"><div><h2></h2><b></b><div class="trilho"><i></i></div></div><button class="m-fechar" data-m="fechar">' + ic('fechar') + '<span></span></button></div>'
+      + '<div class="b-grade" data-lado="0"></div><div class="b-grade" data-lado="1"></div><div class="b-pe"><button class="forte" data-m="materiais"></button><button data-m="dividir"></button></div><div class="b-pe"><p class="m-nota"></p><button class="forte" data-m="tirar-tudo"></button></div><div class="m-quantos" data-m="q-fora"><div class="q-caixa" data-m="q-nada"></div></div></div>'
       + '<div class="m-saque"><header><h2></h2><button class="m-fechar" data-m="deixar">' + ic('fechar') + '<span></span></button></header><div class="m-achados"></div><footer><div class="m-peso"><span class="rot"></span><b></b><div class="trilho"><i></i><u></u></div></div><p class="m-nota"></p><button class="m-tudo" data-m="tudo"></button></footer></div>'
       + '<div class="m-fantasma"></div>';
     e.folha = el.querySelector('.m-folha'); e.saque = el.querySelector('.m-saque'); e.abas = el.querySelector('.m-abas'); e.grade = el.querySelector('.m-grade'); e.det = el.querySelector('.m-detalhe');
     e.vagas = el.querySelector('.m-vagas'); e.agua = el.querySelector('.agua-corpo'); e.estados = el.querySelector('.m-estados'); e.fantasma = el.querySelector('.m-fantasma'); e.achados = el.querySelector('.m-achados');
     e.pesos = el.querySelectorAll('.m-peso'); e.boneco = el.querySelector('.m-boneco'); e.titulo = e.saque.querySelector('h2'); e.nota = e.saque.querySelector('.m-nota'); e.tudo = e.saque.querySelector('.m-tudo');
     h = ''; t('mAbas').forEach(function (n, k) { h += '<button data-m="aba" data-k="' + k + '"><span>' + esc(n) + '</span><i></i></button>'; }); e.abas.innerHTML = h;
+    var fab = novo('button', 'fab', e.abas, Icones.html('martelo') + '<span>' + esc(rot('fabricar')) + '</span><i></i>'); fab.setAttribute('data-m', 'aba'); fab.setAttribute('data-k', FAB);
     e.botoesAba = e.abas.querySelectorAll('button');
+    e.fCats = el.querySelector('.f-cats'); e.fFiltro = el.querySelector('.f-filtro'); e.fLista = el.querySelector('.f-lista'); e.fCorpo = el.querySelector('.f-corpo'); e.fNota = el.querySelector('.f-det .m-nota'); e.fFazer = el.querySelector('.f-fazer'); e.fAnel = el.querySelectorAll('.f-anel circle')[1];
+    h = ''; rot('abas').forEach(function (n, k) { h += '<button data-m="fcat" data-k="' + k + '" aria-label="' + esc(rot('inteiro')[k]) + '">' + Icones.html(ABA_ICONE[k]) + '<span>' + esc(n) + '</span><b></b></button>'; }); e.fCats.innerHTML = h;
+    e.fFiltro.querySelector('span').textContent = rot('soDa'); el.querySelector('.f-rot').textContent = rot('fabricar');
+    e.bTopo = el.querySelectorAll('.b-topo>div'); e.bGrade = el.querySelectorAll('.b-grade'); e.bNota = el.querySelector('.b-pe .m-nota'); e.quantos = el.querySelector('.m-quantos'); e.qCaixa = el.querySelector('.q-caixa'); e.bDivide = el.querySelector('[data-m="dividir"]');
+    el.querySelector('.m-bau .m-fechar span').textContent = t('mFechar'); el.querySelector('[data-m="materiais"]').textContent = rot('materiais'); e.bDivide.textContent = rot('quantos'); el.querySelector('[data-m="tirar-tudo"]').textContent = t('pegarTudo');
     el.querySelectorAll('.m-folha .m-fechar span')[0].textContent = t('mFechar'); e.saque.querySelector('.m-fechar span').textContent = t('deixar'); e.tudo.textContent = t('pegarTudo');
     el.querySelector('.m-t-mao').textContent = t('mAMao');
     for (i = 0; i < CELAS; i++) celas.push({ el: novo('button', 'm-cela', e.grade, '<svg class="it" aria-hidden="true"><use/></svg><b></b><u></u>'), visto: null });
@@ -225,11 +332,15 @@ var Mochila = (function () {
   window.addEventListener('resize', protegido(medir, 'mochila'));
 
   // ── preencher ────────────────────────────────────────────────────────────────────────────
+  function pintarAbas(conta) {
+    for (var i = 0; i < 6; i++) { var b = e.botoesAba[i]; b.classList.toggle('atual', i === M.aba); if (i < FAB) { b.classList.toggle('nada', !conta[i]); b.querySelector('i').textContent = i && conta[i] ? conta[i] : ''; } }
+    e.folha.classList.toggle('fabricar', M.aba === FAB);
+  }
   function preencherGrade() {
     var f = ABAS[M.aba], todas = Inventario.pilhas(), n = 0, i, c, x, chave, conta = [0, 0, 0, 0, 0];
     M.lista = [];
     todas.forEach(function (x) { conta[0]++; for (i = 1; i < 5; i++) if (ABAS[i][x.cat]) conta[i]++; if ((!f || f[x.cat]) && n < CELAS) { M.lista.push(x); n++; } });
-    for (i = 0; i < 5; i++) { var b = e.botoesAba[i]; b.classList.toggle('atual', i === M.aba); b.classList.toggle('nada', !conta[i]); b.querySelector('i').textContent = i && conta[i] ? conta[i] : ''; }
+    pintarAbas(conta);
     var achou = false;
     for (i = 0; i < n; i++) if (M.lista[i].id === M.sel && M.lista[i].vestido === M.selVestido) achou = true;
     if (!achou) { M.sel = n ? M.lista[Math.min(M.foco, n - 1)].id : ''; M.selVestido = n ? M.lista[Math.min(M.foco, n - 1)].vestido : false; M.quanto = false; M.confirmar = 0; }
@@ -335,7 +446,7 @@ var Mochila = (function () {
       q.querySelector('i').style.transform = 'scaleX(' + Math.min(1, k).toFixed(3) + ')'; q.classList.toggle('demais', P > L);
     }
   }
-  function preencher() { preencherGrade(); preencherDetalhe(); preencherLado(); }
+  function preencher() { preencherGrade(); if (M.aba === FAB) preencherFab(true); else preencherDetalhe(); preencherLado(); }
 
   // ── a tela do saque ──────────────────────────────────────────────────────────────────────
   function preencherSaque() {
@@ -368,8 +479,278 @@ var Mochila = (function () {
     if (!M.fonte.itens.length) fechar(); else preencherSaque();
   }
 
+  // ── fabricar ─────────────────────────────────────────────────────────────────────────────
+  function item(id) { return Dados.item(id) || { peso: 0 }; }
+  function receitasDa(k) { return Fabricacao.lista(Fabricacao.ABAS[k]); }
+  /** O número na aba e em cada categoria: quantas receitas dão agora. */
+  function contarFab() {
+    var total = 0, i, j, L, n;
+    Fabricacao.olhar();
+    for (i = 0; i < 6; i++) { L = receitasDa(i); n = 0; for (j = 0; j < L.length; j++) if (!Fabricacao.motivo(L[j])) n++; total += n; e.fCats.children[i].querySelector('b').textContent = n || ''; e.fCats.children[i].classList.toggle('atual', i === F.cat); }
+    e.botoesAba[FAB].querySelector('i').textContent = total || '';
+    return total;
+  }
+  // O que dá vem primeiro, depois o que é desta bancada. A ordem só muda ao trocar de categoria ou de filtro:
+  // com o dedo segurando o botão, nada pula de lugar.
+  function ordenarFab() {
+    var L = receitasDa(F.cat).map(function (R, i) { var m = Fabricacao.motivo(R); return { R: R, k: (m ? m === 'itens' || m === 'ja-tem' || m === 'peso' || m === 'espaco' ? 200 : m === 'ferramenta' ? 300 : 400 : 100) - (F.posto && R.bancada === F.posto ? 50 : 0) + i, da: !m }; });
+    if (F.soDa) L = L.filter(function (x) { return x.da; });
+    F.ordem = L.sort(function (a, b) { return a.k - b.k; }).map(function (x) { return x.R; });
+    if (!F.ordem.some(function (R) { return R.id === F.sel; })) F.sel = F.ordem.length ? F.ordem[0].id : '';
+  }
+  /** Entra na aba. `posto` = a bancada em que se tocou: começa na categoria em que ela rende mais. */
+  function entrarFab(posto) {
+    var i, melhor = -1, k = F.cat;
+    F.posto = typeof posto === 'string' ? posto : ''; F.sel = '';
+    contarFab();
+    for (i = 0; i < 6; i++) {
+      var v = 0, L = receitasDa(i);
+      L.forEach(function (R) { var m = Fabricacao.motivo(R); if (F.posto ? R.bancada === F.posto : !m) v += m ? 1 : 100; });
+      if (F.posto ? v > melhor : (v > 0 && (melhor < 0 || i === F.cat))) { melhor = v; k = i; }
+    }
+    F.cat = k;
+    ordenarFab(); preencherFab(); e.fLista.scrollTop = 0;
+  }
+  function trocarCat(k) { F.cat = k; F.sel = ''; M.notaAte = 0; som('menu', 0.8); ordenarFab(); preencherFab(); e.fLista.scrollTop = 0; }
+  function escolherReceita(id) { F.sel = id; M.notaAte = 0; som('menu', 0.7); preencherFab(); }
+  function andarReceita(d) {
+    var i, n = F.ordem.length, k = -1;
+    for (i = 0; i < n; i++) if (F.ordem[i].id === F.sel) k = i;
+    if (!n || k + d < 0 || k + d >= n) return;
+    escolherReceita(F.ordem[k + d].id);
+    var s = e.fLista.querySelector('.sel'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
+  }
+  /** O que falta, em poucas palavras, para a linha da lista. */
+  function faltaCurta(R, m) {
+    if (m === 'bancada') return rot('pede', rot('postos')[R.bancada].toLowerCase());
+    if (m === 'ferramenta') return rot('falta') + ' ' + nomeDe(R.ferramenta).toLowerCase();
+    if (m === 'itens') return rot('falta') + ' ' + R.usa.filter(function (u) { return Fabricacao.tem(u[0]) < u[1]; }).map(function (u) { return nomeDe(u[0]).toLowerCase(); }).join(', ');
+    return rot('motivos')[m];
+  }
+  /** Duas receitas para a mesma coisa: diz com que esta se faz (a garrafa de gasolina e a de álcool). */
+  function comQue(R) {
+    var outra = F.ordem.filter(function (Q) { return Q !== R && Q.da[0] === R.da[0]; })[0];
+    if (!outra) return '';
+    var u = R.usa.filter(function (x) { return !outra.usa.some(function (y) { return y[0] === x[0]; }); })[0];
+    return u ? rot('com', nomeDe(u[0]).toLowerCase()) : '';
+  }
+  function motivoInteiro(R, m) {
+    var s = rot('motivos')[m] || '';
+    if (m === 'bancada') return s.replace('{n}', rot('postos')[R.bancada].toLowerCase());
+    if (m === 'ferramenta') return s.replace('{n}', nomeDe(R.ferramenta).toLowerCase());
+    if (m === 'itens') return s.replace('{n}', R.usa.filter(function (u) { return Fabricacao.tem(u[0]) < u[1]; }).map(function (u) { return (u[1] - Fabricacao.tem(u[0])) + ' × ' + nomeDe(u[0]).toLowerCase(); }).join(', '));
+    return s;
+  }
+  function preencherFab(tudo) {
+    if (tudo) contarFab(); else for (var c = 0; c < 6; c++) e.fCats.children[c].classList.toggle('atual', c === F.cat);
+    e.fFiltro.classList.toggle('liga', F.soDa); e.fFiltro.setAttribute('aria-pressed', F.soDa);
+    var h = '', obra = Fabricacao.obra(), rola = e.fLista.scrollTop;
+    if (obra) h += '<button class="f-linha f-obra' + (obra === 'pode' ? '' : ' apagado') + '" data-m="obra">' + Icones.html('martelo') + '<div><span>' + esc(rot('obra')) + '</span><small>' + esc(rot(obra === 'pode' ? 'obraTexto' : 'obraMartelo')) + '</small></div></button>';
+    F.ordem.forEach(function (R) {
+      var m = Fabricacao.motivo(R), n = m ? 0 : Fabricacao.quantas(R), q = R.da[1];
+      h += '<button class="f-linha ' + (m ? 'nao' : 'pode') + (R.id === F.sel ? ' sel' : '') + '" data-m="frec" data-id="' + R.id + '">' + Icones.html(R.da[0]) + '<div><span>' + esc(nomeDe(R.da[0])) + (q > 1 ? ' × ' + q : '') + '</span><small>' + esc(comQue(R) || (m ? faltaCurta(R, m) : rot('da'))) + '</small></div>' + (n ? '<b>' + n + '</b>' : '') + '</button>';
+    });
+    if (!F.ordem.length) h += '<div class="f-nada"><h3>' + esc(rot('nada')) + '</h3><p>' + esc(rot('nadaTexto')) + '</p></div>';
+    e.fLista.innerHTML = h; e.fLista.scrollTop = rola;
+    preencherReceita();
+    preencherPeso();
+  }
+  function relogio() { var H = Jogo.relogio.hora, h = Math.floor(H), m = Math.floor((H - h) * 60); return h + ':' + (m < 10 ? '0' : '') + m; }
+  function preencherReceita() {
+    var R = F.sel ? Dados.receita(F.sel) : null, h, m, id, P, perto, T, D;
+    e.fFazer.style.visibility = R ? '' : 'hidden';
+    if (!R) { e.fCorpo.innerHTML = ''; e.fNota.textContent = agora() < M.notaAte ? M.nota : ''; return; }
+    m = Fabricacao.motivo(R); id = R.da[0]; D = item(id); T = Math.max(1, Math.round(Fabricacao.tempo(R))); P = Fabricacao.olhar(); perto = P[R.bancada];
+    h = '<div class="m-ficha"><span class="m-foto c-' + Inventario.categoria(id) + '">' + Icones.html(id) + '<b class="f-mais"></b></span><div><h3>' + esc(nomeDe(id)) + '</h3><p class="m-tipo">' + esc(rot('inteiro')[Fabricacao.ABAS.indexOf(R.aba)]) + ' · ' + esc(rot('tenho', Inventario.conta(id))) + '</p>';
+    var E = efeitos(D).filter(function (f) { return !Dados.arma(id) || f[2] === 'bom'; }).slice(0, 3);
+    if (E.length) { h += '<ul class="m-efeitos">'; E.forEach(function (f) { h += '<li class="' + f[2] + '">' + (f[0] ? '<b>' + esc(f[0]) + '</b> ' : '') + esc(f[1]) + '</li>'; }); h += '</ul>'; } else if (R.da[1] > 1) h += '<ul class="m-efeitos"><li class="bom">' + esc(rot('rende', R.da[1])) + '</li></ul>';
+    h += '</div></div><div class="f-usa' + (R.usa.some(function (u) { return Fabricacao.tem(u[0]) < u[1]; }) ? ' falta' : '') + '" style="grid-template-columns:repeat(' + Math.max(3, R.usa.length) + ',minmax(0,1fr))">';
+    R.usa.forEach(function (u) { var n = Fabricacao.tem(u[0]), f = u[1] - n; h += '<div class="f-ing' + (f > 0 ? ' nao' : '') + '">' + Icones.html(u[0]) + '<b>' + n + ' <s>/ ' + u[1] + '</s></b><span>' + esc(nomeDe(u[0])) + '</span>' + (f > 0 ? '<em>' + esc(rot('faltaN', f)) + '</em>' : '') + '</div>'; });
+    h += '</div><div class="f-pede"><div class="' + (perto ? 'ok' : 'nao') + '">' + Icones.html(R.bancada) + '<p>' + esc(rot('postos')[R.bancada]) + '<small>' + esc(rot(R.bancada === 'maos' ? 'qualquer' : R.bancada === 'fogueira' ? (perto ? 'acesa' : 'apagada') : perto ? 'perto' : 'longe')) + '</small></p></div>';
+    if (R.ferramenta) { var tem = Fabricacao.tem(R.ferramenta) > 0; h += '<div class="' + (tem ? 'ok' : 'nao') + '">' + Icones.html(R.ferramenta) + '<p>' + esc(nomeDe(R.ferramenta)) + '<small>' + esc(rot(tem ? 'temF' : 'faltaF')) + '</small></p></div>'; }
+    h += '<div>' + ic(Jogo.relogio.hora >= 18.5 || Jogo.relogio.hora < 5.5 ? 'lua' : 'sol') + '<p>' + esc(rot('leva', T)) + '<small>' + esc(R.bancada === 'bancada-mecanica' && P.gerador ? rot('gerador') : rot('sao', relogio())) + '</small></p></div></div>' + (D.txt || SOBRE_ARMA[id] ? '<p class="f-fala">' + esc(D.txt || SOBRE_ARMA[id]) + '</p>' : '');
+    e.fCorpo.innerHTML = h;
+    if (e.fCorpo.scrollHeight > e.fCorpo.clientHeight) { var fala = e.fCorpo.querySelector('.f-fala'); if (fala) e.fCorpo.removeChild(fala); }   // sobrou pouco: a frase é a primeira a sair
+    var viva = agora() < M.notaAte;
+    e.fNota.textContent = viva ? M.nota : m ? motivoInteiro(R, m) : Fabricacao.quantas(R) > 1 ? rot('segure') : Fabricacao.comBaus ? rot('baus') : '';
+    e.fNota.classList.toggle('viva', viva || (!!m && m !== 'itens' && m !== 'bancada' && m !== 'ferramenta'));
+    e.fNota.classList.toggle('bem', viva && M.notaBem);
+    e.fFazer.classList.toggle('apagado', !!m);
+  }
+  var SOM_DE_FAZER = { 'agua-e-comida': 'beber', remedio: 'curativo', material: 'golpe-madeira', equipamento: 'golpe-madeira', arma: 'golpe-madeira', municao: 'pente-entra' };
+  /** Faz uma. Devolve se deu. */
+  function fazerUma() {
+    var R = F.sel ? Dados.receita(F.sel) : null, r;
+    if (!R) return false;
+    r = Fabricacao.fazer(R.id);
+    if (r !== 'feito') { som('mochila-cheia', 0.8); anotar(motivoInteiro(R, r)); preencherReceita(); return false; }
+    som('pegar');
+    anotar(rot('feito', (R.da[1] > 1 ? R.da[1] + ' × ' : '') + nomeDe(R.da[0])), true);
+    preencherFab(true);
+    var s = e.fCorpo.querySelector('.f-mais'); s.textContent = '+' + R.da[1]; F.pisca = F.pisca === 'a' ? 'b' : 'a'; s.classList.add(F.pisca);
+    return true;
+  }
+  // Segurar o botão: o anel fecha, sai uma, e a próxima vem mais depressa. Soltar antes da primeira faz uma só.
+  function comecarFazer() {
+    F.vezes = 0;
+    if (e.fFazer.classList.contains('apagado')) return;
+    F.gira = true;
+    girarAnel();
+  }
+  function girarAnel() {
+    var ms = RITMO[Math.min(F.vezes, RITMO.length - 1)], R = Dados.receita(F.sel);
+    if (R) som(SOM_DE_FAZER[R.aba], 0.5);
+    e.fAnel.style.transition = 'none'; e.fAnel.style.strokeDashoffset = VOLTA; e.fAnel.getBoundingClientRect();
+    e.fAnel.style.transition = 'stroke-dashoffset ' + ms + 'ms linear'; e.fAnel.style.strokeDashoffset = '0';
+    F.relogio = setTimeout(protegido(function () {
+      if (!F.gira || !M.aberta) return;
+      F.vezes++;
+      if (fazerUma() && !e.fFazer.classList.contains('apagado')) girarAnel(); else pararFazer();
+    }, 'mochila'), ms);
+  }
+  function pararFazer() {
+    if (!F.gira) return;
+    F.gira = false; clearTimeout(F.relogio);
+    e.fAnel.style.transition = 'none'; e.fAnel.style.strokeDashoffset = VOLTA;
+  }
+  function irParaObra() {
+    if (Fabricacao.obra() !== 'pode') { som('cancelar', 0.7); anotar(rot('obraMartelo')); preencherReceita(); return; }
+    fechar();
+    Fabricacao.entrarNaObra();          // com o jogo já andando: o modo construção não para o mundo
+  }
+
+  // ── o baú: mochila de um lado, ele do outro ──────────────────────────────────────────────
+  function pesoDoBau() { var p = 0; B.b.itens.forEach(function (x) { p += item(x[0]).peso * x[1]; }); return Math.round(p * 1000) / 1000; }
+  function cabeNoBau(id) { var p = item(id).peso; return p > 0 ? Math.max(0, Math.floor((B.b.carga - pesoDoBau()) / p + 1e-6)) : 9999; }
+  function abrirBau(b) {
+    B.b = b; B.divide = false; M.teclas = false; B.lado = 0; B.foco = 0; B.chegou = '';
+    if (!(b.carga > 0)) b.carga = 60;
+    e.bTopo[0].querySelector('h2').textContent = rot('mochila'); e.bTopo[1].querySelector('h2').textContent = b.titulo || rot('bau');
+    preencherBau(); e.bGrade[0].scrollTop = e.bGrade[1].scrollTop = 0;
+  }
+  /** O que há de cada lado, em pilhas: { id, n, cat, atalho, k (linha em `itens`; -1 na mochila) }. */
+  function pilhasDoBau() {
+    var L = [];
+    B.b.itens.forEach(function (x, k) { var P = Inventario.pilhaDe(x[0]), q = x[1], cat = Inventario.categoria(x[0]); while (q > 0) { L.push({ id: x[0], n: Math.min(P, q), cat: cat, atalho: -1, k: k, o: Inventario.ORDEM.indexOf(cat) * 1000 + L.length }); q -= P; } });
+    return L.sort(function (a, b) { return a.o - b.o; });
+  }
+  function preencherBau() {
+    B.lados[0] = Inventario.pilhas().filter(function (x) { return !x.vestido; }); B.lados[1] = pilhasDoBau();
+    for (var s = 0; s < 2; s++) {
+      var L = B.lados[s], h = '', i, rola = e.bGrade[s].scrollTop, n = Math.max(24, Math.ceil(L.length / COLUNAS) * COLUNAS);
+      for (i = 0; i < n; i++) {
+        var x = L[i];
+        if (!x) { h += '<div class="m-cela vaga"></div>'; continue; }
+        h += '<button class="m-cela c-' + x.cat + (s === 0 && !Inventario.podeLargar(x.id) ? ' fixo' : '') + (B.chegou === s + x.id ? ' chegou' : '') + (M.teclas && s === B.lado && i === B.foco ? ' sel' : '') + '" data-m="mover" data-lado="' + s + '" data-k="' + i + '" aria-label="' + esc(nomeDe(x.id) + (x.n > 1 ? ' × ' + x.n : '')) + '">' + Icones.html(x.id) + (x.n > 1 ? '<b>' + x.n + '</b>' : '') + (x.atalho >= 0 ? '<u class="num">' + (x.atalho + 1) + '</u>' : '') + '</button>';
+      }
+      if (!L.length) h += '<p class="b-vazio">' + esc(rot(s ? 'bauVazio' : 'mochilaVazia')) + '</p>';
+      e.bGrade[s].innerHTML = h; e.bGrade[s].classList.toggle('muito', n > 24); e.bGrade[s].scrollTop = rola;
+    }
+    B.chegou = '';
+    lotacao(e.bTopo[0], Inventario.pesar(), Inventario.limite, 1.2); lotacao(e.bTopo[1], pesoDoBau(), B.b.carga, 1);
+    var viva = agora() < M.notaAte;
+    e.bNota.textContent = viva ? M.nota : rot(B.divide ? 'dicaQ' : 'dica'); e.bNota.classList.toggle('viva', viva); e.bNota.classList.toggle('bem', viva && M.notaBem);
+    e.bDivide.classList.toggle('liga', B.divide); e.bDivide.setAttribute('aria-pressed', B.divide);
+  }
+  function lotacao(q, p, L, teto) {
+    q.querySelector('b').textContent = virgula(p) + ' / ' + L + ' kg'; q.querySelector('i').style.transform = 'scaleX(' + Math.min(1, p / (L * teto)).toFixed(3) + ')';
+    q.classList.toggle('cheio', teto > 1 ? p > L : p >= L - 0.05);
+  }
+  function mexeu() { if (B.b.mudou) B.b.mudou(); }
+  /** Mochila → baú. Devolve quantos foram. */
+  function guardarNoBau(id, n) {
+    var q = Math.min(n, cabeNoBau(id)), i, L = B.b.itens, par;
+    if (!(q > 0) || !(par = Inventario.entregar(id, q))) return 0;
+    if (!Inventario.ehArma(id)) for (i = 0; i < L.length; i++) if (L[i][0] === id && L[i].length < 3) { L[i][1] += par[1]; return par[1]; }
+    L.push(par);
+    return par[1];
+  }
+  /** Baú → mochila, da linha `k`. Devolve quantos foram; `Inventario.motivo` diz o que faltou. */
+  function tirarDoBau(k, n) {
+    var x = B.b.itens[k], q = Inventario.adicionar(x[0], Math.min(n, x[1]), 'silencio', x[2]);
+    x[1] -= q;
+    if (x[1] <= 0) B.b.itens.splice(k, 1);
+    return q;
+  }
+  function totalDe(lado, x) { return lado ? B.b.itens[x.k][1] : Inventario.ehArma(x.id) ? 1 : Inventario.conta(x.id); }
+  /** Passa `n` (0 = a pilha) da casa `i` para o outro lado. */
+  function mover(lado, i, n, botao) {
+    var x = B.lados[lado][i], q, r, quer;
+    if (!x) return;
+    quer = n || x.n; r = botao ? botao.getBoundingClientRect() : null;
+    if (!lado && !Inventario.podeLargar(x.id)) { som('cancelar', 0.7); anotar(rot('fixo')); preencherBau(); return; }
+    q = lado ? tirarDoBau(x.k, quer) : guardarNoBau(x.id, quer);
+    if (q > 0) { som(lado ? 'pegar' : 'largar'); B.chegou = (1 - lado) + x.id; mexeu(); if (r) voar(x.id, r, 1 - lado); }
+    if (q < quer) { if (!q) som('mochila-cheia', 0.9); anotar(lado ? t(Inventario.motivo === 'ja-tem' ? 'jaTem' : Inventario.motivo === 'peso' ? 'pesoDemais' : 'mochilaCheia') : rot('cheio')); }
+    else anotar(rot(lado ? 'paraMochila' : 'paraBau', (q > 1 ? q + ' × ' : '') + nomeDe(x.id)), true);
+    preencherBau();
+  }
+  /** O desenho atravessa a folha: o olho vê para onde foi. */
+  function voar(id, r, para) {
+    var g = e.bGrade[para].getBoundingClientRect(), f = e.fantasma;
+    f.className = 'm-fantasma'; f.innerHTML = Icones.html(id);
+    f.style.transform = 'translate(' + (r.left + r.width / 2) + 'px,' + (r.top + r.height / 2) + 'px)'; f.getBoundingClientRect();
+    f.className = 'm-fantasma voa'; f.style.transform = 'translate(' + (g.left + g.width / 2) + 'px,' + (g.top + Math.min(g.height / 2, 90)) + 'px) scale(.7)';
+    clearTimeout(B.voo); B.voo = setTimeout(function () { f.innerHTML = ''; f.className = 'm-fantasma'; }, 190);
+  }
+  function guardarMateriais() {
+    var L = {}, foi = 0, sobrou = 0, q;
+    B.lados[0].forEach(function (x) { if ((x.cat === 'material' || x.cat === 'peca') && Inventario.podeLargar(x.id)) L[x.id] = 1; });
+    Object.keys(L).forEach(function (id) { var n = Inventario.conta(id); q = guardarNoBau(id, n); foi += q; sobrou += n - q; });
+    if (foi) { som('largar'); mexeu(); } else som('mochila-cheia', 0.8);
+    anotar(sobrou ? rot('cheio') : foi ? rot('paraBau', foi + ' × ' + rot('inteiro')[2].toLowerCase()) : rot('semMaterial'), foi && !sobrou);
+    preencherBau();
+  }
+  function tirarTudo() {
+    var i = 0, foi = 0, n, q, falta = '', L = B.b.itens;
+    while (i < L.length) { n = L[i][1]; q = tirarDoBau(i, n); foi += q; if (q < n) { falta = Inventario.motivo; i++; } }
+    if (foi) { som('pegar'); mexeu(); }
+    if (falta) { if (!foi) som('mochila-cheia', 0.9); anotar(t(falta === 'ja-tem' ? 'jaTem' : falta === 'peso' ? 'pesoDemais' : 'mochilaCheia')); } else if (foi) anotar(rot('paraMochila', foi), true);
+    preencherBau();
+  }
+
+  // ── quantos ──────────────────────────────────────────────────────────────────────────────
+  function abrirQuantos(lado, i) {
+    var x = B.lados[lado][i], total;
+    if (!x) return;
+    total = totalDe(lado, x);
+    if (total < 2) { mover(lado, i, 0, null); return; }
+    B.q = { id: x.id, lado: lado, i: i, total: total, n: Math.max(1, Math.floor(total / 2)) };
+    som('menu', 0.8);
+    e.qCaixa.innerHTML = '<div class="m-ficha"><span class="m-foto c-' + x.cat + '">' + Icones.html(x.id) + '</span><div><h3>' + esc(nomeDe(x.id)) + '</h3><p class="m-tipo"></p></div><b class="q-n"><span></span><small>' + esc(rot('de', total)) + '</small></b></div>'
+      + '<div class="q-regua"><button data-m="q-menos" aria-label="' + esc(rot('menos')) + '">−</button><button class="q-corre" data-m="q-corre" aria-label="' + esc(rot('quantos')) + '"><span class="trilho"><i></i></span><u></u></button><button data-m="q-mais" aria-label="' + esc(rot('mais')) + '">+</button></div>'
+      + '<div class="q-acoes"><button data-m="q-metade">' + esc(rot('metade')) + '</button><button data-m="q-tudo">' + esc(rot('tudo')) + '</button><button class="forte" data-m="q-vai"></button></div>';
+    e.quantos.classList.add('aberto');
+    pintarQuantos();
+  }
+  function pintarQuantos() {
+    var q = B.q, k = q.total > 1 ? (q.n - 1) / (q.total - 1) : 1;
+    e.qCaixa.querySelector('.q-n span').textContent = q.n; e.qCaixa.querySelector('.m-tipo').textContent = virgula(item(q.id).peso * q.n, item(q.id).peso * q.n < 0.1 ? 2 : 1) + ' kg';
+    e.qCaixa.querySelector('i').style.transform = 'scaleX(' + k.toFixed(3) + ')'; e.qCaixa.querySelector('u').style.left = (k * 100).toFixed(1) + '%';
+    e.qCaixa.querySelector('.forte').textContent = rot(q.lado ? 'pega' : 'guarda', q.n);
+  }
+  function correrQuantos(x) { var r = e.qCaixa.querySelector('.q-corre').getBoundingClientRect(); B.q.n = 1 + Math.round(limitar((x - r.left) / r.width, 0, 1) * (B.q.total - 1)); pintarQuantos(); }
+  function fecharQuantos() { B.q = null; if (e.quantos) e.quantos.classList.remove('aberto'); }
+  function quantosAgir(m) {
+    var q = B.q;
+    if (m === 'q-fora') { som('cancelar', 0.6); fecharQuantos(); return; }
+    if (m === 'q-vai') { fecharQuantos(); B.divide = false; mover(q.lado, q.i, q.n, null); return; }
+    if (m === 'q-menos') q.n = Math.max(1, q.n - 1); else if (m === 'q-mais') q.n = Math.min(q.total, q.n + 1); else if (m === 'q-metade') q.n = Math.max(1, Math.floor(q.total / 2)); else if (m === 'q-tudo') q.n = q.total; else return;
+    som('menu', 0.6); pintarQuantos();
+  }
+  function botaoBau(b, dx, dy) {
+    var L = B.lados[B.lado];
+    if (B.q) { if (dx || dy) quantosAgir(dx > 0 || dy < 0 ? 'q-mais' : 'q-menos'); else if (b === 'a') quantosAgir('q-vai'); return; }
+    M.teclas = true;
+    if (b === 'l' || b === 'r') { B.lado = b === 'l' ? 0 : 1; B.foco = 0; }
+    else if (dx || dy) { var i = B.foco + dx + dy * COLUNAS; if (i >= 0 && i < L.length) B.foco = i; }
+    else if (b === 'a') mover(B.lado, Math.min(B.foco, L.length - 1), 0, null); else if (b === 'x') abrirQuantos(B.lado, B.foco); else if (b === 'y') guardarMateriais();
+    B.foco = Math.max(0, Math.min(B.foco, B.lados[B.lado].length - 1));
+    preencherBau();
+  }
+
   // ── agir ─────────────────────────────────────────────────────────────────────────────────
-  function anotar(texto) { M.nota = texto; M.notaAte = agora() + 2200; }
+  function anotar(texto, bem) { M.nota = texto; M.notaAte = agora() + 2200; M.notaBem = !!bem; }
   function escolher(i) {
     var x = M.lista[i];
     if (!x) return;
@@ -398,6 +779,12 @@ var Mochila = (function () {
     var x = selecionado();
     if (m === 'fechar' || m === 'deixar') { fechar(); return; }
     if (m === 'tudo') { pegarTudo(); return; }
+    if (m === 'filtro') { F.soDa = !F.soDa; som('menu', 0.8); ordenarFab(); preencherFab(); e.fLista.scrollTop = 0; return; }
+    if (m === 'obra') { irParaObra(); return; }
+    if (m === 'materiais') { guardarMateriais(); return; }
+    if (m === 'tirar-tudo') { tirarTudo(); return; }
+    if (m === 'dividir') { B.divide = !B.divide; som('menu', 0.8); preencherBau(); return; }
+    if (B.q && m.indexOf('q-') === 0) { quantosAgir(m); return; }
     if (!x) return;
     if (m === 'usar') usar(x.id);
     else if (m === 'equipar') { Inventario.equipar(x.id); preencher(); }
@@ -416,26 +803,36 @@ var Mochila = (function () {
     M.aba = 0; preencherGrade();
     for (var k = 0; k < M.lista.length; k++) if (M.lista[k].atalho === i) { escolher(k); som('menu', 0.8); return; }
   }
-  function trocarAba(k) { M.aba = (k + 5) % 5; M.foco = 0; M.sel = ''; M.notaAte = 0; M.quanto = false; som('menu', 0.8); preencherGrade(); preencherDetalhe(); }
+  function trocarAba(k) {
+    M.aba = (k + 6) % 6; M.foco = 0; M.sel = ''; M.notaAte = 0; M.quanto = false; som('menu', 0.8);
+    preencherGrade();
+    if (M.aba === FAB) entrarFab(''); else { preencherDetalhe(); preencherLado(); }
+  }
 
   // ── dedo: tocar age ao soltar; arrastar uma arma até um atalho a põe lá ──────────────────
   function botaoDe(alvo) { while (alvo && alvo !== el) { if (alvo.getAttribute && alvo.getAttribute('data-m')) return alvo; alvo = alvo.parentNode; } return null; }
   function encostar(ev) {
     ev.preventDefault();
     if (dedo.id !== null) return;
+    M.teclas = false;
     var b = botaoDe(ev.target);
     dedo.id = ev.pointerId; dedo.x = ev.clientX; dedo.y = ev.clientY; dedo.alvo = b; dedo.arrastando = false; dedo.item = '';
     try { el.setPointerCapture(ev.pointerId); } catch (er) { /* sem captura: segue */ }
     if (!b) return;
-    b.classList.add('apertado');
     var m = b.getAttribute('data-m'), k = Number(b.getAttribute('data-k'));
+    if (m !== 'q-fora' && m !== 'q-nada') b.classList.add('apertado');
     if (m === 'cela' && M.lista[k] && Inventario.ehArma(M.lista[k].id)) dedo.item = M.lista[k].id;
     if (m === 'vaga' && Armas.atalho(k)) dedo.item = Armas.atalho(k);
     if (m === 'cela' && M.lista[k]) { escolher(k); som('menu', 0.7); }        // escolher responde ao encostar: nada se perde
+    if (m === 'fazer') comecarFazer(ev.clientX);
+    if (m === 'mover') { clearTimeout(B.relogio); B.relogio = setTimeout(protegido(function () { if (dedo.alvo !== b || !M.aberta) return; dedo.segurou = true; b.classList.remove('apertado'); abrirQuantos(Number(b.getAttribute('data-lado')), k); }, 'mochila'), SEGURA); }
+    if (m === 'q-corre') correrQuantos(ev.clientX);
   }
   function arrastar(ev) {
     if (ev.pointerId !== dedo.id) return;
     var dx = ev.clientX - dedo.x, dy = ev.clientY - dedo.y;
+    if (B.q && dedo.alvo && dedo.alvo.getAttribute('data-m') === 'q-corre') { correrQuantos(ev.clientX); return; }
+    if (F.gira && !sobre(e.fFazer, ev)) { pararFazer(); if (dedo.alvo) dedo.alvo.classList.remove('apertado'); dedo.alvo = null; return; }   // saiu do botão: desistiu
     if (!dedo.arrastando) {
       if (!dedo.item || !Inventario.escolheAtalho || dx * dx + dy * dy < ARRASTAR * ARRASTAR) return;
       dedo.arrastando = true; e.fantasma.innerHTML = Icones.html(dedo.item); el.classList.add('arrasta');
@@ -445,15 +842,17 @@ var Mochila = (function () {
     for (var i = 0; i < 4; i++) vagas[i].el.classList.toggle('mira', i === v);
   }
   function vagaEm(x, y) { for (var i = 0; i < 4; i++) { var r = vagas[i].el.getBoundingClientRect(); if (x > r.left - 6 && x < r.right + 6 && y > r.top - 6 && y < r.bottom + 6) return i; } return -1; }
+  function sobre(alvo, ev) { var r = alvo.getBoundingClientRect(); return ev.clientX > r.left - 14 && ev.clientX < r.right + 14 && ev.clientY > r.top - 14 && ev.clientY < r.bottom + 14; }
   function largarDedo() {
+    clearTimeout(B.relogio); pararFazer();
     if (dedo.alvo) dedo.alvo.classList.remove('apertado');
     if (dedo.arrastando) { el.classList.remove('arrasta'); e.fantasma.innerHTML = ''; vagas.forEach(function (v) { v.el.classList.remove('mira'); }); }
-    dedo.id = null; dedo.alvo = null; dedo.arrastando = false; dedo.item = '';
+    dedo.id = null; dedo.alvo = null; dedo.arrastando = false; dedo.item = ''; dedo.segurou = false;
   }
   function soltar(ev) {
     if (ev.pointerId !== dedo.id) return;
-    var b = dedo.alvo, arrastou = dedo.arrastando, id = dedo.item, r = b ? b.getBoundingClientRect() : null;
-    var dentro = !!r && ev.clientX > r.left - 14 && ev.clientX < r.right + 14 && ev.clientY > r.top - 14 && ev.clientY < r.bottom + 14;
+    var b = dedo.alvo, arrastou = dedo.arrastando, id = dedo.item, segurou = dedo.segurou, fez = F.vezes;
+    var dentro = !!b && sobre(b, ev);
     largarDedo();
     if (!M.aberta) return;
     if (arrastou) {
@@ -461,21 +860,27 @@ var Mochila = (function () {
       if (v >= 0) Inventario.equipar(id, v); else if (a >= 0 && ev.clientX < g.right && ev.clientX > g.left) Inventario.guardar(a);   // do atalho para a grade: guarda
       M.sel = id; M.selVestido = false; preencher(); return;
     }
-    if (!b || !dentro || agora() - M.abriu < 90) return;
+    if (!b || !dentro || segurou || agora() - M.abriu < 90) return;
     var m = b.getAttribute('data-m'), k = Number(b.getAttribute('data-k'));
     if (m === 'cela') return;
-    if (m === 'aba') trocarAba(k); else if (m === 'vaga') tocarVaga(k); else if (m === 'achado') { M.foco = k; pegarUm(k); } else agir(m);
+    if (m === 'aba') trocarAba(k); else if (m === 'fcat') trocarCat(k); else if (m === 'frec') escolherReceita(b.getAttribute('data-id')); else if (m === 'fazer') { if (!fez) fazerUma(); }
+    else if (m === 'mover') { if (B.divide) abrirQuantos(Number(b.getAttribute('data-lado')), k); else mover(Number(b.getAttribute('data-lado')), k, 0, b); }
+    else if (m === 'vaga') tocarVaga(k); else if (m === 'achado') { M.foco = k; pegarUm(k); } else agir(m);
   }
 
   // ── abrir e fechar ───────────────────────────────────────────────────────────────────────
-  /** Abre a mochila, ou a lista de uma fonte de saque { tipo, itens, fim() }. Quem para o jogo é o Jogo. */
+  /** Abre a mochila, a lista de uma fonte de saque { tipo, itens, fim() }, o baú { bau } ou a aba Fabricar
+   *  { fabricar: 'bancada' } (o lugar onde se está; '' ou true serve). Quem para o jogo é o Jogo. */
   function abrir(fonte, aoFechar) {
-    var t0 = agora();
+    var t0 = agora(), bau = fonte && fonte.bau, posto = fonte && fonte.fabricar;
+    if (bau || posto !== undefined) fonte = null;
+    if (!posto) posto = posto === undefined || posto === null ? null : '';
     montar();
     M.aberta = true; M.modo = fonte ? 'saque' : 'mochila'; M.fonte = fonte || null; M.aoFechar = aoFechar || null; M.abriu = t0; M.notaAte = 0; M.quanto = false; M.confirmar = 0; M.foco = 0;
-    if (!fonte) { M.sel = ''; M.aba = 0; }      // sempre abre em Tudo: a mão sabe onde está cada coisa
+    if (bau) M.modo = 'bau';
+    if (!fonte) { M.sel = ''; M.aba = posto === null || bau ? 0 : FAB; }      // sempre abre em Tudo: a mão sabe onde está cada coisa
     el.className = 'camada aberta ' + M.modo;
-    if (fonte) preencherSaque(); else preencher();
+    if (fonte) preencherSaque(); else if (bau) abrirBau(bau); else { if (M.aba === FAB) { preencherGrade(); entrarFab(posto); preencherLado(); } else preencher(); contarFab(); }
     som('mochila-abre', fonte ? 0.6 : 1);
     M.ms = agora() - t0;
   }
@@ -483,6 +888,7 @@ var Mochila = (function () {
   function esconder() {
     if (!M.aberta) return;
     M.aberta = false; largarDedo(); el.className = 'camada oculta';
+    if (B.b) { var fim = B.b.fim; B.b = null; fecharQuantos(); if (fim) fim(); }
     if (M.fonte && M.fonte.fim) M.fonte.fim();
     M.fonte = null;
   }
@@ -492,12 +898,15 @@ var Mochila = (function () {
   function botao(b) {
     if (!M.aberta) return false;
     if (agora() - M.abriu < 120) return true;
+    if (b === 'b' && B.q) { fecharQuantos(); return true; }
     if (b === 'b' || b === 'start' || b === 'select') { fechar(); return true; }
     var dx = b === 'right' ? 1 : b === 'left' ? -1 : 0, dy = b === 'down' ? 1 : b === 'up' ? -1 : 0;
+    if (M.modo === 'bau') { botaoBau(b, dx, dy); return true; }
     if (M.modo === 'saque') {
       if (dx || dy) { M.foco = (M.foco + dx + dy + M.fonte.itens.length) % M.fonte.itens.length; som('menu', 0.7); preencherSaque(); } else if (b === 'a') pegarTudo(); else if (b === 'x') pegarUm(M.foco);
       return true;
     }
+    if (M.aba === FAB && b !== 'l' && b !== 'r') { if (dy) andarReceita(dy); else if (dx) trocarCat((F.cat + dx + 6) % 6); else if (b === 'a') fazerUma(); else if (b === 'y') agir('filtro'); return true; }
     if (dx || dy) { var i = M.foco + dx + dy * COLUNAS; if (i >= 0 && i < M.lista.length) { escolher(i); som('menu', 0.7); } return true; }
     if (b === 'l' || b === 'r') { trocarAba(M.aba + (b === 'l' ? -1 : 1)); return true; }
     var x = selecionado(), A = x ? acoes(x) : [];
@@ -510,7 +919,10 @@ var Mochila = (function () {
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.mochila = {
     estado: function () { return { aberta: M.aberta, modo: M.modo, aba: M.aba, sel: M.sel, foco: M.foco, nota: agora() < M.notaAte ? M.nota : '', ms: M.ms, celas: M.lista.length, itens: M.fonte ? JSON.parse(JSON.stringify(M.fonte.itens)) : null }; },
+    fab: function () { return { cat: F.cat, sel: F.sel, soDa: F.soDa, posto: F.posto, ordem: F.ordem.map(function (R) { return R.id; }), girando: F.gira }; },
+    bau: function () { return B.b ? { itens: JSON.parse(JSON.stringify(B.b.itens)), peso: pesoDoBau(), lados: [B.lados[0].length, B.lados[1].length], divide: B.divide, q: B.q ? { id: B.q.id, n: B.q.n, total: B.q.total } : null } : null; },
     icones: function () { return Icones.lista(); },
+    pedir: function (f) { Jogo.abrirMochila(f); },
   };
 
   return { abrir: abrir, fechar: fechar, esconder: esconder, botao: botao, get aberta() { return M.aberta; } };
