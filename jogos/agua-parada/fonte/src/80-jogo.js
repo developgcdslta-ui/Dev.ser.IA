@@ -26,9 +26,8 @@ var Jogo = (function () {
   var raf = 0, ultimo = 0, tMundo = 0, ultimoMenu = 0, desdeSave = 0, medidorAte = 0, esperaTela = 0;
   var SALVAR_A_CADA = 120;    // segundos de jogo
   var RETORNO_X = -760, RETORNO_Z = 700;  // ponto de retorno do capítulo 1: junto ao comboio (plano 30 §12.1)
-  // Relógio provisório, até existir `Clima`: a luz do vale é uma só, a de fim de tarde, então o relógio anda das
-  // 16h30 às 18h30 em 24 min e salta para as 16h30 do dia seguinte. O mostrador nunca contradiz o sol.
-  var AMANHECE = 16.5, ANOITECE = 18.5, HORAS_POR_SEGUNDO = 2 / 1440;
+  // A história começa numa tarde; quem morre acorda ao amanhecer do dia seguinte. Quem anda o relógio é o Clima.
+  var COMECO = 16.5, ACORDA = 6;
   var pedeMochila = null;     // o que abrir quando o passo acabar: { fonte } (a mochila nunca abre no meio de um passo)
 
   // ── tela cheia, porta e reserva ─────────────────────────────────────────────────────────
@@ -151,7 +150,6 @@ var Jogo = (function () {
 
   function passo(dt) {
     tMundo += dt;
-    if (typeof Clima === 'undefined') andarRelogio(dt);
     Sistemas.atualizar(dt); // cada sistema em try/catch (veja 00-base.js)
     if (morreu) { morreu = false; pedeMochila = null; if (!fim) morrer(); }
     if (fim) { caindo -= dt; if (caindo <= 0) telaMorte(); return; }   // a morte já está gravada: só falta o corpo cair
@@ -185,14 +183,6 @@ var Jogo = (function () {
     document.body.classList.remove('em-tela');
   }
 
-  function naJanela(h) { return typeof Clima === 'undefined' && !(h >= AMANHECE && h < ANOITECE) ? AMANHECE : h; }
-  function andarRelogio(dt) {
-    var antes = Math.floor(partida.hora);
-    partida.hora += dt * HORAS_POR_SEGUNDO;
-    if (partida.hora >= ANOITECE) { partida.dia++; partida.hora = AMANHECE; Hud.aviso(tn('amanheceu', partida.dia), 4); }
-    if (Math.floor(partida.hora) !== antes) Eventos.emitir('tempo', partida.hora, partida.dia, 0, 'dia');
-  }
-
   // ── partida ─────────────────────────────────────────────────────────────────────────────
   function fotografia() {
     return { versao: 1, semente: Mundo.semente, relogio: { dia: partida.dia, hora: Math.round(partida.hora * 100) / 100 }, sistemas: Sistemas.salvar() };
@@ -222,7 +212,7 @@ var Jogo = (function () {
   function novoJogo() {
     Saves.apagarPartida();
     semMochila();
-    partida = { dia: 1, hora: AMANHECE };
+    partida = { dia: 1, hora: COMECO };
     Sistemas.novaPartida();
     Sobrevivencia.definirDificuldade(prefs.dificuldade);
     Jogador.definirCamera(prefs.camera);
@@ -231,7 +221,7 @@ var Jogo = (function () {
 
   function continuarPartida(p) {
     semMochila();
-    partida = { dia: p.relogio.dia, hora: naJanela(p.relogio.hora) };
+    partida = { dia: p.relogio.dia, hora: p.relogio.hora };
     Sistemas.novaPartida();
     Sobrevivencia.definirDificuldade(prefs.dificuldade);
     Sistemas.carregar(p.sistemas);
@@ -287,7 +277,7 @@ var Jogo = (function () {
     var dias = Math.max(1, partida.dia - Sobrevivencia.nasceu + 1), antes = prefs.diasMax;
     // Grava JÁ como vai acordar: fechar o jogo na tela da morte não desfaz nada nem perde a partida.
     var f = fotografia(), j = f.sistemas.jogador;
-    f.relogio = { dia: partida.dia + 1, hora: AMANHECE };
+    f.relogio = { dia: partida.dia + 1, hora: ACORDA };
     if (j) { j.p = [RETORNO_X, Mundo.altura(RETORNO_X, RETORNO_Z), RETORNO_Z]; j.r = Math.PI / 2 + 0.2; j.yaw = Math.PI * 1.5 + 0.2; j.pitch = 0.22; }
     f.sistemas.sobrevivencia = Sobrevivencia.dadosDeAcordar(partida.dia + 1);
     f.acordar = true;
@@ -314,7 +304,7 @@ var Jogo = (function () {
     });
   }
   function acordar() {
-    partida.dia = fim.dia + 1; partida.hora = AMANHECE;
+    partida.dia = fim.dia + 1; partida.hora = ACORDA; Clima.secar();
     if (typeof Afogados !== 'undefined') Afogados.limpar();   // o vale recomeça: os próximos nascem a 45 m ou mais
     Sobrevivencia.acordar(partida.dia);
     porNoRetorno();

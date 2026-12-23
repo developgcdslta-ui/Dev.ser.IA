@@ -408,7 +408,7 @@ var Cenario = (function () {
       var tz = TRASEIRA[o.id] || 0, zona = Mundo.zona(o.x, o.z), id = (ZONA[zona] || 'z' + zona) + ':' + o.id + ':' + Math.round(o.x) + ',' + Math.round(o.z);
       var rec = { id: id, tipo: R[0], x: o.x + tz * se * e, y: y, z: o.z + tz * co * e, predio: null, zona: zona, categoria: veic ? R[1] : categoriaPerto(o.x, o.z, R[1]), raio: veic ? 0.55 : Math.min(b.max.x - b.min.x, b.max.z - b.min.z) / 2 * e };
       if (R[3] === undefined) { porMatriz(obra, 0, g, mb, op); recipiente(obra, 0, null, R[2] ? geometria(R[2], 0) : null, mb, op, rec); } else recipiente(obra, 0, g, geometria(R[2], o.v + R[3]), mb, op, rec);
-    } else porMatriz(obra, 0, g, mb, op);
+    } else if (o.id !== 'arvore') porMatriz(obra, 0, g, mb, op);   // árvore: quem desenha é Pedacos (`arvores`)
     if (SEM_CORPO[o.id]) return;
     function pe(lx, lz, r, y0, alt, tipo) { obra.ids.push(Colisao.inserirCirculo(o.x + lx * co + lz * se, o.z - lx * se + lz * co, r, y0, alt, tipo)); }
     function corpo(lx, lz, hx, hz, y0, alt, tipo) { obra.ids.push(Colisao.inserirCaixa({ x: o.x + lx * co + lz * se, z: o.z - lx * se + lz * co, lx: hx, lz: hz, y: y0, altura: alt, rumo: o.rumo, tipo: tipo })); }
@@ -524,7 +524,7 @@ var Cenario = (function () {
   function porVulto(cx, cz, grupo) {
     var l = C.porPedaco.get(chave(cx, cz)), L = [], total = 0, i, k;
     function mais(g, x, y, z, rumo, ex, ey, ez) { L.push([g, x, y, z, Math.cos(rumo), Math.sin(rumo), ex, ey, ez]); total += g.attributes.position.count; }
-    if (l) for (i = 0; i < l.objetos.length; i++) { var o = l.objetos[i]; if (o.id !== 'papeis' && o.id !== 'roupas') mais(leveDe(o.id, o.v), o.x, Mundo.altura(o.x, o.z), o.z, o.rumo, o.escala, o.escala, o.escala); }
+    if (l) for (i = 0; i < l.objetos.length; i++) { var o = l.objetos[i]; if (o.id !== 'papeis' && o.id !== 'roupas' && o.id !== 'arvore') mais(leveDe(o.id, o.v), o.x, Mundo.altura(o.x, o.z), o.z, o.rumo, o.escala, o.escala, o.escala); }
     if (l) for (i = 0; i < l.fns.length; i += 2) if (l.fns[i] === porPoste) { var p = l.fns[i + 1]; mais(leve(geometria('poste-rural')), p.x, Mundo.altura(p.x, p.z), p.z, p.rumo, 1, 1, 1); }
     if (typeof Construcoes !== 'undefined') Construcoes.vultos(cx, cz, mais);
     if (!total) return null;
@@ -597,7 +597,16 @@ var Cenario = (function () {
     aperto: function () { return C.aperto; }, forcar: function (v) { C.forca = v || null; C.obras.forEach(mostrar); }, terminar: function () { while (C.fila.length) andar(C.fila.shift(), 1e15); },
   };
 
+  /** Árvores marcadas no mapa dentro do pedaço. Quem desenha é Pedacos, no lote das outras árvores; a colisão é daqui. */
+  function arvores(cx, cz) {
+    distribuir();
+    var l = C.porPedaco.get(chave(cx, cz)), r = null;
+    if (l) for (var i = 0; i < l.objetos.length; i++) if (l.objetos[i].id === 'arvore') (r || (r = [])).push(l.objetos[i]);
+    return r;
+  }
+
   return {
+    arvores: arvores,
     fornecer: function (fn) { fornecedores.push(fn); }, bloco: bloco, por: por, porMatriz: porMatriz, recipiente: recipiente, marcar: marcar, aberto: function (id) { return !!C.abertos[id]; }, cheia: cheia, cerca: porCerca, desistir: tirarRecipientes, get recipientes() { return C.recips; }, leve: leve, geometria: geometria, sombras: sombras,
     get obras() { return C.obras.length; }, get pendentes() { return C.fila.length; },
   };

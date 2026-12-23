@@ -24,7 +24,7 @@ var Hud = (function () {
   function achar() {
     if (H.e) return H.e;
     var e = H.e = {}, i, h;
-    ['hud', 'barra-vida', 'barra-folego', 'barra-sede', 'barra-fome', 'fita', 'marca-objetivo', 'relogio-texto', 'objetivo', 'objetivo-texto', 'aviso', 'regiao', 'regiao-placa',
+    ['hud', 'barra-vida', 'barra-folego', 'barra-sede', 'barra-fome', 'fita', 'marca-objetivo', 'relogio', 'relogio-texto', 'objetivo', 'objetivo-texto', 'aviso', 'regiao', 'regiao-placa',
       'mira', 'acerto', 'barulho', 'carga', 'vinheta', 'golpe', 'silencio', 'estados', 'ocupado', 'pegos', 'marca-mochila'].forEach(function (n) { e[n] = $(n); });
     ['vida', 'folego', 'sede', 'fome'].forEach(function (n) { e[n + '-n'] = e['barra-' + n].querySelector('b'); e[n + '-i'] = e['barra-' + n].querySelector('i'); });
     e.tracos = e.mira.querySelectorAll('.traco');
@@ -331,6 +331,10 @@ var Hud = (function () {
     marcarObjetivo();
 
     var r = Jogo.relogio, hh = Math.floor(r.hora), min = Math.floor((r.hora - hh) * 6) * 10, agoraR = r.dia * 10000 + hh * 100 + min;
+    if (typeof Clima !== 'undefined') {
+      var ceu = Clima.exposto ? 'gota' : Clima.estado !== 'limpo' ? 'chuva' : Clima.fase === 'noite' ? 'lua' : 'sol';
+      if (visto.ceu !== ceu) { visto.ceu = ceu; e.relogio.querySelector('use').setAttribute('href', '#i-' + ceu); classe('molhando', e.relogio, 'perigo', ceu === 'gota'); }
+    }
     if (visto.relogio !== agoraR) { visto.relogio = agoraR; e['relogio-texto'].textContent = t('dia') + ' ' + r.dia + '  ' + (hh < 10 ? '0' : '') + hh + ':' + (min < 10 ? '0' : '') + min; }
 
     if (typeof Sobrevivencia !== 'undefined') {
