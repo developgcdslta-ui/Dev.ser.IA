@@ -4,6 +4,7 @@
 //   Clima.noite        22h às 6h: a noite das REGRAS (plano 30 §4.4)      Clima.escuro   0..1: o quanto não se enxerga
 //   Clima.chuva        0..1 (0,6 chuva, 1 tempestade)      .estado 'limpo' | 'aviso' | 'chuva' | 'tempestade'
 //   Clima.faltaChuva   minutos até ela cair (0 se não vem)      .molhado 0..1: chão molhado, seca em ~2 min
+//   Clima.marcar(horas, dura, forte)  a chuva da história cai daqui a `horas`      Clima.segurar(sim)  sem chuva sorteada
 //   Clima.exposto      está chovendo no jogador: sem teto e sem `capa-de-chuva`
 //   Clima.lanterna     1 acesa, 0 apagada      Clima.avancar(horas)   dormir, fabricar      Clima.secar()  zera a chuva
 //   Clima.porLuz(x, y, z, tipo, forca, alcance, rumo, desce) → luz | null      Clima.tirarLuz(luz)
@@ -70,7 +71,7 @@ var Clima = (function () {
 
   var E = {
     chuva: 0, fechado: 0, molhado: 0, estado: 'limpo', falta: 0, escuro: 0, fase: 'tarde', dentro: 0, exposto: false, lanterna: 0, temLanterna: false,
-    plano: [null, null], planoDia: -1, seco: -1, forcado: -1, preso: -1, horaDita: -1, faseDita: '', estadoDito: '', chuvaDita: -1, anunciar: true, sujo: true,
+    plano: [null, null], marcada: null, segura: false, planoDia: -1, seco: -1, forcado: -1, preso: -1, horaDita: -1, faseDita: '', estadoDito: '', chuvaDita: -1, anunciar: true, sujo: true,
     lento: 0, raio: 0, raioT: 9, proxRaio: 6, trovaoEm: -1, trovaoForca: 0, trovaoLonge: false, somEm: 0, avisouDia: -1, ultima: -1,
   };
 
@@ -81,14 +82,14 @@ var Clima = (function () {
     var s = Sorte.de(Mundo.semente, 53, dia), cai = s() < 0.35, h = dia * 24 + 7 + s() * 17, dura = 3 + s() * 3, forte = s() < 0.25;
     return cai ? { de: h, ate: h + dura, forte: forte } : null;
   }
-  function planoDe(dia) { if (E.planoDia !== dia) { E.planoDia = dia; E.plano[0] = dia - 1 === E.seco || dia - 1 < E.seco ? null : sortear(dia - 1); E.plano[1] = dia <= E.seco ? null : sortear(dia); E.amanha = sortear(dia + 1); } }
+  function planoDe(dia) { if (E.segura) { E.planoDia = -1; E.plano[0] = E.plano[1] = E.amanha = null; return; } if (E.planoDia !== dia) { E.planoDia = dia; E.plano[0] = dia - 1 === E.seco || dia - 1 < E.seco ? null : sortear(dia - 1); E.plano[1] = dia <= E.seco ? null : sortear(dia); E.amanha = sortear(dia + 1); } }
   /** Acerta estado, céu fechado e força da chuva para a hora absoluta `a`. */
   function tempoEm(a, dia) {
     planoDe(dia);
     var alvo = 0, fecha = 0, estado = 'limpo', falta = 0, forca, i, p;
     if (E.forcado >= 0) { alvo = E.forcado; fecha = alvo > 0 ? 1 : 0; estado = alvo > 0.8 ? 'tempestade' : alvo > 0 ? 'chuva' : 'limpo'; } else {
-      for (i = 0; i < 3; i++) {
-        p = i < 2 ? E.plano[i] : E.amanha;
+      for (i = 0; i < 4; i++) {
+        p = i < 2 ? E.plano[i] : i < 3 ? E.amanha : E.marcada;
         if (!p || a < p.de - AVISO || a > p.ate + 1) continue;
         forca = p.forte ? 1 : 0.6;
         fecha = Math.max(fecha, limitar((a - p.de + FECHA) / FECHA, 0, 1) * limitar((p.ate + 1 - a), 0, 1));
@@ -540,7 +541,7 @@ var Clima = (function () {
   }
 
   function zerar() {
-    E.forcado = -1; E.preso = -1; E.molhado = 0; E.seco = -1; E.planoDia = -1; E.raio = 0; E.raioT = 9; E.trovaoEm = -1; E.proxRaio = 5; E.dentro = 0; E.lanterna = 0; E.sobraPingo = 0; E.avisouDia = -1; acertarJa();
+    E.marcada = null; E.segura = false; E.forcado = -1; E.preso = -1; E.molhado = 0; E.seco = -1; E.planoDia = -1; E.raio = 0; E.raioT = 9; E.trovaoEm = -1; E.proxRaio = 5; E.dentro = 0; E.lanterna = 0; E.sobraPingo = 0; E.avisouDia = -1; acertarJa();
   }
   /** Tudo de acordo com o relógio, já, sem esperar o próximo passo. */
   function acertarJa() { var r = Jogo.relogio; E.lento = 0; E.anunciar = true; E.sujo = true; tempoEm(r.dia * 24 + r.hora, r.dia); E.escuro = escuroEm(r.hora); E.fase = faseEm(r.hora); }
@@ -548,8 +549,9 @@ var Clima = (function () {
     nome: 'clima', ordem: 53,
     iniciar: function () { E.sobraPingo = 0; ensinarFacho(); malhaDeLuzes(); malhaDaChuva(); Palco.aoDesenhar(aoDesenhar); },
     novaPartida: zerar, atualizar: andar,
-    salvar: function () { return { m: Math.round(E.molhado * 100) / 100, s: E.seco }; },
-    carregar: function (d) { E.molhado = d && Number.isFinite(d.m) ? limitar(d.m, 0, 1) : 0; E.seco = d && Number.isFinite(d.s) ? d.s : -1; E.planoDia = -1; acertarJa(); },
+    salvar: function () { return { m: Math.round(E.molhado * 100) / 100, s: E.seco, h: E.marcada ? [E.marcada.de, E.marcada.ate, E.marcada.forte ? 1 : 0] : undefined }; },
+    carregar: function (d) { E.molhado = d && Number.isFinite(d.m) ? limitar(d.m, 0, 1) : 0; E.seco = d && Number.isFinite(d.s) ? d.s : -1; E.planoDia = -1;
+      var h = d && d.h; E.marcada = Array.isArray(h) && h.length === 3 && h.every(Number.isFinite) ? { de: h[0], ate: h[1], forte: !!h[2] } : null; acertarJa(); },
   });
   Palco.antesDeAquecer(function () { Palco.cena.traverse(function (o) { if (o.material && o.material.isShaderMaterial) ensinar(o.material); }); });
 
@@ -560,7 +562,7 @@ var Clima = (function () {
     E.molhado = limitar(E.molhado - horas / 2, 0, 1); acertarJa(); return r.hora;
   }
   /** A chuva de hoje (e a que vinha de ontem) não cai mais: quem morreu acorda no seco (30 §12.1). */
-  function secar() { E.seco = Jogo.relogio.dia; E.planoDia = -1; E.molhado = 0; acertarJa(); }
+  function secar() { E.marcada = null; E.seco = Jogo.relogio.dia; E.planoDia = -1; E.molhado = 0; acertarJa(); }
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.clima = {
     /** Prende a hora e o tempo: chuva 0..1 (ou true = 0,6, 'tempestade' = 1). fixar(null) solta. */
@@ -577,6 +579,8 @@ var Clima = (function () {
     get hora() { return Jogo.relogio.hora; }, get dia() { return Jogo.relogio.dia; }, get fase() { return E.fase; }, get noite() { var h = Jogo.relogio.hora; return h >= ANOITECE_REGRA || h < AMANHECE_REGRA; },
     get chuva() { return E.chuva; }, get estado() { return E.estado; }, get faltaChuva() { return E.falta; }, get molhado() { return E.molhado; }, get escuro() { return Math.min(1, E.escuro + E.fechado * 0.25 * (1 - E.escuro)); },
     get exposto() { return E.exposto; }, get lanterna() { return E.lanterna > 0.5 && E.temLanterna ? 1 : 0; },
+    marcar: function (horas, dura, forte) { var a = Jogo.relogio.dia * 24 + Jogo.relogio.hora + horas; E.marcada = { de: a, ate: a + dura, forte: !!forte }; },
+    segurar: function (sim) { if (E.segura !== !!sim) { E.segura = !!sim; E.planoDia = -1; } },
     avancar: avancar, secar: secar, porLuz: porLuz, tirarLuz: tirarLuz,
   };
 })();

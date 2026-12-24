@@ -28,6 +28,7 @@ var Jogo = (function () {
   var RETORNO_X = -760, RETORNO_Z = 700;  // ponto de retorno do capítulo 1: junto ao comboio (plano 30 §12.1)
   // A história começa numa tarde; quem morre acorda ao amanhecer do dia seguinte. Quem anda o relógio é o Clima.
   var COMECO = 16.5, ACORDA = 6;
+  var pedeFolha = null, folha = null;   // a folha da história a abrir e a que está aberta (veja mostrarFolha)
   var pedeMochila = null;     // o que abrir quando o passo acabar: { fonte } (a mochila nunca abre no meio de um passo)
 
   // ── tela cheia, porta e reserva ─────────────────────────────────────────────────────────
@@ -155,6 +156,7 @@ var Jogo = (function () {
     Sistemas.atualizar(dt); // cada sistema em try/catch (veja 00-base.js)
     if (morreu) { morreu = false; pedeMochila = null; if (!fim) morrer(); }
     if (fim) { caindo -= dt; if (caindo <= 0) telaMorte(); return; }   // a morte já está gravada: só falta o corpo cair
+    if (pedeFolha) { var pf = pedeFolha; pedeFolha = null; mostrarFolha(pf); return; }
     if (Entrada.apertou('mochila') && !pedeMochila) pedeMochila = { fonte: null };
     if (pedeMochila) { var m = pedeMochila; pedeMochila = null; mostrarMochila(m.fonte); return; }
     desdeSave += dt;
@@ -170,6 +172,18 @@ var Jogo = (function () {
     Som.mundo(0.35);
     Mochila.abrir(fonte, fecharMochila);
   }
+  // Outras folhas por cima do jogo parado (papel lido, diário, abertura de capítulo): `f.abre(fim)` mostra, `f.botao(b)` ouve,
+  // `f.some()` tira da tela sem chamar o fim.
+  function mostrarFolha(f) {
+    var vinha = estado === 'mochila';
+    if (!vinha && estado !== 'jogando') return false;
+    if (Mochila.aberta) Mochila.esconder();
+    if (folha) { var velha = folha; folha = null; velha.some(); }
+    if (!vinha) { Inventario.cancelarUso(); Entrada.soltarTudo(); Sistemas.aoPausar(true); document.body.classList.add('em-tela'); Som.mundo(0.35); }
+    estado = 'mochila'; folha = f;
+    f.abre(function () { if (folha === f) { folha = null; fecharMochila(); } });
+    return true;
+  }
   function fecharMochila() {
     if (estado !== 'mochila') return;
     document.body.classList.remove('em-tela');
@@ -179,7 +193,8 @@ var Jogo = (function () {
   }
   /** Fecha sem voltar ao jogo: quem chama já vai mostrar outra tela. */
   function semMochila() {
-    pedeMochila = null;
+    pedeMochila = null; pedeFolha = null;
+    if (folha) { var f = folha; folha = null; f.some(); document.body.classList.remove('em-tela'); }
     if (!Mochila.aberta) return;
     Mochila.esconder();
     document.body.classList.remove('em-tela');
@@ -194,7 +209,9 @@ var Jogo = (function () {
     if (viva && !fim) { desdeSave = 0; Saves.gravarPartida(fotografia()); }
   }
   function resumoDe(dia, x, z) { return t('dia') + ' ' + dia + ' · ' + Mundo.nomeZona(Mundo.zona(x, z)); }
-  function resumo() { return fim ? resumoDe(partida.dia + 1, RETORNO_X, RETORNO_Z) : resumoDe(partida.dia, Jogador.pos.x, Jogador.pos.z); }
+  /** Onde acorda quem não tem cama: o ponto seguro do capítulo (plano 30 §12.1). */
+  function retorno() { var r = typeof Historia !== 'undefined' ? Historia.retorno : null; return r || [RETORNO_X, RETORNO_Z]; }
+  function resumo() { return fim ? resumoDe(partida.dia + 1, retorno()[0], retorno()[1]) : resumoDe(partida.dia, Jogador.pos.x, Jogador.pos.z); }
 
   function comecar(pausadoAoEntrar) {
     var p = Jogador.pos;
@@ -274,8 +291,8 @@ var Jogo = (function () {
   function porNoRetorno() {
     var c = camaDeVoltar();
     if (c) { Jogador.teleportar(c.x, c.z); Jogador.posicionar(c.x, c.z, c.rumo, c.y); return; }
-    Jogador.teleportar(RETORNO_X, RETORNO_Z);
-    var p = chaoLivre(RETORNO_X, RETORNO_Z);
+    var R = retorno(); Jogador.teleportar(R[0], R[1]);
+    var p = chaoLivre(R[0], R[1]);
     Jogador.posicionar(p[0], p[1], Math.PI);
   }
 
@@ -288,7 +305,7 @@ var Jogo = (function () {
     f.relogio = { dia: partida.dia + 1, hora: ACORDA };
     var c = camaDeVoltar();
     if (j && c) { j.p = [c.x, c.y, c.z]; j.r = c.rumo; j.yaw = c.rumo + Math.PI; j.pitch = 0.15; }
-    else if (j) { j.p = [RETORNO_X, Mundo.altura(RETORNO_X, RETORNO_Z), RETORNO_Z]; j.r = Math.PI / 2 + 0.2; j.yaw = Math.PI * 1.5 + 0.2; j.pitch = 0.22; }
+    else if (j) { var R = retorno(); j.p = [R[0], Mundo.altura(R[0], R[1]), R[1]]; j.r = Math.PI / 2 + 0.2; j.yaw = Math.PI * 1.5 + 0.2; j.pitch = 0.22; }
     f.sistemas.sobrevivencia = Sobrevivencia.dadosDeAcordar(partida.dia + 1);
     f.acordar = true;
     Saves.gravarPartida(f);
@@ -486,6 +503,7 @@ var Jogo = (function () {
   function aoBotao(b) {
     if (estado === 'carregando' || estado === 'erro') return;
     if (b === 'select' && estado !== 'porta') { Entrada.apertou('mochila'); alternarSom(); return; } // − é som em qualquer tela (a mochila tem botão próprio)
+    if (folha) { folha.botao(b); return; }
     if (Mochila.aberta) { Mochila.botao(b); return; }
     if (Telas.aberta) { Telas.botao(b); return; }
     if (estado === 'aguardando') { if (b === 'a' || b === 'start') seguir(); return; }
@@ -597,6 +615,8 @@ var Jogo = (function () {
   return {
     iniciar: iniciar, aoBotao: aoBotao, mudouTela: mudouTela, pausaExterna: pausaExterna, pausaDaAba: pausaDaAba,
     salvarSessao: salvarSessao, /** Pede a mochila (fonte vazia) ou a lista de um recipiente; abre no fim do passo. */
+    /** Abre outra folha { abre(fim), botao(b), some() }: já, se a mochila está aberta; senão, no fim do passo. */
+    abrirFolha: function (f) { if (estado === 'mochila') mostrarFolha(f); else pedeFolha = f; },
     abrirMochila: function (fonte) { pedeMochila = { fonte: fonte || null }; },
     retomarSessao: retomarSessao, novaSessao: novaSessao, info: info,
     gravarAoSair: function () { gravarPartidaAgora(); if (prefs) { lembrarCamera(); Saves.gravarPrefs(prefs); } },
@@ -660,46 +680,4 @@ var Jogo = (function () {
       },
     },
   };
-})();
-
-// Objetivos provisórios, até existir a História. Ensinam a volta do jogo: chegar, vasculhar, comer e beber, seguir.
-if (typeof Historia === 'undefined') (function () {
-  var PASSOS = [
-    { texto: 'objSitio', x: -700, z: 524, raio: 14, fim: 'objFeito' }, { texto: 'objVasculhar', x: -700, z: 520, fim: 'objFezVasculhar', feito: vasculhou, pular: function () { return !Saque.haRecipientes(); } },
-    { texto: 'objComer', fim: 'objFezComer', feito: comeu }, { texto: 'objFerramenta', x: -694, z: 542, fim: 'objFezFerramenta', feito: function () { return Inventario.conta('martelo') > 0; }, pular: semBase },
-    { texto: 'objObra', x: -700, z: 560, fim: 'objFezObra', feito: function () { return pecas() >= 6; }, pular: semBase }, { texto: 'objCama', x: -700, z: 560, fim: 'objFezCama', feito: function () { return !!Estruturas.cama; }, pular: function () { return typeof Estruturas === 'undefined'; } },
-    { texto: 'objVila', x: -420, z: 260, raio: 120, fim: 'objFeito' },
-  ];
-  function semBase() { return typeof Base === 'undefined' || typeof Recursos === 'undefined'; }
-  function pecas() { var n = 0; for (var i = 0; i < Base.lotes.length; i++) n += Base.pecas(i).length; return n; }
-  function lugarDe(id) { for (var i = 0; i < PASSOS.length; i++) if (PASSOS[i].texto === id) return i; return id === 'fim' ? PASSOS.length : -1; }
-  var n = 0, espera = 0, mostrado = -1, usou = false;
-  // Comida ou bebida na mão depois de abrir um móvel; quem não deu sorte passa com três móveis abertos.
-  function vasculhou() { return Saque.abertos >= 3 || (Saque.abertos > 0 && Inventario.pilhas().some(function (p) { return p.cat === 'comida' || p.cat === 'agua'; })); }
-  function comeu() { return usou || (Sobrevivencia.fome > 60 && Sobrevivencia.sede > 60); }
-  Eventos.ouvir('item-usado', function (id, q, z, tipo) { if (tipo === 'comer' || tipo === 'beber') usou = true; });
-  function mostrar() {
-    while (n < PASSOS.length && PASSOS[n].pular && PASSOS[n].pular()) n++;
-    mostrado = n; usou = false;
-    if (n < PASSOS.length) Hud.objetivo(t(PASSOS[n].texto), PASSOS[n].x, PASSOS[n].z); else Hud.objetivo('');
-  }
-  Sistemas.registrar({
-    nome: 'objetivo-provisorio', ordem: 78,
-    novaPartida: function () { n = 0; espera = 0; mostrado = -1; usou = false; },
-    atualizar: function (dt) {
-      espera -= dt;
-      if (espera > 0) return;
-      espera = 0.5;
-      if (mostrado !== n) mostrar();
-      if (n >= PASSOS.length) return;
-      var p = PASSOS[n], dx = Jogador.pos.x - p.x, dz = Jogador.pos.z - p.z;
-      if (p.raio ? dx * dx + dz * dz < p.raio * p.raio : p.feito()) { n++; Hud.aviso(t(p.fim), 3); mostrar(); }
-    },
-    salvar: function () { return { q: n < PASSOS.length ? PASSOS[n].texto : 'fim' }; },
-    carregar: function (d) {
-      // antes era o número do passo, numa lista mais curta; e antes ainda, um número solto
-      var VELHOS = ['objSitio', 'objVasculhar', 'objComer', 'objVila', 'fim'], v = lugarDe(d && typeof d === 'object' ? d.q || VELHOS[d.p] : VELHOS[[0, 3, 4][d]]);
-      n = Math.max(0, v); mostrado = -1;
-    },
-  });
 })();

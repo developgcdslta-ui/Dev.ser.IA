@@ -233,7 +233,7 @@ var Construcoes = (function () {
   var PADRAO = { 'casa-terrea': 'saque-casa', sobrado: 'saque-casa', loja: 'saque-ferramenta', mercadinho: 'saque-mercado', posto: 'saque-posto', oficina: 'saque-oficina', galpao: 'saque-industrial', igreja: 'saque-casa' };
   var DA_COZINHA = { geladeira: 1, fogao: 1 };
 
-  var B = { lista: null, porPedaco: new Map(), portas: [], malhaPortas: null, trocadas: Object.create(null), pecas: Object.create(null), relogio: 0, mexendo: false, geoPorta: null, molhadas: Object.create(null), terreas: 0, sobrados: 0 };
+  var B = { lista: null, porPedaco: new Map(), portas: [], malhaPortas: null, trocadas: Object.create(null), trancas: Object.create(null), pecas: Object.create(null), relogio: 0, mexendo: false, geoPorta: null, molhadas: Object.create(null), terreas: 0, sobrados: 0 };
 
   // Arquétipos e usos das cidades chegam de fora (73-predios-urbanos.js), antes de o mapa ser lido.
   var USOS = Object.create(null);
@@ -912,6 +912,7 @@ var Construcoes = (function () {
     var ab = p.id === 'casa-do-sitio' && id === 'casa-do-sitio:0' ? 1 : (s < (fora ? 0.22 : 0.45) ? 1 : 0), de = B.trocadas[id];
     var q = { id: id, x: x + Math.cos(rumo) * w / 2, y: y, z: z - Math.sin(rumo) * w / 2, hx: x, hz: z, rumo: rumo, larg: w, aberta: false, padrao: !!ab, sentido: s * 97 % 1 < 0.5 ? 1 : -1, ang: 0, alvo: 0, forma: 0, tom: (fora ? 0.75 : 0.3) + (s * 31 % 1) * (fora ? 0.35 : 0.1), fria: fora ? 1 : 1.35, d2: 0, viva: true, vez: n, casa: p, fora: fora };
     if (de !== undefined) { ab = de ? 1 : 0; if (de) q.sentido = de; }
+    if (B.trancas[id]) ab = 0;
     q.aberta = !!ab; q.ang = q.alvo = ab ? ABRE * q.sentido : 0;
     if (!ab) fechar(q);
     obra.portas.push(q); B.portas.push(q); B.relogio = 0;
@@ -933,6 +934,7 @@ var Construcoes = (function () {
   /** Abre ou fecha. Abre para longe de quem usa; não fecha em cima de quem está no vão (false). */
   function usarPorta(q) {
     if (!q || !q.viva) return false;
+    if (!q.aberta && B.trancas[q.id] && !B.trancas[q.id](q)) return false;     // quem trancou diz se passa (e avisa por quê)
     var p = Jogador.pos, nx = Math.sin(q.rumo), nz = Math.cos(q.rumo), lado = (p.x - q.x) * nx + (p.z - q.z) * nz;
     if (q.aberta) {
       var longe = Math.abs((p.x - q.x) * nz - (p.z - q.z) * nx);
@@ -947,6 +949,12 @@ var Construcoes = (function () {
     if (typeof Som !== 'undefined') { if (Som.porta) Som.porta(q.aberta, q.x, q.z); else if (Som.tocar) Som.tocar('porta', 0.6, q.x, q.z); else if (Som.pouso) Som.pouso(); }
     Eventos.emitir('barulho', q.x, q.z, q.aberta ? 7 : 9, 'porta');
     return true;
+  }
+  /** Tranca a porta `id`: enquanto `podeAbrir(porta)` devolver falso, ela não abre. null destranca. */
+  function trancar(id, podeAbrir) {
+    if (!podeAbrir) { delete B.trancas[id]; return; }
+    B.trancas[id] = podeAbrir;
+    for (var i = 0; i < B.portas.length; i++) { var q = B.portas[i]; if (q.id === id && q.aberta) { q.aberta = false; q.ang = q.alvo = 0; fechar(q); B.mexendo = true; B.relogio = 0; } }
   }
   function criarPortas() {
     B.geoPorta = Malhas.peca('porta', 'madeira');
@@ -1154,7 +1162,7 @@ var Construcoes = (function () {
     // para 73-predios-urbanos.js: as mesmas ferramentas da montagem da Vila
     oficina: { arestaX: arestaX, arestaZ: arestaZ, acaso: acaso, tampada: tampada, rolo: rolo, manchas: manchasDeSol, bloco: bloco, toldo: toldo, tanque: tanque, pecas: function () { return B.pecas; }, tons: REBOCO, inclinado: inclinado, letreiroDe: letreiroDe, espalhar: espalhar },
     recipientePerto: recipientePerto, recipientes: function () { return Cenario.recipientes; }, marcarVasculhado: Cenario.marcar, luzEm: luzEm, predios: function () { if (!B.lista) listar(Estradas.mapa()); return B.lista; }, letreiroDe: letreiroDe, piso: piso,
-    aquecer: aquecer, vultos: vultos, patamares: patamares, sombras: sombras, ocupa: ocupa, dentro: dentro, portaPerto: portaPerto, usarPorta: usarPorta, diagnostico: diagnostico,
+    aquecer: aquecer, vultos: vultos, patamares: patamares, sombras: sombras, ocupa: ocupa, dentro: dentro, portaPerto: portaPerto, usarPorta: usarPorta, trancar: trancar, diagnostico: diagnostico,
     get portas() { return B.portas.length; },
   };
 })();

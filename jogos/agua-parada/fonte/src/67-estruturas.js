@@ -312,11 +312,11 @@ var Estruturas = (function () {
     camera: function () { var c = Palco.camera; c.position.copy(S.olho); c.lookAt(S.mira); },
     largar: function () { S.V = null; sumirTela(); Sobrevivencia.dormindo = false; },
   };
-  function impedimento(V) { return coberto(V.x, V.y + 1, V.z) ? Sobrevivencia.semSono() : 'semTeto'; }
+  function impedimento(V) { var m = coberto(V.x, V.y + 1, V.z) ? Sobrevivencia.semSono() : 'semTeto'; return m === 'hora' && V.sempre ? '' : m; }
   function deitar(V) {
     var m = impedimento(V), h = Clima.hora; if (m) { Hud.aviso(tx(m), 3.2); som('negado', 0.8, null, 'cancelar'); return m; }
-    aoLado(V, S.lado); E.cama = { n: V.p.n, x: S.lado.x, y: S.lado.y, z: S.lado.z, rumo: S.lado.rumo };
-    S.V = V; S.t = 0; S.horas = 0; S.junta = 0; S.alvo = h >= 6 ? 30 - h : 6 - h; S.chovia = h >= 6 && h < 20; S.cam = Jogador.cam; S.yaw = Jogador.yaw; S.visto = -1;
+    aoLado(V, S.lado); if (V.p) E.cama = { n: V.p.n, x: S.lado.x, y: S.lado.y, z: S.lado.z, rumo: S.lado.rumo };
+    S.V = V; S.t = 0; S.horas = 0; S.junta = 0; S.alvo = V.sempre && h >= 6 && h < 12 ? 8 : h >= 6 ? 30 - h : 6 - h; S.chovia = h >= 6 && h < 20; S.cam = Jogador.cam; S.yaw = Jogador.yaw; S.visto = -1;
     S.olho.set(V.x + V.s * 1.62 + V.c * 0.42, V.y + 1.85, V.z + V.c * 1.62 - V.s * 0.42); S.mira.set(V.x - V.s * 0.9 - V.c * 0.2, V.y + 0.55, V.z - V.c * 0.9 + V.s * 0.2);
     Entrada.soltarTudo(); Inventario.cancelarUso(); Jogador.pos.set(S.lado.x, S.lado.y, S.lado.z); Sobrevivencia.dormindo = true; Jogador.entregar(dono); Jogador.boneco.saltar(0); dono.corpo(); dono.camera(); mostrarTela(); som('dormir', 0.9, null, 'largar'); return '';
   }
@@ -408,8 +408,10 @@ var Estruturas = (function () {
     salvar: function () { return guardar(); }, carregar: function (d) { recuperar(d); },
     sono: function () { return S.V ? { horas: S.horas, alvo: S.alvo, t: S.t } : null; }, malha: function () { return { tri: vk / 3, visivel: E.malha.visible, helice: E.helice }; },
   };
+  /** Dorme numa cama do mapa: { x, y, z, rumo }. Não vira ponto de retorno. `aQualquerHora`: a primeira noite da história. '' = deitou. */
+  function deitarEm(L, aQualquerHora) { return deitar({ x: L.x, y: L.y, z: L.z, rumo: L.rumo, s: Math.sin(L.rumo), c: Math.cos(L.rumo), sempre: !!aQualquerHora, id: 'cama-do-mapa' }); }
   return {
-    bancadas: bancadas, energia: energia, baus: baus, mudou: mudou, fachos: fachos, acordar: acordar, coberto: coberto, tetoEm: tetoEm,
+    deitarEm: deitarEm, bancadas: bancadas, energia: energia, baus: baus, mudou: mudou, fachos: fachos, acordar: acordar, coberto: coberto, tetoEm: tetoEm,
     variacao: function (p) { return p && p.id === 'armadilha-de-espinhos' && p.dados && p.dados.usos <= 0 ? 9 : 0; },
     get cama() { return camaDeVolta(); }, get dormindo() { return !!S.V; },
   };
