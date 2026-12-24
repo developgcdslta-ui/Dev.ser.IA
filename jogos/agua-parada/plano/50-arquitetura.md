@@ -399,7 +399,7 @@ Mesmas peças da 4.8. O que `cenas.json` ganhou:
 
 | Arquivo | Objeto global | O que faz |
 |---|---|---|
-| `13-serra.js` | `Serra` | O relevo que é obra: crista, lago, cânion, pátio da casa de força, a galeria da mina e o que há por baixo dela |
+| `13-serra.js` | `Serra` | O relevo que é obra: crista, lago, cânion, pátio da casa de força, a galeria da mina e o que há por baixo dela. `bruto` também aplaina a ladeira da vila dos mineiros e corta o morro na estrada da casa de força |
 | `89-represa.js` | `Represa` | Barragem, comportas, água das calhas, multidão no lago, Galeria 9 e as luzes dela. `comporta(i, v)`, `vazia(sim)`, `lacrar(sim)` |
 | `90-malhas-serra.js` | — | Objetos do mapa (torre de 40 m, tubo novo, vagonetas, matacões) e o interior de cada prédio da serra |
 | `91-cenas-serra.js` | — | A forma das coisas em que a história mexe |

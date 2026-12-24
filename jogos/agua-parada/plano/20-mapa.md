@@ -166,7 +166,7 @@ O reservatório cabe em 2 fileiras de pedaços. Um plano de água por pedaço, s
 
 ## 3. Estradas
 
-A rede é um grafo: 61 nós e 67 trechos retos. `Estradas` desenha uma faixa por trecho e arredonda as esquinas. Total: 2,0 km de rodovia, 5,4 km de rua e 2,5 km de terra.
+A rede é um grafo: 61 nós e 68 trechos retos. `Estradas` desenha uma faixa por trecho e arredonda as esquinas. Total: 2,0 km de rodovia, 5,4 km de rua e 2,5 km de terra.
 
 | Tipo | Largura | Aparência | Observação |
 |---|---|---|---|
@@ -306,7 +306,8 @@ A rede é um grafo: 61 nós e 67 trechos retos. `Estradas` desenha uma faixa por
 | `n-bifurcacao` | `n-mineiros` | terra | 6 | 206 |
 | `n-mineiros` | `n-mina` | terra | 6 | 128 |
 | `n-bifurcacao` | `n-crista` | terra | 6 | 216 |
-| `n-crista` | `n-represa-oeste` | terra | 6 | 243 |
+| `n-crista` | `n-desvio-forca` | terra | 6 | 108 |
+| `n-desvio-forca` | `n-represa-oeste` | terra | 6 | 136 |
 | `n-represa-oeste` | `n-represa-leste` | ruína (intransitável) | 6 | 200 |
 | `n-represa-oeste` | `n-captacao` | terra | 4 | 80 |
 | `n-desvio-forca` | `n-forca` | terra | 4 | 115 |
@@ -887,7 +888,7 @@ Tamanho estimado:
 | `relevo` | 4096 amostras em base64 | ~5 500 |
 | `zonas`, `rio`, `agua`, `barreiras`, `bloqueios`, `regras` | | ~2 500 |
 | `nos` | 61 | ~1 900 |
-| `trechos` | 67 | ~2 900 |
+| `trechos` | 68 | ~2 900 |
 | `pois` | 46 | ~7 500 |
 | `lotes` | 4 bases + ~60 quadras | ~5 000 |
 | `veiculos`, `bombas` | 12 + 5 | ~700 |

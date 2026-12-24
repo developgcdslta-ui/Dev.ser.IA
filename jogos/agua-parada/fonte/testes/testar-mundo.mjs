@@ -52,7 +52,7 @@ await pg(() => {
     }
     return { trechos: t.length, nos: E.resumo().nos, fura, n, pior, onde, degrau, torto };
   });
-  conferir(r.nos === 59 && r.trechos === 65, 'o grafo inteiro do mapa está ligado (59 nós, 65 trechos com pista)', r);
+  conferir(r.nos === 61 && r.trechos === 66, 'o grafo inteiro do mapa está ligado (61 nós, 66 trechos com pista)', r);
   conferir(r.fura <= r.n * 0.002 && r.pior < 0.08, `o terreno não fura a pista (${r.fura} de ${r.n} pontos, pior ${(r.pior * 100).toFixed(1)} cm)`, r);
   conferir(r.degrau < 0.3, `estrada contínua: maior degrau em 1 m é ${(r.degrau * 100).toFixed(0)} cm (rampa máxima de 25%)`, r);
   conferir(r.torto < 0.35, `sem inclinação lateral fora dos cruzamentos (pior ${(r.torto * 100).toFixed(0)} cm de um lado ao outro)`, r);

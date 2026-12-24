@@ -149,7 +149,8 @@ TRECHOS = [
  ('n-bifurcacao','n-mineiros','terra',6),
  ('n-mineiros','n-mina','terra',6),
  ('n-bifurcacao','n-crista','terra',6),
- ('n-crista','n-represa-oeste','terra',6),
+ ('n-crista','n-desvio-forca','terra',6),
+ ('n-desvio-forca','n-represa-oeste','terra',6),
  ('n-represa-oeste','n-represa-leste','ruina',6),   # sem pista nem aterro: a crista é da barragem (13-serra.js)
  ('n-represa-oeste','n-captacao','terra',4),
  ('n-desvio-forca','n-forca','terra',4),

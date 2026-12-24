@@ -15,7 +15,13 @@ var Serra = (function () {
   function longe(x, z, x0, x1, z0, z1) { var dx = Math.max(x0 - x, x - x1, 0), dz = Math.max(z0 - z, z - z1, 0); return Math.sqrt(dx * dx + dz * dz); }
 
   var PISO = [[-868, 26.4], [-846, 25], [-800, 20.6], [-760, 15.6], [-700, 9]], OESTE = [[-828, -138], [-804, -98], [-760, -86]], LESTE = [[-868, -50], [-800, -56], [-740, -58]];
+  var LADEIRA = [[0, 8.6], [20, 6.8], [35, 6.4], [48, 6.8], [62, 7.7], [80, 9], [100, 10], [128, 10.7]], DESCIDA = [[0, 32.5], [18, 37], [34, 37.8], [100, PE], [115, PE]];
+  /** Um corredor de A a B: devolve o quanto se andou nele (s) e a distância ao eixo (d). */
+  function corre(x, z, ax, az, bx, bz, o) { var ux = bx - ax, uz = bz - az, L = Math.sqrt(ux * ux + uz * uz); ux /= L; uz /= L; o.s = limitar((x - ax) * ux + (z - az) * uz, 0, L); x -= ax + ux * o.s; z -= az + uz * o.s; o.d = Math.sqrt(x * x + z * z); return o; }
+  var CO = { s: 0, d: 0 };
   function bruto(x, z, y) {
+    if (x < -480 && x > -640 && z < -530 && z > -660 && corre(x, z, -520, -560, -620, -640, CO).d < 40) // a ladeira da vila dos mineiros: a encosta foi aplainada para as casas
+      y += (linha(LADEIRA, CO.s) - y) * (1 - passa(23, 40, CO.d)) * passa(4, 22, CO.s) * (1 - passa(104, 124, CO.s));
     if (z > -590) { var t = Math.sqrt((x + 392) * (x + 392) + (z + 528) * (z + 528)); return t < 60 ? Math.max(y, 27 - 0.42 * Math.max(0, t - 15)) : y; } // o morro da torre de rádio
     if (z < -790 && z > -915 && x > -245 && x < 90) { // as ombreiras: dois ombros de terra na altura da crista
       y = Math.max(y, 52 - 0.9 * longe(x, z, -216, -170, -892, -858), 52 - 0.8 * longe(x, z, 22, 52, -896, -862));
@@ -26,6 +32,10 @@ var Serra = (function () {
       d += d > 1 ? Math.sin(x * 0.31 + z * 0.17) * 0.9 + Math.sin(z * 0.23 - x * 0.11) * 0.8 : 0;
       f += d + (1 - passa(-884, -876, z)) * 60 + passa(-770, -716, z) * 40;
       if (f < y) y = f;
+    }
+    if (x > -240 && x < -90 && z < -716 && z > -860 && corre(x, z, -202, -746, -122, -828, CO).d < 44) { // o corte da estrada da casa de força, e o aterro com que ela sai da outra
+      var hd = linha(DESCIDA, CO.s); y = Math.min(y, hd + Math.max(0, CO.d - 5.5) * 0.85 + (1 - passa(0, 16, CO.s)) * 6);
+      if (y < hd) y += (hd - y) * (1 - passa(7, 20, CO.d)) * passa(4, 16, CO.s) * (1 - passa(36, 60, CO.s));
     }
     if (x > -668 && x < -572 && z > -700 && z < -612) { // o pátio da mina e o corte por cima da boca
       var p = 1 - passa(0, 16, longe(x, z, -646, -596, ZB, -630)); y += (PATIO - y) * p;

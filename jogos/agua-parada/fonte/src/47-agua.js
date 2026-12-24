@@ -320,8 +320,9 @@ var Agua = (function () {
         '  float a = mix( lama * mix( 0.62, 0.8, grande ), 0.97, agua );',
         '  c = mix( barro, c, agua );',
         '  if ( vCor.a > 0.5 ) { c = vCor.rgb * luz * ( 0.75 + 0.5 * n2 ); a = 1.0; }',
+        '  float cl = noTunel( cameraPosition + vNevoa ).x; c *= cl;', // o escuro da mina apaga o céu na água, não as lâmpadas
         '  c += ( vec3( 0.05 ) + turva ) * min( luzesDePerto( cameraPosition + vNevoa, vec3( 0.0, 1.0, 0.0 ) ), vec3( 1.2 ) ) * 0.75;',
-        '  c *= noTunel( cameraPosition + vNevoa ).x;', // a fonte, no fundo da mina
+        '  if ( cl < 0.5 ) { vec2 q = ( cameraPosition + vNevoa ).xz - vec2( -620.0, -723.4 ); float b = dot( q, q ); c += vec3( 0.16, 0.36, 0.4 ) * ( exp( -b * 0.22 ) + 0.34 * exp( -b * 0.022 ) ) * ( 0.65 + 0.7 * n2 + o1.x ) * ( 0.88 + 0.12 * sin( tempo * 0.9 ) ); }', // a fonte clareia a água por baixo
         '  float nf = clamp( ( nd - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 ); nf = nf * ( 1.6 - 0.6 * nf );',
         '  gl_FragColor = vec4( mix( c, nevoaCor( d ), nf ), a );', '}'].join('\n'),
     });
