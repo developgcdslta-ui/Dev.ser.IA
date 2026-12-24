@@ -292,6 +292,12 @@ Mesmas peças da 4.8. Coisas novas em `cenas.json` e o que `Cenas.estado(id, v)`
 `86-carga.js`: `Carga` é o cilindro de gás, que não cabe na mochila. Fica no chão, nos braços (1,5 m/s, sem arma) ou na carga da picape. `Carga.onde` ('chao' | 'bracos' | 'picape'), `Carga.pos`, `Carga.por(x, y, z, rumo)`, `Carga.ligar(sim)`.
 O túnel é `87-tunel.js` (`Tunel`): o Morro do Mirante no relevo (`Mundo.chao` chama `Tunel.relevo(x, z, y)`), a galeria, a colisão dela e a luz de dentro (`Tunel.dentro(x, z)` de 0 a 1).
 
+- **Duas superfícies onde a galeria passa** (`|x − 480| < 5`, z de −220 a −144): `Mundo.altura` é a pista de baixo; `Mundo.terreno` e `Mundo.topo` são o alto do morro. Em cima se pisa numa fila de caixas em rampa, então quem está lá sempre usa `Colisao.pisoEm(x, z, y)`, nunca `Mundo.altura`.
+- `Tunel.relevo(x, z, y, malha)` só soma altura (grade de 4 m com a diagonal da malha do chão) e só entre z = −224 e −140, a leste de x = −80. `Tunel.furar` tira do chão as células das duas bocas, que o portal ocupa.
+- `Tunel.coberto(x, y, z)` (debaixo da abóbada), `Tunel.encoberto(x, y, z)` (em cima da tampa). O escuro por ponto está no shader comum: `Palco.tunel` e `noTunel` em `30-palco.js`; a claridade da boca sul segue o portão.
+- Veículo não sobe o morro: `Colisao.semRodas(fn)`, com `fn(x, z)` maior que zero onde a ladeira é demais. Veículo se reconhece pelo corpo de 1,3 m de altura de `64-veiculos.js`.
+- `Cenas.pontaDoCorte(saida)` diz onde está a brasa do corte. Ela só acende quando o estado aumenta; parada ou voltando, apaga em dois segundos.
+
 ## 5. Entrada: ações, não botões
 Os sistemas nunca leem botões. Leem ações, e `Entrada` traduz conforme a fonte e o `Jogador.modo`. Mapa completo em [`40-controles-e-telas.md`](40-controles-e-telas.md).
 ```
