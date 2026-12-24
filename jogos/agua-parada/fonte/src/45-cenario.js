@@ -17,10 +17,10 @@ var Cenario = (function () {
   // Coisa miúda e quintal somem de vez a partir daqui (m): na tela são dois ou três pontos no meio da névoa.
   var SOME = { alta: [999, 95, 140], media: [999, 60, 85], baixa: [120, 34, 44] }; // [o resto, miúdo, quintal]
   var MIUDO = { papeis: 1, roupas: 1, mala: 1, brinquedo: 1, galoes: 1, cone: 1, fita: 1, lixeira: 1, cadeira: 1, colchao: 1, 'caixa-cmc': 1, caixote: 1, barril: 1, pneus: 1, carrinho: 1, 'banco-praca': 1, cocho: 1, cupinzeiro: 1, bicicleta: 1, orelhao: 1, varal: 1, solto: 1, quintal: 2 };
-  var C = { obras: [], fila: [], porPedaco: null, relogio: 0, pior: 0, detalhe: 36, verDentro: 16, proprias: Object.create(null), leves: Object.create(null), recips: [], abertos: Object.create(null), sujas: [], trocaPior: 0, aperto: 1, forca: null, some: SOME.media };
+  var C = { obras: [], tardias: [], fila: [], porPedaco: null, relogio: 0, pior: 0, detalhe: 36, verDentro: 16, proprias: Object.create(null), leves: Object.create(null), recips: [], abertos: Object.create(null), sujas: [], trocaPior: 0, aperto: 1, forca: null, some: SOME.media };
   /** Altura (y do mundo) da marca d'água em (x, z), ou null onde a cheia não chegou. */
   function cheia(x, z) { var q = CHEIA.ret; return x > q[0] && x < q[1] && z > q[2] && z < q[3] ? CHEIA.y : null; }
-  var fornecedores = [];
+  var fornecedores = [], tardios = [], TARDE = 58, SOLTA = 92; // prédio de cidade: monta a menos de 58 m do jogador, desmonta a mais de 92
   var v3 = new THREE.Vector3(), saidaN = { x: 0, y: 1, z: 0 };
 
   function chave(cx, cz) { return (cx + 512) * 1024 + cz + 512; }
@@ -164,7 +164,7 @@ var Cenario = (function () {
     obra.itens[camada].push({ g: g, a: e[0], b: e[4], c: e[8], x: e[12], d: e[1], e: e[5], f: e[9], y: e[13], h: e[2], i: e[6], j: e[10], z: e[14],
       luz: op && op.luz ? op.luz : null, canto: !!(op && op.canto), teto: !!(op && op.teto), sala: op && op.sala !== undefined ? op.sala : -1, agua: op && op.agua !== undefined ? op.agua : obra.agua, tom: op && op.tom ? op.tom : 1, dx: op && op.dx ? op.dx : 0, dz: op && op.dz ? op.dz : 0, dentro: op && op.dentro ? op.dentro : 1, pe: op && Number.isFinite(op.pe) ? op.pe : null });
     obra.conta[camada] += g.attributes.position.count;
-    if (camada || (op && op.longe === null)) return; // longe: null = some; geometria = usa essa; nada = faz a leve
+    if (camada || obra.grupoUrbano || (op && op.longe === null)) return; // longe: null = some; geometria = usa essa; nada = faz a leve
     var l = obra.itens[0], t = Object.assign({}, l[l.length - 1]);
     t.g = op && op.longe ? op.longe : op && op.leve ? op.leve : leve(g); t.luz = null;
     if (op && op.longe) { t.dentro = 1; t.pe = null; t.agua = null; }
@@ -268,12 +268,19 @@ var Cenario = (function () {
     for (i = 0; i < B.length; i++) {
       var b = B[i], dx = p.x - b.x, dz = p.z - b.z, d = Math.sqrt(dx * dx + dz * dz) - b.r, perto = d < C.detalhe + (b.perto ? FOLGA * C.aperto : 0), dentro = d < C.verDentro + (b.dentro ? 3 * C.aperto : 0) && p.y > b.y0 - (b.dentro ? 0.4 : 0) && p.y < b.y1 + (b.dentro ? 0.4 : 0);
       if (C.forca) perto = C.forca === 'perto'; // só nos testes
-      var sumiu = !C.forca && d > C.some[b.miudo] + (b.sumiu ? -3 : 0);
+      var sumiu = obra.grupoUrbano ? !perto : !C.forca && d > C.some[b.miudo] + (b.sumiu ? -3 : 0); // na cidade quem faz o longe é a Fachada
       if (perto !== b.perto || sumiu !== b.sumiu) { b.perto = perto; b.sumiu = sumiu; mudouFora = true; }
       if (dentro !== b.dentro) { b.dentro = dentro; mudouDentro = mudouDentro || b.fim[1] > b.ini[1]; }
     }
     if (mudouFora && obra.fora) indexar(obra, obra.fora, false);
     if (mudouDentro && obra.dentro) indexar(obra, obra.dentro, true);
+    if (mudouFora && obra.grupoUrbano) cobrirFachadas(obra);
+  }
+  // A fachada de cada prédio do grupo aparece enquanto a casca dele (o bloco sem nome) não estiver desenhada.
+  function cobrirFachadas(obra) {
+    var n = 0, l = obra.grupoUrbano.l;
+    for (var i = 0; i < obra.blocos.length; i++) { var b = obra.blocos[i]; if (b.casa) Fachadas.cobrir(b.casa, !b.perto); }
+    if (!obra.blocos.length) for (; n < l.length; n++) Fachadas.cobrir(l[n], true);
   }
   // Quantos triângulos ficariam montados com as distâncias de agora vezes `k`.
   function quanto(k) {
@@ -282,7 +289,7 @@ var Cenario = (function () {
       var o = C.obras[j]; if (!o.pronta) continue;
       for (var i = 0; i < o.blocos.length; i++) {
         var b = o.blocos[i], dx = p.x - b.x, dz = p.z - b.z, d = Math.sqrt(dx * dx + dz * dz) - b.r, c = d < C.detalhe * k + (b.perto ? FOLGA * C.aperto : 0) ? 0 : 2;
-        if (c && d > C.some[b.miudo]) continue;
+        if (c && (o.grupoUrbano || d > C.some[b.miudo])) continue;
         n += b.fim[c] - b.ini[c]; if (d < C.verDentro * k + (b.dentro ? 3 * C.aperto : 0) && p.y > b.y0 && p.y < b.y1) n += b.fim[1] - b.ini[1];
       }
     }
@@ -525,13 +532,45 @@ var Cenario = (function () {
     var obra = novaObra(cx, cz, grupo), l = C.porPedaco.get(chave(cx, cz)), i;
     if (l) for (i = 0; i < l.fns.length; i += 16) obra.passos.push(lote(l.fns, i));
     for (i = 0; i < fornecedores.length; i++) fornecedores[i](cx, cz, obra);
-    if (!obra.passos.length) return;
-    C.obras.push(obra); obra.vulto = porVulto(cx, cz, grupo);
+    var G = []; for (i = 0; i < tardios.length; i++) G = G.concat(tardios[i](cx, cz));
+    if (!obra.passos.length && !G.length) return;
+    C.obras.push(obra); obra.vulto = porVulto(cx, cz, grupo); if (!obra.passos.length) obra.pronta = true;
+    for (i = 0; i < G.length; i++) { var u = novaObra(cx, cz, grupo); u.grupoUrbano = G[i]; u.casca = G[i].casca; fechar(u); C.tardias.push(u); if (!u.casca && longeDe(u) < TARDE * 0.8) { acordar(u); andar(u, 1e15); abrirCaixas(u); } }
+    if (obra.pronta) return;
     // longe do jogador (a borda do mundo carregado, além da neblina) a obra pode esperar na fila;
     // perto (carregamento, retomada, teleporte) tem de estar de pé já
     var p = Jogador.pos, dx = Math.max(0, Math.abs(p.x - (cx + 0.5) * TAM) - TAM / 2), dz = Math.max(0, Math.abs(p.z - (cz + 0.5) * TAM) - TAM / 2);
-    if (dx * dx + dz * dz < PERTO * PERTO * 0.7) andar(obra, 1e15); else C.fila.push(obra);
+    if (dx * dx + dz * dz < PERTO * PERTO * 0.36) andar(obra, 1e15); else C.fila.push(obra);
   }
+  // ── prédios da cidade: dormem (só a fachada e uma caixa de colisão) até o jogador chegar perto ─
+  function longeDe(u) { var g = u.grupoUrbano, dx = Jogador.pos.x - g.x, dz = Jogador.pos.z - g.z; return Math.sqrt(dx * dx + dz * dz) - g.r; }
+  function fechar(u) { u.caixas = u.grupoUrbano.l.map(Construcoes.fecharCaixa); }
+  function abrirCaixas(u) { for (var i = 0; i < u.caixas.length; i++) Colisao.remover(u.caixas[i]); u.caixas.length = 0; }
+  function acordar(u) { u.passos = Construcoes.passosDe(u.grupoUrbano); u.acordada = true; C.obras.push(u); }
+  function dormir(u) {
+    fechar(u); soltar(u);
+    u.itens = [[], [], []]; u.conta = [0, 0, 0]; u.blocos = []; u.trocas = []; u.passosEnvio = []; u.recips = []; u.etapa = u.item = u.vert = u.sub = 0; u.dados = u.fora = u.dentro = null; u.pronta = u.acordada = false; u.passos = []; u.portas = u.predio = undefined;
+    cobrirFachadas(u);
+  }
+  // Desmonta o que a obra pôs no mundo.
+  function soltar(o) {
+    if (o.fora) { o.grupo.remove(o.fora); o.fora.geometry.dispose(); }
+    if (o.dentro) { o.grupo.remove(o.dentro); o.dentro.geometry.dispose(); }
+    for (var k = 0; k < o.ids.length; k++) Colisao.remover(o.ids[k]);
+    tirarRecipientes(o); if (o.aoSair) o.aoSair(o);
+    var f = C.fila.indexOf(o); if (f >= 0) C.fila.splice(f, 1);
+    o.ids.length = 0; f = C.obras.indexOf(o); if (f >= 0) C.obras.splice(f, 1); f = C.sujas.indexOf(o); if (f >= 0) C.sujas.splice(f, 1);
+  }
+  function rondar() { // 5 vezes por segundo: um acorda, os distantes dormem
+    var melhor = null, md = TARDE, i;
+    for (i = 0; i < C.tardias.length; i++) {
+      var u = C.tardias[i]; if (u.casca) continue;
+      var d = longeDe(u);
+      if (u.acordada) { if (d > SOLTA) dormir(u); } else if (d < md) { md = d; melhor = u; }
+    }
+    if (melhor && C.fila.length < 3) { acordar(melhor); if (md < 25) C.fila.unshift(melhor); else C.fila.push(melhor); }
+  }
+
   // O pedaço pinta no chão a sombra das malhas que encontra ao nascer, mas a obra pode ainda estar na
   // fila. O vulto é uma malha invisível, pronta na hora: volumes simples dos prédios e as formas leves
   // dos objetos.
@@ -554,15 +593,10 @@ var Cenario = (function () {
     for (var i = C.obras.length - 1; i >= 0; i--) {
       var o = C.obras[i];
       if (o.cx !== cx || o.cz !== cz) continue;
-      if (o.fora) { grupo.remove(o.fora); o.fora.geometry.dispose(); }
       if (o.vulto) { grupo.remove(o.vulto); o.vulto.geometry.dispose(); }
-      if (o.dentro) { grupo.remove(o.dentro); o.dentro.geometry.dispose(); }
-      for (var k = 0; k < o.ids.length; k++) Colisao.remover(o.ids[k]);
-      tirarRecipientes(o);
-      if (o.aoSair) o.aoSair(o);
-      var f = C.fila.indexOf(o); if (f >= 0) C.fila.splice(f, 1);
-      o.ids.length = 0; o.morta = true; C.obras.splice(i, 1);
+      soltar(o); o.morta = true;
     }
+    for (i = C.tardias.length - 1; i >= 0; i--) { var u = C.tardias[i]; if (u.cx !== cx || u.cz !== cz) continue; abrirCaixas(u); C.tardias.splice(i, 1); if (!u.casca) for (var j = 0; j < u.grupoUrbano.l.length; j++) Fachadas.cobrir(u.grupoUrbano.l[j], true); }
   }
   Pedacos.aoGerar(aoGerar);
   Pedacos.aoDescartar(aoDescartar);
@@ -587,7 +621,7 @@ var Cenario = (function () {
       var orc = C.fila.length ? Folga.pedir('casas', ORC_MS) : 0;
       if (orc) {
         var t0 = agora();
-        if (andar(C.fila[0], t0 + orc)) C.fila.shift();
+        if (andar(C.fila[0], t0 + orc)) { var feita = C.fila.shift(); if (feita.caixas) abrirCaixas(feita); }
         C.pior = Math.max(C.pior, agora() - t0); Folga.gastar();
       }
       if (C.sujas.length) { // alguém vasculhou: um índice por quadro
@@ -597,11 +631,11 @@ var Cenario = (function () {
       }
       C.relogio -= dt;
       if (C.relogio > 0) return;
-      C.relogio = 0.2;
+      C.relogio = 0.2; rondar();
       var q = Palco.info().qualidade; C.some = SOME[q] || SOME.baixa; C.detalhe = (DETALHE[q] || 12) * C.aperto; C.verDentro = (VE_DENTRO[q] || 5) * C.aperto;
       var J = Jogador.pos;
       if (typeof Construcoes !== 'undefined' && Construcoes.dentro(J.x, J.y, J.z)) C.detalhe *= 0.55; // de dentro de casa, só se vê a vizinhança pelas janelas
-      var tt = TETO[q] || 17000; // a conta é feita antes de mexer em qualquer índice
+      var tt = (TETO[q] || 17000) * (C.tardias.length ? 1.5 : 1); // na cidade há prédio e carro para todo lado, e a câmera só vê um quarto disso // a conta é feita antes de mexer em qualquer índice
       if (quanto(1) > tt) { while (C.aperto > 0.4 && quanto(1) > tt) { C.aperto *= 0.88; C.detalhe *= 0.88; C.verDentro *= 0.88; } }
       else if (C.aperto < 1 && quanto(1.06) < tt * 0.85) { C.aperto = Math.min(1, C.aperto * 1.06); }
       for (var i = 0; i < C.obras.length; i++) {
@@ -621,7 +655,7 @@ var Cenario = (function () {
     sombra: function (x, z) { return Pedacos.sombraEm ? Pedacos.sombraEm(x, z) : null; },
     tempos: function () { var r = [C.aquecer, C.aquecer2, C.pior, C.trocaPior]; C.pior = C.trocaPior = 0; return r; },
     leves: function () { var r = {}; for (var k in C.leves) r[k] = Malhas.triangulos(C.leves[k]); return r; },
-    aperto: function () { return C.aperto; }, forcar: function (v) { C.forca = v || null; C.obras.forEach(mostrar); }, terminar: function () { while (C.fila.length) andar(C.fila.shift(), 1e15); },
+    aperto: function () { return C.aperto; }, forcar: function (v) { C.forca = v || null; C.obras.forEach(mostrar); }, terminar: function () { while (C.fila.length) { var o = C.fila.shift(); andar(o, 1e15); if (o.caixas) abrirCaixas(o); } },
   };
 
   /** Árvores marcadas no mapa dentro do pedaço. Quem desenha é Pedacos, no lote das outras árvores; a colisão é daqui. */
@@ -634,7 +668,7 @@ var Cenario = (function () {
 
   return {
     arvores: arvores,
-    fornecer: function (fn) { fornecedores.push(fn); }, bloco: bloco, por: por, porMatriz: porMatriz, recipiente: recipiente, marcar: marcar, aberto: function (id) { return !!C.abertos[id]; }, cheia: cheia, cerca: porCerca, desistir: tirarRecipientes, get recipientes() { return C.recips; }, leve: leve, geometria: geometria, sombras: sombras,
+    fornecer: function (fn) { fornecedores.push(fn); }, fornecerTarde: function (fn) { tardios.push(fn); }, bloco: bloco, por: por, porMatriz: porMatriz, recipiente: recipiente, marcar: marcar, aberto: function (id) { return !!C.abertos[id]; }, cheia: cheia, cerca: porCerca, desistir: tirarRecipientes, get recipientes() { return C.recips; }, leve: leve, geometria: geometria, sombras: sombras,
     get obras() { return C.obras.length; }, get pendentes() { return C.fila.length; },
   };
 })();

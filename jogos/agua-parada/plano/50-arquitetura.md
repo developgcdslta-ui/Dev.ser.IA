@@ -212,7 +212,7 @@ Estruturas.fachos → [{ x, y, z, rumo, alcance }] acesos agora (holofotes)
 A base não depende da história: sem `Historia`, o capítulo vale 6 para receitas e `min(6, 2 + piso((dia − 1) / 3))` para o tamanho do ataque.
 
 ### 4.3.2 Contrato das cidades (etapa 6)
-**Três níveis de prédio na cidade.** Longe: a *fachada texturada* (`61-fachadas.js`), uma malha só para todos os prédios das cidades, 20 a 60 triângulos cada, tirada da mesma planta. Perto (cerca de 60 m): o pedaço monta os prédios de verdade, com porta, interior e móveis. Prédio fechado (`cascas` do mapa) é só fachada texturada mais o relevo de perto.
+**Três níveis de prédio na cidade.** Longe: a *fachada texturada* (`76-fachadas.js`), uma malha só para todos os prédios das cidades, 20 a 60 triângulos cada, tirada da mesma planta. Perto (cerca de 60 m): o pedaço monta os prédios de verdade, com porta, interior e móveis. Prédio fechado (`cascas` do mapa) é só fachada texturada mais o relevo de perto.
 ```
 // mapa.json, escrito por plano/gerador-do-mapa
 predios: [[id, arq, x, z, rumo, cor, uso, giro?], ...]        // entra-se neles; id é a chave dos saves: nunca renumere
@@ -222,7 +222,7 @@ cascas:  [[x, z, rumo, nx, nz, andares, cor, uso], ...]      // fechados; nx, nz
 // 46-construcoes.js
 Construcoes.registrar(arq, A, op)   // A: a mesma estrutura de ARQ; op: { saque, patio, cenas, medida: [L, P] }
 Construcoes.uso(nome, U)            // U: { nome: chave do letreiro, cor, barrado, toldo, cruz, mobilia, saque, fora }
-// 46-predios-urbanos.js registra os arquétipos e usos das cidades.
+// 73-predios-urbanos.js registra os arquétipos e usos das cidades.
 // 45-cenario.js
 Cenario.bloco(obra, x, z, r, que, y0, y1)   // com y0, y1: o interior deste bloco só aparece com o jogador nesta faixa de altura
 // 51-letreiros.js: quem tem `U.nome` ganha o letreiro com esse nome; o texto mora lá.

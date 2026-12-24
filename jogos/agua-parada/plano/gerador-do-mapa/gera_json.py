@@ -9,6 +9,7 @@ Confere sozinho: prédio não pisa em estrada, em outro prédio nem em terreno d
 """
 import json, math, re, sys
 from dados import *
+import cidades
 
 TIPO = {'rodovia': 0, 'rua': 1, 'terra': 2, 'ruina': 3}
 ACOSTAMENTO = {0: 1.75, 1: 0.8, 2: 1.0, 3: 0}
@@ -17,6 +18,8 @@ NUMERO = {'ermo': 0, 'rodovia': 1, 'vila': 2, 'cidade': 3, 'industrial': 4, 'qua
 # Largura x profundidade (m) de cada arquétipo que o jogo já monta (46-construcoes.js).
 MEDIDA = {'casa-terrea': (10, 8), 'sobrado': (8, 10), 'loja': (8, 12), 'mercadinho': (16, 12),
           'posto': (16, 18), 'oficina': (12, 10), 'galpao': (20, 16), 'igreja': (16, 12.8)}
+MEDIDA.update(cidades.MEDIDA)
+SANTA_AURORA, DISTRITO, MARCOS = cidades.tudo()
 
 # id do ponto: rumo da frente (0 norte, 1 leste, 2 sul, 3 oeste), e, quando preciso, a posição
 # assentada e o giro fino em graus (o posto acompanha a rodovia, que ali não é paralela à grade).
@@ -31,6 +34,8 @@ MONTAGEM = {
  'oficina-do-entroncamento': dict(rumo=2),
  'igreja-da-vila': dict(rumo=1),  # a porta fica na empena, virada para a praça (norte)
 }
+
+MONTAGEM.update(MARCOS)
 
 # Casas da Vila do Entroncamento: arquétipo, x, z, rumo, cor (0 a 5)
 CASAS = [
@@ -215,7 +220,9 @@ def main():
         bloqueios=[dict(id='ponte-velha', no='n-ponte-velha', capitulo=2), dict(id='tunel-do-mirante', no='n-tunel-do-mirante', capitulo=4), dict(id='portao-da-serra', no='n-portao-da-serra', capitulo=5)],
         pois=pois, casas=[list(c) for c in CASAS],
         lotes=[dict(id=l, tipo='base', ret=[x - w // 2, x + w // 2, z - h // 2, z + h // 2]) for (l, x, z, w, h) in LOTES],
-        objetos=[list(o) for o in OBJETOS], cercas=[list(c) for c in CERCAS], postes=[list(p) for p in POSTES], chao=[list(c) for c in CHAO])
+        predios=SANTA_AURORA.predios + DISTRITO.predios, cascas=SANTA_AURORA.cascas + DISTRITO.cascas,
+        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos, cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas,
+        postes=[list(p) for p in POSTES] + SANTA_AURORA.postes + DISTRITO.postes, chao=[list(c) for c in CHAO] + SANTA_AURORA.chao + DISTRITO.chao)
     assert all(a in idx and b in idx for a, b, _, _ in TRECHOS)
     txt = json.dumps(mapa, ensure_ascii=False, separators=(',', ':'))
     open(sys.argv[1], 'w', encoding='utf-8').write(txt + '\n')

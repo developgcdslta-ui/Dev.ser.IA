@@ -635,7 +635,7 @@ var Jogo = (function () {
           var antes = o.onBeforeRender; guardados.push(o, antes);
           o.onBeforeRender = function (r, c, k, g, m) {
             var n = o.name || (o.parent && o.parent.name) || '?', q = R[n + ' / ' + (m.name || m.type)] || (R[n + ' / ' + (m.name || m.type)] = [0, 0]);
-            q[0]++; q[1] += Math.round(((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1));
+            q[0]++; q[1] += Math.round((Math.min(g.index ? g.index.count : g.attributes.position.count, g.drawRange.count) / 3) * (o.isInstancedMesh ? o.count : 1));
             antes.apply(o, arguments);
           };
         });
