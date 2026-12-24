@@ -160,6 +160,8 @@ TUNEL = carro(482.95, -132.6, 181, 0) + carro(482.8, -125.8, 178, None, 'van') +
  ('rochedo', 498.2, -142.6, 30, 1, 2), ('rochedo', 460.4, -141.8, 200, 1.1, 2), ('rochedo', 522.0, -150.6, 10, 1.1, 0), ('rochedo', 436.0, -151.4, 352, 1.15, 0), ('rochedo', 536.5, -158.0, 340, 1.0, 1), ('rochedo', 420.0, -160.2, 15, 1.1, 1),
  ('rochedo', 396.0, -152.8, 5, 1.2, 0), ('rochedo', 566.0, -152.2, 355, 1.2, 0), ('rochedo', 352.0, -156.0, 8, 1.15, 0), ('rochedo', 300.0, -153.0, 350, 1.2, 0), ('rochedo', 246.0, -155.4, 10, 1.1, 0), ('rochedo', 604.0, -156.6, 12, 1.1, 0),
  ('rochedo', 501.0, -216.4, 184, 1.1, 0), ('rochedo', 459.4, -216.2, 176, 1.15, 0), ('rochedo', 449.6, -214.0, 200, 1.0, 1), ('rochedo', 512.0, -213.2, 170, 1.0, 1), ('rochedo', 463.0, -223.0, 60, 1, 2),
+ # a ponta oeste, até a beira do rio: passa gente, não passa carro
+ ('rochedo', -48.5, -178.6, 10, 1.3, 2), ('rochedo', -56.0, -181.5, 80, 1.1, 2), ('rochedo', -63.5, -178.0, 200, 1.35, 2), ('rochedo', -71.0, -181.8, 320, 1.15, 2), ('rochedo', -78.5, -178.8, 140, 1.3, 2),
  # dentro da galeria, encostados na parede
  ('sucata', 482.9, -171.5, 186, 1, 0), ('mala', 477.0, -161.2, 80, 1, 2), ('galoes', 483.6, -190.3, 0, 1, 1), ('cone', 477.0, -201.5, 0, 1, 1), ('roupas', 478.2, -187.0, 0, 1, 1), ('papeis', 480.6, -176.0, 40, 1, 1),
  # a barreira da quarentena, a 25 m da boca norte
@@ -222,6 +224,15 @@ def separados(q1, q2):
             if max(a) <= min(b) or max(b) <= min(a): return True
     return False
 
+# Capitulo 4: o labirinto aberto do ferro-velho, o barraco do Tiao e a doca do armazem. Sempre no fim da lista.
+HISTORIA_DO_DISTRITO = [
+    ('barraco-tiao', 772, 852, 180, 1, 0), ('suporte-cilindros', 759.0, 851, -90, 1, 0),
+    ('muro-sucata', 771.3, 822.2, 4, 1, 0), ('muro-sucata', 786.4, 822, -5, 1, 1), ('muro-sucata', 763.7, 835.2, -4, 1, 1), ('muro-sucata', 778.8, 834.8, 6, 1, 0),
+    ('muro-sucata', 767.4, 828.4, 88, 1, 0), ('muro-sucata', 786.6, 828.6, 93, 1, 1),
+    ('pilha-carros', 766.6, 843.6, 84, 1, 1), ('pilha-carros', 777.6, 843.4, 96, 1, 0), ('muro-sucata', 782.4, 843.8, 3, 1, 1), ('pilha-carros', 786.8, 850.5, 8, 1, 1),
+    ('tubos-novos', 465.2, 597.5, 8, 1, 0), ('tubos-novos', 468.0, 604.6, -4, 1, 1), ('engradado-bomba', 471.2, 588.2, 96, 1, 1),
+]
+
 def main():
     erros = conferir()
     pois = []
@@ -262,7 +273,7 @@ def main():
         pois=pois, casas=[list(c) for c in CASAS],
         lotes=[dict(id=l, tipo='base', ret=[x - w // 2, x + w // 2, z - h // 2, z + h // 2]) for (l, x, z, w, h) in LOTES],
         predios=SANTA_AURORA.predios + DISTRITO.predios, cascas=SANTA_AURORA.cascas + DISTRITO.cascas,
-        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA + TUNEL], cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA + CERCAS_DO_TUNEL],
+        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA] + [list(o) for o in HISTORIA_DO_DISTRITO + TUNEL], cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA + CERCAS_DO_TUNEL],
         postes=[list(p) for p in POSTES] + SANTA_AURORA.postes + DISTRITO.postes, chao=[list(c) for c in CHAO] + SANTA_AURORA.chao + DISTRITO.chao + [list(c) for c in CHAO_DA_HISTORIA])
     assert all(a in idx and b in idx for a, b, _, _ in TRECHOS)
     txt = json.dumps(mapa, ensure_ascii=False, separators=(',', ':'))

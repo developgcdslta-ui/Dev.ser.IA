@@ -346,7 +346,7 @@ var Cenas = (function () {
       if (s > 0) { palavra(o, P, 'FECHADO', -2.05, 3.13, 0.62, 0.1, 0xc9c3ae, 0.004, N, 0); palavra(o, P, 'TEM GENTE AQUI', -2.2, 1.84, 0.21, 0.03, 0xb9b8ae, 0.005, N, 0.22); }
       else { palavra(o, P, 'POR ORDEM DA', 2.0, 3.34, 0.29, 0.05, 0xc9c3ae, 0.004, N, 0); palavra(o, P, 'DEFESA CIVIL', 2.0, 2.92, 0.29, 0.05, 0xc9c3ae, 0.004, N, 0); palavra(o, P, 'CADE A AGUA', 2.12, 1.86, 0.27, 0.042, 0x8c2f24, 0.005, N, 0.2); for (i = 0; i < 11; i++) traco(o, P, 1.05 + i * 0.09 + Math.floor(i / 5) * 0.08, 2.18, 1.07 + i * 0.09 + Math.floor(i / 5) * 0.08, 2.34, 0.018, 0xb9b8ae, 0.005, 0, 0, -1); }
       // o rasgo do maçarico: só aparece até onde o corte chegou
-      A(5, function () { var g = 0.02, z = -0.108, c = [[CORTE.x, CORTE.y0, CORTE.x, CORTE.y1], [CORTE.x, CORTE.y1, 0, CORTE.y1]]; c.forEach(function (q) { folha(o, q[0] === q[2] ? [s * (q[0] - g), q[1], z, s * (q[0] + g), q[1], z, s * (q[0] + g), q[3], z, s * (q[0] - g), q[3], z] : [s * q[0], q[1] - g, z, 0, q[1] - g, z, 0, q[1] + g, z, s * q[0], q[1] + g, z], 0xffffff, 0, 0, -1); }); });
+      A(7, function () { var g = 0.02, z = -0.108, c = [[CORTE.x, CORTE.y0, CORTE.x, CORTE.y1], [CORTE.x, CORTE.y1, 0, CORTE.y1]]; c.forEach(function (q) { folha(o, q[0] === q[2] ? [s * (q[0] - g), q[1], z, s * (q[0] + g), q[1], z, s * (q[0] + g), q[3], z, s * (q[0] - g), q[3], z] : [s * q[0], q[1] - g, z, 0, q[1] - g, z, 0, q[1] + g, z, s * q[0], q[1] + g, z], 0xffffff, 0, 0, -1); }); });
     }
     J(1, function () { lado(1); }); J(2, function () { lado(-1); });
     J(3, function () { // a chapa soldada na emenda, com a tranca
@@ -428,7 +428,7 @@ var Cenas = (function () {
     var o = new K.Obra(), ju = [], ef = [], jv = 0, av = 0; o.variacao = 0.04;
     function encher() { while (ju.length < o.p.length / 3) { ju.push(jv); ef.push(av); } }
     f.fazer(o, function (k, fn) { encher(); var a = jv; jv = k; fn(); encher(); jv = a; if (k > f.juntas) f.juntas = k; }, function (k, fn) { encher(); var a = av; av = k; fn(); encher(); av = a; });
-    encher(); var rasgo = null; if (f === F['portao-tunel']) { rasgo = new Uint8Array(ef.length); for (var q = 0; q < ef.length; q++) if (ef[q] === 5) rasgo[q] = limitar(quantoCorte(o.p[q * 3], o.p[q * 3 + 1]), 0, 1) * 255; } if (f.acab) K.acabar(o, f.acab);
+    encher(); var rasgo = null; if (f === F['portao-tunel']) { rasgo = new Uint8Array(ef.length); for (var q = 0; q < ef.length; q++) if (ef[q] === 7) rasgo[q] = limitar(quantoCorte(o.p[q * 3], o.p[q * 3 + 1]), 0, 1) * 255; } if (f.acab) K.acabar(o, f.acab);
     return (f.geo = { p: new Float32Array(o.p), n: new Float32Array(o.n), c: new Float32Array(o.c), j: new Uint8Array(ju), e: new Uint8Array(ef), s: rasgo, nv: o.p.length / 3 });
   }
   function material() {
@@ -439,13 +439,13 @@ var Cenas = (function () {
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n mat4 mJ = uJ[ int( marca.x + 0.5 ) ]; objectNormal = mat3( mJ ) * objectNormal;')
         .replace('#include <begin_vertex>', 'vec3 transformed = ( mJ * vec4( position, 1.0 ) ).xyz; vBrilho = abs( marca.y - uAlvo ) < 0.5 ? uPulso : 0.0; vEf = marca.z; vRasgo = marca.w / 255.0; vMundo = transformed; vLoc = position;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAlarme;\nuniform float uCorte;\nuniform vec4 uPonta;\nuniform float tempo;\nvarying float vBrilho;\nvarying float vEf;\nvarying float vRasgo;\nvarying vec3 vMundo;\nvarying vec3 vLoc;\n')
-        .replace('#include <color_fragment>', '#include <color_fragment>\n if ( vEf > 4.5 ) { if ( vRasgo > uCorte ) discard; diffuseColor.rgb = vec3( 0.012, 0.011, 0.01 ); }\n else if ( vEf > 3.5 ) { float a = atan( vLoc.z - ' + '157.0' + ', vLoc.x - ' + '262.0' + ' ) * 26.0, r = sin( a * 3.1 + 1.7 * sin( a ) ) * 0.5 + sin( a * 7.3 + vLoc.y * 9.0 + tempo * 15.0 ) * 0.5; if ( r < -0.18 ) discard; diffuseColor.rgb *= 0.82 + 0.4 * r; }'
+        .replace('#include <color_fragment>', '#include <color_fragment>\n if ( vEf > 6.5 ) { if ( vRasgo > uCorte ) discard; diffuseColor.rgb = vec3( 0.012, 0.011, 0.01 ); }\n else if ( vEf > 4.5 ) { }\n else if ( vEf > 3.5 ) { float a = atan( vLoc.z - ' + '157.0' + ', vLoc.x - ' + '262.0' + ' ) * 26.0, r = sin( a * 3.1 + 1.7 * sin( a ) ) * 0.5 + sin( a * 7.3 + vLoc.y * 9.0 + tempo * 15.0 ) * 0.5; if ( r < -0.18 ) discard; diffuseColor.rgb *= 0.82 + 0.4 * r; }'
           + '\n else if ( vEf > 2.5 ) { vec2 p = vLoc.xz; float o = sin( p.x * 9.0 + tempo * 3.1 ) + sin( p.y * 11.0 - tempo * 2.6 ) + sin( ( p.x + p.y ) * 17.0 + tempo * 4.7 ); diffuseColor.rgb *= 0.86 + 0.16 * o + 0.5 * smoothstep( 1.7, 2.6, o ); }')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += ( diffuseColor.rgb * 0.75 + vec3( 0.05, 0.042, 0.022 ) ) * vBrilho;\n if ( vEf > 0.5 && vEf < 1.5 ) totalEmissiveRadiance += vec3( 1.6, 0.62, 0.1 ) * uAlarme; else if ( vEf > 1.5 && vEf < 2.5 ) totalEmissiveRadiance += vec3( 1.4, 0.08, 0.04 ) * step( 0.86, fract( tempo * 0.55 ) );'
-          + '\n if ( vEf > 4.5 ) { float q = max( uCorte - vRasgo, 0.0 ); totalEmissiveRadiance += ( vec3( 3.4, 2.3, 1.1 ) * exp( -q * 220.0 ) + vec3( 2.2, 0.5, 0.06 ) * exp( -q * 34.0 ) + vec3( 0.7, 0.05, 0.0 ) * exp( -q * 9.0 ) ) * uPonta.w; }'
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if ( vEf > 4.5 && vEf < 5.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 2.3 + 0.5 * sin( tempo * 7.0 + vLoc.x * 9.0 ) + 0.4 * sin( tempo * 11.3 + vLoc.y * 14.0 + vLoc.z * 5.0 ) ); else if ( vEf > 5.5 && vEf < 6.5 ) totalEmissiveRadiance += diffuseColor.rgb * 1.5;\n totalEmissiveRadiance += ( diffuseColor.rgb * 0.75 + vec3( 0.05, 0.042, 0.022 ) ) * vBrilho;\n if ( vEf > 0.5 && vEf < 1.5 ) totalEmissiveRadiance += vec3( 1.6, 0.62, 0.1 ) * uAlarme; else if ( vEf > 1.5 && vEf < 2.5 ) totalEmissiveRadiance += vec3( 1.4, 0.08, 0.04 ) * step( 0.86, fract( tempo * 0.55 ) );'
+          + '\n if ( vEf > 6.5 ) { float q = max( uCorte - vRasgo, 0.0 ); totalEmissiveRadiance += ( vec3( 3.4, 2.3, 1.1 ) * exp( -q * 220.0 ) + vec3( 2.2, 0.5, 0.06 ) * exp( -q * 34.0 ) + vec3( 0.7, 0.05, 0.0 ) * exp( -q * 9.0 ) ) * uPonta.w; }'
           + '\n if ( uPonta.w > 0.01 ) { vec3 d = vMundo - uPonta.xyz; float k = dot( d, d ); totalEmissiveRadiance += ( diffuseColor.rgb + 0.02 ) * vec3( 1.0, 0.5, 0.16 ) * uPonta.w * ( 5.0 * exp( -k * 40.0 ) + 0.9 * exp( -k * 1.6 ) ) * ( 0.85 + 0.15 * sin( tempo * 43.0 ) ); }');
-    };
-    m.customProgramCacheKey = function () { return 'historia-2'; };
+   };
+    m.customProgramCacheKey = function () { return 'historia-3'; };
     return m;
   }
   function criar() {
@@ -597,6 +597,8 @@ var Cenas = (function () {
   })();
 
   return { lugar: lugar, sumir: sumir, estado: estado, destacar: destacar, serpentina: serpentina, palavra: palavra, traco: traco,
+    // para 81-cenas-distrito.js: as mesmas ferramentas das cenas dos capítulos 1 a 3
+    oficina: { forma: forma, reg: reg, caixa: caixa, giraEm: giraEm, argola: argola, papel: papel, mais: mais, bota: bota, radio: radio, CHAO: CHAO, FERRO: FERRO, TINTA: TINTA, PANO: PANO },
     /** Onde está a brasa do corte no portão do túnel, no mundo e no estado de agora. */
     pontaDoCorte: function (saida) { var q = saida || {}, P = TUNEL.ponta; q.x = P.x; q.y = P.y; q.z = P.z; return q; } };
 })();

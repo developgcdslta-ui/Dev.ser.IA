@@ -122,6 +122,10 @@ var Colisao = (function () {
     return false;
   }
 
+  // Encosta que se sobe a pé, mas não sobre rodas: fn(x, z) → verdadeiro onde o veículo não entra. Quem anda sobre rodas
+  // se reconhece pela altura do corpo (64-veiculos usa 1,3 m para todos, e mais ninguém usa).
+  var RODAS = 1.3, ingreme = null;
+  function semRodas(fn) { ingreme = fn; }
   /** Anda (dx, dz) deslizando nas formas e sem sair do mapa. corpo = { x, y, z, raio, altura }. */
   function mover(corpo, dx, dz) {
     // em passos menores que meio raio: por mais rápido que vá, não pula para o outro lado da parede
@@ -130,6 +134,9 @@ var Colisao = (function () {
     for (var i = 0; i < n; i++) {
       var ax = corpo.x, az = corpo.z;
       corpo.x += dx; corpo.z += dz;
+      if (corpo.altura === RODAS && ingreme !== null && ingreme(corpo.x, corpo.z) && !ingreme(ax, az)) { // desliza ao pé da ladeira
+        if (!ingreme(corpo.x, az)) corpo.z = az; else if (!ingreme(ax, corpo.z)) corpo.x = ax; else { corpo.x = ax; corpo.z = az; }
+      }
       if (!resolver(corpo)) {      // vão mais estreito que o corpo: fica onde estava
         corpo.x = ax; corpo.z = az;
         if (!resolver(corpo)) break;
@@ -297,7 +304,7 @@ var Colisao = (function () {
   };
 
   return {
-    mover: mover, raio: raio, pisoEm: pisoEm, inserirCaixa: inserirCaixa, inserirCirculo: inserirCirculo,
+    semRodas: semRodas, mover: mover, raio: raio, pisoEm: pisoEm, inserirCaixa: inserirCaixa, inserirCirculo: inserirCirculo,
     remover: remover, esconder: esconder, livre: livre, ocupante: ocupante, DEGRAU: DEGRAU, get total() { return total; },
   };
 })();

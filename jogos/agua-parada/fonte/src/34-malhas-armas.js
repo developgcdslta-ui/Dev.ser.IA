@@ -693,4 +693,5 @@
   Malhas.armas = Object.keys(ARMAS);
   Malhas.armaInfo = armaInfo;
   Malhas.maos = maos;
+  Malhas.maoSolta = { mao: mao, pegar: pegar, manga: manga };   // para quem carrega outra coisa (86-carga)
 })();

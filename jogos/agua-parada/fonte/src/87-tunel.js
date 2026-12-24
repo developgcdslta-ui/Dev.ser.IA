@@ -82,6 +82,13 @@ var Tunel = (function () {
   }
   function doMorro(x, z) { return z < ZS - FUNDO && z > ZN + FUNDO && Math.abs(x - X) < 30; }
 
+  /** Encosta que veículo não sobe: do pé do morro para dentro, e a beira do rio, tomada de pedra. */
+  function ingreme(x, z) {
+    if (z > -141 || z < -223 || x < -112) return false;
+    if (x < -40) return z < -174 && z > -186;
+    return Math.abs(x - X) > BLOCO - 0.5 && relevo(x, z, 0, true) > 2.4;
+  }
+
   // ── colisão: parede, ombro da abóbada, tampa e portais ─────────────────────────────────────
   function colidir() {
     var z, s, i, a, b, y; function caixa(x0, x1, y0, y1, z0, z1, sobe, tipo) { Colisao.inserirCaixa({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, lx: (x1 - x0) / 2, lz: (z1 - z0) / 2, y: y0, altura: y1 - y0, sobe: sobe || 0, rumo: 0, tipo: tipo || 'pedra' }); }
@@ -234,7 +241,7 @@ var Tunel = (function () {
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.tunel = { partes: function () { return T.partes; }, dentro: dentro, coberto: coberto, topo: topo, encoberto: encoberto };
   Sistemas.registrar({ nome: 'tunel', ordem: 47.5, iniciar: function () {
     K = Malhas.kit || Malhas; K.traco = Cenas.traco; K.palavra = Cenas.palavra; folha = K.folha; cl = K.cl;
-    MIRANTE.y = topo(X, MIRANTE.fundo) + 0.06; colidir(); erguer(); var V = U.value; V[0] = X; V[1] = ZS - 0.92; V[2] = ZN; V[4] = 0.05; V[5] = 1; V[6] = -1.7; V[7] = 0.035;
+    MIRANTE.y = topo(X, MIRANTE.fundo) + 0.06; colidir(); Colisao.semRodas(ingreme); erguer(); var V = U.value; V[0] = X; V[1] = ZS - 0.92; V[2] = ZN; V[4] = 0.05; V[5] = 1; V[6] = -1.7; V[7] = 0.035;
   }, atualizar: atualizar });
 
   return { relevo: relevo, dentro: dentro, coberto: coberto, topo: topo, encoberto: encoberto, furar: furar, ocupa: ocupa, doMorro: doMorro, claridade: claridade, portao: portao, caixa: caixaDaChuva };
