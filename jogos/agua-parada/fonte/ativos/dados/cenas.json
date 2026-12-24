@@ -42,7 +42,9 @@
   "registro-caixa": {"f": "registro-caixa", "e": [-559.0, 0, 131.7, 0]},
   "sedan-alarme": {"f": "luz-alarme", "e": [-712, 0, 698.8, 118]},
   "volante-1": {"f": "volante", "p": "eta-santa-aurora", "l": [8.0, 0, 15.3, 180]},
-  "volante-2": {"f": "volante", "p": "eta-santa-aurora", "l": [14.2, 0, 0.75, 0]}
+  "volante-2": {"f": "volante", "p": "eta-santa-aurora", "l": [14.2, 0, 0.75, 0]},
+  "portao-tunel": {"f": "portao-tunel", "e": [480, 0, -144.9, 180]},
+  "barreira-quarentena": {"e": [480, 0, -252, 180]}
  },
  "portas": {"igreja-da-vila": "igreja-da-vila:1", "igreja-lateral": "igreja-da-vila:0", "mercadinho-frente": "mercadinho-da-vila:0", "mercadinho-frente-2": "mercadinho-da-vila:1", "escritorio-cmc": "edificio-aurora:15"},
  "gente": {
