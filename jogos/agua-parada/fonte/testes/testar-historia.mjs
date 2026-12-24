@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * História (78): os capítulos 1 a 3 do começo ao fim, mexendo em cada coisa pelo botão de interagir, mais rádio, trancas, saves e quem já jogava antes.
- *     (a partir de modelo-3d/) node ../jogos/agua-parada/fonte/testes/testar-historia.mjs [--cartucho <arquivo>] [--parte 1|2|3] [--fotos <pasta>]
- * Parte 1: abertura e capítulo 1 · parte 2: capítulo 2 · parte 3: capítulo 3, saves e o resto. Sem --parte, tudo.
+ * História (78): os capítulos 1 a 4 do começo ao fim, mexendo em cada coisa pelo botão de interagir, mais rádio, trancas, saves e quem já jogava antes.
+ *     (a partir de modelo-3d/) node ../jogos/agua-parada/fonte/testes/testar-historia.mjs [--cartucho <arquivo>] [--parte 1|2|3|4] [--fotos <pasta>]
+ * Parte 1: abertura e capítulo 1 · parte 2: capítulo 2 · parte 3: capítulo 3, saves e o resto · parte 4: capítulo 4. Sem --parte, tudo.
  * Entre um lugar e outro o jogador é levado de uma vez (o caminho a pé é dos testes do mapa); perto da coisa, só o botão.
  */
 import { mkdirSync } from 'node:fs';
@@ -120,6 +120,47 @@ if (!SO || SO === 3) {
   conferir(depois.c === antes.c && antes.f.every((k) => depois.f.includes(k)) && antes.b.length === depois.b.length, 'capítulo, fatos e bilhetes voltam do save', { antes: antes.f.length, depois: depois.f.length, c: depois.c });
   r = await pg(() => { window.PulsyGame.saveSession(); const k = 'agua-parada.partida.v1', s = JSON.parse(localStorage.getItem(k)); const kb = JSON.stringify(s.sistemas.historia).length; delete s.sistemas.historia; localStorage.setItem(k, JSON.stringify(s)); return { kb, ok: window.PulsyGame.resumeSession() }; });
   await jogo.estado(['aguardando'], 3000); await jogo.botao('a'); await jogo.estado(['jogando'], 3000); await T(1); const velha = await E(); conferir(r.ok !== false && r.kb < 2200 && velha.c === 2 && velha.f.includes('c1-o5') && await conta('radio-de-pilha') === 1, 'partida de antes da história entra no capítulo 2 com o rádio', { r, velha });
+}
+if (!SO || SO === 4) {
+  console.log('\n[Capítulo 4 · Ferro e Fumaça]');
+  await pg(() => { H.capitulo(4); ['f-radio-pego', 'f-dormiu', 'f-bebeu', 'f-primeira-chuva', 'f-ponte-aberta', 'f-registro-fechado', 'radio-01', 'radio-08', 'c2-o5', 'c3-o5'].forEach(H.por); H.calar(); const I = W.inventario; I.esvaziar(); ['pe-de-cabra', 'radio-de-pilha'].forEach((k) => I.dar(k, 1)); W.clima.fixar(10, 0); W.clima.fixar(null);
+    window.PIC = () => W.veiculos.frota().find((v) => v.id === 'picape'); window.G = W.carga; });
+  const picape = () => pg(() => PIC());
+  await pg(() => levar(566, 815)); await T(1); let r = await ouvir(); conferir(r.includes('radio-13'), 'o Tião chama quando se entra no Distrito', r); r = await objetivo(); conferir(/garagem/.test(r), 'o objetivo é a garagem do Tião', r);
+  r = await ler(21); conferir(passou(r), 'bilhete 21', r);
+  r = await mexer('caixa-vermelha', 1.8); conferir(r === 'Abrir' && await conta('chave-da-picape') === 1 && await passos(['c4-o1']), 'a chave da picape está na caixa vermelha e só lá', [r, await conta('chave-da-picape')]);
+  r = await mexer('ferramentas-do-tiao'); conferir(r === 'Pegar' && await conta('chave-inglesa') === 1, 'a chave inglesa está no quadro de ferramentas', r); await foto('garagem');
+  r = await mexer('bancada-do-tiao'); await esperar(500); await foto('oficina'); r = [r, await estado(), await pg(() => ({ m: window.Estruturas ? 0 : 0, b: W.estruturas.bancadas() }))]; conferir(r[0] === 'Oficina' && r[1] === 'mochila' && r[2].b['bancada-mecanica'], 'a bancada do Tião abre a fabricação', r); await jogo.botao('b'); await esperar(300);
+  if (await estado() === 'mochila') { await esperar(400); await jogo.botao('b'); await esperar(200); }
+  for (const [id, item] of [['peca-bateria', 'bateria'], ['peca-pneu', 'pneu']]) { r = await mexer(id); conferir(r === 'Pegar' && await conta(item) === 1, `${item} no armazém da CMC`, r); }
+  await T(0.6); r = await objetivo(); conferir(/Conserte a picape/.test(r), 'com as peças, o objetivo vira consertar a picape', r);
+  r = await ler(22); conferir(passou(r) && !(await passos(['c4-o2'])), 'bilhete 22 (o objetivo ainda espera a picape)', r);
+  r = await pg(() => { let V = PIC(); levar(V.x + 3, V.z); V = PIC(); const antes = V.falta.length, L = [], ch = W.saque && W.saque.sacos ? 0 : 0; for (let v = 0; v < 2; v++) { const s = Math.sin(V.rumo), c = Math.cos(V.rumo); let ok = ''; for (const lz of [3.1, 2.9, 3.4]) for (const lx of [0, 0.5, -0.5]) { if (ok) break; const x = V.x + lx * c + lz * s, z = V.z - lx * s + lz * c, rumo = Math.atan2(-(V.x - x), -(V.z - z)); if (!W.jogador.porEm(x, V.y, z, rumo)) continue; t.avancar(0.1); const o = W.veiculos.contato(); if (o && o.que === 'peca') ok = o.rotulo; } L.push(ok); W.jogador.interagir(); t.avancar(9); } return { antes, L, falta: PIC().falta }; });
+  conferir(r.antes === 2 && !r.falta.length, 'bateria e pneu trocados com a chave inglesa', r); r = await ouvir(); conferir(await passos(['c4-o2', 'radio-23']), 'picape pronta: o Tião comenta no rádio', r); r = await objetivo(); conferir(/maçarico/.test(r), 'agora, o maçarico', r);
+  r = await ler(23); conferir(passou(r), 'bilhete 23', r); r = await pg(() => H.bandos().find((b) => b[0] === 'bando-tanque')); conferir(!!r && r[1], 'há Afogados no tanque de decantação', r); await foto('tanque'); await pg(() => W.afogados.limpar());
+  r = await mexer('macarico'); conferir(r === 'Pegar' && await conta('macarico') === 1, 'o maçarico está na usina', r); r = await ouvir(); conferir(await passos(['c4-o3', 'radio-14']), 'e o Tião fala do gás', r);
+  r = await pg(() => { const L = H.lugar('portao-tunel'); levar(L.x, L.z + 6); return ir('portao-tunel'); }); await pg(() => usar(1)); conferir(r === 'Cortar' && !(await E()).mao, 'sem o cilindro por perto não se corta', [r, (await E()).mao]);
+  r = await ler(24); conferir(passou(r), 'bilhete 24, o último do Tião', r); r = await ouvir(); conferir(await passos(['f-tiao-calou', 'radio-15']) && !(await passos(['c4-o4'])), 'o rádio dele se cala e a Marta fala', r);
+  // o cilindro: pegar, andar devagar e sem arma, pôr na picape, tirar
+  r = await pg(() => { const L = H.lugar('cilindro-de-gas'); levar(L.x, L.z); W.afogados.limpar(); t.avancar(0.3); const g = G.estado(); let ok = 0; for (let k = 0; k < 16 && !ok; k++) { const a = k * Math.PI / 8, x = g.x + Math.sin(a) * 1.1, z = g.z + Math.cos(a) * 1.1; if (!W.jogador.porEm(x, g.y, z, Math.atan2(-(g.x - x), -(g.z - z)))) continue; t.avancar(0.2); if (/Carregar/.test(document.querySelector('#toque [data-acao="interagir"]').textContent)) ok = 1; } return { ok, g }; });
+  conferir(r.ok && r.g.onde === 'chao', 'o cilindro azul espera no ferro-velho', r); await foto('cilindro');
+  await pg(() => { usar(0.6); }); conferir(await passos(['c4-o4', 'x-cilindro-de-gas']) && (await pg(() => G.estado().onde)) === 'bracos', 'nos braços, o objetivo do ferro-velho fecha');
+  r = await pg(() => { const p = t.posicao ? t.posicao() : null, a = W.combate ? 0 : 0; return p; }); await foto('nos-bracos');
+  await pagina.keyboard.down('w'); r = await pg(() => { const a = Object.assign({}, t.posicao()); t.avancar(2); const b = t.posicao(); return Math.hypot((b.x !== undefined ? b.x : b[0]) - (a.x !== undefined ? a.x : a[0]), (b.z !== undefined ? b.z : b[2]) - (a.z !== undefined ? a.z : a[2])) / 2; }); await pagina.keyboard.up('w'); conferir(r > 0.6 && r < 1.55, 'com 70 kg se anda a 1,5 m/s', r);
+  r = await pg(() => { const V = PIC(), L = H.lugar('cilindro-de-gas'); W.veiculos.levar(V.i, L.x + 9, L.z + 3, 0.4, { comb: 30, falta: [], motor: false }); const P = PIC(), s = Math.sin(P.rumo), c = Math.cos(P.rumo), x = P.x - 3.1 * s, z = P.z - 3.1 * c; W.jogador.porEm(x, P.y, z, Math.atan2(-(P.x - x), -(P.z - z))); t.avancar(0.3); const rot = document.querySelector('#toque [data-acao="interagir"]').textContent; usar(0.4); return { rot, onde: G.estado().onde }; });
+  conferir(/picape/.test(r.rot) && r.onde === 'picape', 'atrás da picape o botão põe o cilindro na carga', r); await foto('na-picape');
+  // o corte, com a picape de ré no portão
+  r = await pg(() => { const L = H.lugar('portao-tunel'), V = PIC(); levar(L.x + 3, L.z + 8); W.veiculos.levar(V.i, L.x + 2.4, L.z + 6, 0, { comb: 30, falta: [], motor: false }); t.avancar(0.5); return [ir('portao-tunel'), G.api.longeDe(L.x, L.z), document.getElementById('objetivo-texto').textContent]; });
+  conferir(r[0] === 'Cortar' && r[1] < 7 && /Corte o portão/.test(r[2]), 'com o gás na picape ao lado, dá para cortar', r);
+  r = await pg(() => { const n = () => W.afogados.lista().filter((z) => z.vida > 0).length, L = []; W.jogador.interagir(); t.avancar(8); const mao = H.estado().mao; return { mao, n: n() }; }); conferir(r.mao === 'portao-tunel' && r.n === 0, 'o corte começa', r); await esperar(200); await foto('corte');
+  r = await pg(() => { const n = () => W.afogados.lista().filter((z) => z.vida > 0).length, R = {}; t.avancar(8); R.leva1 = n(); R.mao = H.estado().mao; W.afogados.limpar(); t.avancar(18); W.jogador.interagir(); t.avancar(0.1); R.solto = H.estado().mao; t.avancar(6); W.jogador.interagir(); t.avancar(0.5); R.voltou = H.estado().corte; W.jogador.interagir(); t.avancar(12); R.esfriou = H.estado().corte; return R; });
+  conferir(r.leva1 >= 5 && r.leva1 <= 9, 'o barulho chama a primeira leva', r); conferir(!r.solto && r.voltou > 33.5 && r.esfriou === 30, 'dá para largar por uns segundos; depois o corte esfria até o terço vencido', r);
+  await pg(() => { window.PulsyGame.saveSession(); window.PulsyGame.resumeSession(); }); await jogo.estado(['aguardando'], 3000); await jogo.botao('a'); await jogo.estado(['jogando'], 3000); await preparar(); await T(1); r = await E(); conferir(r.c === 4 && r.corte === 30 && (await pg(() => W.carga.estado().onde)) === 'picape', 'o save guarda o terço cortado e o cilindro na picape', [r.c, r.corte]);
+  r = await pg(() => { const a = ir('portao-tunel'); W.afogados.limpar(); W.jogador.interagir(); let mais = 0; for (let k = 0; k < 64; k++) { t.avancar(1); const n = W.afogados.lista().filter((z) => z.vida > 0).length; if (n) { mais += n; W.afogados.limpar(); } } return { a, mais, f: H.estado().f.includes('f-tunel-aberto') }; });
+  conferir(r.f && r.mais >= 10, 'no fim dos 90 s, com mais duas levas, o túnel está aberto', r); await T(1); await foto('tunel-aberto');
+  r = await virar(4); conferir(r.depois === 'jogando' && (await E()).c === 5, 'o capítulo 4 fecha', [r, await objetivo()]);
+  for (const id of ['armario-lab']) { r = await mexer(id, 2); conferir(r === 'Abrir', 'o armário do laboratório', r); } r = await ler(33); conferir(passou(r), 'bilhete 33, no laboratório', r);
+  r = await pg(() => { const L = H.lugar('barreira-quarentena'); levar(L.x, L.z + 8); t.avancar(2); return { z: H.estado().f.includes('fim-por-ora'), t: document.getElementById('aviso').textContent }; }); conferir(r.z, 'na Quarentena o jogo diz que a história continua', r); r = await ouvir(); conferir(r.includes('radio-16'), 'e a gravação do Capitão Renan toca', r);
 }
 const erros = jogo.erros(), viol = await jogo.violacoes(), rede = jogo.rede();
 conferir(!erros.length && !viol.length && !rede.length, 'sem erro, violação ou rede', { erros, viol, rede });

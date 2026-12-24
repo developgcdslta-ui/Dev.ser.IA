@@ -498,7 +498,7 @@ var Historia = (function () {
   var RETORNOS = { 2: [-700, 526], 3: [24, 200], 4: [121, 180], 5: [470, -100] }, GARAGEM = [560, 816];
   Eventos.ouvir('carga', function (x, z, n, que) { if (H.ligada && que === 'pegou' && !feita('cilindro-de-gas')) { H.f['x-cilindro-de-gas'] = 1; H.relogio = 0; } });
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.historia = {
-    estado: function () { var a = atual(); return { ligada: H.ligada, c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), fila: H.fila.slice(), toca: F.id, passo: a ? a.id : '', mostrado: H.mostrado, mao: M.id, cartao: H.cartao, alarme: H.alarme, caixa: H.caixa }; },
+    estado: function () { var a = atual(); return { ligada: H.ligada, c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), fila: H.fila.slice(), toca: F.id, passo: a ? a.id : '', mostrado: H.mostrado, mao: M.id, cartao: H.cartao, alarme: H.alarme, caixa: H.caixa, corte: H.volta['portao-tunel'] || 0 }; },
     ler: ler, usar: function (id) { terminar(id, COISAS[id]); }, concluir: concluir, por: function (k) { H.f[k] = 1; }, capitulo: function (n) { H.c = n; H.mostrado = ''; trancas(); arrumarCenas(); }, radio: radio, adiantar: adiantar, partir: partir, dados: function () { return H.dados; },
     lugar: lugar, feita: feita, portas: function () { return H.portas; }, diario: abrirDiario, oferta: function () { var y = Jogador.yaw, o = oferecer(Jogador.pos.x, Jogador.pos.y, Jogador.pos.z, -Math.sin(y), -Math.cos(y)); return o ? { id: o.id, rotulo: o.rotulo } : null; }, virada: virada, abertura: abertura, calar: function () { H.fila = []; calar(); }, bandos: function () { return BANDOS.map(function (B) { return [B.id, !!B.posto]; }); }, coisas: function () { return Object.keys(COISAS); },
   };
