@@ -277,7 +277,7 @@ Caminho do lacre (`final-lacre`):
 | `bilhete-30` | 6 | `mina-do-corisco`, Galeria 9, quadro de avisos antes da fenda | Furei onde mandaram. A culpa também é minha. As cargas estão no paiol da mina, a chave atrás deste quadro. Três pilares marcados de amarelo derrubam a galeria e fecham a fonte. Não consegui terminar. Fiquei com sede antes. Ivo |
 | `bilhete-31` | 6 | `captacao`, diário na mesa | Diário da captação. Recebi ordem de manter as bombas ligadas. Eu vi a cor da água no canal e mantive. Dois dias. Foi o tempo de ela chegar em todas as torneiras do vale. Assino embaixo. Marta |
 | `bilhete-32` | 6 | `vila-dos-mineiros` `(-520, -580)`, quadro de turno do alojamento | Turno C. O pessoal da 9 subiu pedindo água. Beberam o bebedouro inteiro do alojamento e desceram de novo para a mina. Ninguém mandou. Desceram porque lá embaixo tem mais. Não desça atrás deles. |
-| `bilhete-33` | 4 | `laboratorio-cmc`, bancada do 2º andar | Amostra da Galeria 9. Uma gota num balde de água da rede: em dois dias o balde inteiro é dela. Cloro e sal não mudam nada. Fervida e passada em carvão, fica limpa. Avisamos a Diretoria. Mandaram guardar os frascos e trancar a sala. |
+| `bilhete-33` | 4 | `laboratorio-cmc`, bancada do térreo | Amostra da Galeria 9. Uma gota num balde de água da rede: em dois dias o balde inteiro é dela. Cloro e sal não mudam nada. Fervida e passada em carvão, fica limpa. Avisamos a Diretoria. Mandaram guardar os frascos e trancar a sala. |
 
 ## 6. Transmissões de rádio
 

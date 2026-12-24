@@ -17,7 +17,7 @@ var Historia = (function () {
       semPe: 'Emperrada. Um pé de cabra abre', trancada: 'Trancada', semChaveIgreja: 'Trancada. A Zilda deve ter a chave', semCracha: 'Só abre com crachá da CMC', frente: 'Trancada. Tem uma porta nos fundos', semChavePonte: 'Trancado. O posto policial fechou a ponte',
       cheia: 'Garrafas cheias: +{n}', bebeu: 'Água de antes. Você bebeu até passar', vaziaAcabou: 'A caixa secou', registro: 'Um registro fechado. Falta o outro', registros: 'A água parou. A praça está secando', portao: 'O portão da Ponte Velha está aberto',
       alarme: 'O alarme!', solte: 'Precisa ficar girando', feito: 'Feito', cabe: 'Sua mochila está cheia', continua: 'A Quarentena está logo ali. A história continua numa próxima versão do jogo',
-      cortar: 'Cortar', cortando: 'Cortando', fabricar: 'Oficina', semMacarico: 'Aço soldado. Só um maçarico corta', semGas: 'Falta o cilindro de gás aqui perto', ouviram: 'O corte ecoa no vale. Eles ouviram', esfria: 'O aço está esfriando. Volte ao corte', tunel: 'O Túnel do Mirante está aberto', oficina: 'A oficina do Tião funciona: munição e peças',
+      fundos: 'Trancada por dentro. Entre pelo outro lado', cortar: 'Cortar', cortando: 'Cortando', fabricar: 'Oficina', semMacarico: 'Aço soldado. Só um maçarico corta', semGas: 'Falta o cilindro de gás aqui perto', ouviram: 'O corte ecoa no vale. Eles ouviram', esfria: 'O aço está esfriando. Volte ao corte', tunel: 'O Túnel do Mirante está aberto', oficina: 'A oficina do Tião funciona: munição e peças',
       obra: 'construa no terreno (6 peças)', cama: 'faça uma cama debaixo de um telhado', quando: 'Quando der: ',
     },
     en: {
@@ -26,7 +26,7 @@ var Historia = (function () {
       semPe: 'Stuck. A crowbar would open it', trancada: 'Locked', semChaveIgreja: 'Locked. Zilda must have the key', semCracha: 'Opens only with a CMC badge', frente: 'Locked. There is a back door', semChavePonte: 'Locked. The police post closed the bridge',
       cheia: 'Bottles filled: +{n}', bebeu: 'Water from before. You drank your fill', vaziaAcabou: 'The tank ran dry', registro: 'One valve closed. One to go', registros: 'The water stopped. The square is drying', portao: 'The Old Bridge gate is open',
       alarme: 'The alarm!', solte: 'You have to keep turning', feito: 'Done', cabe: 'Your backpack is full', continua: 'The Quarantine is right there. The story continues in a future version of the game',
-      cortar: 'Cut', cortando: 'Cutting', fabricar: 'Workshop', semMacarico: 'Welded steel. Only a cutting torch works', semGas: 'The gas cylinder must be close by', ouviram: 'The cutting echoes in the valley. They heard it', esfria: 'The steel is cooling. Get back to it', tunel: 'The Mirante Tunnel is open', oficina: 'Tião\'s workshop works: ammo and parts',
+      fundos: 'Locked from inside. Go in the other side', cortar: 'Cut', cortando: 'Cutting', fabricar: 'Workshop', semMacarico: 'Welded steel. Only a cutting torch works', semGas: 'The gas cylinder must be close by', ouviram: 'The cutting echoes in the valley. They heard it', esfria: 'The steel is cooling. Get back to it', tunel: 'The Mirante Tunnel is open', oficina: 'Tião\'s workshop works: ammo and parts',
       obra: 'build on the lot (6 pieces)', cama: 'make a bed under a roof', quando: 'When you can: ',
     },
     es: {
@@ -35,7 +35,7 @@ var Historia = (function () {
       semPe: 'Atascada. Una palanca la abre', trancada: 'Cerrada', semChaveIgreja: 'Cerrada. Zilda debe de tener la llave', semCracha: 'Solo abre con credencial de la CMC', frente: 'Cerrada. Hay una puerta atrás', semChavePonte: 'Cerrado. El puesto policial cerró el puente',
       cheia: 'Botellas llenas: +{n}', bebeu: 'Agua de antes. Bebiste hasta saciarte', vaziaAcabou: 'El tanque se secó', registro: 'Una válvula cerrada. Falta la otra', registros: 'El agua se detuvo. La plaza se seca', portao: 'El portón del Puente Viejo está abierto',
       alarme: '¡La alarma!', solte: 'Hay que seguir girando', feito: 'Hecho', cabe: 'Tu mochila está llena', continua: 'La Cuarentena está ahí mismo. La historia sigue en una próxima versión del juego',
-      cortar: 'Cortar', cortando: 'Cortando', fabricar: 'Taller', semMacarico: 'Acero soldado. Solo un soplete lo corta', semGas: 'Falta el cilindro de gas aquí cerca', ouviram: 'El corte resuena en el valle. Te oyeron', esfria: 'El acero se enfría. Vuelve al corte', tunel: 'El Túnel del Mirante está abierto', oficina: 'El taller de Tião funciona: munición y piezas',
+      fundos: 'Cerrada por dentro. Entra por el otro lado', cortar: 'Cortar', cortando: 'Cortando', fabricar: 'Taller', semMacarico: 'Acero soldado. Solo un soplete lo corta', semGas: 'Falta el cilindro de gas aquí cerca', ouviram: 'El corte resuena en el valle. Te oyeron', esfria: 'El acero se enfría. Vuelve al corte', tunel: 'El Túnel del Mirante está abierto', oficina: 'El taller de Tião funciona: munición y piezas',
       obra: 'construye en el terreno (6 piezas)', cama: 'haz una cama bajo techo', quando: 'Cuando puedas: ',
     },
   };
@@ -78,7 +78,7 @@ var Historia = (function () {
 
   var H = {
     dados: null, cenas: null, ligada: true, c: 1, f: Object.create(null), b: Object.create(null), fila: [], relogio: 0, mostrado: '', alvoDe: '', calmo: 0, cartao: 0, abre: 0,
-    caixa: 12, volta: Object.create(null), alarme: 0, somAlarme: 0, corte: { parado: 0, leva: 0, faisca: 0, luz: null, avisou: false }, tunel: 0, andou: 0, ax: 0, az: 0, viu: '', testando: false,
+    caixa: 12, volta: Object.create(null), alarme: 0, somAlarme: 0, fogo: 0, corte: { parado: 0, leva: 0, faisca: 0, luz: null, avisou: false }, tunel: 0, andou: 0, ax: 0, az: 0, viu: '', testando: false,
   };
   function tx(k, n) { return n === undefined ? T[k] : T[k].replace('{n}', String(n)); }
   function som(nome, vol, x, z) { if (typeof Som !== 'undefined') Som.tocar(nome, vol === undefined ? 1 : vol, x, z); }
@@ -395,6 +395,7 @@ var Historia = (function () {
     var P = H.portas, k, R = {
       'igreja-da-vila': comChave('chave-da-igreja', 'semChaveIgreja'), 'igreja-lateral': comChave('chave-da-igreja', 'semChaveIgreja'), 'mercadinho-frente': comChave('', 'frente'), 'mercadinho-frente-2': comChave('', 'frente'),
       'escritorio-cmc': comChave('cracha-cmc', 'semCracha'), cela: comChave('', 'trancada'),
+      'usina-fundos': function () { return feita('macarico') || comChave('', 'fundos')(); },     // por dentro se abre: quem já tem o maçarico sai por ela
     };
     for (k in P) if (R[k]) Construcoes.trancar(P[k], H.ligada ? R[k] : null);
   }
@@ -439,6 +440,7 @@ var Historia = (function () {
     if (!H.ligada || !H.dados) return;
     if (F.fimAbertura > 0) { F.fimAbertura -= dt; if (F.fimAbertura <= 0) F.abertura.classList.remove('on'); }
     if (H.abre) { abertura(H.abre); H.abre = 0; }
+    if ((H.fogo -= dt) <= 0) { H.fogo = 2.2; var cal = lugar('caldeira'); if (cal && perto(cal.x, cal.z, 22)) som('fogueira', 0.8, cal.x, cal.z); }      // a caldeira que ninguém apagou
     andarMao(dt); andarRadio(dt); andarAlarme(dt); esfriar(dt);
     if (H.tunel > 0 && H.tunel < 1) { H.tunel = Math.min(1, H.tunel + dt / 2.2); if (typeof Cenas !== 'undefined') Cenas.estado('portao-tunel', 0.9 + 0.1 * H.tunel); }
     if (H.portao > 0 && H.portao < 1) { H.portao = Math.min(1, H.portao + dt / 1.8); if (typeof Cenas !== 'undefined') Cenas.estado('portao-ponte', H.portao); }
