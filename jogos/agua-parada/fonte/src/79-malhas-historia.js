@@ -487,5 +487,7 @@ var Cenas = (function () {
     };
   })();
 
-  return { lugar: lugar, sumir: sumir, estado: estado, destacar: destacar, serpentina: serpentina, palavra: palavra, traco: traco };
+  return { lugar: lugar, sumir: sumir, estado: estado, destacar: destacar, serpentina: serpentina, palavra: palavra, traco: traco,
+    // para 81-cenas-distrito.js: as mesmas ferramentas das cenas dos capítulos 1 a 3
+    oficina: { forma: forma, reg: reg, caixa: caixa, giraEm: giraEm, argola: argola, papel: papel, mais: mais, bota: bota, radio: radio, CHAO: CHAO, FERRO: FERRO, TINTA: TINTA, PANO: PANO } };
 })();
