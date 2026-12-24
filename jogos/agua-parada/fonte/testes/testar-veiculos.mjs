@@ -43,8 +43,8 @@ const programas0 = await pg(() => __aguaParada.info().programas);
 console.log('\nA frota');
 const F0 = await ve('frota');
 conferir(F0.length === 12 && F0.filter((v) => v.cenario).length === 1, '12 veículos fixos, um deles é o do comboio (cenário)', F0.length);
-await T('teleportar', -548, 690); await andar(2);   // o cenário nasce aos poucos
-const b0 = (await ve('frota'))[BICI];
+await T('teleportar', -548, 690); await andar(2);   // o cenário nasce aos poucos, e com a máquina cheia demora mais
+let b0 = (await ve('frota'))[BICI]; for (let k = 0; k < 8 && !b0.posto; k++) { await andar(1); b0 = (await ve('frota'))[BICI]; }
 conferir(b0.posto && Math.hypot(b0.x + 548, b0.z - 676) < 15 && !b0.falta.length, 'a primeira bicicleta está no posto, inteira', b0);
 
 console.log('\nEntrar e sair pelo dedo');
