@@ -9,7 +9,7 @@ var Serra = (function () {
   var LAGO = 49.93, CR = 52.05, X0 = -180, X1 = 20, ZC = -880, MEIA = 4, PE = 27;   // a crista vai de X0 a X1; PE = o pátio da casa de força
   // A Galeria 9: a boca olha para o sul. Corredor de ZB a ZC9, câmara daí até ZF; tudo em múltiplos de 4, como a malha do chão.
   var MX = -620, ZB = -656, ZCAM = -708, ZF = -728, LADO = 2.3, LARGA = 7, PATIO = 10.7, AGUA = 9.0, ALTO = 3.1, ALTA = 5.4;
-  var FIXO = { 'n-represa-oeste': 52, 'n-forca': PE, 'n-mina': PATIO, 'n-torre': 25.5 };             // nós de estrada com altura certa
+  var FIXO = { 'n-represa-oeste': 52, 'n-forca': PE, 'n-desvio-forca': 31, 'n-mina': PATIO, 'n-torre': 25.5 };             // nós de estrada com altura certa
   function passa(a, b, v) { v = limitar((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
   function linha(L, v) { for (var i = 1; i < L.length; i++) if (v < L[i][0] || i === L.length - 1) { var a = L[i - 1], b = L[i]; return a[1] + (b[1] - a[1]) * limitar((v - a[0]) / (b[0] - a[0]), 0, 1); } return 0; }
   function longe(x, z, x0, x1, z0, z1) { var dx = Math.max(x0 - x, x - x1, 0), dz = Math.max(z0 - z, z - z1, 0); return Math.sqrt(dx * dx + dz * dz); }
