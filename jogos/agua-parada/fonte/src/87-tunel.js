@@ -84,9 +84,9 @@ var Tunel = (function () {
 
   /** Encosta que veículo não sobe: do pé do morro para dentro, e a beira do rio, tomada de pedra. */
   function ingreme(x, z) {
-    if (z > -141 || z < -223 || x < -112) return false;
-    if (x < -40) return z < -174 && z > -186;
-    return Math.abs(x - X) > BLOCO - 0.5 && relevo(x, z, 0, true) > 2.4;
+    if (z > -141 || z < -223 || x < -112) return 0;
+    if (x < -40) return Math.max(0, 6 - Math.abs(z + 180));
+    return Math.abs(x - X) > BLOCO - 0.5 ? Math.max(0, relevo(x, z, 0, true) - 2.4) : 0;
   }
 
   // ── colisão: parede, ombro da abóbada, tampa e portais ─────────────────────────────────────

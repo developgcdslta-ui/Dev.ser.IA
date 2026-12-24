@@ -122,7 +122,7 @@ var Colisao = (function () {
     return false;
   }
 
-  // Encosta que se sobe a pé, mas não sobre rodas: fn(x, z) → verdadeiro onde o veículo não entra. Quem anda sobre rodas
+  // Encosta que se sobe a pé, mas não sobre rodas: fn(x, z) → quanto ali é ladeira demais (0 = passa). Quem anda sobre rodas
   // se reconhece pela altura do corpo (64-veiculos usa 1,3 m para todos, e mais ninguém usa).
   var RODAS = 1.3, ingreme = null;
   function semRodas(fn) { ingreme = fn; }
@@ -134,8 +134,9 @@ var Colisao = (function () {
     for (var i = 0; i < n; i++) {
       var ax = corpo.x, az = corpo.z;
       corpo.x += dx; corpo.z += dz;
-      if (corpo.altura === RODAS && ingreme !== null && ingreme(corpo.x, corpo.z) && !ingreme(ax, az)) { // desliza ao pé da ladeira
-        if (!ingreme(corpo.x, az)) corpo.z = az; else if (!ingreme(ax, corpo.z)) corpo.x = ax; else { corpo.x = ax; corpo.z = az; }
+      if (corpo.altura === RODAS && ingreme !== null) { // desliza ao pé da ladeira; de dentro dela, só desce
+        var q = ingreme(corpo.x, corpo.z), q0 = q > 0 ? ingreme(ax, az) + 1e-4 : 0;
+        if (q > q0) { if (ingreme(corpo.x, az) <= q0) corpo.z = az; else if (ingreme(ax, corpo.z) <= q0) corpo.x = ax; else { corpo.x = ax; corpo.z = az; } }
       }
       if (!resolver(corpo)) {      // vão mais estreito que o corpo: fica onde estava
         corpo.x = ax; corpo.z = az;
