@@ -37,7 +37,7 @@ var Jogador = (function () {
   var CURTAS = { pistola: 1, revolver: 1, maos: 1 };
   var naChuva = false;   // só o teste liga; no jogo quem diz é Clima.exposto
   var ALTURA_DO_MOVEL = { armario: 2, estante: 2, geladeira: 2, mala: 0, caixote: 0, corpo: 0, saco: 0 };   // os outros ficam na cintura
-  var ENFAIXA = { atadura: 1, 'kit-medico': 1, tala: 1, 'pomada-de-ervas': 1 }, GUARDA_A_ARMA = { vasculhar: 1, enfaixar: 1, 'beber-agua': 1, carregar: 1 };
+  var ENFAIXA = { atadura: 1, 'kit-medico': 1, tala: 1, 'pomada-de-ervas': 1 }, GUARDA_A_ARMA = { vasculhar: 1, enfaixar: 1, 'beber-agua': 1, carregar: 1, cortar: 1 };
   var passada = { passo: 1.6, corrida: 0, giro: 0, manca: 0, agua: 0 };       // o que Malhas.pose precisa saber desta passada
   var armaAgora = {};
   var ajuda = 'leve';
@@ -157,7 +157,8 @@ var Jogador = (function () {
   /** Escolhe o gesto pelo que está acontecendo (Saque, Inventario) e faz `k` entrar e sair. Só aparência: não trava nem solta nada. */
   function andarGesto(dt, vivo) {
     var quer = '', alto = gesto.alto, dura = 0, fazendo = typeof Saque !== 'undefined' ? Saque.fazendo : '', usando = typeof Inventario !== 'undefined' ? Inventario.usando : '';
-    if (vivo && carregando()) { quer = 'carregar'; gesto.vez = ''; }   // [CARGA] o cilindro de gás
+    if (vivo && typeof Historia !== 'undefined' && Historia.cortando) { quer = 'cortar'; alto = limitar(Historia.corteEm ? Historia.corteEm.y - J.pos.y : 1.2, 0.5, 2); gesto.alto = alto; }
+    else if (vivo && carregando()) { quer = 'carregar'; gesto.vez = ''; }   // [CARGA] o cilindro de gás
     else if (vivo && J.noChao && !guardaDaArma() && !(armaAgora.recarregando > 0)) {
       if (fazendo === 'movel') quer = 'vasculhar';
       else if (construindo() && Base.fazendo) { quer = 'vasculhar'; alto = 1; }   // [BASE] mãos na peça
@@ -167,7 +168,7 @@ var Jogador = (function () {
       else if (J.ofego > 0.75 && J.parado > 0.5 && J.abaixo < 0.3) quer = 'arfar';
     } else gesto.vez = '';
     if (quer === 'engolir' && !dura) dura = 1.1;
-    if (quer !== 'vasculhar' && gesto.nome !== 'vasculhar' && (quer !== 'pegar') && gesto.nome !== 'porta') gesto.vira = false;
+    if (quer !== 'vasculhar' && quer !== 'cortar' && gesto.nome !== 'vasculhar' && (quer !== 'pegar') && gesto.nome !== 'porta') gesto.vira = false;
     if (quer === gesto.nome && quer) {
       gesto.t += dt; gesto.dura = dura; if (quer !== 'vasculhar') gesto.alto = alto;
       if (gesto.vez === quer && gesto.t > dura - 0.15) { gesto.vez = ''; }

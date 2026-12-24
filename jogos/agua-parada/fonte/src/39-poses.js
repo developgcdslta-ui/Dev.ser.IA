@@ -452,6 +452,10 @@
       q = Math.sin(t * 2.1);
       s.tronco = mescla(s.tronco, -0.1 + 0.015 * q, k); s.cabeca = mescla(s.cabeca, 0.12, k); s.troncoZ *= 1 - 0.5 * k; s.troncoY *= 1 - 0.7 * k;
       alcancar(s, 'E', 0.21, 0.03, 0.34, 0.12, k); alcancar(s, 'D', -0.21, 0.03, 0.34, 0.12, k);
+    } else if (nome === 'cortar') {      // o maçarico na direita, na altura do corte (`alto` = metros do chão); a esquerda protege o rosto
+      q = prender(alto - 0.95, -0.35, 0.85); w = Math.sin(t * 5.3) * 0.006;
+      s.tronco = mescla(s.tronco, 0.16 - 0.12 * q, k); s.troncoY = mescla(s.troncoY, 0.12, k); s.cabeca = mescla(s.cabeca, 0.08 - 0.25 * q, k); s.cabecaY = mescla(s.cabecaY, 0.1, k);
+      alcancar(s, 'D', -0.1 + w, q + 0.02 * w, 0.3, 0.3, k); alcancar(s, 'E', 0.1, 0.62, 0.27, 0.7, k);
     } else if (nome === 'arfar') {       // sem fôlego: curvado, a esquerda no joelho, os ombros subindo e descendo
       q = Math.sin(t * 7.2);
       s.tronco = mescla(s.tronco, 0.5 + 0.06 * q, k); s.cabeca = mescla(s.cabeca, 0.04 - 0.1 * q, k); s.bracoD = mescla(s.bracoD, -0.5 - 0.05 * q, k); s.bracoDz = mescla(s.bracoDz, -0.2, k); s.antebracoD = mescla(s.antebracoD, -0.2, k);

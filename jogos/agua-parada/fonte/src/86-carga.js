@@ -18,13 +18,13 @@ var Carga = (function () {
 
   // ── forma: em pé, base na origem, o registro em cima ─────────────────────────────────────
   function corpo(o, perto) {
-    var K = Malhas.kit, VINHO = 0x6e2a27, i, n = perto ? 20 : 14;
-    K.torno(o, 'y', n, [[0, 0, 0, RAIO * 0.92, RAIO * 0.92, 0x3a3632], [0.03, 0, 0, RAIO * 0.98, RAIO * 0.98, 0x4a3b33], [0.05, 0, 0, RAIO, RAIO, VINHO], [0.3, 0, 0, RAIO, RAIO, VINHO], [0.6, 0, 0, RAIO, RAIO, VINHO], [0.78, 0, 0, RAIO, RAIO, 0xb9a04a],
-      [0.84, 0, 0, RAIO, RAIO, VINHO], [0.92, 0, 0, RAIO * 0.99, RAIO * 0.99, VINHO], [0.97, 0, 0, RAIO * 0.86, RAIO * 0.86, VINHO], [1.0, 0, 0, RAIO * 0.62, RAIO * 0.62, VINHO], [1.02, 0, 0, RAIO * 0.4, RAIO * 0.4, 0x5b5750], [1.05, 0, 0, RAIO * 0.36, RAIO * 0.36, 0x5b5750]], { suave: 0.9 });
+    var K = Malhas.kit, AZUL = 0x2f5876, i, n = perto ? 20 : 14;
+    K.torno(o, 'y', n, [[0, 0, 0, RAIO * 0.92, RAIO * 0.92, 0x3a3632], [0.03, 0, 0, RAIO * 0.98, RAIO * 0.98, 0x4a3b33], [0.05, 0, 0, RAIO, RAIO, AZUL], [0.3, 0, 0, RAIO, RAIO, AZUL], [0.6, 0, 0, RAIO, RAIO, AZUL], [0.78, 0, 0, RAIO, RAIO, 0xb9a04a],
+      [0.84, 0, 0, RAIO, RAIO, AZUL], [0.92, 0, 0, RAIO * 0.99, RAIO * 0.99, AZUL], [0.97, 0, 0, RAIO * 0.86, RAIO * 0.86, AZUL], [1.0, 0, 0, RAIO * 0.62, RAIO * 0.62, AZUL], [1.02, 0, 0, RAIO * 0.4, RAIO * 0.4, 0x5b5750], [1.05, 0, 0, RAIO * 0.36, RAIO * 0.36, 0x5b5750]], { suave: 0.9 });
     // gola aberta que protege o registro, o registro de latão e a borboleta
     K.torno(o, 'y', 10, [[1.03, 0, 0, 0.052, 0.052, 0x77706a], [1.1, 0, 0, 0.052, 0.052, 0x77706a], [ALTO, 0, 0, 0.047, 0.047, 0x77706a]], { suave: 1, tampas: 0, arco: [1, 9] });
     K.torno(o, 'y', 10, [[ALTO, 0, 0, 0.044, 0.044, 0x4a4642], [1.03, 0, 0, 0.048, 0.048, 0x4a4642]], { suave: 1, tampas: 0, arco: [1, 9], miolo: [0, 1.1, 0.4] });
-    K.cil(o, 0, 1.05, 0, 0.018, 0.016, 0.07, 7, 0xa58443, 'y', 2); K.cil(o, 0, 1.085, 0.012, 0.01, 0.01, 0.05, 6, 0xa58443, 'z', 2); K.cl(o, -0.034, 1.12, -0.007, 0.034, 1.134, 0.007, 0x8d2f26);
+    K.cil(o, 0, 1.05, 0, 0.018, 0.016, 0.07, 7, 0xa58443, 'y', 2); K.cil(o, 0, 1.085, 0.012, 0.01, 0.01, 0.05, 6, 0xa58443, 'z', 2); K.cl(o, -0.034, 1.12, -0.007, 0.034, 1.134, 0.007, 0x9a3a2c);
     // etiqueta de papel e dois amassados de batida, já sem tinta
     for (i = 0; i < 3; i++) { var a = 0.9 + i * 0.12, b = a + 0.12, r = RAIO + 0.0015; K.folha(o, [Math.sin(a) * r, 0.5, Math.cos(a) * r, Math.sin(b) * r, 0.5, Math.cos(b) * r, Math.sin(b) * r, 0.68, Math.cos(b) * r, Math.sin(a) * r, 0.68, Math.cos(a) * r], i === 1 ? 0xc9c2ac : 0xbdb59c, Math.sin(a), 0, Math.cos(a)); }
     [[2.7, 0.33], [4.4, 0.15], [5.4, 0.71]].forEach(function (q) { var r = RAIO + 0.001, w = 0.13; K.folha(o, [Math.sin(q[0]) * r, q[1], Math.cos(q[0]) * r, Math.sin(q[0] + w) * r, q[1] + 0.012, Math.cos(q[0] + w) * r, Math.sin(q[0] + w) * r, q[1] + 0.045, Math.cos(q[0] + w) * r, Math.sin(q[0]) * r, q[1] + 0.05, Math.cos(q[0]) * r], 0x7d6b5c, Math.sin(q[0]), 0, Math.cos(q[0])); });

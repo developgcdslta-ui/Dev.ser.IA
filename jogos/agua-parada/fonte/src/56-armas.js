@@ -307,7 +307,7 @@ var Armas = (function () {
   }
 
   // ── um passo ─────────────────────────────────────────────────────────────────────────────
-  function carregando() { return typeof Carga !== 'undefined' && Carga.nosBracos; }   // as duas mãos no cilindro de gás
+  function carregando() { return (typeof Carga !== 'undefined' && Carga.nosBracos) || (typeof Historia !== 'undefined' && Historia.cortando); }   // as mãos no cilindro de gás ou no maçarico
   function atualizar(dt) {
     A.disparou += dt;
     if (A.disparou > 0.4) A.rajada = 0;

@@ -678,7 +678,7 @@ var Veiculos = (function () {
     V.y = Colisao.pisoEm(V.x, V.z, (V.mexido ? V.y : Mundo.altura(V.x, V.z)) + 0.6); assentar(V, V.x, V.z, V.rumo, V.y); V.y = pl.y; V.arfa = pl.arfa; V.rola = pl.rola; if (!V.carro) V.inclina = V.tombado ? 1.32 : 0.12; V.aInclina = V.inclina;
     if (!V.carro && !V.mexido) V.dir = 0.55; V.posto = true; estacionar(V); quadro(V, 1);
     if (!V.achado) {   // o que faz este andar está por perto: na primeira vez que se chega
-      V.achado = true; var L = FIXOS[V.i][8]; if (L && V.chave === 'chave-do-sedan' && typeof Historia !== 'undefined' && Historia.ligada) L = L.filter(function (q) { return q[0] !== V.chave; });   // na história, a chave está no guichê
+      V.achado = true; var L = FIXOS[V.i][8]; if (L && (V.chave === 'chave-do-sedan' || V.chave === 'chave-da-picape') && typeof Historia !== 'undefined' && Historia.ligada) L = L.filter(function (q) { return q[0] !== V.chave; });   // na história, a chave do sedã está no guichê e a da picape, na caixa vermelha
       if (L && typeof Saque !== 'undefined' && Saque.soltar) { var a = V.rumo + 1.2, d = V.G.comprimento / 2 + 1.6, j; for (j = 0; j < 8; j++, a += 0.785) if (Colisao.livre(V.x + Math.sin(a) * d, V.z + Math.cos(a) * d, 0.4)) break; var x = V.x + Math.sin(a) * d, z = V.z + Math.cos(a) * d; L.forEach(function (e) { Saque.soltar(x, z, e[0], e[1]); }); }
     }
   }
