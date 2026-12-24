@@ -232,7 +232,7 @@ await pg(() => window.ir(-700, 540));
 {
   const r = await pg(async () => {
     const T = window.__PULSY_TEST__, C = T.colisao, l = T.letreiros.lista(), O = T.letreiros.onde, im = new Image(); im.src = T.letreiros.textura(); await im.decode();
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const fraco = [], tapado = [];
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const fraco = [], tapado = [];
     for (const k in O) { // contraste entre os 10% mais claros e os 10% mais escuros de cada desenho
       if (k.startsWith('xis')) continue; const q = O[k], d = g.getImageData(q[0] + 12, q[1] + 12, q[2] - 24, q[3] - 24).data, v = []; for (let i = 0; i < d.length; i += 4) v.push(0.2126 * (d[i] / 255) ** 2.2 + 0.7152 * (d[i + 1] / 255) ** 2.2 + 0.0722 * (d[i + 2] / 255) ** 2.2);
       v.sort((x, y) => x - y); const e = v[v.length * 0.06 | 0], cl = v[v.length * 0.94 | 0]; if ((cl + 0.05) / (e + 0.05) < 3) fraco.push([k, +((cl + 0.05) / (e + 0.05)).toFixed(2)]);

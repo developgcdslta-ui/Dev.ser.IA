@@ -158,16 +158,22 @@ def santa_aurora():
     o('banca-jornal', 289.6, 131.5, 270); o('orelhao', 235, 129.6, 180); o('orelhao', 236.4, 129.6, 180); o('ponto-onibus', 250, 128.9, 180)
     # ── cenas de rua ──
     o('onibus', 232, 121.4, 82, 1, 0); o('barricada', 292, 98, 90); o('barricada', 296, 97, 80, 1, 0); o('viatura', 309, 112, 35); o('viatura', 520, 126.8, 250); o('grade-isolamento', 531, 129, 0); o('grade-isolamento', 534, 128.6, 12); o('grade-isolamento', 548, 129.2, 350)
-    o('ambulancia', 214, -13, 95); o('ambulancia', 233, -10.5, 60); o('tenda-triagem', 205.5, -12, 0); o('sacos-areia', 212, -5.2, 0); o('sacos-areia', 229, -5.4, 8); o('maca', 218.5, -14, 30) if False else None
+    o('ambulancia', 214, -13, 95); o('ambulancia', 233, -10.5, 60); o('tenda-triagem', 205.5, -12, 0); o('sacos-areia', 212, -5.2, 0); o('sacos-areia', 229, -5.4, 8);
     o('torre-luz', 238.5, -9, 200); o('caminhao', 485, 40, 178, 1, 0); o('caminhao-pipa', 352, 1.6, 86); o('onibus', 470, 256.6, 95, 1, 1); o('van', 152, 128, 70); o('onibus', 146, 160, 107, 1, 0)
     for (x, z, r) in ((224, 272, 10), (229, 270, 40), (240, 274, 200), (222, 279, 100)): o('carrinho-mercado', x, z, r)
     for (x, z, i, r) in ((245, 271, 'sedan', 2), (219, 270, 'sucata', 178), (241, 281, 'van', 95)): o(i, x, z, r)
     for (x, z, r) in ((474, -96, 90), (477, -96.6, 85), (483.5, -97, 95)): o('sacos-areia', x, z, r)
-    o('torre-luz', 472, -102, 150); o('caminhao', 484.5, -108, 170, 1, 1); o('placa-cidade', 66, 141, 90); o('placa-cidade', 306, 391, 0, 1, 0)
+    o('torre-luz', 472, -102, 150); o('caminhao', 484.5, -108, 170, 1, 1); o('placa-cidade', 66, 141, 270); o('placa-cidade', 306, 391, 0, 1, 0)
     # a estação de tratamento
     for (x, z) in ((92, 352), (76, 356), (92, 368), (76, 372)): o('tanque-eta', x, z, 0)
     o('caixa-elevada', 60, 356, 0); o('tambores', 87, 338, 20); o('caminhao-pipa', 88, 330, 30); o('cabine-forca', 62, 343, 90)
     C.cercas += [['tela', [52, 322, 52, 384, 104, 384, 104, 326]], ['tela', [52, 322, 90, 322]]]
+    # feira na praça, mesas de bar, avisos e propaganda
+    for (x, z, r, v) in ((248, 184, 180, 0), (254, 184.5, 172, 1), (270, 184, 185, 0), (277, 184.4, 178, 1)): o('barraca-feira', x, z, r, 1, v)
+    for (x, z, r, v) in ((241, 131.5, 20, 0), (244.6, 132.2, 70, 1), (281, 131.6, 10, 0)): o('mesa-bar', x, z, r, 1, v)
+    o('mural-avisos', 266, 130.2, 180, 1, 0); o('mural-avisos', 230, -6.4, 0, 1, 1); o('gerador-morto', 209, -16, 90); o('gerador-morto', 241, -13, 20, 1, 1)
+    o('outdoor', 96, 133, 245); o('outdoor', 494, -120, 10, 1, 1); o('outdoor', 316, 366, 175)
+    for (x, z, r) in ((305.2, 7.2, 0), (485.2, 7.2, 0), (185.2, 7.2, 0), (294.8, 252.8, 180), (474.8, 252.8, 180), (174.8, 252.8, 180)): o('placa-pare', x, z, r, 1, int(x) % 2)
     # semáforos e placas nas esquinas da avenida
     for (x, z) in ((180, 120), (300, 120), (480, 120)):
         o('semaforo', x + 5.6, z + 6.6, 270); o('semaforo', x - 5.6, z - 6.6, 90)
@@ -191,7 +197,6 @@ def santa_aurora():
     # pisos: praça de pedra, pátios
     C.chao += [[262, 158, 30.7, 29.8, 0, 6], [262, 158, 32, 31, 0, 1], [222, -12, 17, 5.6, 0, 5], [232, 274.8, 15, 8, 0, 4], [150, 171, 12, 11, 15.3, 4], [380, 40, 20, 20, 0, 4], [380, 40, 21, 21, 0, 1], [380, 13, 6, 7.4, 0, 4], [474, -62, 3.2, 8, 0, 5], [80, 354, 26, 30, 0, 5]]
     C.cercas += [['muro', [360, 19.5, 373, 19.5]], ['muro', [387, 19.5, 400.5, 19.5, 400.5, 60.5, 359.5, 60.5, 359.5, 19.5]]]
-    C.obj('guarita-parada', 372, 17, 0) if False else None
     return C, M
 
 TRECHOS_CIDADE = [(a, b) for (a, b, t, _) in TRECHOS if t == 'rua' and a.startswith('n-cid') and b.startswith('n-cid') and 'norte' not in a]
@@ -205,12 +210,12 @@ def distrito():
         w, h = MEDIDA[m['arq']]; q = cantos(m['x'], m['z'], w, h, -90 * m['rumo'] + m.get('giro', 0))
         assert C.livre(q), (k, [n for n, x in C.ocupado if not separados(q, x)]); C.ocupado.append((k, q))
     C.predio('galpao-usina', 660, 588, 2, 1, '', pid='usina-oeste', fixo=True, aperto=0.02); C.predio('galpao-usina', 700, 588, 2, 1, '', pid='usina-leste', fixo=True, aperto=0.02)
-    C.reservar('patio-usina', 680, 612, 84, 30); C.reservar('fundo-usina', 684, 566, 90, 26); C.reservar('patio-armazem', 502, 600, 16, 30); C.reservar('patio-lab', 734, 700, 8, 24)
+    C.reservar('patio-usina', 680, 611, 84, 28); C.reservar('fundo-usina', 684, 566, 90, 26); C.reservar('patio-armazem', 502, 600, 16, 30); C.reservar('patio-lab', 734, 700, 8, 24)
     C.reservar('patio-frota', 566, 790, 30, 14); C.reservar('sucata', 775, 830, 50, 60)
     P2 = C.predio
     for (arq, x, z, r, uso, pid) in (('galpao-metal', 544, 560, 3, 'deposito', 'galpao-ferragista'), ('galpao-metal', 544, 596, 3, 'deposito', 'galpao-cimento'), ('oficina', 494, 548, 1, 'oficina-ind', None), ('galpao-metal', 484, 664, 1, 'deposito', None),
         ('publico', 556, 668, 0, 'escritorio-cmc', 'escritorio-cmc'), ('galpao-metal', 660, 662, 0, 'deposito', None), ('oficina', 690, 657, 0, 'oficina-ind', None), ('galpao-metal', 748, 652, 3, 'deposito', None),
-        ('loja-colada', 540, 718, 3, 'bar', None), ('loja-colada', 540, 726, 3, 'mercearia', None), ('oficina', 542, 745, 3, 'oficina-ind', None), ('guarita', 640, 628, 2, '', 'guarita-usina'), ('galpao-metal', 748, 740, 3, 'deposito', None), ('loja-colada', 602, 655, 0, 'ferragens', None) if False else ('oficina', 636, 789, 0, 'oficina-ind', None)):
+        ('loja-colada', 540, 718, 3, 'bar', None), ('loja-colada', 540, 726, 3, 'mercearia', None), ('oficina', 542, 745, 3, 'oficina-ind', None), ('guarita', 645, 629, 2, '', 'guarita-usina'), ('galpao-metal', 748, 740, 3, 'deposito', None), ('oficina', 636, 800, 0, 'oficina-ind', None)):
         if not P2(arq, x, z, r, None, uso, pid=pid): print('AVISO não coube no Distrito:', arq, x, z, [n for n, q in C.ocupado if not separados(cantos(x, z, *MEDIDA[arq], -90 * r), q)])
     for (x, z, r, nx, nz, a, u) in ((552, 528, 3, 10, 9, 1, 'galpao'), (488, 520, 1, 9, 8, 1, 'galpao'), (478, 636, 1, 10, 8, 1, 'galpao'), (556, 624, 2, 12, 7, 1, 'galpao'), (596, 612, 2, 9, 10, 1, 'galpao'), (752, 620, 3, 9, 9, 1, 'galpao'), (690, 700, 1, 10, 9, 1, 'galpao'), (656, 700, 0, 8, 9, 1, 'galpao'), (690, 742, 1, 9, 9, 1, 'galpao'), (600, 746, 2, 12, 8, 1, 'galpao'), (652, 746, 2, 9, 8, 2, ''), (566, 704, 1, 7, 8, 1, 'galpao'), (612, 800, 0, 10, 8, 1, 'galpao'), (672, 806, 0, 10, 8, 1, 'galpao'), (448, 560, 1, 10, 9, 1, 'galpao'), (446, 690, 1, 9, 10, 1, 'galpao'), (584, 560, 3, 9, 9, 1, 'galpao'), (606, 582, 2, 8, 8, 1, 'galpao'), (440, 616, 1, 9, 9, 1, 'galpao'), (446, 650, 1, 8, 8, 1, 'galpao'), (780, 660, 3, 9, 9, 1, 'galpao'), (786, 700, 3, 8, 8, 2, ''), (780, 740, 3, 9, 9, 1, 'galpao'), (782, 616, 3, 9, 9, 1, 'galpao'), (446, 728, 1, 8, 8, 1, 'galpao'), (640, 808, 0, 9, 8, 1, 'galpao'), (522, 806, 0, 8, 8, 1, 'galpao'), (704, 812, 0, 8, 8, 1, 'galpao'), (668, 720, 1, 8, 6, 1, 'galpao'), (628, 742, 2, 6, 7, 1, 'galpao'), (556, 768 - 10, 3, 6, 5, 1, 'casa')):
         if not C.casca(x, z, r, nx, nz, a, u): print('AVISO casca não coube:', x, z, [n for n, q in C.ocupado if not separados(cantos(x, z, nx * 2, nz * 2, -90 * r), q)])
@@ -229,10 +234,11 @@ def distrito():
     for (x, z, i, r) in ((770, 815, 'sucata-prensada', 0), (774, 814.4, 'sucata-prensada', 40), (786, 846, 'sucata-prensada', 10), (762, 846, 'sucata', 30), (796, 838, 'guindaste-ima', 220), (752, 838, 'pneus', 0), (753, 836, 'pneus', 30), (748, 846, 'carro-queimado', 100), (780, 828.5, 'cacamba', 90), (757, 812, 'tambores', 0), (794, 815, 'onibus', 10)): o(i, x, z, r)
     C.cercas += [['tela', [748, 814, 750, 858, 804, 858, 804, 806, 782, 803]], ['tela', [630, 556, 630, 624, 634, 632]], ['tela', [648, 632, 712, 632, 736, 632, 736, 556]],
         ['tela', [576, 676, 576, 724, 624, 724, 624, 676, 605, 676]], ['tela', [576, 676, 595, 676]], ['muro-alto', [738, 640, 738, 632]], ['tela', [576, 740, 576, 756, 624, 756]], ['muro-alto', [676, 756, 704, 756, 704, 730]], ['muro-alto', [470, 584, 462, 584, 462, 618, 470, 618]], ['muro-alto', [548, 516, 566, 516, 566, 546]]]
+    o('conteiner-pilha', 652, 618, 90); o('conteiner-pilha', 471, 610, 0, 1, 1); o('gerador-morto', 729, 708, 270); o('outdoor', 528, 806, 200, 1, 1); o('placa-pare', 712.6, 768, 0); o('mural-avisos', 507.5, 590, 90)
     o('portao-correr', 600, 676, 0); o('portao-correr', 641, 632, 0); o('placa-distrito', 512, 508, 340); o('placa-distrito', 508, 780.5, 270)
     for a, b in (('n-dist-norte', 'n-dist-centro'), ('n-dist-centro', 'n-trevo-distrito'), ('n-dist-centro', 'n-patio-acesso'), ('n-patio-acesso', 'n-dist-leste'), ('n-dist-leste', 'n-rod-distrito-leste')): C.rua(a, b, 2.6, 5)
     C.postes += [[['n-dist-norte', 'n-dist-centro', 'n-trevo-distrito'], -5.8, 40], [['n-dist-centro', 'n-patio-acesso', 'n-dist-leste', 'n-rod-distrito-leste'], 5.8, 40]]
-    C.chao += [[600, 700, 25, 25, 0, 1], [600, 700, 24, 24, 0, 5], [682, 613, 48, 17, 0, 5], [502, 600, 10, 17, 0, 5], [734, 700, 9, 16, 0, 4], [566, 791, 20, 7, 0, 5], [775, 830, 26, 26, 0, 4], [526, 578, 6, 40, 0, 5] if False else [544, 578, 10, 5, 0, 5], [684, 566, 46, 12, 0, 5], [640, 702, 12, 20, 0, 5]]
+    C.chao += [[600, 700, 25, 25, 0, 1], [600, 700, 24, 24, 0, 5], [682, 613, 48, 17, 0, 5], [502, 600, 10, 17, 0, 5], [734, 700, 9, 16, 0, 4], [566, 791, 20, 7, 0, 5], [775, 830, 26, 26, 0, 4], [544, 578, 10, 5, 0, 5], [684, 566, 46, 12, 0, 5], [640, 702, 12, 20, 0, 5]]
     return C, M
 
 def tudo():

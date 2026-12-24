@@ -355,10 +355,10 @@ var Fachadas = (function () {
   // Um prédio fechado nasce de poucos números do mapa; o resto sai do acaso, estável.
   var LONAS = [0x8e4a40, 0x4f6f62, 0x3f5f78, 0xa8842f, 0x6d5a76];
   /** Planta fictícia de um prédio fechado de nx × nz células. As letras novas são só da fachada. */
-  function plantaFechada(i, nx, nz, andares, comercio, metal) {
+  function plantaFechada(i, nx, nz, andares, comercio, metal, placa) {
     var P = [], a, k, j;
     for (a = 0; a < andares; a++) {
-      var pl = [], fr = '+', fu = '+', sac = ac3(i, 7, 1) < 0.4 && !metal, mod = ac3(i, 3, 8);
+      var pl = [], fr = '+', fu = '+', sac = ac3(i, 7, 1) < (placa ? 0.4 : 0.6) && !metal && !(placa && a === 1), /* a sacada taparia o nome da loja */ mod = ac3(i, 3, 8);
       for (k = 0; k < nx; k++) {
         var r = ac3(i, k, a + 11);
         if (metal) fr += (a ? (k % 2 ? 'J' : '#') : k === (nx >> 1) || k === (nx >> 1) - 1 ? 'G' : r < 0.25 ? 'J' : '#') + '+';
@@ -373,7 +373,7 @@ var Fachadas = (function () {
   /** O arquétipo de um fechado, para 46-construcoes.js pôr na lista de prédios. */
   function fechado(i, nx, nz, andares, uso) {
     var metal = uso === 'galpao', casa = uso === 'casa';
-    return { nx: nx, nz: nz, plantas: plantaFechada(i, nx, nz, andares, !metal && !casa && (uso !== '' || ac3(i, 1, 1) < 0.45), metal), teto: metal || casa || (andares < 3 && ac3(i, 5, 5) < 0.4) ? 'telhado' : 'laje', letreiro: uso && !metal && !casa ? 1 : 0, casca: 1, metal: metal };
+    return { nx: nx, nz: nz, plantas: plantaFechada(i, nx, nz, andares, !metal && !casa && (uso !== '' || ac3(i, 1, 1) < 0.45), metal, uso && !metal && !casa), teto: metal || casa || (andares < 3 && ac3(i, 5, 5) < 0.4) ? 'telhado' : 'laje', letreiro: uso && !metal && !casa ? 1 : 0, casca: 1, metal: metal };
   }
 
   function preparar(p) { // o que não depende da planta

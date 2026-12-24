@@ -689,7 +689,7 @@ var Cenario = (function () {
       var q = Palco.info().qualidade; C.some = SOME[q] || SOME.baixa; C.detalhe = (DETALHE[q] || 12) * C.aperto; C.verDentro = (VE_DENTRO[q] || 5) * C.aperto;
       var J = Jogador.pos;
       if (typeof Construcoes !== 'undefined' && Construcoes.dentro(J.x, J.y, J.z)) C.detalhe *= 0.55; // de dentro de casa, só se vê a vizinhança pelas janelas
-      var tt = (TETO[q] || 17000) * (C.tardias.length ? 1.5 : 1); // na cidade há prédio e carro para todo lado, e a câmera só vê um quarto disso // a conta é feita antes de mexer em qualquer índice
+      var tt = (TETO[q] || 17000) * (C.tardias.length ? 1.2 : 1); // na cidade há prédio e carro para todo lado, e a câmera só vê um quarto disso // a conta é feita antes de mexer em qualquer índice
       if (quanto(1) > tt) { while (C.aperto > 0.4 && quanto(1) > tt) { C.aperto *= 0.88; C.detalhe *= 0.88; C.verDentro *= 0.88; } }
       else if (C.aperto < 1 && quanto(1.06) < tt * 0.85) { C.aperto = Math.min(1, C.aperto * 1.06); }
       for (var i = 0; i < C.obras.length; i++) {

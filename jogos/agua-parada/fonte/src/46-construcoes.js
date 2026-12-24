@@ -872,7 +872,7 @@ var Construcoes = (function () {
     var id = p.id + ':' + p.nPortas++;
     // aberta de saída: a primeira casa convida a entrar; nas outras, uma parte ficou aberta na fuga
     var ab = p.id === 'casa-do-sitio' && id === 'casa-do-sitio:0' ? 1 : (s < (fora ? 0.22 : 0.45) ? 1 : 0), de = B.trocadas[id];
-    var q = { id: id, x: x + Math.cos(rumo) * w / 2, y: y, z: z - Math.sin(rumo) * w / 2, hx: x, hz: z, rumo: rumo, larg: w, aberta: false, padrao: !!ab, sentido: s * 97 % 1 < 0.5 ? 1 : -1, ang: 0, alvo: 0, forma: 0, tom: (fora ? 0.75 : 0.3) + (s * 31 % 1) * (fora ? 0.35 : 0.1), fria: fora ? 1 : 1.35, d2: 0, viva: true, vez: n };
+    var q = { id: id, x: x + Math.cos(rumo) * w / 2, y: y, z: z - Math.sin(rumo) * w / 2, hx: x, hz: z, rumo: rumo, larg: w, aberta: false, padrao: !!ab, sentido: s * 97 % 1 < 0.5 ? 1 : -1, ang: 0, alvo: 0, forma: 0, tom: (fora ? 0.75 : 0.3) + (s * 31 % 1) * (fora ? 0.35 : 0.1), fria: fora ? 1 : 1.35, d2: 0, viva: true, vez: n, casa: p, fora: fora };
     if (de !== undefined) { ab = de ? 1 : 0; if (de) q.sentido = de; }
     q.aberta = !!ab; q.ang = q.alvo = ab ? ABRE * q.sentido : 0;
     if (!ab) fechar(q);
@@ -926,6 +926,7 @@ var Construcoes = (function () {
     for (var i = 0; i < B.portas.length && n < MAX_PORTAS; i++) {
       var q = B.portas[i];
       if (q.d2 > PERTO * PERTO) break; // a lista está em ordem de distância
+      if (q.casa.urbano && (q.fora ? q.casa.fx && !q.casa.fx.some : q.d2 > 324)) continue; // na cidade, enquanto se vê a fachada pintada, a porta é a dela
       mt.makeRotationY(q.rumo + q.ang); mt.setPosition(q.hx, q.y, q.hz);
       m.setMatrixAt(n, mt); corI.setRGB(q.tom, q.tom * q.fria, q.tom * q.fria * q.fria); m.setColorAt(n, corI); n++;
     }
