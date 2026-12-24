@@ -11,7 +11,8 @@ CALCADA = 3.1        # do asfalto à fachada
 MEDIDA = {'sobrado-loja': (8, 12), 'sobrado-colado': (8, 10), 'casa-colada': (8, 10), 'loja-colada': (8, 12), 'supermercado': (24, 16),
           'rodoviaria': (24, 12), 'predio': (12, 12), 'hospital': (24, 16), 'publico': (20, 12), 'matriz': (24, 14), 'quartel': (16, 12),
           'galpao-metal': (20, 16), 'galpao-usina': (20, 16), 'guarita': (4, 4), 'casa-terrea': (10, 8), 'sobrado': (8, 10), 'loja': (8, 12),
-          'mercadinho': (16, 12), 'posto': (16, 18), 'oficina': (12, 10), 'galpao': (20, 16)}
+          'mercadinho': (16, 12), 'posto': (16, 18), 'oficina': (12, 10), 'galpao': (20, 16),
+          'tenda-militar': (6, 10), 'tenda-fechada': (6, 10), 'tenda-hospital': (8, 14), 'paiol': (10, 8)}
 FRENTE = [(0, -1), (1, 0), (0, 1), (-1, 0)]   # para onde olha a frente em cada rumo
 
 def cantos(x, z, w, h, graus, folga=0):
@@ -241,10 +242,89 @@ def distrito():
     C.chao += [[600, 700, 25, 25, 0, 1], [600, 700, 24, 24, 0, 5], [682, 613, 48, 17, 0, 5], [502, 600, 10, 17, 0, 5], [734, 700, 9, 16, 0, 4], [566, 791, 20, 7, 0, 5], [775, 830, 26, 26, 0, 4], [544, 578, 10, 5, 0, 5], [684, 566, 46, 12, 0, 5], [640, 702, 12, 20, 0, 5]]
     return C, M
 
+# chão pisado do acampamento: [x, z, meia largura, meia fundura]; só a cor do chão e o capim (42-pedacos.js)
+BATIDO = [[676, -327, 40, 6], [676, -373, 40, 6], [676, -350, 42, 7], [495, -300, 34, 16], [486, -338, 34, 18], [484, -366, 40, 12], [590, -380, 16, 26], [604, -380, 8, 26], [650, -430, 36, 14], [690, -440, 40, 10], [760, -360, 21, 24], [604, -556, 10, 26], [566, -580, 16, 12], [812, -540, 12, 16], [545, -268, 40, 6], [700, -410, 40, 10], [560, -548, 24, 8]]
+
+def quarentena():
+    """A Zona de Quarentena (capítulo 5): o acampamento em cima do túnel. Uma rua só, em L, com tudo pendurado nela:
+    o corredor de telas de quem chegava a pé, o campo dos refugiados a oeste, as barracas a leste, o hospital, o comando,
+    a triagem ao norte, o heliponto e o paiol no fim."""
+    C = Cidade('quar', 1986); o = C.obj; R = C.r
+    M = {'posto-de-controle': dict(arq='tenda-militar', rumo=2, x=503, z=-276, uso='posto', giro=-19.6), 'hospital-de-campanha': dict(arq='tenda-hospital', rumo=1, x=590, z=-380, uso='laboratorio'),
+         'comando': dict(arq='publico', rumo=2, x=660, z=-440, uso='comando'), 'paiol': dict(arq='paiol', rumo=3, x=822, z=-540), 'triagem': dict(arq='galpao-metal', rumo=1, x=590, z=-560, uso='triagem')}
+    for k, m in M.items(): C.predio(m['arq'], m['x'], m['z'], m['rumo'], m.get('cor', 0), m.get('uso', ''), m.get('giro', 0), pid=k, fixo=True)
+    # ── o hospital: três tendas brancas com a boca para a rua, o toldo da espera na frente ──
+    C.predio('tenda-hospital', 590, -366, 1, 0, 'recepcao', pid='tenda-recepcao', fixo=True); C.predio('tenda-hospital', 590, -394, 1, 0, 'enfermaria', pid='tenda-enfermaria', fixo=True)
+    C.reservar('frente-hospital', 603, -380, 11, 40); C.reservar('helice', 760, -360, 34, 34); C.reservar('patio-motor', 672, -410, 62, 9); C.reservar('patio-comando', 660, -430.6, 30, 6)
+    C.reservar('patio-triagem', 604, -560, 7, 26); C.reservar('boca-paiol', 813, -540, 8, 16); C.reservar('talude', 822, -540, 18, 22); C.reservar('curral', 566, -580, 24, 14)
+    # ── as barracas: quatro fileiras de seis, bocas para as duas vielas; entra-se em quinze ──
+    USOS = [['dormitorio', 'dormitorio', None, 'rancho', 'dormitorio', None], [None, 'dormitorio', 'deposito-militar', None, 'dormitorio', 'dormitorio'], ['radio', None, 'dormitorio', 'dormitorio', None, 'dormitorio'], ['dormitorio', None, 'dormitorio', None, 'deposito-militar', 'dormitorio']]
+    for l, (z, r) in enumerate(((-318, 0), (-336, 2), (-364, 0), (-382, 2))):
+        for i in range(6):
+            u = USOS[l][i]; x = 644 + i * 11.6 + (l % 2) * 1.2; ok = C.predio('tenda-militar' if u else 'tenda-fechada', x, z, r, 0, u or '', R.choice([-1.5, 0, 0, 1, 2]))
+            if not ok: print('AVISO barraca não coube', l, i)
+    for (x, z, r, u) in ((452, -300, 1, 'dormitorio'), (452, -314, 1, 'dormitorio'), (532, -540, 1, 'dormitorio'), (788, -386, 2, 'dormitorio'), (712, -440, 2, 'radio'), (724, -440, 2, 'deposito-militar')):
+        if not C.predio('tenda-militar', x, z, r, 0, u): print('AVISO tenda não coube', x, z)
+    # ── a entrada: do portão à curva, corredor de telas de 3 m ao norte da pista, com o pórtico e a fila ──
+    ux, uz = 0.9417, -0.3363; nx, nz = 0.3363, 0.9417; g = 19.6            # a rua do portão à curva; (nx, nz) aponta para o sul
+    def na(t, d): return 480 + ux * t + nx * d, -250 + uz * t + nz * d
+    def ao(oid, t, d, r=0, var=0, folga=None): x, z = na(t, d); return o(oid, x, z, r + g, 1, var, folga)
+    ao('portico-triagem', 42, -9, 90); ao('placa-militar', 40, -5.6, 0, 5); ao('placa-militar', 134, 7, 0, 0); ao('barreira', 62, 2.2, 82); ao('barreira', 62.4, -0.6, 96); ao('barreira', 96, -2.4, 84, 1)
+    for i, (t, v) in enumerate(((46, 0), (55, 1), (66, 2), (79, 0), (92, 1), (108, 2))): ao('malas-fila', t, -8 - (i % 2) * 2.0, 90 * (i % 3), v)
+    for (t, d, i, r, v) in ((50, -10, 'colchonetes', 5, 0), (72, -8.2, 'brinquedo', 40, 0), (76, -9.8, 'roupas', 0, 0), (88, -8.4, 'papeis', 0, 1), (100, -9.6, 'galoes', 0, 0), (104, -8, 'cadeira', 70, 0), (61, -9.5, 'papeis', 30, 0), (84, -10, 'mala', 30, 1), (70, 7, 'lixo-ensacado', 0, 0), (118, 6.6, 'tambores', 0, 0)): ao(i, t, d, r, v)
+    ao('caminhao', 24, 9.5, 82, 0); ao('caminhao', 34, 10.2, 96, 2); ao('viatura', 53, -1.5, 118); ao('ambulancia', 112, 0.6, 100); ao('onibus', 78, 9.8, 91, 1); ao('caixas-de-voo', 47, 8, 10, 0); ao('sacos-areia', 58, -3.4, 90, 0); ao('sacos-areia', 58.6, 4.2, 92, 1)
+    def tela(*pts): C.cercas.append(['tela', [round(c, 1) for p in pts for c in p]])
+    tela(na(40.5, -11.4), na(64, -11.4)); tela(na(67, -11.4), na(128, -11.4)); tela(na(44, -6.6), na(80, -6.6)); tela(na(84, -6.6), na(122, -6.6))
+    # ── o cercado de fora: tela com concertina nos cantos, furado em quatro lugares ──
+    tela((440, -262), (440, -330)); tela((440, -336), (440, -420), (470, -420)); tela((476, -420), (520, -420), (548, -406)); tela((632, -288), (715, -296)); tela((719, -296), (735, -300), (735, -330)); tela((560, -270), (616, -284))
+    tela((840, -330), (840, -430)); tela((735, -326), (780, -326), (836, -330)); tela((730, -470), (730, -500), (792, -500)); tela((646, -466), (680, -466), (680, -520)); tela((536, -470), (536, -520)); tela((536, -596), (536, -612), (606, -612)); tela((850, -500), (850, -580), (800, -580), (800, -556))
+    for (x, z, r) in ((440.4, -333, 90), (473, -420, 8), (717, -296, 5), (680, -497, 90), (536, -524, 88), (606, -612, 0), (850, -540, 90), (840, -386, 90), (612, -286.6, -20)): o('concertina', x, z, r)
+    # ── torres, luz e as cornetas de onde sai a gravação ──
+    for (x, z, r) in ((444, -266, 40), (636, -292.5, -20), (734, -304, 220), (838, -332, 200), (544, -400, 60), (846, -504, 230), (540, -606, 45), (676, -470, 200)): o('torre-vigia', x, z, r)
+    for (x, z, r) in ((530, -262, 200), (570, -291, 20), (612, -312, 90), (631, -350, 270), (630, -404, 250), (700, -350, 0), (744, -388, 40), (776, -340, 220), (690, -428, 180), (611, -470, 90), (629, -530, 260), (610, -585, 60), (790, -500, 40), (806, -556, 330), (470, -300, 90)): o('torre-luz', x, z, r)
+    for (x, z, r) in ((515, -254.5, 160), (627, -312, 270), (613, -414, 45), (712, -349.5, 90), (742, -372, 300), (627, -512, 250), (790, -470, 100), (462, -330, 120)): o('alto-falante', x, z, r)
+    # ── campo dos refugiados, a oeste: lonas, varais, barracas que o vento derrubou ──
+    for (x, z, i, r, v) in ((466, -286, 'tenda-triagem', 90, 0), (466, -297, 'tenda-triagem', 95, 1), (480, -290, 'lona-branca', 4, 0), (483, -306, 'tenda-triagem', 185, 0), (497, -308, 'lona-branca', 170, 1), (470, -318, 'tenda-caida', 20, 1), (486, -324, 'tenda-triagem', 0, 1), (502, -326, 'tenda-triagem', 5, 0), (520, -304, 'lona-branca', 14, 0), (518, -322, 'tenda-caida', 350, 1),
+        (456, -340, 'tenda-triagem', 90, 0), (474, -344, 'varal', 0, 0), (492, -342, 'varal', 85, 0), (508, -344, 'tenda-triagem', 180, 1), (528, -344, 'tenda-triagem', 175, 0), (462, -362, 'tenda-caida', 80, 0), (482, -362, 'lona-branca', 6, 1), (504, -364, 'tenda-triagem', 10, 0), (524, -366, 'varal', 20, 0),
+        (447, -356, 'banheiro-quimico', 90, 0), (447, -358, 'banheiro-quimico', 90, 0), (447.3, -360.4, 'banheiro-quimico', 84, 1), (447, -363, 'banheiro-quimico', 90, 0), (540, -330, 'tanque-bolha', 90, 0), (458, -386, 'tanque-bolha', 10, 1), (500, -388, 'lixo-ensacado', 0, 0), (502, -389, 'lixo-ensacado', 90, 1), (478, -303, 'colchonetes', 0, 0), (512, -334, 'malas-fila', 40, 1), (489, -333, 'malas-fila', 0, 2), (470, -354, 'galoes', 0, 0), (536, -318, 'caixa-cmc', 20, 0), (494, -354, 'brinquedo', 20, 1), (520, -354, 'cadeira', 0, 0), (478, -376, 'colchao', 20, 0), (512, -378, 'roupas', 0, 1), (468, -374, 'carrinho-mercado', 60, 0), (544, -352, 'tambores', 0, 0)): o(i, x, z, r, 1, v)
+    # ── hospital ──
+    o('lona-branca', 602, -371.6, 88, 1, 0); o('lona-branca', 602.4, -391, 92, 1, 1); o('placa-militar', 611, -359, 180, 1, 0); o('placa-militar', 610.6, -402, 170, 1, 4); o('ambulancia', 607, -354, 12); o('ambulancia', 578, -409, 95); o('banheiro-quimico', 576, -354, 180); o('banheiro-quimico', 574, -354.2, 184); o('gerador-morto', 577, -373, 270)
+    for (x, z, i, r, v) in ((604, -379, 'malas-fila', 90, 0), (605, -383, 'malas-fila', 80, 2), (603, -400, 'caixa-cmc', 0, 0), (576, -387, 'caixa-cmc', 60, 0), (577, -399, 'lixo-ensacado', 0, 0), (575.4, -400, 'lixo-ensacado', 50, 1), (606, -364.4, 'grade-isolamento', 90, 0), (606.4, -398, 'grade-isolamento', 96, 1), (574, -363, 'tambores', 0, 0), (603, -376.4, 'cadeira', 200, 0), (574, -380, 'bebedouros-empilhados', 90, 0)): o(i, x, z, r, 1, v)
+    # ── vielas das barracas: água, latrinas, rancho ao ar livre ──
+    o('tanque-bolha', 716, -327, 0, 1, 0); o('tanque-bolha', 716, -373, 0, 1, 1)
+    for i in range(4): o('banheiro-quimico', 719.5 + (i > 2) * 0.5, -358 + i * 1.6, 270, 1, 1 if i == 3 else 0)
+    for (x, z, i, r, v) in ((650, -327, 'varal', 90, 0), (674, -326.6, 'caixas-de-voo', 10, 1), (696, -327.4, 'malas-fila', 30, 1), (662, -372.6, 'caixas-de-voo', 80, 0), (686, -373.4, 'varal', 88, 0), (702, -372.6, 'sacos-areia', 90, 0), (640, -350, 'sacos-areia', 90, 0), (640, -355, 'sacos-areia', 90, 1), (664, -350, 'caixa-cmc', 20, 0), (680, -350.6, 'tambores', 0, 0), (706, -350, 'gerador-morto', 0, 0), (693, -349, 'colchonetes', 70, 0), (655, -350.8, 'papeis', 0, 0), (671, -326.4, 'roupas', 0, 0), (637, -327, 'lixo-ensacado', 0, 0), (637.6, -372, 'lixo-ensacado', 0, 1)): o(i, x, z, r, 1, v)
+    # ── o pátio dos caminhões, o comando e a antena ──
+    for (x, z, i, r, v) in ((650, -408, 'caminhao', 2, 0), (658, -408.4, 'caminhao', 358, 2), (667, -408, 'caminhao', 4, 0), (684, -409, 'caminhao-pipa', 352, 0), (694, -407, 'viatura', 20, 0), (675, -406, 'pneus', 0, 0), (640, -405, 'tambores', 40, 0)): o(i, x, z, r, 1, v)
+    o('antena-campanha', 678, -444, 20); o('radio-parabolica', 685, -437, 200); o('gerador-morto', 646, -447, 90); o('placa-militar', 640, -427.6, 180, 1, 1); o('sacos-areia', 655, -430.6, 0); o('sacos-areia', 665, -430.6, 0, 1, 1); o('sacos-areia', 652.4, -432.6, 90); o('sacos-areia', 667.6, -432.6, 90, 1, 1); o('tenda-triagem', 647, -431, 0, 1, 1); o('viatura', 672, -429, 80); o('caixas-de-voo', 676, -432, 60, 1, 1); o('conteiner', 700, -442, 0, 1, 0); o('conteiner', 703.4, -441, 3, 1, 1)
+    # ── a rua para a triagem e o galpão ──
+    o('placa-militar', 612, -476, 90, 1, 5); o('onibus', 616.4, -494, 172, 1, 0); o('onibus', 624.4, -526, 6, 1, 1); o('conteiner', 600, -536, 90, 1, 2); o('conteiner', 600, -532.6, 92, 1, 0); o('bebedouros-empilhados', 603, -549.6, 80); o('portico-triagem', 606, -560, 90); o('placa-militar', 603, -572, 100, 1, 4); o('banheiro-quimico', 579, -546, 0); o('banheiro-quimico', 577, -546, 6); o('ambulancia', 609, -577, 200, 1, 1)
+    for (x, z, i, r, v) in ((605, -554, 'malas-fila', 90, 0), (605.6, -566, 'malas-fila', 86, 1), (608, -551, 'grade-isolamento', 0, 0), (608, -569, 'grade-isolamento', 0, 1), (612, -604, 'barreira', 4, 0), (616.4, -604.6, 'barreira', 170, 1), (621, -604, 'barreira', 8, 0), (625, -604.4, 'barreira', 2, 0), (604, -545, 'lixo-ensacado', 0, 0), (570, -548, 'conteiner-pilha', 0, 0), (560, -570, 'colchonetes', 0, 0), (566, -578, 'cadeira', 0, 0), (572, -586, 'roupas', 0, 0), (560, -584, 'malas-fila', 60, 2), (570, -576, 'galoes', 0, 1), (632, -556, 'tenda-caida', 80, 0), (628, -484, 'viatura', 160, 0), (613, -512, 'mala', 0, 1), (627, -508, 'papeis', 0, 1), (612.4, -452, 'sacos-areia', 90, 0)): o(i, x, z, r, 1, v)
+    tela((554, -572), (578, -572), (578, -588)); tela((576, -588), (554, -588), (554, -574)); tela((566, -588), (566, -580))
+    # ── heliponto: a laje, o helicóptero que não decolou, o tanque e o embarque ──
+    o('helicoptero', 760, -360, 205); o('h-de-cal', 771, -371, 0); o('biruta', 778, -346, 30); o('tanque-combustivel', 741, -352, 80); o('tenda-triagem', 750, -384, 0, 1, 0); o('mesa-de-embarque', 755.4, -377.8, 0); o('placa-militar', 742, -411.4, 180, 1, 2)
+    for (x, z, i, r, v) in ((759, -379, 'malas-fila', 90, 0), (762.6, -380, 'malas-fila', 80, 1), (766, -379.4, 'malas-fila', 96, 2), (770, -380.6, 'colchonetes', 0, 0), (748, -378, 'grade-isolamento', 0, 0), (775, -379, 'grade-isolamento', 8, 1), (774, -352, 'caixas-de-voo', 20, 0), (745, -366, 'caixas-de-voo', 95, 1), (764.6, -375.6, 'brinquedo', 30, 0), (757, -372, 'mala', 60, 1), (768, -376, 'roupas', 0, 0), (743, -346, 'tambores', 0, 0), (780, -366, 'sacos-areia', 90, 0)): o(i, x, z, r, 1, v)
+    # ── paiol ──
+    o('placa-militar', 794, -506, 90, 1, 3); o('sacos-areia', 808, -533, 40); o('sacos-areia', 808, -547, 140, 1, 1); o('guarita-militar', 795.6, -528, 90); o('grade-isolamento', 806, -528, 90); o('barreira', 803.6, -526, 90); o('caixas-de-voo', 810, -530, 0, 1, 1); o('caminhao', 804.6, -548, 178, 1, 0); o('gerador-morto', 812, -556, 300); o('caixa-cmc', 811, -549, 0)
+    # ── no meio das ruas ──
+    for (x, z, i, r, v) in ((618, -338, 'barreira', 5, 0), (622.4, -338.4, 'barreira', 174, 1), (622, -384, 'caminhao', 172, 2), (640, -419, 'viatura', 70, 0), (700, -421.6, 'onibus', 88, 0), (742, -418.4, 'caminhao', 95, 0), (770, -421, 'sucata', 60, 0), (799, -446, 'caminhao', 3, 2), (801.4, -476, 'viatura', 190, 0), (617, -440, 'van', 170, 0), (780, -416, 'cone', 0, 0), (623, -462, 'cone', 0, 1), (618, -352, 'caixa-cmc', 0, 0), (622, -398, 'papeis', 0, 1), (690, -418, 'papeis', 0, 0), (720, -423, 'mala', 0, 1), (798, -430, 'galoes', 0, 0)): o(i, x, z, r, 1, v)
+    # ── capim, eucalipto e pedra em volta ──
+    for _ in range(54):
+        x, z = R.choice([(R.uniform(394, 434), R.uniform(-430, -250)), (R.uniform(545, 610), R.uniform(-262, -236)), (R.uniform(640, 830), R.uniform(-286, -246)), (R.uniform(852, 892), R.uniform(-600, -330)), (R.uniform(400, 528), R.uniform(-640, -440)), (R.uniform(640, 780), R.uniform(-660, -600)), (R.uniform(690, 780), R.uniform(-580, -520)), (R.uniform(560, 600), R.uniform(-500, -450))])
+        C.obj('arvore', x, z, R.randrange(360), R.choice([0.8, 0.9, 1, 1.1]), R.randrange(2), 2)
+    C.postes += [[['n-quar-curva', 'n-quar-centro', 'n-quar-norte'], -6.4, 40], [['n-quar-centro', 'n-quar-leste'], 6.4, 40]]
+    C.chao += [[760, -360, 15, 15, 0, 5], [668, -409, 32, 5.6, 0, 5], [660, -430.4, 15, 3, 0, 5], [603, -380, 5, 21, 0, 5], [604.4, -560, 5.4, 14, 0, 5], [812, -540, 4.6, 8, 0, 5], [503.4, -277, 5, 7, 19.6, 2], [560, -580, 7, 8, 0, 2]]
+    # ── Portão da Serra, no caminho do pasto (rumo norte, x = -340 em z = -380) ──
+    gx, gz, ga = -340, -380, 0
+    o('batente-serra', gx, gz, 0); o('guarita-militar', gx - 7.4, gz + 4.4, 0); o('sacos-areia', gx - 5, gz + 7, 0); o('caixa-cmc', gx - 9, gz + 3, 30); o('torre-luz', gx + 8.4, gz + 4, 200); o('placa-quarentena', gx + 7.6, gz + 12, -14); o('cone', gx - 2.4, gz + 8, 0); o('cone', gx + 2.6, gz + 7.4, 0, 1, 1); o('viatura', gx + 5.6, gz + 21, 24)
+    tela((gx + 10.3, gz), (gx + 34, gz), (gx + 66, gz + 6)); tela((gx - 10.3, gz), (gx - 34, gz), (gx - 66, gz + 6))
+    for i in range(5): o('rochedo', gx + 72 + i * 11.5, gz + 6 + (i % 2) * 3, 170 + i * 9, 1.1, i % 2); o('rochedo', gx - 72 - i * 11.5, gz + 6 + (i % 2) * 3, 190 - i * 9, 1.1, (i + 1) % 2)
+    return C
+
 def tudo():
-    a, ma = santa_aurora(); b, mb = distrito(); ma.update(mb)
+    a, ma = santa_aurora(); b, mb = distrito(); ma.update(mb); c5 = quarentena()
     for c in (a, b):                                       # metade das cores 0 a 5 vira caiação de cidade (12 a 17)
         for l, i in [(p, 5) for p in c.predios] + [(q, 6) for q in c.cascas]:
             x, z = (l[2], l[3]) if i == 5 else (l[0], l[1])
             if l[i] < 6 and int(x * 3 + z * 5) % 2: l[i] += 12
-    return a, b, ma
+    return a, b, c5, ma

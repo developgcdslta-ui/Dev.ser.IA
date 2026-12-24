@@ -289,6 +289,7 @@ var Fachadas = (function () {
     var A = p.A, LX = A.nx * CEL, LZ = A.nz * CEL, pe = A.pe || 1, andares = A.plantas.length, topo = andares * pe * ANDAR, a, n, f, t, pal = p.pal, telhado = p.telhado, faixas = Math.max(1, Math.ceil(pe - 0.01));
     // o retângulo do prédio pode ser maior que o corpo (cobertura de posto, adro): o corpo é deslocado
     base.p = { x: p.x + ((A.ox || 0) + LX / 2 - p.hx) * p.c + ((A.oz || 0) + LZ / 2 - p.hz) * p.s, z: p.z - ((A.ox || 0) + LX / 2 - p.hx) * p.s + ((A.oz || 0) + LZ / 2 - p.hz) * p.c, c: p.c, s: p.s, hx: LX / 2, hz: LZ / 2 };
+    if (A.tenda) { barraca(p, LX, LZ, topo, A.queda, pal); return; }
     for (a = 0; a < andares; a++) for (n = 0; n < faixas; n++) for (f = 0; f < 4; f++) {
       var L = n && A.cima ? deCima(p, f) : fileira(p, a, f), y0 = (a * pe + n) * ANDAR, y1 = Math.min(y0 + ANDAR, (a + 1) * pe * ANDAR), terreo = !a && !n, i = 0;
       if (terreo) y0 = -0.25;
@@ -302,6 +303,15 @@ var Fachadas = (function () {
     }
     if (telhado) cobertura(p, LX, LZ, topo); else terraco(p, LX, LZ, topo);
     if (A.longe) A.longe.forEach(function (q) { extra(q, pal); });
+  }
+  /** Tenda militar (84): quatro panos de lona, duas águas com a cumeeira em Z, as empenas e a boca escura. */
+  function barraca(p, LX, LZ, H, S, pal) {
+    var f, i, m = LX / 2, q = Math.hypot(m, S), n = Math.max(2, Math.round(LZ / 4)), bocas = p.A.tenda === 2 ? 0 : 1;
+    tingir(pal.base, 1.12); for (f = 0; f < 4; f++) pano(f, 0, f % 2 ? LZ : LX, -0.35, H, 'cimento', LX, LZ);
+    for (i = 0; i < n; i++) { var z0 = i / n * LZ - (i ? 0 : 0.12), z1 = (i + 1) / n * LZ + (i + 1 < n ? 0 : 0.12); tingir(i % 2 ? pal.claro : pal.base, 1.2);
+      normal(-S / q, m / q, 0); quadro([-0.2, H - 0.06, z0], [-0.2, H - 0.06, z1], [m, H + S, z1], [m, H + S, z0], 'cimento'); normal(S / q, m / q, 0); quadro([LX + 0.2, H - 0.06, z1], [LX + 0.2, H - 0.06, z0], [m, H + S, z0], [m, H + S, z1], 'cimento'); }
+    for (i = 0; i < 2; i++) { var z = i ? LZ + FORA : -FORA; tingir(pal.base, 1.05); normal(0, 0, i ? 1 : -1); uvs('cimento', 0, 0, 1, 0.5); var a = vert(i ? 0 : LX, H, z, base.u0, base.v0); vert(i ? LX : 0, H, z, base.u1, base.v0); vert(m, H + S, z, (base.u0 + base.u1) / 2, base.v1); I.push(a, a + 1, a + 2);
+      if (bocas) { tingir(0x1a1c17); quadro(ponto(i * 2, m - 0.95, -0.2, FORA + 0.03, LX, LZ), ponto(i * 2, m + 0.95, -0.2, FORA + 0.03, LX, LZ), ponto(i * 2, m + 0.95, 2.1, FORA + 0.03, LX, LZ), ponto(i * 2, m - 0.95, 2.1, FORA + 0.03, LX, LZ), 'cor'); } }
   }
   function cobertura(p, LX, LZ, topo) {
     var h = p.queda || LZ * 0.25, b = p.colado ? 0 : 0.35, bz = 0.4, nx = LX / CEL, i, cel = p.estilo === 'metal' ? 'zinco' : ac3(p.i, 4, 1) < 0.7 ? 'telha' : 'telha2', q = Math.hypot(LZ / 2, h);
@@ -360,6 +370,7 @@ var Fachadas = (function () {
   // O que dá volume de perto a um prédio fechado.
   function relevo(p) {
     var A = p.A, LX = A.nx * CEL, LZ = A.nz * CEL, andares = A.plantas.length, a, i, f, topo = andares * ANDAR, pal = p.pal;
+    if (A.tenda) return;
     if (p.real) { relevoReal(p, LX, LZ, pal); return; }
     if (!p.casca || p.estilo === 'metal') return;
     tingir(pal.claro);

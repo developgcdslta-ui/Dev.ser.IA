@@ -51,10 +51,20 @@ var Pedacos = (function () {
     o.terra = cidade * 0.16 + pl * 0.03 + limitar(inclinacao - 0.22, 0, 0.5) * 0.35;
     o.palha = pl * 0.05 - serra * 0.12;
     if (typeof Agua !== 'undefined') { var la = Agua.lama(x, z); o.terra += la * 0.5; o.palha -= la * 0.2; o.rocha -= la * 0.4; } // barranco de barro
+    var pis = batido(x, z); if (pis) { o.terra += pis * 0.62; o.palha += pis * 0.1; }
     o.cidade = pl > 0 || x > 0 ? Mundo.urbano(x, z) : 0;
     cidade *= 1 - o.cidade * 0.75;
     // cidade puxa para o cinza, a serra esfria
     o.tr = 1 - cidade * 0.14 - serra * 0.2; o.tg = 1 - cidade * 0.1 - serra * 0.1; o.tb = 1 + cidade * 0.16 + serra * 0.16;
+  }
+
+  // Acampamento (mapa.batido): onde o Exército e a fila pisaram por meses o capim não voltou. 0 a 1, com a borda larga.
+  var BATIDO = null;
+  function batido(x, z) {
+    if (x < 380 || x > 900 || z > -220 || z < -680) return 0;
+    if (!BATIDO) BATIDO = (typeof Estradas !== 'undefined' && Estradas.mapa().batido) || [];
+    for (var i = 0, m = 0; i < BATIDO.length && m < 1; i++) { var q = BATIDO[i], dx = Math.abs(x - q[0]) - q[2], dz = Math.abs(z - q[1]) - q[3], d = Math.max(dx, dz); if (d < 6) m = Math.max(m, limitar((6 - d) / 9, 0, 1)); }
+    return m;
   }
 
   /** O chão em (x, z), para quem planta: pesos de terra e rocha e a cor (linear) da grama dali. */
@@ -476,8 +486,8 @@ var Pedacos = (function () {
   function cortar(camera, q) {
     lerVista(camera);
     trocas = 0;
-    for (var l = 0; l < lotes.length; l++) {
-      var L = lotes[l], e = L.esfera, longe = Math.min(L.longe, q.longe), marca = L.versao, dois = L.saidas.length > 1, i, k, v, s;
+    for (var l = 0; l < lotes.length; l++) { // pedra e tronco (sem versão de longe): na qualidade baixa, somem a 42 m em vez de 70
+      var L = lotes[l], e = L.esfera, dois = L.saidas.length > 1, longe = Math.min(L.longe, q.longe * (dois || q.ar ? 1 : 0.6)), marca = L.versao, i, k, v, s;
       // 1ª passada: só a assinatura do conjunto visível; 2ª (se mudou): copia
       for (var passada = 0; passada < 2; passada++) {
         for (s = 0; s < L.saidas.length; s++) L.saidas[s].n = 0;

@@ -192,16 +192,16 @@ Duração total estimada da trama, somando os capítulos: 6,5 a 8,5 horas. Com s
 
 | Id | Lugar | O que o jogador faz | O que destrava |
 |---|---|---|---|
-| `c5-o1` | `posto-de-controle` `(500, -260)` | Passa a cancela da entrada e lê o protocolo de triagem | Tipo `blindado` apresentado. Marcas da zona no mapa |
-| `c5-o2` | `hospital-de-campanha` `(580, -380)` | Lê o Laudo 7 na tenda do laboratório | Confirmação: a represa inteira está tomada; a fonte é a Galeria 9 |
-| `c5-o3` | `comando` `(660, -450)` | Entra no centro de comando, guardado por `blindado`. Lê o plano Vazante e o último registro do Capitão Renan. Pega `cartao-da-quarentena` na gaveta | O plano das comportas (`radio-17`). O cartão também abre o arsenal do `paiol` `(820, -540)` |
+| `c5-o1` | `posto-de-controle` `(503, -276)` | Passa a cancela da entrada e lê o protocolo de triagem | Tipo `blindado` apresentado. Marcas da zona no mapa |
+| `c5-o2` | `hospital-de-campanha` `(590, -380)` | Lê o Laudo 7 na tenda do laboratório | Confirmação: a represa inteira está tomada; a fonte é a Galeria 9 |
+| `c5-o3` | `comando` `(660, -440)` | Entra no centro de comando, guardado por `blindado`. Lê o plano Vazante e o último registro do Capitão Renan. Pega `cartao-da-quarentena` na gaveta | O plano das comportas (`radio-17`). O cartão também abre o arsenal do `paiol` `(822, -540)` |
 | `c5-o4` | `heliponto` `(760, -360)` (opcional) | Lê a lista do Voo 6 | `f-nilo-achado`: Marta sabe que o neto saiu (`radio-18`). Muda as falas dela no cap. 6 e nos finais. Ela passa o segredo do armário da torre |
 | `c5-o5` | `portao-da-serra` `(-340, -380)` | Atravessa o mapa para oeste e abre o portão com `cartao-da-quarentena` | Região `serra` (`radio-19`) |
 
 - **Bloqueios que abrem:** **Portão da Serra** (`f-portao-aberto`).
 - **Recompensa:** `cartao-da-quarentena` (abre também o arsenal do `paiol`), o armário da torre (se `f-nilo-achado`).
 - **Bilhetes:** `bilhete-25` a `bilhete-29`.
-- **Nota de projeto:** a gravação do Capitão (`radio-16`) repete a cada 10 min de jogo enquanto o jogador estiver na zona `quarentena`. Ela para depois de `c5-o3`.
+- **Nota de projeto:** a gravação do Capitão (`radio-16`) repete a cada 150 s enquanto o jogador estiver perto de um alto-falante da Quarentena, e a voz sai dele. Ela para depois de `c5-o3`.
 
 ### Capítulo 6 · `agua-parada` · Água Parada
 

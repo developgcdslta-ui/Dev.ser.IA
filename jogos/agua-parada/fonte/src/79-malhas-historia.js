@@ -465,7 +465,7 @@ var Cenas = (function () {
       if (q.f && !c.F && window.console && console.warn) console.warn('[cenas] forma desconhecida: ' + q.f);
       S.coisas[id] = c; S.lista.push(c);
     }
-    S.pronto = true; S.relogio = 0; portaoFecha(S.coisas['portao-ponte']); portaoDoTunel(S.coisas['portao-tunel']);
+    S.pronto = true; S.relogio = 0; portaoFecha(S.coisas['portao-ponte']); portaoDoTunel(S.coisas['portao-tunel']); portaoDaSerra(S.coisas['portao-serra']);
   }
   function assentar(c) { // do espaço do prédio (ou do chão) para o mundo, uma vez só
     if (c.certo) return; c.certo = true;
@@ -551,6 +551,12 @@ var Cenas = (function () {
     if (quer === 1) F2[0] = Colisao.inserirCaixa({ x: L.x, z: L.z, lx: MEIO_T + 0.4, lz: 0.16, y: L.y - 1, altura: 6.6, rumo: L.giro, tipo: 'metal' });
     else for (i = 0; i < 2; i++) { var x = (i ? 1 : -1) * (MEIO_T - 0.02), z = MEIO_T / 2; F2[i] = Colisao.inserirCaixa({ x: L.x + x * co + z * se, z: L.z - x * se + z * co, lx: 0.09, lz: MEIO_T / 2, y: L.y - 1, altura: 4.9, rumo: L.giro, tipo: 'metal' }); }
   }
+  // O da Serra corre para trás do muro: um corpo só, no vão, até a folha ter passado de todo.
+  var SERRA = { forma: 0, quer: -1 };
+  function portaoDaSerra(c) {
+    if (!c) return; assentar(c); var quer = c.v > 0.9 ? 0 : 1, L = c.L; if (SERRA.quer === quer) return; SERRA.quer = quer; if (SERRA.forma) { Colisao.remover(SERRA.forma); SERRA.forma = 0; }
+    if (quer) SERRA.forma = Colisao.inserirCaixa({ x: L.x - 0.62 * Math.sin(L.giro), z: L.z - 0.62 * Math.cos(L.giro), lx: 3.8, lz: 0.12, y: L.y - 1, altura: 4.9, rumo: L.giro, tipo: 'metal' });
+  }
   /** O corte parou de avançar: a brasa se apaga em dois segundos. */
   function esfriar(dt) { var V = U.uPonta.value; if (V.w > 0) { TUNEL.sem += dt; if (TUNEL.sem > 0.2) V.w = Math.max(0, V.w - dt * 0.6); } }
 
@@ -559,7 +565,7 @@ var Cenas = (function () {
   function sumir(id, sim) { var c = S.coisas[id]; sim = sim !== false; if (!c || c.sumiu === sim) return; c.sumiu = sim; S.relogio = 0; }
   function estado(id, v) {
     var c = S.coisas[id]; if (!c) return; v = v < 0 ? 0 : v > 1 ? 1 : +v || 0; if (c.v === v) return; c.v = v;
-    if (id === 'sedan-alarme') U.uAlarme.value = v; else if (id === 'portao-ponte') portaoFecha(c); else if (id === 'portao-tunel') portaoDoTunel(c);
+    if (id === 'sedan-alarme') U.uAlarme.value = v; else if (id === 'portao-ponte') portaoFecha(c); else if (id === 'portao-tunel') portaoDoTunel(c); else if (id === 'portao-serra') portaoDaSerra(c);
     juntas(c);
   }
   function destacar(id) { S.alvo = id || ''; U.uAlvo.value = alvoNaMalha(); }

@@ -276,7 +276,7 @@ var Vegetacao = (function () {
       var flor = r3 < 0.012 + (m > 0.6 && r4 > 0.5 ? 0.05 : 0);
       if (flor) tipo = FLOR;
       var alt = tipo === ALTO ? 0.34 + r4 * 0.42 : tipo === FLOR ? 0.36 + r4 * 0.25 : 0.16 + r4 * 0.3;
-      alt *= 0.7 + m * 0.5;
+      alt *= 0.7 + m * 0.5; if (c.terra > 0.25 && z < -220 && x > 380) alt *= 1 - c.terra * 0.45;
       if (fresta === 2) { alt = 0.1 + r4 * 0.14; tipo = BAIXO; flor = false; } else if (fresta) alt = Math.max(alt, 0.26 + r4 * 0.4); else if (c.cidade > 0.5) alt *= 1.2;
       pos[p] = x; pos[p + 1] = y - 0.05; pos[p + 2] = z; pos[p + 3] = r3 * 6.2832;
       dado[p] = (0.34 + alt * 0.85) * (0.8 + r2 * 0.5); dado[p + 1] = alt; dado[p + 2] = k / K; dado[p + 3] = tipo;

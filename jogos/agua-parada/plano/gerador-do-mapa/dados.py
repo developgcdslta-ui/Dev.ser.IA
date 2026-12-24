@@ -195,12 +195,12 @@ POIS = {
  ('ferro-velho','Ferro-velho',760,830,'única (pátio de sucata) + `oficina`',1,'`saque-sucata`',3,'Metal e peças para a base'),
 ],
 'quarentena': [
- ('posto-de-controle','Posto de controle',500,-260,'única (cancela e guarita) + `tenda-militar`',1,'`saque-militar`',4,'Entrada da Quarentena logo depois do túnel'),
- ('hospital-de-campanha','Hospital de campanha',580,-380,'`tenda-militar` (3)',1,'`saque-hospital`',5,'Remédios raros. Muitos `inchado`'),
- ('comando','Centro de comando',660,-450,'`publico`',2,'`saque-militar`',5,'Candidato a objetivo do cap. 5'),
+ ('posto-de-controle','Posto de controle',503,-276,'única (cancela e guarita) + `tenda-militar`',1,'`saque-militar`',4,'Entrada da Quarentena logo depois do túnel'),
+ ('hospital-de-campanha','Hospital de campanha',590,-380,'`tenda-hospital` (3)',1,'`saque-hospital`',5,'Remédios raros. Muitos `inchado`'),
+ ('comando','Centro de comando',660,-440,'`publico`',2,'`saque-militar`',5,'Candidato a objetivo do cap. 5'),
  ('heliponto','Heliponto',760,-360,'única (laje e tanque)','-','`saque-militar`',4,'Tanque de combustível militar. Marco: biruta e helicóptero no chão'),
- ('paiol','Paiol',820,-540,'`galpao`',1,'`saque-arsenal`',5,'Armas e munição do fim do jogo'),
- ('triagem','Galpão de triagem',560,-560,'`galpao`',1,'`saque-hospital`',5,'Maior concentração de Afogados da zona'),
+ ('paiol','Paiol',822,-540,'`paiol`',1,'`saque-arsenal`',5,'Armas e munição do fim do jogo'),
+ ('triagem','Galpão de triagem',590,-560,'`galpao-metal`',1,'`saque-hospital`',5,'Maior concentração de Afogados da zona'),
 ],
 'serra': [
  ('torre-de-radio','Torre de rádio',-380,-520,'única (torre de 40 m) + `loja`',1,'`saque-eletrica`',4,'De onde Marta fala. Marco visto do mapa inteiro'),

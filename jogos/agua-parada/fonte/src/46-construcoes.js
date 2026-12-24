@@ -280,6 +280,7 @@ var Construcoes = (function () {
     for (i = 0; m.cascas && i < m.cascas.length && typeof Fachadas !== 'undefined'; i++) { // fechados: uma caixa com fachada; ninguém entra
       c = m.cascas[i]; ARQ['#'] = Fachadas.fechado(B.lista.length, c[3], c[4], c[5], c[7] || ''); novo('fechado-' + i, '#', c[0], c[1], c[2], 0, c[6], '', c[7] || ''); var q = B.lista[B.lista.length - 1]; q.casca = true; q.cor = c[6];
     }
+    for (i = 0; m.campanha && i < m.campanha.length; i++) { c = m.campanha[i]; novo(c[0], c[1], c[2], c[3], c[4], c[7] || 0, c[5], '', c[6] || ''); } // a Quarentena entra por último
   }
   /** Retângulos que Estradas precisa nivelar, um por prédio. */
   function patamares(m) {
@@ -354,6 +355,7 @@ var Construcoes = (function () {
       var p = l[i], A = p.A, w = A.nx * CEL, h = A.nz * CEL, alt = ANDAR * A.plantas.length * (A.pe || 1), y = Mundo.altura(p.x, p.z) + ACIMA;
       var lx = (A.ox || 0) + w / 2 - p.hx, lz = (A.oz || 0) + h / 2 - p.hz, x = p.x + lx * p.c + lz * p.s, z = p.z - lx * p.s + lz * p.c;
       mais(bloco(1, 1, 1, 0), x, y, z, p.rumo, w + 0.2, alt + (A.teto === 'telhado' ? 0 : 0.5), h + 0.2);
+      if (A.tenda) mais(cumeeira(), x, y + alt - 0.1, z, p.rumo + Math.PI / 2, h + 0.2, A.queda + 0.1, w + 0.4); else
       if (A.teto === 'telhado') mais(cumeeira(), x, y + alt - 0.1, z, p.rumo, w + 0.2, A.queda ? A.queda + 0.2 : h / 4 + 0.2, h + 0.8);
       if (A.longe) for (var vq = 0; vq < A.longe.length; vq++) { var V = A.longe[vq], vx = V[0] + (A.ox || 0) - p.hx, vz = V[2] + (A.oz || 0) - p.hz; mais(bloco(1, 1, 1, 0), p.x + vx * p.c + vz * p.s, y + V[1], p.z - vx * p.s + vz * p.c, p.rumo, V[3], V[4], V[5]); } // torre, cobertura, lanternim
       if (A.igreja) mais(bloco(1, 1, 1, 0), p.x + (1.3 - p.hx) * p.c + (1.4 - p.hz) * p.s, y, p.z - (1.3 - p.hx) * p.s + (1.4 - p.hz) * p.c, p.rumo, 2.6, 9, 2.6);
@@ -665,7 +667,7 @@ var Construcoes = (function () {
       var lx = (p.hx - 0.1) * i / 4, lz = (p.hz - 0.1) * k / 4, x = (p.x + lx * p.c + lz * p.s) / 4, z = (p.z - lx * p.s + lz * p.c) / 4, a = Math.floor(x), b = Math.floor(z), u = x - a, v = z - b, B1 = h(a * 4 + 4, b * 4), C1 = h(a * 4, b * 4 + 4), D = u + v < 1 ? h(a * 4, b * 4) : h(a * 4 + 4, b * 4 + 4);
       y = Math.max(y, 0.03 + (u + v < 1 ? D + (B1 - D) * u + (C1 - D) * v : D + (C1 - D) * (1 - u) + (B1 - D) * (1 - v)));
     }
-    return (p.piso = y);
+    return (p.piso = y + (p.A.tenda ? 0.07 : 0)); // o piso de lona passa por cima da mancha de contato
   }
   // Um prédio em etapas curtas (cada uma cabe numa fatia): casca por andar, cobertura, fachada, móveis e quintal.
   function planejar(obra, p) {

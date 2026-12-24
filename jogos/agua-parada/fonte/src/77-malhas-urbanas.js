@@ -13,7 +13,7 @@
     if (corpo) CORPOS[id] = corpo;
     if (aprumo) APRUMO[id] = 1; // fica no prumo em chão inclinado
   }
-  Malhas.corpos = CORPOS; Malhas.aprumo = APRUMO;
+  Malhas.corpos = CORPOS; Malhas.aprumo = APRUMO; Malhas.regUrbana = reg; // 83 (Quarentena) registra os seus do mesmo jeito
   Malhas.objetoLeve = function (id, variacao) {
     var R = LEVES[id]; if (!R) return null;
     var v = Number.isFinite(variacao) ? Math.abs(Math.floor(variacao)) % R.n : 0;

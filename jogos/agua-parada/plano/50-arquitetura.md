@@ -367,3 +367,28 @@ Duas chaves, como manda `docs/04-saves.md`:
 4. **Sempre verde.** Antes de entregar: `node --check` no arquivo, montar, validar e testar. Entrega com teste vermelho não entra.
 5. **Dados antes de código.** Tabela nova vai para `ativos/dados/` com os campos descritos em `30-sistemas.md`.
 6. **Orçamento é requisito.** Quem acrescenta desenho mede com `__aguaParada.info()` e diz no relatório quantas chamadas e triângulos custou.
+
+### 4.10 Capítulo 5 (Quarentena)
+
+Mesmas peças da 4.8. O que `cenas.json` ganhou:
+
+| Id | Onde | Estado |
+|---|---|---|
+| `bilhete-25` | `posto-de-controle`, na mesa | — |
+| `bilhete-26` | `hospital-de-campanha`, bancada do laboratório | — |
+| `bilhete-27` | `comando`, andar de cima, na mesa do plano | — |
+| `gaveta-do-renan` | idem, a mesa do capitão | 0 fechada, 1 aberta. Só aberta oferece as duas coisas de dentro (`NA_GAVETA`), o bilhete antes do cartão |
+| `bilhete-28`, `cartao-da-quarentena` | dentro da gaveta | somem com `sumir` |
+| `bilhete-29` | mesa de embarque do heliponto (objetivo opcional) | — |
+| porta `paiol` | `paiol:0` | trancada até ter o cartão |
+| `portao-serra` | muro da serra, `(-340, -380)` | 0 fechado, 1 aberto (a folha corre para oeste); sem o cartão, a luz vermelha pisca |
+| `bando-entrada`, `-hospital`, `-comando`, `-triagem`, `-heliponto`, `-paiol` | Quarentena | O bando só é posto com o jogador a mais de 14 m da âncora |
+
+- `83-malhas-campanha.js` são os objetos e móveis do Exército; `84-acampamento.js`, as tendas, o paiol e o que há em cada cômodo (`SALAS[uso]`); `85-cenas-quarentena.js`, a gaveta, o cartão e o portão.
+- **Prédio da Quarentena entra em `mapa.campanha`, nunca em `montar` nem em `predios`.** Essa lista é lida por último: assim os ids e os móveis das cidades, que são chave dos saves, não mudam.
+- `mapa.batido` são as manchas de chão pisado: `Pedacos.solo` pinta terra e a vegetação encurta o capim ali.
+- Tenda é arquétipo com `tenda: 1` (entra-se) ou `2` (fechada). O teto dela é parede inclinada: não leva letreiro, número nem relevo de fachada.
+- `ambulancia-aberta`, `van-aberta` e `viatura-aberta` são **só as portas de trás abertas**, que o saque põe por cima do veículo. No mapa entra o veículo inteiro.
+- A gravação do Capitão (`radio-16`) só toca a até 75 m de um alto-falante e se cala quando o jogador se afasta; as outras vozes são do rádio de mão.
+- Pedra e tronco somem a 42 m na qualidade baixa (`cortar`, em `42-pedacos.js`): eram as duas chamadas que passavam do teto no laboratório.
+- Teste: `testar-historia --parte 5`.

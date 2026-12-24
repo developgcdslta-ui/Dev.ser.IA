@@ -19,7 +19,7 @@ NUMERO = {'ermo': 0, 'rodovia': 1, 'vila': 2, 'cidade': 3, 'industrial': 4, 'qua
 MEDIDA = {'casa-terrea': (10, 8), 'sobrado': (8, 10), 'loja': (8, 12), 'mercadinho': (16, 12),
           'posto': (16, 18), 'oficina': (12, 10), 'galpao': (20, 16), 'igreja': (16, 12.8)}
 MEDIDA.update(cidades.MEDIDA)
-SANTA_AURORA, DISTRITO, MARCOS = cidades.tudo()
+SANTA_AURORA, DISTRITO, QUARENTENA, MARCOS = cidades.tudo()
 
 # id do ponto: rumo da frente (0 norte, 1 leste, 2 sul, 3 oeste), e, quando preciso, a posição
 # assentada e o giro fino em graus (o posto acompanha a rodovia, que ali não é paralela à grade).
@@ -273,8 +273,9 @@ def main():
         pois=pois, casas=[list(c) for c in CASAS],
         lotes=[dict(id=l, tipo='base', ret=[x - w // 2, x + w // 2, z - h // 2, z + h // 2]) for (l, x, z, w, h) in LOTES],
         predios=SANTA_AURORA.predios + DISTRITO.predios, cascas=SANTA_AURORA.cascas + DISTRITO.cascas,
-        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA] + [list(o) for o in HISTORIA_DO_DISTRITO + TUNEL], cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA + CERCAS_DO_TUNEL],
-        postes=[list(p) for p in POSTES] + SANTA_AURORA.postes + DISTRITO.postes, chao=[list(c) for c in CHAO] + SANTA_AURORA.chao + DISTRITO.chao + [list(c) for c in CHAO_DA_HISTORIA])
+        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA] + [list(o) for o in HISTORIA_DO_DISTRITO + TUNEL] + QUARENTENA.objetos, cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA + CERCAS_DO_TUNEL] + QUARENTENA.cercas,
+        batido=cidades.BATIDO, campanha=QUARENTENA.predios,   # depois das cascas: a ordem dos prédios das cidades não muda (dela saem mobília e cor)
+        postes=[list(p) for p in POSTES] + SANTA_AURORA.postes + DISTRITO.postes + QUARENTENA.postes, chao=[list(c) for c in CHAO] + SANTA_AURORA.chao + DISTRITO.chao + [list(c) for c in CHAO_DA_HISTORIA] + QUARENTENA.chao)
     assert all(a in idx and b in idx for a, b, _, _ in TRECHOS)
     txt = json.dumps(mapa, ensure_ascii=False, separators=(',', ':'))
     open(sys.argv[1], 'w', encoding='utf-8').write(txt + '\n')

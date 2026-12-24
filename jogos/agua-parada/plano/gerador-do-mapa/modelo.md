@@ -261,6 +261,8 @@ Acampamento militar montado num planalto atrás do Morro do Mirante. Fileiras de
 
 {{POI_quarentena}}
 
+> **Como foi montado (0.10.0).** Os lugares finais estão em `quarentena()`, no `gerador-do-mapa/cidades.py`. Entra-se na tenda do posto, em 22 tendas militares, nas três do hospital, no comando, no galpão da triagem e no paiol; o resto das fileiras são tendas fechadas. O paiol é um abrigo de concreto coberto de terra. O chão pisado das tendas vem de `BATIDO`.
+
 ### 4.6 `serra` · Serra do Corisco
 A parte alta do vale: estrada de terra em rampa, mata, pedra e as três obras da CMC (torre, mina e represa). Pouca construção e muito desnível. Os caminhos são estreitos e têm barranco de um lado, o que torna o `corredor` e a `sirene` mais perigosos do que a quantidade sugere. O jogo termina aqui, na represa ou na mina.
 

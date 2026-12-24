@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * História (78): os capítulos 1 a 4 do começo ao fim, mexendo em cada coisa pelo botão de interagir, mais rádio, trancas, saves e quem já jogava antes.
- *     (a partir de modelo-3d/) node ../jogos/agua-parada/fonte/testes/testar-historia.mjs [--cartucho <arquivo>] [--parte 1|2|3|4] [--fotos <pasta>]
- * Parte 1: abertura e capítulo 1 · parte 2: capítulo 2 · parte 3: capítulo 3, saves e o resto · parte 4: capítulo 4. Sem --parte, tudo.
+ * História (78): os capítulos 1 a 5 do começo ao fim, mexendo em cada coisa pelo botão de interagir, mais rádio, trancas, saves e quem já jogava antes.
+ *     (a partir de modelo-3d/) node ../jogos/agua-parada/fonte/testes/testar-historia.mjs [--cartucho <arquivo>] [--parte 1|2|3|4|5] [--fotos <pasta>]
+ * Parte 1: abertura e capítulo 1 · parte 2: capítulo 2 · parte 3: capítulo 3, saves e o resto · parte 4: capítulo 4 · parte 5: capítulo 5. Sem --parte, tudo.
  * Entre um lugar e outro o jogador é levado de uma vez (o caminho a pé é dos testes do mapa); perto da coisa, só o botão.
  */
 import { mkdirSync } from 'node:fs';
@@ -19,12 +19,12 @@ const foto = async (n) => { if (FOTOS) { await pg(() => { document.querySelector
 const preparar = () => pg(() => {
   const W = window.W = window.__PULSY_TEST__, t = window.t = window.__aguaParada.teste, H = window.H = W.historia;
   W.afogados.ambiente(false); W.afogados.limpar(); W.ataque.pausa(1e9);
-  window.levar = (x, z) => { t.teleportar(x, z); t.avancar(0.8); W.cenario.terminar(); t.avancar(0.5); };
+  window.levar = (x, z) => { W.cenas.por(x + 40, z, 0); t.avancar(0.02); t.teleportar(x, z); t.avancar(0.8); W.cenario.terminar(); t.avancar(0.5); };
   window.ir = (id) => {
     let L = H.lugar(id); if (!L) return 'sem lugar'; levar(L.x, L.z); L = H.lugar(id); if (!L || !L.pronto) return 'não ficou pronta';
     for (const r of [1.1, 0.8, 1.4, 1.7, 2.4, 3]) for (let k = 0; k < 16; k++) {
       const a = L.giro + k * Math.PI / 8 * (k % 2 ? 1 : -1), x = L.x + Math.sin(a) * r, z = L.z + Math.cos(a) * r, rumo = Math.atan2(-(L.x - x), -(L.z - z));
-      for (const py of [W.colisao.pisoEm(x, z, L.y - 0.7), L.y + 0.05, L.y - 0.8, L.y - 1.3]) { if (!W.jogador.porEm(x, py, z, rumo) || py - W.colisao.pisoEm(x, z, py + 0.3) > 0.5) continue; W.cenas.por(x + 9, z, 0); t.avancar(0.02); if (!W.jogador.porEm(x, py, z, rumo)) continue;   /* salto longo não conta como queda */ t.olharPara(rumo, 0.12); t.avancar(0.1); const o = H.oferta(); if (o && o.id === id) return o.rotulo; }
+      for (const py of [W.colisao.pisoEm(x, z, L.y - 0.7), W.colisao.pisoEm(x, z, L.y - 0.3), L.y + 0.05, L.y - 0.8, L.y - 1.3]) { if (!W.jogador.porEm(x, py, z, rumo) || py - W.colisao.pisoEm(x, z, py + 0.3) > 0.5) continue; W.cenas.por(x + 9, z, 0); t.avancar(0.02); if (!W.jogador.porEm(x, py, z, rumo)) continue;   /* salto longo não conta como queda */ t.olharPara(rumo, 0.12); t.avancar(0.1); const o = H.oferta(); if (o && o.id === id) return o.rotulo; }
     }
     return 'fora do alcance';
   };
@@ -161,7 +161,35 @@ if (!SO || SO === 4) {
   conferir(r.f && r.mais >= 10, 'no fim dos 90 s, com mais duas levas, o túnel está aberto', r); await T(1); await foto('tunel-aberto');
   r = await virar(4); conferir(r.depois === 'jogando' && (await E()).c === 5, 'o capítulo 4 fecha', [r, await objetivo()]);
   for (const id of ['armario-lab']) { r = await mexer(id, 2); conferir(r === 'Abrir', 'o armário do laboratório', r); } r = await ler(33); conferir(passou(r), 'bilhete 33, no laboratório', r);
-  r = await pg(() => { const L = H.lugar('barreira-quarentena'); levar(L.x, L.z + 8); t.avancar(2); return { z: H.estado().f.includes('fim-por-ora'), t: document.getElementById('aviso').textContent }; }); conferir(r.z, 'na Quarentena o jogo diz que a história continua', r); r = await ouvir(); conferir(r.includes('radio-16'), 'e a gravação do Capitão Renan toca', r);
+  r = await pg(() => { const L = H.lugar('barreira-quarentena'); levar(L.x, L.z + 8); t.avancar(2); return H.estado().f.includes('fim-por-ora'); }); conferir(!r, 'a história não para mais na barreira', r); r = await ouvir(); conferir(r.includes('radio-16'), 'e a gravação do capitão Renan toca', r);
+}
+
+if (!SO || SO === 5) {
+  console.log('\n[Capítulo 5 · Quarentena]');
+  const passou5 = async (k) => (await E()).f.includes(k);
+  await pg(() => { H.capitulo(5); ['f-radio-pego', 'f-dormiu', 'f-bebeu', 'f-primeira-chuva', 'f-ponte-aberta', 'f-registro-fechado', 'f-tunel-aberto', 'f-tiao-calou', 'f-picape', 'radio-01', 'radio-08', 'radio-13', 'radio-23', 'c2-o5', 'c3-o5'].forEach(H.por); H.calar(); const I = W.inventario; I.esvaziar(); ['pe-de-cabra', 'radio-de-pilha'].forEach((k) => I.dar(k, 1)); W.clima.fixar(10, 0); W.clima.chuva && 0; W.afogados.limpar(); });
+  await pg(() => levar(486, -262)); await T(1); let r = await ouvir(); conferir(r.includes('radio-16'), 'a gravação do capitão recebe quem entra', r); r = await objetivo(); conferir(/posto/.test(r), 'o objetivo é o posto de controle', r);
+  r = await pg(() => { const L = {}; H.bandos().forEach((b) => { if (/entrada|hospital|comando|triagem|heliponto|paiol/.test(b[0])) L[b[0]] = b[1]; }); const n = W.afogados.lista().filter((z) => z.vida > 0).length; return { L, n }; }); conferir(r.L['bando-entrada'] && r.n >= 4, 'há Afogados na fila da entrada', r); await foto('entrada'); await pg(() => W.afogados.limpar());
+  r = await pg(() => { const p0 = H.estado().toca; levar(515, -262); let k = 0; for (; k < 170 && !H.estado().toca; k++) t.avancar(1); return [p0, k, H.estado().toca]; }); conferir(r[2] === 'radio-16' && r[1] > 100, 'perto de uma corneta, a gravação se repete depois de um tempo', r); await pg(() => H.calar());
+  r = await ler(25); conferir(passou(r) && await passou5('c5-o1'), 'bilhete 25, na mesa do posto', r); await foto('posto');
+  r = await pg(() => { levar(622, -372); t.avancar(1); return [W.afogados.lista().filter((z) => z.vida > 0).length, H.bandos().find((b) => b[0] === 'bando-hospital')[1]]; }); conferir(r[1] && r[0] >= 5, 'há Afogados na frente do hospital', r); await pg(() => W.afogados.limpar());
+  r = await ler(26); conferir(passou(r) && await passou5('c5-o2'), 'bilhete 26, na tenda do laboratório', r); await foto('laboratorio');
+  r = await pg(() => { levar(486, -262); W.afogados.limpar(); t.avancar(1); levar(640, -412); t.avancar(1); const L = W.afogados.lista().filter((z) => z.vida > 0); return [L.length, L.filter((z) => z.tipo === 'blindado').length]; }); conferir(r[1] >= 2, 'soldados blindados guardam o comando', r); await pg(() => W.afogados.limpar());
+  r = await ler(27); conferir(passou(r), 'bilhete 27, na mesa do plano, no andar de cima', r); await foto('plano'); r = await ouvir(); conferir(r.includes('radio-17'), 'a Marta comenta a Vazante', r);
+  r = await pg(() => { const a = [ir('bilhete-28'), ir('cartao-da-quarentena')]; return a; }); conferir(r.every((k) => !/^(Ler|Pegar)/.test(k)), 'com a gaveta fechada não há bilhete nem cartão', r);
+  r = await mexer('gaveta-do-renan', 1.8); conferir(r === 'Abrir' && await passou5('x-gaveta-do-renan'), 'a gaveta do capitão abre', r); await T(0.6); await foto('gaveta');
+  r = await ler(28); conferir(passou(r) && !(await passou5('c5-o3')), 'bilhete 28, dentro da gaveta', r);
+  r = await trancada('paiol'); conferir(r === 'trancada', 'o paiol está trancado sem o cartão', r);
+  r = await mexer('portao-serra'); conferir(r === 'Abrir' && !(await passou5('f-portao-aberto')), 'o Portão da Serra também pede o cartão', r); r = await pg(() => { const c = W.colisao; levar(-340, -372); let ok = 0; for (let x = -343; x <= -337; x += 1) if (!W.jogador.porEm(x, H.lugar("portao-serra").y, -380.6, 0)) ok++; return ok; }); conferir(r === 7, 'fechado, ele tapa o vão inteiro', r); await foto('serra-fechada');
+  r = await mexer('cartao-da-quarentena'); conferir(r === 'Pegar' && await conta('cartao-da-quarentena') === 1 && await passou5('c5-o3'), 'o cartão está na gaveta e fecha o objetivo', r); r = await objetivo(); conferir(/Portão da Serra/.test(r), 'agora, o Portão da Serra', r);
+  r = await trancada('paiol'); conferir(r === 'abriu', 'com o cartão, o paiol abre', r); r = await pg(() => { levar(822, -540); return [W.construcoes ? 0 : 0, W.recipientes.lista().filter((q) => q.predio === 'paiol').map((q) => q.tipo + ':' + q.categoria)]; }); conferir(r[1].length >= 8 && r[1].every((k) => /arsenal/.test(k)), 'dentro há caixas de saque de arsenal', r[1]); await foto('paiol');
+  r = await ler(29); conferir(passou(r) && await passou5('c5-o4') && await passou5('f-nilo-achado'), 'bilhete 29, a lista do voo 6', r); await foto('heliponto'); r = await ouvir(); conferir(r.includes('radio-18'), 'a Marta soube do Nilo', r);
+  await pg(() => { window.PulsyGame.saveSession(); window.PulsyGame.resumeSession(); }); await jogo.estado(['aguardando'], 3000); await jogo.botao('a'); await jogo.estado(['jogando'], 3000); await preparar(); await T(1); r = await E(); conferir(r.c === 5 && r.passo === 'c5-o5' && r.b.length === 5, 'salvar e voltar guarda o capítulo', r);
+  r = await mexer('portao-serra', 2.6); conferir(r === 'Abrir' && await passou5('f-portao-aberto'), 'o cartão abre o Portão da Serra', r); await foto('serra-abrindo'); r = await virar(5); conferir(r.depois === 'jogando' && (await E()).c === 6, 'o capítulo 5 fecha', [r, await objetivo()]);
+  await T(5); r = await pg(() => { const c = W.colisao; let ok = 0; for (let x = -343; x <= -337; x += 1) if (W.jogador.porEm(x, H.lugar("portao-serra").y, -380.6, 0)) ok++; return ok; }); conferir(r === 7, 'aberto, o vão fica livre', r); await foto('serra-aberta'); r = await ouvir(); conferir(r.includes('radio-19'), 'a Marta viu a luz verde', r);
+  r = await pg(() => { levar(-340, -398); t.avancar(2); return [H.estado().f.includes('fim-por-ora'), document.getElementById('aviso').textContent]; }); conferir(r[0] && /próxima versão/.test(r[1]), 'passado o portão, o jogo diz que a história continua', r);
+  // quem parou na 0.9 (capítulo 5, com a marca antiga) segue daqui
+  r = await pg(() => { const s = JSON.parse(JSON.stringify(H.estado())); return s.c; }); conferir(r === 6, 'o capítulo 6 espera na serra', r);
 }
 const erros = jogo.erros(), viol = await jogo.violacoes(), rede = jogo.rede();
 conferir(!erros.length && !viol.length && !rede.length, 'sem erro, violação ou rede', { erros, viol, rede });

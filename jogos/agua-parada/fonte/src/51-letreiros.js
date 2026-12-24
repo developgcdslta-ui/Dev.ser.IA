@@ -326,6 +326,7 @@ var Letreiros = (function () {
       }
       if ((A.letreiro || A.letreiroEm) && chave) { var t = Construcoes.letreiroDe(p); em(nome, t.x, t.y, -0.262, t.w - 0.06, t.h - 0.05, 0.9); }
       if (A.cobertura) em(p.urbano && ONDE[nome] ? nome : 'posto', 8 - A.ox, 4.97, -0.09 - A.oz, 5.6, 0.62, 0.9);
+      if (A.tenda || p.arq === 'paiol') return; // lona não tem número nem cartaz
       if (p.urbano) { fachadaUrbana(p, em); return; }
       if (!/^(casa|farm|posto-p|igreja)/.test(p.id) || p.id === 'casa-do-sitio' || A.igreja) return;
       // o X e o aviso vão no pano cego mais perto da porta; onde não há, no batente
