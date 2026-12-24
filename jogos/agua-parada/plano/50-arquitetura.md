@@ -386,7 +386,7 @@ Mesmas peças da 4.8. O que `cenas.json` ganhou:
 
 - `83-malhas-campanha.js` são os objetos e móveis do Exército; `84-acampamento.js`, as tendas, o paiol e o que há em cada cômodo (`SALAS[uso]`); `85-cenas-quarentena.js`, a gaveta, o cartão e o portão.
 - **Prédio da Quarentena entra em `mapa.campanha`, nunca em `montar` nem em `predios`.** Essa lista é lida por último: assim os ids e os móveis das cidades, que são chave dos saves, não mudam.
-- `mapa.batido` são as manchas de chão pisado: `Pedacos.solo` pinta terra e a vegetação encurta o capim ali.
+- `mapa.batido` são as manchas de chão pisado: o chão (`tendencia`, em `42-pedacos.js`) puxa para a terra e a vegetação encurta o capim ali.
 - Tenda é arquétipo com `tenda: 1` (entra-se) ou `2` (fechada). O teto dela é parede inclinada: não leva letreiro, número nem relevo de fachada.
 - `ambulancia-aberta`, `van-aberta` e `viatura-aberta` são **só as portas de trás abertas**, que o saque põe por cima do veículo. No mapa entra o veículo inteiro.
 - A gravação do Capitão (`radio-16`) só toca a até 75 m de um alto-falante e se cala quando o jogador se afasta; as outras vozes são do rádio de mão.
