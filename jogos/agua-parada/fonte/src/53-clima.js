@@ -580,6 +580,8 @@ var Clima = (function () {
     get chuva() { return E.chuva; }, get estado() { return E.estado; }, get faltaChuva() { return E.falta; }, get molhado() { return E.molhado; }, get escuro() { return Math.min(1, E.escuro + E.fechado * 0.25 * (1 - E.escuro)); },
     get exposto() { return E.exposto; }, get lanterna() { return E.lanterna > 0.5 && E.temLanterna ? 1 : 0; },
     marcar: function (horas, dura, forte) { var a = Jogo.relogio.dia * 24 + Jogo.relogio.hora + horas; E.marcada = { de: a, ate: a + dura, forte: !!forte }; },
+    /** { de, ate } em horas desde o começo da partida, ou null: morrer seca o céu (`secar`) e apaga a marca. */
+    get marcada() { return E.marcada; },
     segurar: function (sim) { if (E.segura !== !!sim) { E.segura = !!sim; E.planoDia = -1; } },
     avancar: avancar, secar: secar, porLuz: porLuz, tirarLuz: tirarLuz,
   };

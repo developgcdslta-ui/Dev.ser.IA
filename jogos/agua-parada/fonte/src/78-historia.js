@@ -64,7 +64,7 @@ var Historia = (function () {
 
   var H = {
     dados: null, cenas: null, ligada: true, c: 1, f: Object.create(null), b: Object.create(null), fila: [], relogio: 0, mostrado: '', alvoDe: '', calmo: 0, cartao: 0, abre: 0,
-    caixa: 12, volta: Object.create(null), choveu: false, alarme: 0, somAlarme: 0, andou: 0, ax: 0, az: 0, viu: '', testando: false,
+    caixa: 12, volta: Object.create(null), alarme: 0, somAlarme: 0, andou: 0, ax: 0, az: 0, viu: '', testando: false,
   };
   function tx(k, n) { return n === undefined ? T[k] : T[k].replace('{n}', String(n)); }
   function som(nome, vol, x, z) { if (typeof Som !== 'undefined') Som.tocar(nome, vol === undefined ? 1 : vol, x, z); }
@@ -321,14 +321,14 @@ var Historia = (function () {
   }
 
   // ── trancas, bandos, alarme, chuva ───────────────────────────────────────────────────────────
-  function comChave(item, sem) { return function () { if (Inventario.conta(item) > 0) return true; Hud.aviso(tx(sem), 3); som('macaneta', 1); return false; }; }
+  function comChave(item, sem) { return function () { if (item && Inventario.conta(item) > 0) return true; Hud.aviso(tx(sem), 3); som('macaneta', 1); return false; }; }
   function trancas() {
     if (typeof Construcoes === 'undefined' || !Construcoes.trancar || !H.portas) return;
-    var P = H.portas, sim = H.ligada;
-    if (P['igreja-da-vila']) Construcoes.trancar(P['igreja-da-vila'], sim ? comChave('chave-da-igreja', 'semChaveIgreja') : null);
-    if (P['mercadinho-frente']) Construcoes.trancar(P['mercadinho-frente'], sim ? function () { Hud.aviso(tx('frente'), 3); som('macaneta', 1); return false; } : null);
-    if (P['escritorio-cmc']) Construcoes.trancar(P['escritorio-cmc'], sim ? comChave('cracha-cmc', 'semCracha') : null);
-    if (P.cela) Construcoes.trancar(P.cela, sim ? function () { Hud.aviso(tx('trancada'), 2.4); som('macaneta', 1); return false; } : null);
+    var P = H.portas, k, R = {
+      'igreja-da-vila': comChave('chave-da-igreja', 'semChaveIgreja'), 'igreja-lateral': comChave('chave-da-igreja', 'semChaveIgreja'), 'mercadinho-frente': comChave('', 'frente'), 'mercadinho-frente-2': comChave('', 'frente'),
+      'escritorio-cmc': comChave('cracha-cmc', 'semCracha'), cela: comChave('', 'trancada'),
+    };
+    for (k in P) if (R[k]) Construcoes.trancar(P[k], H.ligada ? R[k] : null);
   }
   function andarBandos() {
     if (typeof Afogados === 'undefined' || !Afogados.plantar) return;
@@ -354,8 +354,6 @@ var Historia = (function () {
   Eventos.ouvir('chuva', function (forca, a, b, estado) {
     if (!H.ligada || !H.dados) return;
     if (estado === 'aviso' && tem('c2-o5') && H.viu !== 'aviso') radio('radio-22');
-    if (estado === 'chuva' || estado === 'tempestade') H.choveu = true;
-    if (estado === 'limpo' && H.choveu) { H.choveu = false; if (tem('c2-o4') && !Sobrevivencia.morto) H.f['f-primeira-chuva'] = 1; }
     H.viu = estado;
   });
   Eventos.ouvir('item-usado', function (id, q, z, tipo) { if (tipo === 'beber' && (tem('c1-o2') || feita('mala-comboio'))) H.f['f-bebeu'] = 1; });
@@ -383,13 +381,16 @@ var Historia = (function () {
     if (H.c === 1 && !tem('c1-o4') && tem('f-radio-pego') && lugar('sedan-alarme') && perto(lugar('sedan-alarme').x, lugar('sedan-alarme').z, 40)) radio('radio-03');
     if (H.c === 1 && perto(-700, 520, 26)) radio('radio-04');
     if (H.c === 4 && !tem('c4-chegou') && perto(566, 802, 26)) { H.f['c4-chegou'] = 1; Hud.aviso(tx('continua'), 7); }
+    if (tem('c2-o4') && !tem('f-primeira-chuva')) { // a chuva da história: vale também para quem dormiu por cima dela; quem morreu antes ganha outra
+      var ch = Clima.marcada; if (!ch) Clima.marcar(2, 2.5, false); else if (Jogo.relogio.dia * 24 + Jogo.relogio.hora > ch.ate + 0.1) H.f['f-primeira-chuva'] = 1;
+    }
     Clima.segurar(!tem('f-primeira-chuva') && Jogo.relogio.dia < 6);     // antes da primeira chuva da história, nenhuma sorteada (mas não para sempre)
     conferir(); andarBandos();
     if (H.cartao) { H.calmo = calmo() && !M.id && Jogador.modo === 'ape' ? H.calmo + 0.4 : 0; if (H.calmo > 1.2) { var n = H.cartao; H.cartao = 0; gravar(); virada(n); } }
   }
   function zerar(ligada) {
     largar(false); calar(); if (F.abertura) F.abertura.classList.remove('on'); if (F.virada) F.virada.classList.remove('on');
-    H.ligada = ligada; H.c = 1; H.f = Object.create(null); H.b = Object.create(null); H.fila = []; H.mostrado = ''; H.relogio = 0; H.cartao = 0; H.abre = 0; H.caixa = 12; H.volta = Object.create(null); H.portao = 0; H.seca = 0; H.choveu = false; H.viu = ''; H.alarme = 0; H.andou = 0; H.ax = H.az = 0; F.quieto = 0; F.fimAbertura = 0;
+    H.ligada = ligada; H.c = 1; H.f = Object.create(null); H.b = Object.create(null); H.fila = []; H.mostrado = ''; H.relogio = 0; H.cartao = 0; H.abre = 0; H.caixa = 12; H.volta = Object.create(null); H.portao = 0; H.seca = 0; H.viu = ''; H.alarme = 0; H.andou = 0; H.ax = H.az = 0; F.quieto = 0; F.fimAbertura = 0;
     BANDOS.forEach(function (B) { B.posto = false; }); trancas(); arrumarCenas(); if (!ligada) { Hud.objetivo(''); Clima.segurar(false); if (typeof Cenas !== 'undefined') Cenas.estado('portao-ponte', 1); }
   }
   function lista(d) { return Array.isArray(d) ? d : []; }
@@ -427,7 +428,7 @@ var Historia = (function () {
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.historia = {
     estado: function () { var a = atual(); return { ligada: H.ligada, c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), fila: H.fila.slice(), toca: F.id, passo: a ? a.id : '', mostrado: H.mostrado, mao: M.id, cartao: H.cartao, alarme: H.alarme, caixa: H.caixa }; },
     ler: ler, usar: function (id) { terminar(id, COISAS[id]); }, concluir: concluir, por: function (k) { H.f[k] = 1; }, capitulo: function (n) { H.c = n; H.mostrado = ''; trancas(); arrumarCenas(); }, radio: radio, adiantar: adiantar, partir: partir, dados: function () { return H.dados; },
-    oferta: function () { var y = Jogador.yaw, o = oferecer(Jogador.pos.x, Jogador.pos.y, Jogador.pos.z, -Math.sin(y), -Math.cos(y)); return o ? { id: o.id, rotulo: o.rotulo } : null; }, virada: virada, abertura: abertura, calar: function () { H.fila = []; calar(); }, bandos: function () { return BANDOS.map(function (B) { return [B.id, !!B.posto]; }); }, coisas: function () { return Object.keys(COISAS); },
+    lugar: lugar, feita: feita, portas: function () { return H.portas; }, diario: abrirDiario, oferta: function () { var y = Jogador.yaw, o = oferecer(Jogador.pos.x, Jogador.pos.y, Jogador.pos.z, -Math.sin(y), -Math.cos(y)); return o ? { id: o.id, rotulo: o.rotulo } : null; }, virada: virada, abertura: abertura, calar: function () { H.fila = []; calar(); }, bandos: function () { return BANDOS.map(function (B) { return [B.id, !!B.posto]; }); }, coisas: function () { return Object.keys(COISAS); },
   };
   return {
     get capitulo() { return H.ligada ? H.c : 6; }, get ligada() { return H.ligada; }, tem: tem, abrirDiario: abrirDiario,

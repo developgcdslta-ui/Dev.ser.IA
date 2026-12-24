@@ -807,7 +807,9 @@ var Jogador = (function () {
     return r;
   }
   if (window.__PULSY_TEST__) {
-    window.__PULSY_TEST__.jogador = diagnostico;
+    window.__PULSY_TEST__.jogador = diagnostico; diagnostico.interagir = interagir;
+    /** De pé em (x, y, z), se couber: põe, dá um passo e diz se nada o empurrou. */
+    diagnostico.porEm = function (x, y, z, rumo) { posicionar(x, z, rumo, y); if (Math.abs(J.pos.y - y) > 0.45 || !Colisao.livre(x, z, 0.3, J.pos.y)) return false; J.yaw = rumo; interacaoRelogio = 0; return true; };
     window.__PULSY_TEST__.mira = function () {
       var o = new THREE.Vector3(), d = new THREE.Vector3(), c = Palco.camera;
       mira(o, d);
