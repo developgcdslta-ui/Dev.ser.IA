@@ -16,14 +16,14 @@ var Veiculos = (function () {
     ['bicicleta', -154, 58, 0.4, 'ok', [], 0x7d3a2c],
     ['moto', -262, 228, 1.3, 'seco', [], 0xa8321f, '', [['gasolina', 3]]],
     ['moto', -440, -158, 2.4, 'quebrado', ['kit-de-reparo-de-veiculo'], 0x2f5a3c],
-    ['sedan', 136, 196, 1.57, 'seco', [], 0x3e5b73, 'chave-do-sedan', [['chave-do-sedan', 1], ['gasolina', 4]]],
-    ['sedan', 530, 136, 0, 'quebrado', ['bateria'], 0xc9cac4],
-    ['moto', 446, -84, 3.1, 'ok', [], 0xc7bda6],
-    ['picape', 564, 806, 1.57, 'quebrado', ['bateria', 'pneu'], 0x8c8f7c, 'chave-da-picape', [['chave-da-picape', 1]]],
+    ['sedan', 149, 176, 1.3, 'seco', [], 0x3e5b73, 'chave-do-sedan', [['chave-do-sedan', 1], ['gasolina', 4]]],
+    ['sedan', 557, 123.6, 1.5, 'quebrado', ['bateria'], 0xc9cac4],
+    ['moto', 474, -57, 1.57, 'ok', [], 0xc7bda6],
+    ['picape', 547, 791.5, 1.3, 'quebrado', ['bateria', 'pneu'], 0x8c8f7c, 'chave-da-picape', [['chave-da-picape', 1]]],
     ['picape', 770, -350, 0.3, 'seco', [], 0x5c6a4a],
     ['sedan', -512, -572, 2.2, 'seco', [], 0x7a3b30],
   ];
-  var BOMBAS = [[-560, 684, 20], [540, -30, 40], [480, 724, 80], [760, -360, 40], [-694, 526, 5]];   // x, z, litros
+  var BOMBAS = [[-560, 684, 20], [544, -18, 40], [499, 716, 80], [760, -360, 40], [-694, 526, 5]];   // x, z, litros
   var CORES_TANQUE = 0.3;
   var T = {
     'pt-BR': { entrar: 'Entrar', montar: 'Montar', levantar: 'Levantar', malas: 'Porta-malas', cacamba: 'Caçamba', abastecer: 'Abastecer', consertar: 'Consertar', pneu: 'Trocar pneu', bateria: 'Pôr bateria', bombear: 'Bombear', parar: 'Parar', defeito: 'Ver defeito',
