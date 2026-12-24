@@ -558,7 +558,7 @@
     r = M || A.moveis || [];
     if (!M && A.cenas) r = r.concat(A.cenas[p.feitio % A.cenas.length]);
     if (A.fixos) r = r.concat(A.fixos);
-    return r;
+    return Construcoes.moveisEm(p, r);
   }
   // Os usos de loja são desenhados num salão de 6 × 8 m; no de 8 m o meio anda 1 m e a direita, 2
   function noSalao(M, larg) { if (larg === 6) return M; return M.map(function (m) { var n = m.slice(), d = m[4] ? 0 : m[2] > 8 ? 0 : m[1] > 4.55 ? 2 : m[1] > 1.45 ? 1 : 0; n[1] += d; return n; }); }

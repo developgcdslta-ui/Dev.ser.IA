@@ -187,7 +187,7 @@ var Construcoes = (function () {
   ARQ.igreja = {
     nx: 8, nz: 5, larg: 16, prof: 12.8, oz: 2.8, teto: 'telhado', piso: 'concreto', pe: 2, igreja: 1, semTrilha: 1,
     plantas: [[
-      '+#+J+#+J+#+J+#+#+', '#               #', '+ + + + + + + + +', '#               #', '+ + + + + + + + +', 'V               #', '+ + + + + + + + +', '#               #', '+ + + + + + + + +', '#               #', '+#+J+#+J+#+J+P+#+']],
+      '+#+J+#+J+#+J+#+#+', '#               #', '+ + + + + + + + +', '#               #', '+ + + + + + + + +', 'P               #', '+ + + + + + + + +', '#               #', '+ + + + + + + + +', '#               #', '+#+J+#+J+#+J+P+#+']],
     moveis: [['banco-igreja', 3.6, 3.0, 1], ['banco-igreja', 5.0, 3.0, 1], ['banco-igreja', 6.4, 3.0, 1, 0, { g: 0.12 }], ['banco-igreja', 8.6, 3.0, 1], ['banco-igreja', 3.6, 7.0, 1], ['banco-igreja', 5.0, 7.0, 1], ['banco-igreja', 6.6, 7.1, 1, 0, { g: -0.3 }], ['banco-igreja', 8.6, 7.0, 1],
       ['mesa', 13.6, 5.0, 1], ['louca', 13.6, 5.0, 1, 0, { y: 0.775 }], ['armario', 15.55, 1.3, 3], ['comoda', 15.6, 8.7, 3], ['caixote', 14.6, 7.4, 0], ['galoes', 15.2, 3.4, 0], ['galoes', 15.2, 5.9, 0], ['galoes', 12.4, 8.9, 0, 0, { v: 1 }], ['colchao', 10.6, 1.4, 1], ['colchao', 10.6, 8.6, 1], ['colchao', 12.3, 2.0, 0], ['roupas', 11.2, 3.2, 0], ['papeis', 11.4, 5.4, 0], ['brinquedo', 10.2, 6.6, 0], ['mala', 9.9, 9.4, 2, 0, { v: 2, vazio: 1 }], ['baldes', 1.2, 8.8, 0]],
   };
@@ -226,6 +226,12 @@ var Construcoes = (function () {
       [['mesa-virada', 0.75, 0.75, 1, 0, { g: 0.3 }], ['sofa', 5.0, 0.62, 0], ['armario-tombado', 6.9, 9.2, 0], ['colchao', 1.6, 2.6, 0], ['colchao', 2.8, 2.6, 0], ['brinquedo', 3.8, 1.5, 0, 0, { v: 1 }], ['baldes', 1.3, 7.2, 0], ['galoes', 0.8, 9.2, 0], ['cadeira', 2.2, 8.0, 1, 0, { v: 1 }], ['roupas', 2.2, 2.4, 0, 1, { v: 1 }], ['mala', 5.6, 7.6, 1, 1, { v: 0 }], ['papeis', 2.0, 4.2, 0, 1, { v: 1 }], ['quadro', 0.11, 4.9, 1, 0, { v: 2, y: 1.65 }]]],
   };
   ARQ.casa = ARQ['casa-terrea'];
+  // Cena da história num prédio só (79-malhas-historia.js), sem mexer nos irmãos do mesmo arquétipo:
+  // { dentro(lista de móveis) → lista, fora: [id, lx, y, lz, quartos, variação], presas: { nº da porta: 1 } }.
+  // Porta presa nunca abre nem se oferece. Móvel novo vai sempre para o fim da lista: a ordem é chave de save.
+  var CENARIOS = Object.create(null), SEM_CENA = {};
+  function arrumar(id, op) { CENARIOS[id] = op; }
+  function moveisEm(p, M) { var c = CENARIOS[p.id]; return c && c.dentro ? c.dentro(M) : M; }
   // Móvel que se vasculha: [tipo do recipiente, soma na variação para a forma revirada].
   var GUARDA = { armario: ['armario', 1], geladeira: ['geladeira', 2], estante: ['estante', 1], comoda: ['comoda', 1], balcao: ['balcao', 1], caixote: ['caixote', 2], mala: ['mala', 2], 'caixa-cmc': ['caixote', 1] };
   var SEM_CORPO = { papeis: 1, roupas: 1, quadro: 1, brinquedo: 1, louca: 1, colchao: 1, mala: 1, baldes: 1 };
@@ -657,7 +663,7 @@ var Construcoes = (function () {
       var q = deZ ? -1 : 0, op = opDentro, w = GP.portaLargura, px = GP.portaX, M = molhada(nivel), pl2 = M[0], nome = M[1];
       if (fora) { op = opFora[dx + '|' + dz + '|' + nivel]; if (!op) op = opFora[dx + '|' + dz + '|' + nivel] = { dx: dx * p.c + dz * p.s, dz: -dx * p.s + dz * p.c, dentro: 0.6, luz: L, agua: null, pe: nivel ? null : y0 }; }
       var cam = fora ? 0 : 1, id = t === '#' ? 'parede' : t === 'J' ? 'parede-janela' : t === 'M' ? 'meia-parede' : 'parede-porta', tab = fora && t === 'J' && tampada(p, nivel, lx, lz, deZ);
-      var sp = t === 'P' ? sorte() : 0, escancarada = t === 'P' && (sp < 0.22 || p.id === 'casa-do-sitio' && lz === 0); // de longe, porta aberta é vão escuro
+      var sp = t === 'P' ? sorte() : 0, escancarada = t === 'P' && !CENARIOS[p.id] && sp < 0.22 || t === 'P' && p.id === 'casa-do-sitio' && lz === 0; // de longe, porta aberta é vão escuro
       if (fora) op = Object.assign({ longe: paredeLonge(escancarada ? 'V' : t, pl2, nome, deZ ? (dx > 0 ? 1 : -1) : (dz > 0 ? -1 : 1), tab) }, op);
       var gasta = fora && t === '#' && !A.pe && pal.tipo !== 'tabua' && nivel === 0 && acaso(p.i, lx * 5 + 3, lz * 11) < 0.26 ? 1 + Math.floor(acaso(p.i + 9, lx, lz) * 3) : 0; // reboco caído num pano ou noutro, nunca na parede de tábua
       if (t === 'G') por(cam, bloco(deZ ? 0.2 : 2, 0.4, deZ ? 0.2 : 0.2, pal.detalhe), lx + (deZ ? 0 : 1), 2.6 + y, lz + (deZ ? 1 : 0), 0, Object.assign({}, op, { longe: null }), 1, 1, deZ ? 10 : 1);
@@ -779,6 +785,8 @@ var Construcoes = (function () {
       }
       if (A.cobertura) cobertura(obra, p, por, caixa, mx, mz, y0);
       if (A.igreja) torre(p, por, caixa, pal);
+      if (A.varanda && p.vila) por(0, Cenario.geometria('vasilhas-viradas', p.i % 3), p.i % 2 ? 2.95 : 7.05, -0.02, -0.62, 0, { pe: y0 - 0.1, agua: null }); // toda vasilha de boca para baixo: a mesma mania em cada casa da Vila
+      var CF = (CENARIOS[p.id] || SEM_CENA).fora; if (CF) for (i = 0; i < CF.length; i++) por(0, Cenario.geometria(CF[i][0], CF[i][5] || 0), CF[i][1], CF[i][2], CF[i][3], CF[i][4], { pe: y0 + CF[i][2] - 0.1, agua: null });
       if (F.fora && F.fora.length) Cenario.bloco(obra, p.x, p.z, Math.min(p.hx, p.hz), 'solto'); // o que está solto não faz parte da casca
       if (F.fora) for (i = 0; i < F.fora.length; i++) solto(F.fora[i][0], F.fora[i][1], F.fora[i][2], F.fora[i][3], F.fora[i][4]);
     }
@@ -835,6 +843,7 @@ var Construcoes = (function () {
     mais(cobrir); mais(fachada);
     var M = (F.mobilia && MOBILIA[F.mobilia]) || A.moveis, C = CENAS[p.id] || CENAS[p.arq];
     if (C) M = M.concat(C[(p.cena || 0) % C.length]);
+    M = moveisEm(p, M);
     for (a = 0; a < M.length; a += 6) etapaMoveis(M, a);
     if (p.vila && (p.arq === 'casa-terrea' || p.arq === 'sobrado')) mais(quintal);
     return passos;
@@ -907,11 +916,12 @@ var Construcoes = (function () {
     var n = obra.portas ? obra.portas.length : 0;
     if (!obra.portas) { obra.portas = []; obra.aoSair = tirarPortas; }
     p.nPortas = (p.nPortas || 0); if (obra.predio !== p) { obra.predio = p; p.nPortas = 0; }
-    var id = p.id + ':' + p.nPortas++;
+    var presa = !!((CENARIOS[p.id] || SEM_CENA).presas || SEM_CENA)[p.nPortas], id = p.id + ':' + p.nPortas++;
     // aberta de saída: a primeira casa convida a entrar; nas outras, uma parte ficou aberta na fuga
     var ab = p.id === 'casa-do-sitio' && id === 'casa-do-sitio:0' ? 1 : (s < (fora ? 0.22 : 0.45) ? 1 : 0), de = B.trocadas[id];
     var q = { id: id, x: x + Math.cos(rumo) * w / 2, y: y, z: z - Math.sin(rumo) * w / 2, hx: x, hz: z, rumo: rumo, larg: w, aberta: false, padrao: !!ab, sentido: s * 97 % 1 < 0.5 ? 1 : -1, ang: 0, alvo: 0, forma: 0, tom: (fora ? 0.75 : 0.3) + (s * 31 % 1) * (fora ? 0.35 : 0.1), fria: fora ? 1 : 1.35, d2: 0, viva: true, vez: n, casa: p, fora: fora };
     if (de !== undefined) { ab = de ? 1 : 0; if (de) q.sentido = de; }
+    q.presa = presa; if (presa) ab = 0;
     q.aberta = !!ab; q.ang = q.alvo = ab ? ABRE * q.sentido : 0;
     if (!ab) fechar(q);
     obra.portas.push(q); B.portas.push(q); B.relogio = 0;
@@ -926,7 +936,7 @@ var Construcoes = (function () {
     var m = alcance * alcance, r = null;
     for (var i = 0; i < B.portas.length; i++) {
       var q = B.portas[i], dx = q.x - x, dz = q.z - z, d = dx * dx + dz * dz;
-      if (d < m && Math.abs(q.y - y) < 1.6) { m = d; r = q; }
+      if (d < m && !q.presa && Math.abs(q.y - y) < 1.6) { m = d; r = q; }
     }
     return r;
   }
@@ -1150,7 +1160,7 @@ var Construcoes = (function () {
 
   return {
     registrar: registrar, uso: uso, passosDe: passosDe, fecharCaixa: fechar1, reboco: function (i) { return REBOCO[i % REBOCO.length]; },
-    movel: movel,
+    movel: movel, arrumar: arrumar, moveisEm: moveisEm,
     // para 73-predios-urbanos.js: as mesmas ferramentas da montagem da Vila
     oficina: { arestaX: arestaX, arestaZ: arestaZ, acaso: acaso, tampada: tampada, rolo: rolo, manchas: manchasDeSol, bloco: bloco, toldo: toldo, tanque: tanque, pecas: function () { return B.pecas; }, tons: REBOCO, inclinado: inclinado, letreiroDe: letreiroDe, espalhar: espalhar },
     recipientePerto: recipientePerto, recipientes: function () { return Cenario.recipientes; }, marcarVasculhado: Cenario.marcar, luzEm: luzEm, predios: function () { if (!B.lista) listar(Estradas.mapa()); return B.lista; }, letreiroDe: letreiroDe, piso: piso,

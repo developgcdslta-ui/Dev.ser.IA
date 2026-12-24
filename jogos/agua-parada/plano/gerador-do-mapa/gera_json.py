@@ -64,7 +64,7 @@ def na_pista(x, lado): return round(pista(x) + lado, 1)
 OBJETOS = [
  # o comboio, na mão direita de quem vai para leste; o último tombou atravessado, atrás do jogador
  ('caminhao-tombado', -771.5, na_pista(-771.5, 1.6), 62, 1, 0),
- ('caminhao', -747.5, na_pista(-747.5, 3.9), 97, 1, 0),
+ ('caminhao', -747.5, na_pista(-747.5, 3.9), 97, 1, 2), # 2 = o da frente, com a porta do motorista aberta
  ('caminhao', -735, na_pista(-735, 3.4), 92, 1, 1),
  ('caminhao', -722.5, na_pista(-722.5, 3.7), 86, 1, 0),
  ('sedan', -712, na_pista(-712, 2.2), 118, 1, 0),
@@ -132,6 +132,24 @@ CERCAS = [
  # defensa metálica na curva do trevo
  ('guard-rail', [-532, 671.5, -514, 669.2, -496, 671.2]),
 ]
+# Cenas da história (capítulos 1 a 3). Vão sempre no FIM das listas: o sorteio de cada cerca sai da ordem dela.
+def na_ponte(s, w): # s = metros ao longo da Ponte Velha (cresce para a cidade), w = para a direita de quem vai
+    return round(-60 + 0.9615 * s + 0.2747 * w, 2), round(200 - 0.2747 * s + 0.9615 * w, 2)
+PONTE = 105.95 # rumo de quem atravessa para a cidade
+def ponte(id, s, w, giro=0, v=0): x, z = na_ponte(s, w); return (id, x, z, round((PONTE + giro) % 360, 2), 1, v, 1)
+HISTORIA = [
+ ('tampa-poco', -710, 530, 20, 1, 0), ('bone-na-cerca', -695.68, 536, 25, 1, 0, 1),
+ # ponto de embarque 3: o H a cal, a biruta e a fila que ficou
+ ('h-de-cal', -360, 330, 4, 1, 0, 1), ('biruta', -334, 338, 0, 1, 0), ('malas-fila', -379.5, 312.3, 2, 1, 0, 1), ('malas-fila', -375.6, 312.4, 358, 1, 1, 1), ('malas-fila', -371.7, 312.2, 3, 1, 2, 1), ('colchonetes', -347.5, 312.4, 2, 1, 0, 1), ('colchonetes', -342.6, 312.5, 357, 1, 0, 1),
+ # o posto militar da Ponte Velha
+ ponte('batente-portao', -19, 0), ponte('concertina', -19, 6.5), ponte('concertina', -19, 9.2), ponte('concertina', -19, -6.5), ponte('concertina', -19, -9.2),
+ ponte('guarita-militar', -16.6, -6.6, -180), ponte('sacos-areia', -21.6, 4.9, 180), ponte('sacos-areia', -21.8, -4.9, 176, 1), ponte('caixa-cmc', -16.4, 5.6, 20), ponte('cone', -25.5, 2.9, 0), ponte('cone', -25.8, -2.7, 40, 1),
+] + [ponte('parapeito', s, w, 0 if w > 0 else 180, 1 if (s, w) in ((-4, -4.7), (8, 4.7)) else 0) for w in (-4.7, 4.7) for s in range(-12, 13, 4)] + [
+ ('banco-de-onibus', 145.2, 157.5, 200, 1, 0),
+]
+CERCAS_DA_HISTORIA = [
+ ('tela', [-386, 310.6, -364, 310.6]), ('tela', [-356, 310.6, -334, 310.6]),
+] + [('tela', [c for p in ((-19, l * 5.2), (-19, l * 21), (-7, l * 24)) for c in na_ponte(*p)]) for l in (-1, 1)]
 # Linhas de postes: nós por onde passa, afastamento do eixo (m, + = direita de quem segue), distância entre postes.
 POSTES = [
  (['n-borda-oeste', 'n-comboio', 'n-acesso-sitio', 'n-trevo', 'n-rod-meio', 'n-ponte-caida-o'], -11, 46),
@@ -159,6 +177,7 @@ CHAO = [
  (-454, 279, 27, 12.4, 0, 1), (-454, 279, 25.6, 11, 0, 0), (-470, 300, 9, 10.4, 0, 1),
 ] + riscos([(-759, 687), (-741, 662), (-716, 641), (-688, 624)], 1.5, 2) + riscos([(-700, 508), (-706, 492), (-724, 478)], 1.3, 2) + riscos([(-470, 291), (-470, 288)], 1.6, 2) \
   + freada(-799, [3.6, 3.4, 2.4, 0.8, -0.4, 0.2, 1.4]) + freada(-762, [3.2, 3.9, 3.8]) + freada(-748.5, [3.2, 3.6, 3.4], 3) + freada(-728, [-1.8, -2.8, -3.0, -2.2, 0.4], 4) + freada(-604, [-0.5, -1.2, -2.6], 4)
+CHAO_DA_HISTORIA = riscos([(-360, 306), (-360, 313), (-360.5, 324)], 1.5, 2) # o caminho pisado até o H
 
 def arquetipo(texto):
     m = re.search(r'`([a-z-]+)`', texto)
@@ -221,8 +240,8 @@ def main():
         pois=pois, casas=[list(c) for c in CASAS],
         lotes=[dict(id=l, tipo='base', ret=[x - w // 2, x + w // 2, z - h // 2, z + h // 2]) for (l, x, z, w, h) in LOTES],
         predios=SANTA_AURORA.predios + DISTRITO.predios, cascas=SANTA_AURORA.cascas + DISTRITO.cascas,
-        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos, cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas,
-        postes=[list(p) for p in POSTES] + SANTA_AURORA.postes + DISTRITO.postes, chao=[list(c) for c in CHAO] + SANTA_AURORA.chao + DISTRITO.chao)
+        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA], cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA],
+        postes=[list(p) for p in POSTES] + SANTA_AURORA.postes + DISTRITO.postes, chao=[list(c) for c in CHAO] + SANTA_AURORA.chao + DISTRITO.chao + [list(c) for c in CHAO_DA_HISTORIA])
     assert all(a in idx and b in idx for a, b, _, _ in TRECHOS)
     txt = json.dumps(mapa, ensure_ascii=False, separators=(',', ':'))
     open(sys.argv[1], 'w', encoding='utf-8').write(txt + '\n')

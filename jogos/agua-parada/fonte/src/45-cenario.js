@@ -17,7 +17,7 @@ var Cenario = (function () {
   // Coisa miúda e quintal somem de vez a partir daqui (m): na tela são dois ou três pontos no meio da névoa.
   var SOME = { alta: [999, 95, 140], media: [999, 60, 85], baixa: [120, 34, 44] }; // [o resto, miúdo, quintal]
   var MIUDO = { papeis: 1, roupas: 1, mala: 1, brinquedo: 1, galoes: 1, cone: 1, fita: 1, lixeira: 1, cadeira: 1, colchao: 1, 'caixa-cmc': 1, caixote: 1, barril: 1, pneus: 1, carrinho: 1, 'banco-praca': 1, cocho: 1, cupinzeiro: 1, bicicleta: 1, orelhao: 1, varal: 1, solto: 1, quintal: 2,
-    'placa-esquina': 1, 'placa-pare': 1, floreira: 1, 'banco-concreto': 1, 'lixo-ensacado': 1, 'carrinho-mercado': 1, 'mesa-bar': 1, 'grade-isolamento': 1, palete: 1, bobina: 1, 'sacos-cimento': 1 };
+    'placa-esquina': 1, 'placa-pare': 1, floreira: 1, 'banco-concreto': 1, 'lixo-ensacado': 1, 'bone-na-cerca': 1, 'tampa-poco': 1, colchonetes: 1, 'malas-fila': 1, 'banco-de-onibus': 1, 'carrinho-mercado': 1, 'mesa-bar': 1, 'grade-isolamento': 1, palete: 1, bobina: 1, 'sacos-cimento': 1 };
   var C = { obras: [], tardias: [], fila: [], urbanas: [], postes: [], porPedaco: null, relogio: 0, pior: 0, detalhe: 36, verDentro: 16, proprias: Object.create(null), leves: Object.create(null), recips: [], abertos: Object.create(null), sujas: [], trocaPior: 0, aperto: 1, forca: null, some: SOME.media };
   /** Altura (y do mundo) da marca d'água em (x, z), ou null onde a cheia não chegou. */
   function cheia(x, z) { var q = CHEIA.ret; return x > q[0] && x < q[1] && z > q[2] && z < q[3] ? CHEIA.y : null; }
@@ -85,13 +85,14 @@ var Cenario = (function () {
     var k = id + '|' + (v || 0);
     if (C.proprias[k]) return C.proprias[k];
     if (Malhas.veiculos.indexOf(id) >= 0) {
-      var ve = Malhas.veiculo(id), l = [ve.carroceria.clone()];
+      var ve = Malhas.veiculo(id === 'caminhao' && v === 2 ? 'caminhao-aberto' : id), l = [ve.carroceria.clone()];
       for (var i = 0; i < ve.rodas.length; i++) { var g = ve.roda.clone(); if (ve.rodas[i].giro) g.rotateY(ve.rodas[i].giro); g.translate(ve.rodas[i].x, ve.rodas[i].y, ve.rodas[i].z); l.push(g); }
       C.proprias[k] = Malhas.fundir(l);
       if (ve.arriado) C.proprias[k].translate(0, -ve.arriado, 0); // pneu murcho: a lataria desce junto
       for (i = 0; i < l.length; i++) l[i].dispose();
     } else C.proprias[k] = PROPRIAS[id] ? PROPRIAS[id](v || 0) : Malhas.objeto('caixote', 0);
     if (!C.proprias[k].boundingBox) C.proprias[k].computeBoundingBox();
+    if (id === 'caminhao' && v === 2) C.proprias[k].boundingBox.copy(geometria(id, 0).boundingBox); // o corpo é o do caminhão; a porta aberta fica por fora
     return C.proprias[k];
   }
 
@@ -566,7 +567,7 @@ var Cenario = (function () {
     }
   }
 
-  var SEM_SOMBRA = { placa: 1, papeis: 1, roupas: 1, fita: 1, varal: 1, orelhao: 1, brinquedo: 1, 'placa-esquina': 1, 'placa-pare': 1, semaforo: 1, 'poste-concreto': 1, esteira: 1, 'guindaste-ima': 1, 'torre-luz': 1, 'grade-isolamento': 1, 'portao-correr': 1, outdoor: 1, 'placa-cidade': 1, 'placa-distrito': 1 };
+  var SEM_SOMBRA = { 'h-de-cal': 1, biruta: 1, 'bone-na-cerca': 1, concertina: 1, 'batente-portao': 1, 'tampa-poco': 1, placa: 1, papeis: 1, roupas: 1, fita: 1, varal: 1, orelhao: 1, brinquedo: 1, 'placa-esquina': 1, 'placa-pare': 1, semaforo: 1, 'poste-concreto': 1, esteira: 1, 'guindaste-ima': 1, 'torre-luz': 1, 'grade-isolamento': 1, 'portao-correr': 1, outdoor: 1, 'placa-cidade': 1, 'placa-distrito': 1 };
   /** Sombras de contato do pedaço, para Estradas pintar no chão: { x, z, hx, hz, rumo, forca }. */
   function sombras(cx, cz) {
     distribuir();

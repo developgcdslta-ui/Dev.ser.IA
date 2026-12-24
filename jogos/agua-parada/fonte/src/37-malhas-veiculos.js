@@ -123,6 +123,21 @@
     for (var i = 0; i < raios; i++) { var a = i * Math.PI / raios, c = Math.cos(a) * r * 0.84, s = Math.sin(a) * r * 0.84, e = 0.004, cc = -Math.sin(a) * e, ss = Math.cos(a) * e; K.folhaDupla(o, [0, s - ss, c - cc, 0, s + ss, c + cc, 0, -s + ss, -c + cc, 0, -s - ss, -c - cc], 0x9a9c9b, 1, 0, 0); }
   }
 
+  // A cabine do caminhão da frente, com a porta do motorista (+X) escancarada: colunas, banco, painel, volante. O
+  // porta-luvas fica na ponta do painel, virado para quem está do lado de fora; a boca e a tampa são de Cenas.
+  function cabineAberta(o, L, hw, w1, z0, z1, y1, y2) {
+    var E = 0x25282a, B = 0x5b5140, T = 0x3b4033, i;
+    folha(o, [hw, 1.16, z0, hw, 1.16, z0 + 0.13, hw, y1, z0 + 0.13, w1, y2, z0 + 0.13, w1, y2, z0, hw, y1, z0], L, 1, 0, 0); folha(o, [hw, 1.16, 3.42, hw, 1.16, z1 + 0.03, hw, y1, z1, hw, y1, 3.42], L, 1, 0, 0); folha(o, [hw, y1, 3.42, hw, y1, z1, w1, y2, 3.22, w1, y2, 3.1], L, 1, 0.1, 0); folha(o, [w1 + 0.012, y2 - 0.09, z0, w1 + 0.012, y2 - 0.09, 3.22, w1, y2, 3.22, w1, y2, z0], L, 1, 0, 0);
+    folha(o, [hw, 1.16, z0 + 0.13, w1, y2, z0 + 0.13, w1 - 0.1, y2, z0 + 0.13, hw - 0.1, 1.16, z0 + 0.13], E, 0, 0, 1); folha(o, [hw, 1.16, 3.42, hw, y1, 3.42, w1, y2, 3.1, w1 - 0.08, y2, 3.1, hw - 0.1, y1, 3.42, hw - 0.1, 1.16, 3.42], E, 0, 0, -1);
+    folha(o, [-hw, 1.17, z0, hw, 1.17, z0, hw, 1.17, z1, -hw, 1.17, z1], E, 0, 1, 0); folha(o, [-w1, y2 - 0.02, z0, w1, y2 - 0.02, z0, w1, y2 - 0.02, 3.22, -w1, y2 - 0.02, 3.22], T, 0, -1, 0); folha(o, [-hw, 1.17, z0 + 0.02, hw, 1.17, z0 + 0.02, w1, y2, z0 + 0.02, -w1, y2, z0 + 0.02], T, 0, 0, 1); folha(o, [-hw + 0.02, 1.17, z0, -hw + 0.02, 1.17, z1, -hw + 0.02, y1, z1, -hw + 0.02, y1, z0], T, 1, 0, 0);
+    K.chanfrada(o, -0.98, 1.17, 1.72, 0.98, 1.46, 2.34, 0.05, B); K.transformar(o, 0, 1.44, 1.78, -0.16, 0, 0); K.chanfrada(o, -0.98, 0, -0.08, 0.98, 0.72, 0.08, 0.05, B, 0x6a5e4a); K.semTransformar(o); for (i = -1; i <= 1; i++) cl(o, i * 0.5 - 0.006, 1.46, 1.86, i * 0.5 + 0.006, 1.466, 2.3, E, 4);
+    folha(o, [0.3, 1.468, 2.0, 0.62, 1.468, 1.95, 0.7, 1.468, 2.2, 0.38, 1.468, 2.26], 0xa08a5c, 0, 1, 0);                                    // o mapa rodoviário largado no banco
+    K.perfil(o, [2.98, 1.3, 3.5, 1.2, 3.5, 1.66, 3.12, 1.7, 2.98, 1.6], -hw + 0.03, 0.96, 'x', 0x43493d, 0x3a4035, [null, false, null, null, null], 2);
+    for (i = 0; i < 3; i++) cil(o, -0.1 + i * 0.13, 1.52 + (i & 1) * 0.02, 2.96, 0.045, 0.045, 0.025, 8, 0xb9b8a8, 'z', 1, 0, E); cl(o, -0.75, 1.42, 2.965, -0.35, 1.56, 2.985, E, 32);
+    galho(o, [[0.42, 1.3, 3.05, 0.03], [0.42, 1.68, 2.74, 0.025]], 5, E); var R = []; for (i = 0; i <= 10; i++) { var a = i * Math.PI / 5; R.push([0.42 + Math.cos(a) * 0.24, 1.69 + Math.sin(a) * 0.15, 2.73 + Math.sin(a) * 0.18, 0.016]); } galho(o, R, 4, E); barra(o, 0.19, 1.69, 2.73, 0.65, 1.69, 2.73, 0.03, 0.015, E); galho(o, [[0.05, 1.17, 2.6, 0.014], [0.08, 1.62, 2.5, 0.012]], 4, COR.metal); K.bolha(o, 0.08, 1.65, 2.495, 0.03, 0.03, 0.03, 6, E, 0, 1);
+    // a porta, presa na coluna da frente e aberta de vez
+    K.transformar(o, hw + 0.01, 0, 3.4, 0, -1.25, 0); cl(o, -0.02, 1.0, -1.72, 0.025, y1, 0, L, 63); cl(o, -0.03, 1.1, -1.62, -0.021, y1 - 0.08, -0.1, T, 2); cl(o, -0.055, 1.42, -1.1, -0.03, 1.47, -0.6, E, 63); for (i = 0; i < 2; i++) barra(o, 0, y1, i ? -1.69 : -0.05, -0.1, y2 - 0.06, i ? -1.67 : -0.2, 0.05, 0.05, L); barra(o, -0.1, y2 - 0.06, -1.67, -0.1, y2 - 0.06, -0.2, 0.05, 0.05, L); cl(o, 0.026, 1.4, -1.62, 0.05, 1.45, -1.44, COR.metal, 63); K.semTransformar(o);
+  }
   function caminhao(o, op) {
     op = op || {};
     var L = op.cor || 0x5a6650, P = 0x3e4244, s, i, hw = 1.12;
@@ -131,13 +146,13 @@
     [2.35, -1.75, -2.85].forEach(function (z) { barra(o, -0.95, 0.5, z, 0.95, 0.5, z, 0.12, 0.12, ESCURO); });
     // cabine avançada: caixa que afina em cima, com para-brisa inclinado
     var S = [[1.5, 0.75, 3.55, 1.55]], z0 = S[0][0], z1 = S[0][2], y1 = 1.62, y2 = 2.55, w1 = 1.0;
-    K.perfil(o, [z0, 0.75, 1.75, 0.75, 1.83, 1.02, 2.12, 1.16, 2.58, 1.16, 2.87, 1.02, 2.95, 0.62, z1, 0.62, z1 + 0.04, 1.1, z1, y1, z0, y1].slice(0, 0).concat([z0, 1.16, z1 + 0.03, 1.16, z1, y1, z0, y1]), -hw, hw, 'x', L, L, [false, null, false, null]);
+    K.perfil(o, [z0, 0.75, 1.75, 0.75, 1.83, 1.02, 2.12, 1.16, 2.58, 1.16, 2.87, 1.02, 2.95, 0.62, z1, 0.62, z1 + 0.04, 1.1, z1, y1, z0, y1].slice(0, 0).concat([z0, 1.16, z1 + 0.03, 1.16, z1, y1, z0, y1]), -hw, hw, 'x', L, L, op.aberta ? [false, null, false, false] : [false, null, false, null], op.aberta ? 1 : 3);
     for (s = -1; s <= 1; s += 2) {
       var x = s * hw; folha(o, [x, 0.75, z0, x, 0.75, 1.75, x, 1.0, 1.8, x, 1.16, 1.95, x, 1.16, z0], L, s, 0, 0); folha(o, [x, 0.6, 2.95, x, 0.6, z1, x, 1.16, z1 + 0.03, x, 1.16, 2.75, x, 1.0, 2.9], L, s, 0, 0);
       folha(o, [x, 1.0, 1.8, x, 1.16, 1.95, x - s * 0.4, 1.16, 1.95, x - s * 0.4, 1.0, 1.8], ESCURO, 0, -1, 0.5); folha(o, [x, 1.16, 1.95, x, 1.16, 2.75, x - s * 0.4, 1.16, 2.75, x - s * 0.4, 1.16, 1.95], ESCURO, 0, -1, 0); folha(o, [x, 1.0, 2.9, x, 1.16, 2.75, x - s * 0.4, 1.16, 2.75, x - s * 0.4, 1.0, 2.9], ESCURO, 0, -1, -0.5);
       folha(o, [x - s * 0.4, 0.6, 1.75, x - s * 0.4, 0.6, 2.95, x - s * 0.4, 1.16, 2.95, x - s * 0.4, 1.16, 1.75], ESCURO, s, 0, 0);
-      moldura(o, [x, y1, z0, x, y1, z1, s * w1, y2, 3.22, s * w1, y2, z0], [0.11, 0.1], L, op.quebrado ? ESCURO : COR.vidro, 0.02, s, 0.1, 0);
-      folha(o, [x + s * 0.004, 0.8, 1.9 - 0.12, x + s * 0.004, 0.8, 1.9 - 0.105, x + s * 0.004, 1.6, 1.9 - 0.105, x + s * 0.004, 1.6, 1.9 - 0.12], ESCURO, s, 0, 0); cl(o, x + (s > 0 ? 0 : -0.03), 1.42, 1.85, x + (s > 0 ? 0.03 : 0), 1.46, 2.02, COR.metal);
+      if (op.aberta && s > 0) cabineAberta(o, L, hw, w1, z0, z1, y1, y2); else moldura(o, [x, y1, z0, x, y1, z1, s * w1, y2, 3.22, s * w1, y2, z0], [0.11, 0.1], L, op.quebrado ? ESCURO : COR.vidro, 0.02, s, 0.1, 0);
+      if (!(op.aberta && s > 0)) folha(o, [x + s * 0.004, 0.8, 1.9 - 0.12, x + s * 0.004, 0.8, 1.9 - 0.105, x + s * 0.004, 1.6, 1.9 - 0.105, x + s * 0.004, 1.6, 1.9 - 0.12], ESCURO, s, 0, 0); cl(o, x + (s > 0 ? 0 : -0.03), 1.42, 1.85, x + (s > 0 ? 0.03 : 0), 1.46, 2.02, COR.metal);
       disco(o, s * 0.82, 0.98, z1 + 0.02, 0.12, op.quebrado && s > 0 ? ESCURO : COR.luz, 1); cl(o, s * 0.98 - 0.08, 1.2, z1 + 0.0, s * 0.98 + 0.08, 1.27, z1 + 0.045, 0xa8743a, 16 + 4 + 1 + 2);
       barra(o, x, 1.75, 3.35, x + s * 0.2, 1.95, 3.42, 0.03, 0.03, ESCURO); cl(o, x + s * 0.2 - 0.08, 1.75, 3.38, x + s * 0.2 + 0.08, 2.2, 3.45, ESCURO);
       cl(o, s * 0.86 - 0.18, 0.66, -4.02, s * 0.86 + 0.18, 0.8, -3.96, COR.lanterna, 63 - 16);
@@ -236,8 +251,9 @@
       cil(o, 0.35, y + 0.08, -1.0, 0.27, 0.27, 0.15, 9, BORRACHA, 'y', 2, 0, 0x343536); cil(o, 0.35, y + 0.23, -1.0, 0.14, 0.14, 0.004, 8, COR.metal, 'y', 2);                              // estepe
       return { raio: 0.39, larguraRoda: 0.24, rodas: quatro(0.82, 0.39, 1.55, -1.5), assento: { x: 0.4, y: 0.9, z: 0.35 }, farois: [{ x: 0.64, y: 0.8, z: 2.46 }, { x: -0.64, y: 0.8, z: 2.46 }], comprimento: 5.2, largura: 1.9, ferrugem: 0.52, murcho: true };
     },
-    'caminhao': function (o) {
-      caminhao(o, { quebrado: true });
+    'caminhao-aberto': function (o) { return VEICULOS.caminhao(o, true); },
+    'caminhao': function (o, aberta) {
+      caminhao(o, { quebrado: true, aberta: aberta === true });
       return { raio: 0.5, larguraRoda: 0.3, rodas: RODAS_CAMINHAO.map(function (r) { return { x: r[0], y: 0.5, z: r[1], esterca: !!r[2], giro: r[0] < 0 ? Math.PI : 0 }; }), assento: { x: 0.5, y: 1.35, z: 2.3 }, farois: [{ x: 0.82, y: 0.98, z: 3.6 }, { x: -0.82, y: 0.98, z: 3.6 }], comprimento: 7.8, largura: 2.5, ferrugem: 0.4, murcho: true };
     },
   };
@@ -250,7 +266,7 @@
       var o = new Obra(), d, r = new Obra(), pequeno = id === 'moto' || id === 'bicicleta';
       o.variacao = 0.025; r.variacao = 0.03;
       d = fazer(o);
-      var a = sujo(d.ferrugem, pequeno ? 0.3 : (id === 'caminhao' ? 1.3 : 0.75)); if (pequeno) { a.escala = 0.25; a.oc = 0.2; a.forca = 0.55; }
+      var a = sujo(d.ferrugem, pequeno ? 0.3 : (id.indexOf('caminhao') === 0 ? 1.3 : 0.75)); if (pequeno) { a.escala = 0.25; a.oc = 0.2; a.forca = 0.55; }
       K.acabar(o, a);
       if (d.fazRoda) d.fazRoda(r); else roda(r, d.raio, d.larguraRoda, 10, d.murcho ? 0x6e5a4a : 0x8d9192, d.murcho);
       K.acabar(r, { tom: 0.08, escala: 0.2, ferrugem: 0.25, oc: 0.1, forca: 0.55 });
@@ -296,5 +312,5 @@
   }, { tom: 0.1, escala: 0.9, umido: 0.5, corUmida: COR.sujeira, forcaUmida: 0.7, ferrugem: 0.3, oc: 0.7, forca: 0.75, chao: true });
 
   Malhas.veiculo = veiculo;
-  Malhas.veiculos = Object.keys(VEICULOS);
+  Malhas.veiculos = Object.keys(VEICULOS).filter(function (k) { return k !== 'caminhao-aberto'; }); // este é a variação 2 do 'caminhao' do cenário
 })();
