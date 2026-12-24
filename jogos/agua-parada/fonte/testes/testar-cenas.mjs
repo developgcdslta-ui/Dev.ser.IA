@@ -27,9 +27,15 @@ if (parte !== 2) {
   conferir(!pede.filter((k) => !cenas.coisas[k]).length, `as ${pede.length} coisas da história têm lugar`, pede.filter((k) => !cenas.coisas[k]));
 
   // ── por onde se chega a cada coisa que fica ao ar livre ──
+<<<<<<< HEAD
   const DE = { comboio: [-752, 694], tombado: [-766, 694], fila: [-718, 694], sitio: [-700, 531], ponte: [-90, 208], campo: [-360, 303], chafariz: [255, 163], caixa: [-560, 142], onibus: [138, 155], sucata: [757, 832], tunel: [479.5, -122], quarentena: [479, -234] };
   const deOnde = (id, L) => cenas.coisas[id].p ? null : Object.values(DE).reduce((a, b) => Math.hypot(a[0] - L.x, a[1] - L.z) < Math.hypot(b[0] - L.x, b[1] - L.z) ? a : b);
   const SEM_ALCANCE = { 'cela-posto': 1, 'bando-cela': 1, 'bando-tanque': 1 }, NO_MEIO = { chafariz: 3, 'bando-chafariz': 3, 'sedan-alarme': 2, 'barreira-quarentena': 8.6 }, medidas = [], soltos = [], longe = [], semMalha = [];
+=======
+  const DE = { comboio: [-752, 694], tombado: [-766, 694], fila: [-718, 694], sitio: [-700, 531], ponte: [-90, 208], campo: [-360, 303], chafariz: [255, 163], caixa: [-560, 142], onibus: [138, 155], sucata: [757, 832], túnel: [480, -139], galeria: [480, -240] };
+  const deOnde = (id, L) => cenas.coisas[id].p ? null : Object.values(DE).reduce((a, b) => Math.hypot(a[0] - L.x, a[1] - L.z) < Math.hypot(b[0] - L.x, b[1] - L.z) ? a : b);
+  const SEM_ALCANCE = { 'cela-posto': 1, 'bando-cela': 1, 'bando-tanque': 1 }, NO_MEIO = { 'barreira-quarentena': 8, chafariz: 3, 'bando-chafariz': 3, 'sedan-alarme': 2 }, medidas = [], soltos = [], longe = [], semMalha = [];
+>>>>>>> onda8-distrito
   for (const id of ids) {
     const L = await pg((id) => W.cenas.lugar(id), id), r = await pg(conferirCoisa, { id, de: deOnde(id, L), predio: cenas.coisas[id].p || '', forma: cenas.coisas[id].f || '' });
     medidas.push([id, r]);
@@ -141,7 +147,7 @@ async function conferirCoisa({ id, de, predio, forma }) {
   const chave = predio || de.join(); if (!window.cheio || window.cheio.chave !== chave) { if (P) { W.predios.portas().forEach((q) => { if (q.id.indexOf(P.id + ':') === 0 && !q.aberta) W.predios.usar(q.id); }); t.avancar(0.6); } window.cheio = { chave, v: P ? encher(P.x, P.z, Math.max(P.hx, P.hz) + 5, null, P) : encher(de[0], de[1], 30, de) }; }
   let perto = 99, semVer = 99; const S = {};
   for (const [x, y, z] of window.cheio.v) { const dy = L.y - y; if (dy < -0.5 || dy > 2.3) continue; const d = Math.hypot(x - L.x, z - L.z); if (d >= perto) continue;
-    if (d < semVer) semVer = d; if (d > 0.5 && id !== 'cama-sitio' && id !== 'sedan-alarme') { const ax = L.x + nx * 0.12 - x, ay = L.y + (id === 'cama-sitio' ? 0.75 : 0.12) - y - 1.55, az = L.z + nz * 0.12 - z, l = Math.hypot(ax, ay, az), r = W.colisao.raio(x, y + 1.55, z, ax / l, ay / l, az / l, l, S); if (r && r.dist < l - 0.45 && r.tipo !== 'porta') continue; }
+    if (d < semVer) semVer = d; if (d > 0.5 && id !== 'cama-sitio' && id !== 'sedan-alarme' && id !== 'portao-tunel') { const ax = L.x + nx * 0.12 - x, ay = L.y + (id === 'cama-sitio' ? 0.75 : 0.12) - y - 1.55, az = L.z + nz * 0.12 - z, l = Math.hypot(ax, ay, az), r = W.colisao.raio(x, y + 1.55, z, ax / l, ay / l, az / l, l, S); if (r && r.dist < l - 0.45 && r.tipo !== 'porta') continue; }
     perto = d; }
   return { pronto: Q.pronto, na: Q.na, apoio: arred(apoio), perto: arred(perto), semVer: arred(semVer), estado: window.__aguaParada.estado(), passos: window.cheio.v.length };
 }
