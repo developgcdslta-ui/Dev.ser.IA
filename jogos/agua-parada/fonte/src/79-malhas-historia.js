@@ -484,19 +484,20 @@ var Cenas = (function () {
   }
 
   // O do túnel: inteiro no vão até as folhas acabarem de abrir (estado > 0,97); depois, uma folha encostada em cada parede.
-  var TUNEL = { formas: [0, 0], quer: -1, ponta: { x: 0, y: 0, z: 0, quente: 0 }, q: { x: 0, y: 0 } };
+  var TUNEL = { formas: [0, 0], quer: -1, antes: 0, sem: 0, ponta: { x: 0, y: 0, z: 0 }, q: { x: 0, y: 0 } };
   function portaoDoTunel(c) {
     if (!c) return; assentar(c);
     var quer = c.v > 0.97 ? 2 : 1, L = c.L, co = Math.cos(L.giro), se = Math.sin(L.giro), i, F2 = TUNEL.formas, q = noCorte(c.v / CORTE.fim, TUNEL.q), P = TUNEL.ponta, V = U.uPonta.value;
-    P.x = L.x + q.x * co - 0.12 * se; P.y = L.y + q.y; P.z = L.z - q.x * se - 0.12 * co; P.quente = c.v > 0 && c.v < CORTE.fim ? 1 : 0;
-    U.uCorte.value = c.v / CORTE.fim; V.set(P.x, P.y, P.z, P.quente);
+    P.x = L.x + q.x * co - 0.12 * se; P.y = L.y + q.y; P.z = L.z - q.x * se - 0.12 * co; 
+    U.uCorte.value = c.v / CORTE.fim; V.x = P.x; V.y = P.y; V.z = P.z;
+    if (c.v > TUNEL.antes && c.v < CORTE.fim + 0.02) { V.w = 1; TUNEL.sem = 0; } TUNEL.antes = c.v;   // só esquenta avançando: parado, ou voltando atrás, esfria
     if (TUNEL.quer === quer) return; TUNEL.quer = quer;
     for (i = 0; i < 2; i++) if (F2[i]) { Colisao.remover(F2[i]); F2[i] = 0; }
     if (quer === 1) F2[0] = Colisao.inserirCaixa({ x: L.x, z: L.z, lx: MEIO_T + 0.4, lz: 0.16, y: L.y - 1, altura: 6.6, rumo: L.giro, tipo: 'metal' });
     else for (i = 0; i < 2; i++) { var x = (i ? 1 : -1) * (MEIO_T - 0.02), z = MEIO_T / 2; F2[i] = Colisao.inserirCaixa({ x: L.x + x * co + z * se, z: L.z - x * se + z * co, lx: 0.09, lz: MEIO_T / 2, y: L.y - 1, altura: 4.9, rumo: L.giro, tipo: 'metal' }); }
   }
-  /** Sem ninguém cortando, o rasgo esfria em dois segundos. */
-  function esfriar(dt) { var P = TUNEL.ponta, V = U.uPonta.value; if (V.w > 0) { TUNEL.sem = TUNEL.visto === U.uCorte.value ? (TUNEL.sem || 0) + dt : 0; TUNEL.visto = U.uCorte.value; if (TUNEL.sem > 0.25) V.w = Math.max(0, V.w - dt * 0.5); } P.quente = V.w; }
+  /** O corte parou de avançar: a brasa se apaga em dois segundos. */
+  function esfriar(dt) { var V = U.uPonta.value; if (V.w > 0) { TUNEL.sem += dt; if (TUNEL.sem > 0.2) V.w = Math.max(0, V.w - dt * 0.6); } }
 
   // ── o que os outros chamam ─────────────────────────────────────────────────────────────────
   function lugar(id) { var c = S.coisas[id]; if (!c) return null; assentar(c); return c.L; }
@@ -528,7 +529,7 @@ var Cenas = (function () {
     return {
       lista: function () { return S.lista.map(function (c) { assentar(c); return { id: c.id, f: !!c.F, p: c.p, x: c.L.x, y: c.L.y, z: c.L.z, giro: c.L.giro, pronto: c.L.pronto, na: c.na, tris: c.F ? geo(c.F).nv / 3 : 0 }; }); },
       portas: function () { return S.portas; }, lugar: function (id) { var L = lugar(id); return L ? { x: L.x, y: L.y, z: L.z, giro: L.giro, pronto: L.pronto } : null; }, mesmo: function (id) { return lugar(id) === lugar(id); },
-      sumir: sumir, estado: estado, destacar: destacar, ja: function () { ronda(); andar(true); }, uso: function () { return { vertices: S.malha.geometry.drawRange.count, triangulos: S.malha.geometry.drawRange.count / 3, juntas: S.nj, refeitas: S.refeitas, pior: S.pior }; }, zerarPior: function () { S.pior = 0; },
+      sumir: sumir, estado: estado, destacar: destacar, ponta: function () { return [TUNEL.ponta.x, TUNEL.ponta.y, TUNEL.ponta.z, U.uPonta.value.w]; }, ja: function () { ronda(); andar(true); }, uso: function () { return { vertices: S.malha.geometry.drawRange.count, triangulos: S.malha.geometry.drawRange.count / 3, juntas: S.nj, refeitas: S.refeitas, pior: S.pior }; }, zerarPior: function () { S.pior = 0; },
       por: function (x, z, rumo, y) { Jogador.posicionar(x, z, rumo || 0, y); }, camera: function (v) { cam = v; },
       /** Raio contra as malhas de verdade (cenário e interior): [distância, nx, ny, nz] ou null. É como o teste sabe que o papel encosta em alguma coisa. */
       mira: function (ox, oy, oz, dx, dy, dz, max) {
@@ -541,6 +542,6 @@ var Cenas = (function () {
   })();
 
   return { lugar: lugar, sumir: sumir, estado: estado, destacar: destacar, serpentina: serpentina, palavra: palavra, traco: traco,
-    /** A ponta do maçarico no portão do túnel, no mundo: { x, y, z, quente } (quente 1 cortando, cai a 0 parado). Sempre o mesmo objeto. */
-    ponta: TUNEL.ponta };
+    /** Onde está a brasa do corte no portão do túnel, no mundo e no estado de agora. */
+    pontaDoCorte: function (saida) { var q = saida || {}, P = TUNEL.ponta; q.x = P.x; q.y = P.y; q.z = P.z; return q; } };
 })();
