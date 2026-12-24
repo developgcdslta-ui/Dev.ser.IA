@@ -992,11 +992,11 @@ var Construcoes = (function () {
     if (falsa.portas) tirarPortas(falsa);
     return falsa;
   }
-  /** No carregamento: um ensaio de cada tipo de prédio em cada cor que o mapa usa. */
-  function aquecer() {
+  /** No carregamento: um ensaio de cada tipo de prédio em cada cor que o mapa usa. Com `lista`, só anota as tarefas nela. */
+  function aquecer(lista) {
     if (!B.lista) listar(Estradas.mapa());
     var feitos = Object.create(null);
-    for (var i = 0; i < B.lista.length; i++) { var p = B.lista[i], k = p.arq + '|' + (p.A.paleta ? 0 : p.cor) + '|' + p.id; if (!feitos[k]) { feitos[k] = true; ensaiar(p); } }
+    for (var i = 0; i < B.lista.length; i++) { var p = B.lista[i], k = p.arq + '|' + (p.A.paleta ? 0 : p.cor) + '|' + p.id; if (!feitos[k]) { feitos[k] = true; if (lista) lista.push(ensaiar.bind(null, p)); else ensaiar(p); } }
   }
 
   /** Resumo da casa do sítio (ou do prédio `id`) para os testes. */

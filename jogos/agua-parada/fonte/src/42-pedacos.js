@@ -162,13 +162,27 @@ var Pedacos = (function () {
     S.tex = new THREE.DataTexture(S.dados, S.L, S.L, THREE.RGFormat, THREE.UnsignedByteType);
     S.tex.wrapS = S.tex.wrapT = THREE.RepeatWrapping;
     S.tex.magFilter = S.tex.minFilter = THREE.LinearFilter;
-    S.tex.generateMipmaps = false;
+    S.tex.generateMipmaps = false; S.sujos = []; S.mandar = [];
     S.tex.needsUpdate = true;
+  }
+  // O mapa inteiro tem 800 KB: na placa só entra o quadro que mudou, dois por vez. Muitos de uma vez (carga, salto), vai tudo.
+  function sujar(cx, cz) { S.sujo = true; var k = volta(cz) * 64 + volta(cx); if (S.sujos.indexOf(k) < 0) S.sujos.push(k); }
+  function mandarSombra() {
+    if (S.sujos.length > 14) { S.mandar.length = 0; S.sujos.length = 0; S.tex.needsUpdate = true; return; }
+    while (S.sujos.length) { var k = S.sujos.pop(); if (S.mandar.indexOf(k) < 0) S.mandar.push(k); }
+  }
+  function mandarUmPouco() {
+    for (var n = 0; n < 2 && S.mandar.length; n++) {
+      var k = S.mandar.shift(), x0 = (k % 64) * S.T, z0 = Math.floor(k / 64) * S.T;
+      if (!S.quadro) S.quadro = new Uint8Array(S.T * S.T * 2);
+      for (var j = 0; j < S.T; j++) { var a = ((z0 + j) * S.L + x0) * 2; S.quadro.set(S.dados.subarray(a, a + S.T * 2), j * S.T * 2); }
+      if (!Palco.remendar(S.tex, x0, z0, S.T, S.T, S.quadro)) { S.mandar.length = 0; S.tex.needsUpdate = true; }
+    }
   }
   function limparQuadro(cx, cz) {
     var x0 = volta(cx) * S.T, z0 = volta(cz) * S.T;
     for (var j = 0; j < S.T; j++) { var a = ((z0 + j) * S.L + x0) * 2; S.dados.fill(0, a, a + S.T * 2); }
-    S.sujo = true;
+    sujar(cx, cz);
   }
 
   /** Altura do chão de um pedaço vivo pela grade dele (barata); fora da grade, a da borda. */
@@ -343,13 +357,13 @@ var Pedacos = (function () {
     var fim = agora() + orcamento;
     while (S.ini < S.fila.length) {
       var c = S.fila[S.ini], alvo = S.fila[S.ini + 1];
-      if (c.ped.vivo && alvo.vivo) { if (!pintar(c, alvo, fim)) return true; S.sujo = true; } else S.cursor = 0;
+      if (c.ped.vivo && alvo.vivo) { if (!pintar(c, alvo, fim)) return true; sujar(alvo.cx, alvo.cz); } else S.cursor = 0;
       S.ini += 2;
       if (agora() > fim) break;
     }
     if (S.ini < S.fila.length) return true;
     S.fila.length = 0; S.ini = 0;
-    if (S.sujo) { S.sujo = false; S.tex.needsUpdate = true; }
+    if (S.sujo) { S.sujo = false; mandarSombra(); }
     return false;
   }
 
@@ -742,13 +756,15 @@ var Pedacos = (function () {
     atualizar: function () {
       if (!P.pronto) return;
       var p = Jogador.pos;
-      if (medir) { var t0 = agora(); fatia(p); var ms = agora() - t0; medir.push(ms); return; }
-      fatia(p);
+      Folga.abrir(); Folga.pedir('chao', ORC_MS);
+      if (medir) { var t0 = agora(); fatia(p); var ms = agora() - t0; medir.push(ms); } else fatia(p);
+      Folga.gastar();
     },
     descartar: soltarTudo,
   });
   var medir = null;
   function fatia(p) {
+    mandarUmPouco();
     seguirNaFrente(p.x, p.z, Jogador.vx || 0, Jogador.vz || 0);
     // depressa, o chão vem antes da sombra dele: sombra atrasada ninguém vê, buraco sim
     if (vai.v > DE_CARRO && P.fila.length > P.filaI + 2) { if (gerarAlgum(ORC_MS)) return; }

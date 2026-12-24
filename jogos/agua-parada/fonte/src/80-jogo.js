@@ -563,7 +563,7 @@ var Jogo = (function () {
   function montarVale(passo) {
     var n = Sistemas.total, p = Jogador.pos, mais = passo + 1;
     try {
-      if (passo < n) { Sistemas.iniciarUm(passo); andarBarra(0.1 + 0.4 * (passo + 1) / n); }   // uma vez, depois de o Palco existir
+      if (passo < n) { if (Sistemas.iniciarUm(passo) === 'mais') mais = passo; andarBarra(0.1 + 0.4 * (passo + 1) / n); }   // uma vez, depois de o Palco existir
       else if (passo === n) { Sistemas.novaPartida(); Jogador.definirCamera(prefs.camera); }
       else if (passo === n + 1) {
         var faltam = Pedacos.prepararUmPouco(p.x, p.z, 24);
@@ -573,6 +573,9 @@ var Jogo = (function () {
         Jogador.redesenhar();
         if (typeof Efeitos !== 'undefined' && typeof Efeitos.preparar === 'function') Efeitos.preparar();
         andarBarra(0.95);
+      } else if (passo === n + 3) {
+        Palco.compilar(protegido(function () { montarVale(mais); }, 'compilar'));
+        return;
       } else {
         Palco.aquecer();          // o que ainda está escondido compila agora, não no primeiro tiro
         carregado = true;

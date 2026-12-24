@@ -428,7 +428,11 @@ var Vegetacao = (function () {
       if (!V.pronto) return;
       var p = Jogador.pos;
       centrar(p.x, p.z);
-      if (V.faltam > 0) plantarAlgum(ORC_MS); else if (refazer.length) replantarUma();
+      if (!(V.faltam > 0) && !refazer.length) return;
+      var ms = Folga.pedir('capim', ORC_MS);
+      if (!ms) return;
+      if (V.faltam > 0) plantarAlgum(ms); else replantarUma();
+      Folga.gastar();
     },
   });
 

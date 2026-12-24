@@ -196,6 +196,22 @@ function anguloMisturar(a, b, k) {
   return a + d * k;
 }
 function agora() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+// O mundo que nasce aos poucos (chão, casas, capim) divide UM tempo por quadro. Com um limite para cada um, na divisa entre
+// dois pedaços todos gastavam o seu no mesmo quadro, e no celular isso virava um engasgo sempre no mesmo lugar da estrada.
+var Folga = (function () {
+  var TOTAL = 5, sobra = TOTAL, t0 = 0, fome = {};
+  return {
+    abrir: function () { sobra = TOTAL; },
+    /** Quantos ms `quem` pode gastar agora (até `max`). 0 = fica para o próximo quadro, nunca dois seguidos. */
+    pedir: function (quem, max) {
+      t0 = agora();
+      if (sobra >= 0.8 || fome[quem]) { fome[quem] = 0; return Math.max(0.5, Math.min(max, sobra)); }
+      fome[quem] = 1; return 0;
+    },
+    /** Gastou: desconta o que passou desde o `pedir`. */
+    gastar: function () { sobra -= agora() - t0; },
+  };
+})();
 function formatarTempo(s) {
   s = Math.max(0, Math.floor(s));
   var m = Math.floor(s / 60);
@@ -275,10 +291,15 @@ var Sistemas = (function () {
   }
   return {
     registrar: registrar, salvar: salvar, carregar: carregar,
-    /** Inicia só o k-ésimo sistema (a carga é em fatias, para a página responder ao toque). Falso quando acabou. */
+    /** Inicia só o k-ésimo sistema (a carga é em fatias, para a página responder ao toque). Falso quando acabou; 'mais' se
+     *  ele ainda tem trabalho miúdo: `aquece()` devolve a lista de tarefas curtas que rodam, uma por vez, antes do `iniciar`. */
     iniciarUm: function (k) {
       var s = lista[k];
       if (!s) return false;
+      if (typeof s.aquece === 'function') {
+        if (!s.tarefas) { try { s.tarefas = s.aquece() || []; } catch (e) { s.tarefas = []; avisar(s, 'aquece', e); } }
+        if (s.tarefas.length) { try { s.tarefas.shift()(); } catch (e) { avisar(s, 'aquece', e); } return 'mais'; }
+      }
       if (typeof s.iniciar === 'function') { try { s.iniciar(); } catch (e) { avisar(s, 'iniciar', e); } }
       return true;
     },

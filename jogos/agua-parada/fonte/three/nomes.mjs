@@ -12,7 +12,7 @@ export {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, Group, Object3D, Mesh, InstancedMesh,
   Points, LineSegments, Sprite, LOD,
   // geometrias
-  BufferGeometry, InstancedBufferGeometry, BufferAttribute, Float32BufferAttribute, Uint16BufferAttribute, InstancedBufferAttribute,
+  BufferGeometry, InstancedBufferGeometry, BufferAttribute, Float32BufferAttribute, Uint16BufferAttribute, Float16BufferAttribute, InstancedBufferAttribute,
   PlaneGeometry, BoxGeometry, SphereGeometry, CylinderGeometry, ConeGeometry, CapsuleGeometry,
   CircleGeometry, RingGeometry, TorusGeometry, IcosahedronGeometry, OctahedronGeometry, DodecahedronGeometry,
   LatheGeometry,

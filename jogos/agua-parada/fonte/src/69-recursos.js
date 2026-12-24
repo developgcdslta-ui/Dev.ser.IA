@@ -160,6 +160,14 @@ var Recursos = (function () {
     return Malhas.sombrear ? Malhas.sombrear(g, { alcance: 0.6, forca: 0.5, chao: true }) || g : g;
   }
   function nivelDoMonte(M) { var n = 0; M.itens.forEach(function (e) { n = n * 31 + Math.ceil(e[1] / (e[0] === 'prego' || e[0] === 'parafuso' ? 1e4 : e[0] === 'madeira' ? 12 : e[0] === 'tijolo' ? 16 : 7)); }); return M.i + ':' + n + ':' + M.itens.length; }
+  // Modelar um monte leva dezenas de ms: os quatro ficam prontos na carga (ou ao retomar), nunca com o carro andando.
+  var assados = new Map();
+  function monteAssado(M) {
+    var cara = nivelDoMonte(M), g = assados.get(cara);
+    if (g) return g;
+    if (assados.size >= 12) assados.forEach(function (v, k) { if (assados.size >= 12 && v !== R.monte.geometry) { v.dispose(); assados.delete(k); } });
+    g = geometriaMonte(M); assados.set(cara, g); return g;
+  }
   function arrumarMontes() {
     var p = Jogador.pos, perto = null;
     R.montes.forEach(function (M) {
@@ -172,8 +180,7 @@ var Recursos = (function () {
     R.monte.visible = !!perto;
     if (!perto || cara === R.montePara) return;
     R.montePara = cara;
-    if (R.monte.geometry) R.monte.geometry.dispose();
-    R.monte.geometry = geometriaMonte(perto); R.monte.position.set(perto.x, perto.y, perto.z); R.monte.rotation.y = perto.rumo; R.monte.updateMatrix();
+    R.monte.geometry = monteAssado(perto); R.monte.position.set(perto.x, perto.y, perto.z); R.monte.rotation.y = perto.rumo; R.monte.updateMatrix();
   }
   // O pedaço pinta a sombra das malhas que acha ao nascer: esta caixa nunca é desenhada, só faz a do monte.
   Pedacos.aoGerar(function (cx, cz, grupo) {
@@ -241,6 +248,7 @@ var Recursos = (function () {
   }
   Sistemas.registrar({
     nome: 'recursos', ordem: 69, iniciar: iniciar,
+    aquece: function () { novosMontes(null); return R.montes.map(function (M) { return function () { monteAssado(M); }; }); },
     novaPartida: function () { parar(false); F.t = -1; if (F.m) F.m.visible = false; trocarCortadas([]); novosMontes(null); R.relogio = 0; R.avisou = -1; },
     atualizar: function (dt) {
       if (R.refazer) { R.refazer = false; Pedacos.refazer(Jogador.pos.x, Jogador.pos.z); }
@@ -251,7 +259,7 @@ var Recursos = (function () {
     },
     aoPausar: function (p) { if (p) parar(false); },
     salvar: function () { return { c: R.ordem.slice(), m: R.montes.map(function (M) { return M.itens; }) }; },
-    carregar: function (d) { d = d || {}; trocarCortadas(d.c); novosMontes(d.m); },
+    carregar: function (d) { d = d || {}; trocarCortadas(d.c); novosMontes(d.m); R.montes.forEach(function (M) { if (M.itens.length) monteAssado(M); }); },
   });
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.recursos = {

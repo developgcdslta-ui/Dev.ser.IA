@@ -153,7 +153,7 @@ var Cenario = (function () {
   // camada. A malha de fora leva a versão de perto e a leve; o índice é refeito quando o jogador se
   // aproxima ou se afasta de um bloco, e só o que é preciso é desenhado, na mesma chamada.
   function novaObra(cx, cz, grupo) {
-    return { cx: cx, cz: cz, grupo: grupo, itens: [[], [], []], conta: [0, 0, 0], ids: [], passos: [], blocos: [], trocas: [], recips: [], agua: null, etapa: 0, item: 0, vert: 0, sub: 0, dados: null, fora: null, dentro: null, pronta: false, morta: false };
+    return { cx: cx, cz: cz, grupo: grupo, itens: [[], [], []], conta: [0, 0, 0], ids: [], passos: [], passosEnvio: [], blocos: [], trocas: [], recips: [], agua: null, etapa: 0, item: 0, vert: 0, sub: 0, dados: null, fora: null, dentro: null, pronta: false, morta: false };
   }
   /** O que for posto daqui em diante pertence a um bloco com este centro e raio. */
   function bloco(obra, x, z, r, que) { obra.agua = cheia(x, z); obra.blocos.push({ que: que, miudo: MIUDO[que] || 0, sumiu: false, x: x, z: z, r: r, t0: obra.trocas.length, t1: 0, ini: obra.conta.slice(), fim: null, perto: null, dentro: null }); }
@@ -180,6 +180,9 @@ var Cenario = (function () {
   // face virada para (dx, dz) leva `dentro` (o lado de dentro da parede é mais escuro); perto de `pe`
   // (a base da parede) escurece de leve, para o prédio assentar no chão.
   var SEM_SOL = (function () { var d = Palco.direcaoSol, h = Math.sqrt(d.x * d.x + d.z * d.z); return [-d.x / h * d.y, h, -d.z / h * d.y]; })(); // perpendicular ao sol, para cima
+  // Normal em 3 bytes e cor em meia precisão (a cor passa de 1 perto da janela): o vértice cai de 36 para 21 bytes.
+  var f32 = new Float32Array(1), b32 = new Uint32Array(f32.buffer);
+  function meia(v) { if (!(v > 6.2e-5)) return 0; f32[0] = v; var h = (b32[0] - 0x38000000 + 0x1000) >> 13; return h > 0x7bff ? 0x7bff : h; }
   var ETAPAS = [0, 2, 1]; // de fora (perto e leve, na mesma malha), depois o interior
   function copiar(obra, ate) {
     while (obra.etapa < 3) {
@@ -187,8 +190,8 @@ var Cenario = (function () {
       if (!n) { obra.etapa++; continue; }
       if (!obra.dados) obra.dados = { p: null, n: null, c: null };
       if (!obra.dados.p) { obra.dados.p = new Float32Array(n * 3); if (ate < 1e14) return false; } // um vetor de 1 MB por fatia: reservar os três de uma vez custa 6 ms
-      if (!obra.dados.n) { obra.dados.n = new Float32Array(n * 3); if (ate < 1e14) return false; }
-      if (!obra.dados.c) { obra.dados.c = new Float32Array(n * 3); if (ate < 1e14) return false; }
+      if (!obra.dados.n) { obra.dados.n = new Int8Array(n * 3); if (ate < 1e14) return false; }
+      if (!obra.dados.c) { obra.dados.c = new Uint16Array(n * 3); if (ate < 1e14) return false; }
       var P = obra.dados.p, N = obra.dados.n, K = obra.dados.c;
       while (obra.item < L.length) {
         var t = L[obra.item], at = t.g.attributes, p = at.position.array, q = at.normal.array, k = at.color ? at.color.array : null, m = p.length, o = (obra.vert + obra.sub) * 3, i;
@@ -198,7 +201,7 @@ var Cenario = (function () {
           var x = p[i], y = p[i + 1], z = p[i + 2], nx = q[i], ny = q[i + 1], nz = q[i + 2];
           P[o] = t.a * x + t.b * y + t.c * z + t.x; P[o + 1] = t.d * x + t.e * y + t.f * z + t.y; P[o + 2] = t.h * x + t.i * y + t.j * z + t.z;
           var ax = t.a * nx + t.b * ny + t.c * nz, ay = t.d * nx + t.e * ny + t.f * nz, az = t.h * nx + t.i * ny + t.j * nz, l = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
-          N[o] = ax / l; N[o + 1] = ay / l; N[o + 2] = az / l;
+          var mx = ax / l, my = ay / l, mz = az / l;
           var tom = t.tom;
           var cr = k ? k[i] : 1, cg = k ? k[i + 1] : 1, cb = k ? k[i + 2] : 1;
           if (P[o + 1] < agua) { // abaixo da linha da cheia ficou barro: mais grosso em cima do que é deitado
@@ -208,12 +211,13 @@ var Cenario = (function () {
           if (luz && (!fora || (t.teto ? ay / l < -0.3 : t.canto ? (ax * t.dx + az * t.dz) / l > 0.5 : ((P[o] - t.x) * t.dx + (P[o + 2] - t.z) * t.dz > 0.03 && (ax * t.dx + az * t.dz) / l > -0.4)))) {
             // debaixo de teto: a luz já vem pintada (janelas, sobra e canto) e a normal aponta para onde o
             // sol da cena não alcança, então só o céu a ilumina
-            luz.em(P[o], P[o + 1], P[o + 2], N[o], N[o + 1], N[o + 2], t.sala);
-            cr = (cr + 0.02) * luz.r; cg = (cg + 0.018) * luz.g; cb = (cb + 0.016) * luz.b; N[o] = SEM_SOL[0]; N[o + 1] = SEM_SOL[1]; N[o + 2] = SEM_SOL[2];
+            luz.em(P[o], P[o + 1], P[o + 2], mx, my, mz, t.sala);
+            cr = (cr + 0.02) * luz.r; cg = (cg + 0.018) * luz.g; cb = (cb + 0.016) * luz.b; mx = SEM_SOL[0]; my = SEM_SOL[1]; mz = SEM_SOL[2];
             if (t.pe !== null) { var s2 = (P[o + 1] - t.pe) * 1.6; if (s2 < 1) tom *= 0.72 + 0.28 * (s2 < 0 ? 0 : s2); }
           } else if (fora && (ax * t.dx + az * t.dz) / l > 0.5) tom *= t.dentro;
           else if (t.pe !== null) { var s = (P[o + 1] - t.pe) * 1.6; if (s < 1) tom *= 0.72 + 0.28 * (s < 0 ? 0 : s); }
-          K[o] = cr * tom; K[o + 1] = cg * tom; K[o + 2] = cb * tom;
+          N[o] = Math.round(mx * 127); N[o + 1] = Math.round(my * 127); N[o + 2] = Math.round(mz * 127);
+          K[o] = meia(cr * tom); K[o + 1] = meia(cg * tom); K[o + 2] = meia(cb * tom);
         }
         obra.vert += m / 3; obra.sub = 0; obra.item++;
         if (agora() > ate) return false;
@@ -221,7 +225,8 @@ var Cenario = (function () {
       obra.item = 0; obra.etapa++;
       if (!cam) continue; // a versão leve entra no mesmo vetor
       var g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3));
+      var aN = new THREE.BufferAttribute(N, 3, true), aC = new THREE.Float16BufferAttribute(K, 3), aosPoucos = ate < 1e14;
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3));
       g.computeBoundingSphere();
       g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(n) : new Uint16Array(n), 1)); g.setDrawRange(0, 0);
       var malha = new THREE.Mesh(g, Malhas.material('cenario'));
@@ -230,8 +235,16 @@ var Cenario = (function () {
       malha.userData.semSombra = true; // quem pinta a sombra no chão é o vulto (`porVulto`), que já existe quando o pedaço nasce
       obra.grupo.add(malha);
       if (cam === 1) obra.dentro = malha; else obra.fora = malha;
+      // Com o jogo andando, a posição vai à placa de vídeo num quadro e o resto no outro: a malha já está na cena, desenhando
+      // nada. Os três juntos (até 2 MB) eram o engasgo da entrada da Vila.
+      if (aosPoucos) { malha.visible = true; malha.frustumCulled = false; obra.passosEnvio.push([malha, aN, aC], [malha, null, null]); }
+      else { g.setAttribute('normal', aN); g.setAttribute('color', aC); }
       obra.vert = 0; obra.dados = null;
       if (agora() > ate) return false;
+    }
+    while (obra.passosEnvio.length) {
+      var en = obra.passosEnvio.shift();
+      if (en[1]) { en[0].geometry.setAttribute('normal', en[1]); en[0].geometry.setAttribute('color', en[2]); if (ate < 1e14) return false; } else { en[0].visible = false; en[0].frustumCulled = true; }
     }
     for (var b = 0; b < obra.blocos.length; b++) { var bb = obra.blocos[b], prox = obra.blocos[b + 1]; bb.fim = prox ? prox.ini : obra.conta; bb.t1 = prox ? prox.t0 : obra.trocas.length; }
     obra.itens = null; obra.pronta = true;
@@ -288,7 +301,7 @@ var Cenario = (function () {
       }
       for (; v < f; v++) a[n++] = v;
     }
-    ix.needsUpdate = true; malha.geometry.setDrawRange(0, n); malha.visible = n > 0;
+    ix.clearUpdateRanges(); if (n) ix.addUpdateRange(0, n); ix.needsUpdate = true; malha.geometry.setDrawRange(0, n); malha.visible = n > 0;
   }
 
   // ── recipientes: o que se pode vasculhar ───────────────────────────────────────────────────
@@ -353,7 +366,7 @@ var Cenario = (function () {
     ['mourao', 'poste-rural', 'fita-arame', 'fita-cabo', 'guard-rail'].forEach(function (id) { leve(geometria(id, 0)); });
     cercaLonge();
     C.aquecer = agora() - t0; t0 = agora();
-    if (typeof Construcoes !== 'undefined') Construcoes.aquecer();
+    if (typeof Construcoes !== 'undefined' && !C.assado) Construcoes.aquecer();
     C.aquecer2 = agora() - t0;
   }
   function larguraDe(id) { var b = geometria(id, 0).boundingBox; return Math.max(1, b.max.x - b.min.x - 0.02); }
@@ -553,15 +566,28 @@ var Cenario = (function () {
   Pedacos.aoGerar(aoGerar);
   Pedacos.aoDescartar(aoDescartar);
 
+  // O forno da carga: cada móvel, carro e tipo de prédio é uma tarefa curta, e a página responde entre uma e outra.
+  // Sem isto tudo nascia dentro do primeiro pedaço do mapa, numa fatia só de mais de um segundo no celular.
+  Sistemas.registrar({
+    nome: 'forno', ordem: 79,
+    aquece: function () {
+      var L = [], vistos = Object.create(null), m = Estradas.mapa();
+      m.objetos.forEach(function (o) { var k = o[0] + '|' + (o[5] || 0); if (!vistos[k]) { vistos[k] = 1; L.push(function () { geometria(o[0], o[5] || 0); }, function () { leveDe(o[0], o[5] || 0); }); } });
+      if (typeof Construcoes !== 'undefined') { Construcoes.aquecer(L); C.assado = true; }
+      if (Estradas.pintar) L.push(Estradas.pintar);
+      return L;
+    },
+  });
   Sistemas.registrar({
     nome: 'cenario', ordem: 45,
     novaPartida: limparMarcas,
     carregar: limparMarcas, // quem guarda o que foi vasculhado é o Saque, que marca de novo depois
     atualizar: function (dt) {
-      if (C.fila.length) {
+      var orc = C.fila.length ? Folga.pedir('casas', ORC_MS) : 0;
+      if (orc) {
         var t0 = agora();
-        if (andar(C.fila[0], t0 + ORC_MS)) C.fila.shift();
-        C.pior = Math.max(C.pior, agora() - t0);
+        if (andar(C.fila[0], t0 + orc)) C.fila.shift();
+        C.pior = Math.max(C.pior, agora() - t0); Folga.gastar();
       }
       if (C.sujas.length) { // alguém vasculhou: um índice por quadro
         var ob = C.sujas.shift(), t1 = agora();

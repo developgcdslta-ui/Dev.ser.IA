@@ -375,6 +375,34 @@ var Palco = (function () {
     }
   }
 
+  /**
+   * Pede todos os programas de vídeo de uma vez e chama `pronto` quando a placa terminar, sem prender a página: quem os
+   * compila é o processo de vídeo, em paralelo. Depois disso o `aquecer` só desenha. Passados 6 s, segue de qualquer jeito.
+   */
+  function compilar(pronto) {
+    var foi = false, relogio = 0;
+    function ir() { if (foi) return; foi = true; clearTimeout(relogio); pronto(); }
+    if (!P.renderer || P.perdido || typeof P.renderer.compileAsync !== 'function' || !P.renderer.extensions.has('KHR_parallel_shader_compile')) { ir(); return; }
+    relogio = setTimeout(ir, 6000);
+    try {
+      for (var a = 0; a < preparos.length; a++) preparos[a]();
+      P.camera.updateMatrixWorld();
+      P.renderer.compileAsync(P.cena, P.camera).then(ir, ir);
+    } catch (e) { ir(); }
+  }
+
+  /** Troca só um retângulo de uma textura RG já enviada. false = ela ainda não está na placa: mande inteira. */
+  function remendar(tex, x, y, l, a, dados) {
+    var R = P.renderer, w = R && !P.perdido && R.properties.get(tex).__webglTexture, gl, st;
+    if (!w) return false;
+    gl = R.getContext(); st = R.state;
+    st.bindTexture(gl.TEXTURE_2D, w);
+    [[gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_ALIGNMENT, 1]].forEach(function (q) { if (st.pixelStorei) st.pixelStorei(q[0], q[1]); else gl.pixelStorei(q[0], q[1]); });
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, l, a, gl.RG, gl.UNSIGNED_BYTE, dados);
+    st.unbindTexture();
+    return true;
+  }
+
   /** O Console trocou cabine ↔ tela cheia: muda o teto do pixel ratio e re-mede. */
   function modoTela(modo) {
     P.tela = modo === 'full' ? 'full' : 'cabin';
@@ -440,7 +468,7 @@ var Palco = (function () {
     amostrar: amostrar,
     /** `fn()` roda no fim do carregamento, antes de qualquer programa compilar: última hora de mexer em material. */
     antesDeAquecer: function (fn) { preparos.push(fn); },
-    criar: criar, aquecer: aquecer, desenhar: desenhar, medir: medir, zerarMedida: zerarMedida, escolher: escolher, modoTela: modoTela,
+    criar: criar, aquecer: aquecer, compilar: compilar, remendar: remendar, desenhar: desenhar, medir: medir, zerarMedida: zerarMedida, escolher: escolher, modoTela: modoTela,
     materialLeve: materialLeve, info: info, redimensionar: redimensionar,
     get cena() { return P.cena; }, get camera() { return P.camera; }, get perdido() { return P.perdido; },
     get q() { return P.q; }, get antialias() { return P.antialias; }, get sombraLigada() { return P.sombra; },

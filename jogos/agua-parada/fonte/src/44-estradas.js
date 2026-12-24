@@ -293,7 +293,7 @@ var Estradas = (function () {
     var tela = document.createElement('canvas'); tela.width = TL; tela.height = TA;
     var g = tela.getContext('2d'), r = Sorte.de(4401, 1, 7), PM = TA / METROS_V, i, k;
     g.lineCap = 'round'; g.lineJoin = 'round';
-    function cor(a, v) { var q = 1 + (r() - 0.5) * v; return 'rgb(' + Math.round(a[0] * q) + ',' + Math.round(a[1] * q) + ',' + Math.round(a[2] * q) + ')'; }
+    function cor(a, v) { var q = 1 + (Math.round(r() * 15) / 15 - 0.5) * v; return 'rgb(' + Math.round(a[0] * q) + ',' + Math.round(a[1] * q) + ',' + Math.round(a[2] * q) + ')'; }
     // desenha três vezes, uma acima e uma abaixo: o que sai por um lado entra pelo outro
     function volta(fn) { for (var v = -1; v <= 1; v++) { g.save(); g.translate(0, v * TA); fn(); g.restore(); } }
     function manchas(x0, l, quantas, c, a0, a1, rmax) {
@@ -545,16 +545,18 @@ var Estradas = (function () {
   }
   Palco.aoDesenhar(escolher);
 
+  function pintar() {
+    if (E.material) return;
+    E.textura = pintarTextura();
+    E.material = new THREE.MeshLambertMaterial({ map: E.textura, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    E.material.name = 'estradas';
+    if (typeof Pedacos.receberSombra === 'function') Pedacos.receberSombra(E.material); // árvore e casa fazem sombra na pista
+  }
   function aoGerar(cx, cz) {
     if (!E.pronto) preparar();
     var l = E.fatias.get(chave(cx, cz)) || NENHUMA, sombras = typeof Cenario !== 'undefined' ? Cenario.sombras(cx, cz) : NENHUMA;
     if (!l.length && !sombras.length) return;
-    if (!E.material) {
-      E.textura = pintarTextura();
-      E.material = new THREE.MeshLambertMaterial({ map: E.textura, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-      E.material.name = 'estradas';
-      if (typeof Pedacos.receberSombra === 'function') Pedacos.receberSombra(E.material); // árvore e casa fazem sombra na pista
-    }
+    if (!E.material) pintar();
     var d = malhaDoPedaco(l, sombras);
     if (!d.i.length) return;
     alojar({ cx: cx, cz: cz, dados: d, de: 0, n: 0, vista: false, esfera: new THREE.Box3().setFromArray(d.p).getBoundingSphere(new THREE.Sphere()) });
@@ -580,5 +582,5 @@ var Estradas = (function () {
     ocupa: ocupa, tipoEm: tipoEm,
   };
 
-  return { ajustar: ajustar, ocupa: ocupa, tipoEm: tipoEm, capa: capa, mapa: mapa, get ativas() { return E.ativas.length; } };
+  return { ajustar: ajustar, pintar: pintar, ocupa: ocupa, tipoEm: tipoEm, capa: capa, mapa: mapa, get ativas() { return E.ativas.length; } };
 })();

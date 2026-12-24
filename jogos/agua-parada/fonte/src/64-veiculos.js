@@ -908,7 +908,8 @@ var Veiculos = (function () {
   }
   Sistemas.registrar({
     nome: 'veiculos', ordem: 64,
-    iniciar: function () { VeiculoVisual.iniciar(); criarPainel(); protegerMotorista(); zerar(); for (var i = 0; i < Malhas.dirigiveis.length; i++) for (var k = 0; k < 3; k++) Malhas.dirigivel(Malhas.dirigiveis[i], k); Palco.aoDesenhar(aoDesenhar); Jogador.registrarInteracao(oQueHa); },
+    aquece: function () { var L = []; Malhas.dirigiveis.forEach(function (id) { [0, 1, 2].forEach(function (k) { L.push(function () { Malhas.dirigivel(id, k); }); }); }); return L; },   // era a maior fatia da carga
+    iniciar: function () { VeiculoVisual.iniciar(); criarPainel(); protegerMotorista(); zerar(); Palco.aoDesenhar(aoDesenhar); Jogador.registrarInteracao(oQueHa); },
     novaPartida: zerar, atualizar: atualizar, salvar: salvar, carregar: carregar,
     aoPausar: function (p) { if (p) { pararObra(false); C.buzina = 0; comando.acel = comando.freio = comando.volante = 0; comando.mao = false; } if (typeof SomMotor !== 'undefined') SomMotor.pausar(p); },
     descartar: function () { VeiculoVisual.descartar(); },
