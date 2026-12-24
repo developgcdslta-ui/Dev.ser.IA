@@ -244,7 +244,20 @@ var Fachadas = (function () {
 
   function ac3(a, b, c) { var s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); }
   // letra da planta -> célula do atlas. As maiúsculas de sempre são de 46-construcoes; as outras, dos prédios fechados.
+  // Prédio em que se entra: a pintura imita a casca de 73-predios-urbanos.js (mesmo tema, saído do id), para a troca não aparecer.
+  function celulaReal(p, l, terreo, f, t, a) {
+    var r = ac3(p.i + 3, t + f * 17, a), chapa = p.A.chapa, vene = p.est === 1 && !p.A.semVene && f === 0;
+    switch (l) {
+      case 'J': case 'L': return chapa ? 's_basculante' : terreo ? (r < (p.A.tabuas || 0.06) ? 't_tabua' : p.A.grade && f === 0 ? 't_janela2' : p.est === 2 ? 't_janela3' : 't_janela')
+        : r < 0.06 ? 's_tabua' : vene ? (r < 0.5 ? 's_veneziana2' : 's_veneziana') : p.est === 2 ? (r < 0.6 ? 's_janela3' : 's_janela2') : 's_janela';
+      case 'W': return r < 0.33 ? 't_vitrine2' : 't_vitrine'; case 'Q': return p.i % 2 ? 't_enrolar' : 't_enrolar2'; case 'R': return r < 0.5 ? 't_enrolar' : r < 0.85 ? 't_meio' : 't_vao';
+      case 'P': return terreo ? (p.i % 3 ? 't_porta' : 't_porta2') : 's_sacada'; case 'A': return 't_vitrine'; case 'V': case ' ': return terreo ? 't_vao' : chapa ? 's_vao' : 's_sacada'; case 'G': return r < 0.5 ? 't_portao' : 't_vao'; case 'H': return 't_portao';
+      case 'B': return 's_basculante'; case '-': return 's_vao';
+    }
+    return chapa ? 's_ripado' : p.A.colado && f % 2 ? 'cimento' : terreo ? 't_liso' : 's_liso';
+  }
   function celula(p, l, terreo, f, t, a) {
+    if (p.real) return celulaReal(p, l, terreo, f, t, a);
     var r = ac3(p.i + 3, t + f * 17, a), z = p.estilo;
     if (z === 'metal') return l === 'J' || !terreo && f % 2 === 0 && l !== '#' ? 'zinco_janela' : l === 'G' ? (r < 0.5 ? 't_portao' : 't_vao') : l === 'P' ? 't_porta' : l === 'V' ? 't_vao' : p.cor % 2 ? 'zinco2' : 'zinco';
     if (z === 'tabua') return l === 'G' || l === 'V' ? 't_vao' : l === 'P' ? 't_porta' : l === 'J' ? (terreo ? 't_janela' : 's_janela') : 'tabuas';
@@ -270,18 +283,20 @@ var Fachadas = (function () {
     else for (i = 0; i < A.nz; i++) s += pl[i * 2 + 1].charAt(0);
     return s;
   }
+  /** A faixa acima de 3 m dos prédios altos por dentro (`A.cima` de 73: frente, fundos, esquerda, direita). */
+  function deCima(p, f) { var c = p.A.cima && p.A.cima[[0, 3, 1, 2][f]] || '', n = f % 2 ? p.A.nz : p.A.nx, s = '', i; for (i = 0; i < n; i++) s += c.charAt(f < 2 ? n - 1 - i : i) || '#'; return s; }
   function corpo(p) {
-    var A = p.A, LX = A.nx * CEL, LZ = A.nz * CEL, pe = A.pe || 1, andares = A.plantas.length, topo = andares * pe * ANDAR, a, n, f, t, pal = p.pal, telhado = A.teto === 'telhado';
+    var A = p.A, LX = A.nx * CEL, LZ = A.nz * CEL, pe = A.pe || 1, andares = A.plantas.length, topo = andares * pe * ANDAR, a, n, f, t, pal = p.pal, telhado = p.telhado, faixas = Math.max(1, Math.ceil(pe - 0.01));
     // o retângulo do prédio pode ser maior que o corpo (cobertura de posto, adro): o corpo é deslocado
     base.p = { x: p.x + ((A.ox || 0) + LX / 2 - p.hx) * p.c + ((A.oz || 0) + LZ / 2 - p.hz) * p.s, z: p.z - ((A.ox || 0) + LX / 2 - p.hx) * p.s + ((A.oz || 0) + LZ / 2 - p.hz) * p.c, c: p.c, s: p.s, hx: LX / 2, hz: LZ / 2 };
-    for (a = 0; a < andares; a++) for (n = 0; n < pe; n++) for (f = 0; f < 4; f++) {
-      var L = fileira(p, a, f), y0 = (a * pe + n) * ANDAR, y1 = y0 + ANDAR, terreo = !a && !n, i = 0;
+    for (a = 0; a < andares; a++) for (n = 0; n < faixas; n++) for (f = 0; f < 4; f++) {
+      var L = n && A.cima ? deCima(p, f) : fileira(p, a, f), y0 = (a * pe + n) * ANDAR, y1 = Math.min(y0 + ANDAR, (a + 1) * pe * ANDAR), terreo = !a && !n, i = 0;
       if (terreo) y0 = -0.25;
-      tingir(pal.base, f === 0 ? 1 : 0.94);
+      tingir(pal.base, (f === 0 ? 1 : 0.94) * (p.real ? 1.1 : 1));
       while (i < L.length) { // panos cegos seguidos viram um quadro só
-        var l = n ? '#' : L.charAt(i), cel = celula(p, l, terreo, f, i, a * pe + n), k = i + 1;
-        if (l === '#') { while (k < L.length && (n || L.charAt(k) === '#') && k - i < (f % 2 ? 9 : 2)) k++; if (f % 2 && k - i > 2) cel = p.estilo === 'metal' || p.estilo === 'tabua' ? cel : terreo ? 't_liso' : cel; }
-        pano(f, i * CEL - (i ? 0 : FORA), k * CEL + (k === L.length ? FORA : 0), y0, y1, cel, LX, LZ);
+        var l = n ? (!A.cima || n + 1 < faixas && L.charAt(i) !== '-' ? '#' : L.charAt(i)) : L.charAt(i), cel = celula(p, l, terreo, f, i, a * pe + n), k = i + 1;
+        if (l === '#') { while (k < L.length && (n && !A.cima || L.charAt(k) === '#') && k - i < (f % 2 ? 9 : 2)) k++; if (f % 2 && k - i > 2) cel = p.estilo === 'metal' || p.estilo === 'tabua' ? cel : terreo ? 't_liso' : cel; }
+        pano(f, i * CEL - (i ? 0 : FORA), k * CEL + (k === L.length ? FORA : 0), y0, y1, cel, LX, LZ, n && y1 - y0 < 2.9 ? 0.75 - (y1 - y0) / 4 : 0, n && y1 - y0 < 2.9 ? 0.75 + (y1 - y0) / 12 : 1);
         i = k;
       }
     }
@@ -289,7 +304,7 @@ var Fachadas = (function () {
     if (A.longe) A.longe.forEach(function (q) { extra(q, pal); });
   }
   function cobertura(p, LX, LZ, topo) {
-    var h = LZ * 0.25, b = p.colado ? 0 : 0.35, bz = 0.4, nx = LX / CEL, i, cel = p.estilo === 'metal' ? 'zinco' : ac3(p.i, 4, 1) < 0.7 ? 'telha' : 'telha2', q = Math.hypot(LZ / 2, h);
+    var h = p.queda || LZ * 0.25, b = p.colado ? 0 : 0.35, bz = 0.4, nx = LX / CEL, i, cel = p.estilo === 'metal' ? 'zinco' : ac3(p.i, 4, 1) < 0.7 ? 'telha' : 'telha2', q = Math.hypot(LZ / 2, h);
     tingir(p.pal.telhado, 1.9);
     for (i = 0; i < nx; i += 2) { // cada pano de telha: 4 m ao longo da cumeeira
       var x0 = i ? i * CEL : -b, x1 = i + 2 >= nx ? LX + b : (i + 2) * CEL, yb = topo - bz * h / (LZ / 2);
@@ -321,9 +336,31 @@ var Fachadas = (function () {
     for (i = 0; i < 4; i++) { normal(V[i][4], 0, V[i][5]); quadro([V[i][0], y0, V[i][1]], [V[i][2], y0, V[i][3]], [V[i][2], y1, V[i][3]], [V[i][0], y1, V[i][1]], cel); }
     normal(0, 1, 0); quadro([x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], 'cor'); if (y0 > 1) { normal(0, -1, 0); quadro([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], 'cor'); }
   }
+  function lona(x0, x1, cor, LX, LZ) { // toldo listrado, com a barra caída
+    var q = 1.35; tingir(cor); normal(0, 0.8, -0.6);
+    quadro(ponto(0, x0, 2.16, q, LX, LZ), ponto(0, x1, 2.16, q, LX, LZ), ponto(0, x1, 2.74, FORA, LX, LZ), ponto(0, x0, 2.74, FORA, LX, LZ), 'toldo');
+    normal(0, 0, -1); quadro(ponto(0, x0, 1.94, q, LX, LZ), ponto(0, x1, 1.94, q, LX, LZ), ponto(0, x1, 2.16, q, LX, LZ), ponto(0, x0, 2.16, q, LX, LZ), 'toldo', 0, 0, 1, 0.1);
+    normal(0, -1, 0); tingir(cor, 0.5); quadro(ponto(0, x0, 2.73, FORA, LX, LZ), ponto(0, x1, 2.73, FORA, LX, LZ), ponto(0, x1, 2.15, q, LX, LZ), ponto(0, x0, 2.15, q, LX, LZ), 'toldo');
+  }
+  // Os mesmos frisos, caixas de porta de aço, sacada, marquise e toldo que a casca de verdade tem.
+  function relevoReal(p, LX, LZ, pal) {
+    var A = p.A, F = p.F || {}, H = ANDAR * (A.pe || 1), n = A.plantas.length, topo = n * H, a, i, L = fileira(p, 0, 0);
+    if (A.chapa) return;
+    tingir(pal.claro);
+    if (!p.telhado) { saliencia(0, -0.05, LX + 0.05, topo + p.alta, topo + p.alta + 0.07, -0.1, 0.2, 'cor', LX, LZ); if (p.est !== 2) saliencia(0, 0, LX, topo - 0.06, topo + 0.1, 0.09, 0.28, 'cor', LX, LZ); }
+    else saliencia(0, 0, LX, topo - 0.3, topo - 0.05, 0.09, 0.28, 'cor', LX, LZ);
+    if (n > 1) for (a = 1; a < n; a++) saliencia(0, 0, LX, a * H - 0.08, a * H + 0.04, 0.09, 0.21, 'cor', LX, LZ);
+    if (A.colado && p.est !== 2) { tingir(p.est === 1 ? pal.claro : pal.base); for (i = 0; i < 2; i++) saliencia(0, i ? LX - 0.26 : 0, i ? LX : 0.26, -0.2, topo - 0.05, 0.09, 0.18, 'cor', LX, LZ, true); }
+    tingir(0x868c8b); for (i = 0; i < L.length; i++) if (L.charAt(i) === 'Q' || L.charAt(i) === 'R') saliencia(0, i * CEL + 0.02, i * CEL + 1.98, 2.46, 2.86, 0.09, 0.3, 'cor', LX, LZ);
+    if (A.sacada && n > 1) { var s0 = LX - A.sacada[1], s1 = LX - A.sacada[0]; tingir(pal.claro); saliencia(0, s0, s1, 2.86, 3, 0.09, 1.05, 'cor', LX, LZ); tingir(0xffffff); saliencia(0, s0, s1, 3.97, 4.03, 1, 1.05, 'ferro', LX, LZ); for (i = 0; i <= 8; i++) { var tb = s0 + (s1 - s0) * i / 8; normal(0, 0, -1); quadro(ponto(0, tb - 0.014, 3.05, 1.02, LX, LZ), ponto(0, tb + 0.014, 3.05, 1.02, LX, LZ), ponto(0, tb + 0.014, 4, 1.02, LX, LZ), ponto(0, tb - 0.014, 4, 1.02, LX, LZ), 'ferro', 0, 0, 0.1, 0.3); } }
+    if (A.letreiroEm && F.nome) { var lt = Construcoes.letreiroDe(p); tingir(lt.cor || 0x6a5238); saliencia(0, LX - lt.x - lt.w / 2, LX - lt.x + lt.w / 2, lt.y - lt.h / 2, lt.y + lt.h / 2, 0.1, 0.25, 'cor', LX, LZ); }
+    if (F.toldo && A.toldoEm && (p.feitio >> 5) % 4) lona(LX - A.toldoEm[0] - A.toldoEm[1] / 2, LX - A.toldoEm[0] + A.toldoEm[1] / 2, F.toldo[2], LX, LZ);
+    else if (A.colado && p.est === 2 && n > 1) { tingir(0xa9a596); saliencia(0, 0, LX, 2.78, 2.94, 0.09, 1.15, 'cor', LX, LZ); }
+  }
   // O que dá volume de perto a um prédio fechado.
   function relevo(p) {
     var A = p.A, LX = A.nx * CEL, LZ = A.nz * CEL, andares = A.plantas.length, a, i, f, topo = andares * ANDAR, pal = p.pal;
+    if (p.real) { relevoReal(p, LX, LZ, pal); return; }
     if (!p.casca || p.estilo === 'metal') return;
     tingir(pal.claro);
     if (A.teto === 'laje') { saliencia(0, -0.14, LX + 0.14, topo + p.alta - 0.05, topo + p.alta + 0.09, -0.14, 0.24, 'cor', LX, LZ); saliencia(0, -0.05, LX + 0.05, topo - 0.12, topo + 0.05, 0.09, 0.26, 'cor', LX, LZ); }
@@ -343,12 +380,7 @@ var Fachadas = (function () {
       }
     }
     if (p.marquise) { tingir(pal.claro, 0.8); saliencia(0, 0.1, LX - 0.1, 2.72, 2.88, 0.09, 1.15, 'cor', LX, LZ); }
-    else if (p.lona) { // lona listrada, com a barra caída
-      var x0 = 0.4, x1 = LX - 0.4, q = [1.35, 0.7]; tingir(p.lona); normal(0, 0.8, -0.6);
-      quadro(ponto(0, x0, 2.16, q[0], LX, LZ), ponto(0, x1, 2.16, q[0], LX, LZ), ponto(0, x1, 2.74, FORA, LX, LZ), ponto(0, x0, 2.74, FORA, LX, LZ), 'toldo');
-      normal(0, 0, -1); quadro(ponto(0, x0, 1.94, q[0], LX, LZ), ponto(0, x1, 1.94, q[0], LX, LZ), ponto(0, x1, 2.16, q[0], LX, LZ), ponto(0, x0, 2.16, q[0], LX, LZ), 'toldo', 0, 0, 1, 0.1);
-      normal(0, -1, 0); tingir(p.lona, 0.5); quadro(ponto(0, x0, 2.73, FORA, LX, LZ), ponto(0, x1, 2.73, FORA, LX, LZ), ponto(0, x1, 2.15, q[0], LX, LZ), ponto(0, x0, 2.15, q[0], LX, LZ), 'toldo');
-    }
+    else if (p.lona) lona(0.4, LX - 0.4, p.lona, LX, LZ);
     if (A.teto === 'laje' && ac3(p.i, 9, 9) < 0.6) { var tx = 1.4 + ac3(p.i, 2, 6) * (LX - 3), tz = LZ - 2.2; extra([tx, topo + 0.05, tz, 1.5, 0.9, 1.5, 0x8d8a80], pal); extra([tx, topo + 0.95, tz, 1.15, 0.95, 1.15, 0x5f7f92], pal); }
   }
 
@@ -379,7 +411,9 @@ var Fachadas = (function () {
   function preparar(p) { // o que não depende da planta
     var A = p.A, r = ac3(p.i, 1, 7);
     p.pal = A.paleta || Construcoes.reboco(p.cor); p.loja = !!(A.letreiro || A.vitrine); p.alta = A.teto === 'laje' ? (p.casca ? [0.85, 0.5, 1.25][p.i % 3] : 0.85) : 0;
-    p.estilo = A.metal ? 'metal' : p.pal.tipo === 'tabua' ? 'tabua' : A.estilo || (p.casca ? (A.plantas.length > 2 ? 'moderno' : ['casario', '', 'deco', '', 'casario', ''][Math.floor(r * 5.99)]) : ''); p.colado = !!(p.casca && !A.metal || A.colado);
+    p.real = !!A.casca; p.est = A.estilo !== undefined && p.real ? A.estilo : p.feitio % 3; p.telhado = p.real ? !!A.chapa || !!A.queda && !A.colado || !!A.telhado && p.est === 1 : A.teto === 'telhado'; p.queda = p.real ? A.queda || 0 : 0;
+    if (p.real && !p.telhado) p.alta = [0.95, 1.05, 0.8][p.est];
+    p.estilo = A.metal || p.real && A.chapa ? 'metal' : p.pal.tipo === 'tabua' ? 'tabua' : A.estilo || (p.casca ? (A.plantas.length > 2 ? 'moderno' : ['casario', '', 'deco', '', 'casario', ''][Math.floor(r * 5.99)]) : ''); p.colado = !!(p.real && A.colado || p.casca && !A.metal || A.colado);
     if (p.casca && A.letreiro) { p.marquise = r < 0.3; p.lona = r > 0.62 ? LONAS[p.i % 5] : 0; }
   }
   function chave(cx, cz) { return (cx + 512) * 1024 + cz + 512; }

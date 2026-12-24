@@ -264,7 +264,7 @@ var Construcoes = (function () {
   function listar(m) {
     if (B.lista) return;
     B.lista = []; B.semMato = (m.chao || []).filter(function (q) { return q[5] === 0 || q[5] === 2; }).map(function (q) { var a = q[4] * Math.PI / 180; return { x: q[0], z: q[1], hx: q[2] - 0.3, hz: q[3] - 0.3, c: Math.cos(a), s: Math.sin(a) }; });
-    for (var i = 0; i < m.pois.length; i++) { var p = m.pois[i]; if (p.montar && p.arq) novo(p.id, p.arq, p.x, p.z, p.rumo, p.giro, (p.x * 7 + p.z) % 6 < 0 ? 0 : Math.abs(p.x + p.z) % 6, p.saque, p.zona === 3 || p.zona === 4 ? p.uso || '' : undefined); }
+    for (var i = 0; i < m.pois.length; i++) { var p = m.pois[i]; if (p.montar && p.arq) novo(p.id, p.arq, p.x, p.z, p.rumo, p.giro, (p.x * 7 + p.z) % 6 < 0 ? 0 : Math.floor(Math.abs(p.x + p.z)) % 6, p.saque, p.zona === 3 || p.zona === 4 ? p.uso || '' : undefined); }
     for (i = 0; i < m.casas.length; i++) { var c = m.casas[i]; novo('casa-' + i, c[0], c[1], c[2], c[3], 0, c[4]); }
     var extra = window.__PULSY_TEST__ && window.__PULSY_TEST__.prediosExtras; // testar-predios.mjs põe os seus aqui
     if (extra) m.predios = (m.predios || []).concat(extra);

@@ -242,4 +242,9 @@ def distrito():
     return C, M
 
 def tudo():
-    a, ma = santa_aurora(); b, mb = distrito(); ma.update(mb); return a, b, ma
+    a, ma = santa_aurora(); b, mb = distrito(); ma.update(mb)
+    for c in (a, b):                                       # metade das cores 0 a 5 vira caiação de cidade (12 a 17)
+        for l, i in [(p, 5) for p in c.predios] + [(q, 6) for q in c.cascas]:
+            x, z = (l[2], l[3]) if i == 5 else (l[0], l[1])
+            if l[i] < 6 and int(x * 3 + z * 5) % 2: l[i] += 12
+    return a, b, ma
