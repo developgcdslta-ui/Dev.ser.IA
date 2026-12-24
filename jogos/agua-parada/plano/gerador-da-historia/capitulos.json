@@ -1,7 +1,7 @@
 [
 {"n": 1, "id": "comboio", "titulo": "O Comboio", "fim": "Você saiu do Comboio 14 com um rádio e um nome. O sítio da Marta tem água boa, cama e silêncio. A Vila fica a leste.", "passos": [
  {"id": "c1-o1", "txt": "Ande até o caminhão da frente", "e": [-748, 697.8], "raio": 7},
- {"id": "c1-o2", "txt": "Reviste a mala, o porta-luvas e a caixa de socorro", "e": [-746, 699], "faz": ["mala-comboio", "porta-luvas", "maleta-comboio"]},
+ {"id": "c1-o2", "txt": "Reviste a mala, o porta-luvas e a maleta", "e": [-746, 699], "faz": ["mala-comboio", "porta-luvas", "maleta-comboio"]},
  {"id": "c1-o3", "txt": "Beba a água limpa"},
  {"id": "c1-o4", "txt": "Passe pela ponta da fila sem fazer barulho", "e": [-690, 691], "raio": 12},
  {"id": "c1-o5", "txt": "Chegue ao sítio da Marta e durma", "e": [-700, 520]}
@@ -9,7 +9,7 @@
 {"n": 2, "id": "entroncamento", "titulo": "Entroncamento", "fim": "A Vila guardou a água boa e ninguém ficou para beber. A Ponte Velha está aberta. Do outro lado, trinta mil pessoas tinham torneira em casa.", "passos": [
  {"id": "c2-o1", "txt": "Vá até a praça da Vila", "e": [-420, 260], "raio": 34},
  {"id": "c2-o2", "txt": "Ache a chave da igreja no mercadinho da Zilda", "e": [-450, 232], "faz": ["chave-da-igreja"]},
- {"id": "c2-o3", "txt": "Leia o aviso da igreja e encha a garrafa na caixa-d'água", "e": [-470, 300], "faz": ["bilhete-08", "registro-caixa"]},
+ {"id": "c2-o3", "txt": "Leia o aviso da igreja e encha a garrafa", "e": [-470, 300], "faz": ["bilhete-08", "registro-caixa"]},
  {"id": "c2-o4", "txt": "Vá ao ponto de embarque no campo de futebol", "e": [-360, 330], "faz": ["bilhete-10", "caixa-suprimentos"]},
  {"id": "c2-o5", "txt": "Passe a chuva num abrigo fechado", "e": [-470, 300]},
  {"id": "c2-o6", "txt": "Pegue a chave da Ponte Velha no posto policial", "e": [-520, 240], "faz": ["chave-da-ponte"]},
@@ -18,7 +18,7 @@
 {"n": 3, "id": "santa-aurora", "titulo": "Santa Aurora", "fim": "A cidade secou um pouco. Você sabe de onde veio a Água e quem deixou vir. No sul, alguém ouviu o seu motor.", "passos": [
  {"id": "c3-o1", "txt": "Procure sinal de gente na rodoviária", "e": [121, 163], "faz": ["bilhete-19"]},
  {"id": "c3-o2", "txt": "Leia os registros da Lia no hospital", "e": [222, -27], "faz": ["cracha-cmc", "bilhete-14", "bilhete-15"]},
- {"id": "c3-o3", "txt": "Entre no escritório da CMC, no Edifício Aurora", "e": [420, 136], "faz": ["bilhete-16", "bilhete-17"]},
+ {"id": "c3-o3", "txt": "Entre no escritório da CMC, no Aurora", "e": [420, 136], "faz": ["bilhete-16", "bilhete-17"]},
  {"id": "c3-o4", "txt": "Feche os dois registros da estação de tratamento", "e": [74, 336], "faz": ["volante-1", "volante-2"]},
  {"id": "c3-o5", "txt": "Ligue o sedã da rodoviária e dirija pela cidade", "e": [121, 163], "faz": ["guiche-rodoviaria"]}
 ]},

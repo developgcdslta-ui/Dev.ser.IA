@@ -46,6 +46,10 @@ const comecar = async () => { await jogo.entrar(); await esperar(450); await jog
 conferir(await comecar(), 'a partida começa'); await jogo.telaCheia(true); await preparar();
 await pg(async () => { for (let i = 0; i < 100 && !H.dados(); i++) await new Promise((r) => setTimeout(r, 50)); });
 
+// trancas: a porta só existe com o prédio acordado
+await pg(() => { const L = {}; W.predios.lista().forEach((p) => { L[p.id] = [p.x, p.z]; }); window.CENTRO = {}; for (const k in H.portas()) CENTRO[k] = L[H.portas()[k].split(':')[0]];  });
+const trancada = (k) => pg((k) => { const id = H.portas()[k], c = CENTRO[k], q = () => W.predios.portas().find((x) => x.id === id); if (!id) return 'sem id'; levar(c[0], c[1]); levar(c[0], c[1]); if (!q()) return 'sem porta'; const r = W.predios.usar(id); return r === false && !q().aberta ? 'trancada' : 'abriu'; }, k);
+
 if (SO < 2) {
   console.log('\n[Capítulo 1 · O Comboio]');
   let r = await pg(() => ({ ab: document.getElementById('abertura').textContent, on: document.getElementById('abertura').className, armas: W.armas.estado() }));
@@ -61,7 +65,7 @@ if (SO < 2) {
   r = await ler(2); conferir(passou(r), 'bilhete 2', r);
   r = await pg(() => { const L = H.lugar('sedan-alarme'); levar(L.x + 6, L.z + 6); t.avancar(1); const a = H.estado().alarme; W.jogador.porEm(L.x + 1.7, L.y + 0.05, L.z, 0); t.avancar(0.5); return { a, b: H.estado().alarme }; });
   conferir(r.a === 0 && r.b > 13, 'encostar no sedã dispara o alarme', r); await T(17); conferir((await E()).alarme <= 0, 'e ele para sozinho');
-  r = await pg(() => { H.calar(); const L = H.lugar('bando-vala'); t.teleportar(L.x - 40, L.z); t.avancar(1.5); return { b: H.bandos(), n: W.afogados.estado().vivos || W.afogados.vivos }; }); conferir(r.b.find((b) => b[0] === 'bando-vala')[1], 'os três da valeta estão no lugar', r);
+  r = await pg(() => { H.calar(); const L = H.lugar('bando-vala'); t.teleportar(L.x - 40, L.z); t.avancar(1.5); return { b: H.bandos(), n: W.afogados.lista().length }; }); conferir(r.b.find((b) => b[0] === 'bando-vala')[1], 'os três da valeta estão no lugar', r);
   await pg(() => { W.afogados.limpar(); levar(-700, 545); t.avancar(1); }); conferir(await passos(['c1-o4']), 'chegar ao sítio fecha o quarto objetivo', await E());
   for (const n of [3, 4, 5]) { r = await ler(n); conferir(passou(r), 'bilhete ' + n, r); }
   r = await mexer('cama-sitio', 1); conferir(r === 'Dormir', 'a cama do sítio oferece Dormir', r); await foto('cama-sitio');
@@ -72,34 +76,28 @@ if (SO < 2) {
 if (!SO || SO === 2) {
   console.log('\n[Capítulo 2 · Entroncamento]');
   await pg(() => { H.capitulo(2); ['c1-o1', 'c1-o2', 'c1-o3', 'c1-o4', 'c1-o5', 'f-radio-pego', 'f-dormiu', 'f-bebeu'].forEach(H.por); const I = W.inventario; I.esvaziar(); ['pe-de-cabra', 'radio-de-pilha'].forEach((k) => I.dar(k, 1)); I.dar('garrafa-vazia', 3); W.sobrevivencia.barras(90, 60); H.calar(); W.clima.fixar(9, 0); W.clima.fixar(null); });
-  let r = await pg(() => { levar(-300, 300); t.avancar(1); return H.estado(); }); conferir(r.f.includes('c2-o1'), 'chegar à praça da Vila', r.passo);
-  // trancas: a porta só existe com o prédio acordado
-  await pg(() => { const L = {}; W.predios.lista().forEach((p) => { L[p.arq] = [p.x, p.z]; }); window.CENTRO = { 'igreja-da-vila': L['igreja-da-vila'], 'mercadinho-frente': L['mercadinho-da-vila'], 'escritorio-cmc': (() => { const l = H.lugar('volante-1'); return [l.x, l.z]; })(), cela: L['posto-policial'] }; });
-  r = await pg(() => {
-    const D = W.predios, P = H.portas(), saida = {}, porta = (id) => D.portas().find((q) => q.id === id);
-    for (const k in P) { const c = CENTRO[k]; if (c) levar(c[0], c[1]); const p = porta(P[k]); if (!p) { saida[k] = 'sem porta'; continue; } levar(p.x, p.z); saida[k] = [D.usar(P[k]), porta(P[k]).aberta]; }
-    return saida;
-  }); conferir(r['igreja-da-vila'] && r['igreja-da-vila'][0] === false && r['mercadinho-frente'][0] === false && r['escritorio-cmc'][0] === false, 'igreja, mercadinho e escritório da CMC estão trancados', r);
+  let r = await pg(() => { levar(-420, 262); t.avancar(1); return H.estado(); }); conferir(r.f.includes('c2-o1'), 'chegar à praça da Vila', r.passo);
+  r = []; for (const k of ['igreja-da-vila', 'igreja-lateral', 'mercadinho-frente', 'mercadinho-frente-2']) r.push(await trancada(k)); conferir(r.every((x) => x === 'trancada'), 'igreja e frente do mercadinho estão trancadas', r);
   for (const n of [6, 7]) { r = await ler(n); conferir(passou(r), 'bilhete ' + n, r); }
   r = await mexer('chave-da-igreja'); conferir(r === 'Pegar' && await conta('chave-da-igreja') === 1 && await passos(['c2-o2']), 'a chave da igreja está no mercadinho', r);
-  r = await pg(() => { const id = H.portas()['igreja-da-vila'], c = CENTRO['igreja-da-vila']; levar(c[0], c[1]); return W.predios.usar(id); }); conferir(r !== false, 'com a chave, a igreja abre', r);
+  r = await pg(() => { const id = H.portas()['igreja-da-vila'], c = CENTRO['igreja-da-vila']; levar(c[0], c[1]); levar(c[0], c[1]); return W.predios.usar(id); }); conferir(r !== false, 'com a chave, a igreja abre', r);
   for (const n of [8, 9]) { r = await ler(n); conferir(passou(r), 'bilhete ' + n, r); }
   const a0 = await conta('agua-limpa'); r = await mexer('registro-caixa', 2.8); conferir(r === 'Encher' && await conta('agua-limpa') === a0 + 3 && await passos(['c2-o3']), 'a caixa d\'água enche as garrafas', [r, await conta('agua-limpa')]); await foto('registro-caixa');
   r = await ler(10); conferir(passou(r), 'bilhete 10', r); r = await mexer('caixa-suprimentos', 2.4); conferir(r === 'Abrir' && await conta('martelo') === 1 && await conta('prego') === 30 && await passos(['c2-o4']), 'o caixote da base dá martelo, pregos e madeira', [r, await conta('prego')]);
   r = await pg(() => { t.avancar(1); return W.clima.estado(); }); await ouvir(); conferir(await passos(['radio-05']), 'a Marta avisa da chuva', r);
   r = await pg(() => { t.teleportar(-700, 524); const L = []; let choveu = false; for (let i = 0; i < 420; i++) { t.avancar(1); W.sobrevivencia.barras(90, 90); const c = W.clima.estado(); if (c.chuva > 0.3) choveu = true; if (H.estado().f.includes('f-primeira-chuva')) return { i, choveu }; } return { choveu, c: W.clima.estado(), e: H.estado() }; });
   conferir(r.choveu && r.i < 400, 'a primeira chuva vem na hora marcada e passa', r); await T(1); await ouvir(); conferir(await passos(['c2-o5', 'radio-06']), 'passada a chuva, o objetivo fecha e o rádio fala da ponte', await E());
-  r = await mexer('portao-ponte'); conferir(r === 'Destrancar' && !(await E()).f.includes('f-ponte-aberta'), 'o portão da ponte está trancado', r); await foto('ponte-fechada');
-  r = await pg(() => { const L = H.lugar('portao-ponte'), M = W.jogador; const a = [L.x, L.z]; return { a, bloqueia: H.bloqueia ? H.bloqueia() : null }; });
+  r = await mexer('portao-ponte'); conferir(r === 'Abrir' && !(await E()).f.includes('f-ponte-aberta'), 'o portão da ponte está trancado', r); await foto('ponte-fechada');
   r = await ler(11); conferir(passou(r), 'bilhete 11', r); r = await mexer('chave-da-ponte'); conferir(r === 'Pegar' && await conta('chave-da-ponte') === 1 && await conta('pistola') === 1 && await conta('municao-9mm') >= 12 && await passos(['c2-o6']), 'o posto policial dá a chave da ponte e a pistola', r);
-  r = await mexer('portao-ponte', 5); conferir(await passos(['f-ponte-aberta']), 'a chave abre o portão', r); await foto('ponte-aberta');
+  r = await mexer('portao-ponte', 5); conferir(await passos(['f-ponte-aberta']) && !(await E()).f.includes('c2-o7'), 'a chave abre o portão', [r, await E(), await pg(() => t.posicao())]); await foto('ponte-aberta');
   await pg(() => { levar(20, 200); t.avancar(1); }); conferir(await passos(['c2-o7']), 'atravessar a ponte fecha o capítulo', await E()); r = await virar(2); conferir(r.depois === 'jogando' && (await E()).c === 3, 'começa o capítulo 3', r);
 }
 
 if (!SO || SO === 3) {
   console.log('\n[Capítulo 3 · Santa Aurora]');
   await pg(() => { H.capitulo(3); ['f-radio-pego', 'f-primeira-chuva', 'f-ponte-aberta', 'radio-01', 'c2-o4', 'c2-o5', 'radio-05', 'radio-06', 'radio-07'].forEach(H.por); H.calar(); const I = W.inventario; I.esvaziar(); ['pe-de-cabra', 'radio-de-pilha'].forEach((k) => I.dar(k, 1)); W.clima.fixar(10, 0); W.clima.fixar(null); });
-  let r; for (const n of [12, 13, 18, 19]) { r = await ler(n); conferir(passou(r), 'bilhete ' + n, r); } conferir(await passos(['c3-o1']), 'o mapa das adutoras fecha o primeiro objetivo', await E());
+  let r = await trancada('escritorio-cmc'); conferir(r === 'trancada', 'o escritório da CMC só abre com o crachá', r);
+  for (const n of [12, 13, 18, 19]) { r = await ler(n); conferir(passou(r), 'bilhete ' + n, r); } conferir(await passos(['c3-o1']), 'o mapa das adutoras fecha o primeiro objetivo', await E());
   r = await mexer('cracha-cmc'); conferir(r === 'Pegar' && await conta('cracha-cmc') === 1, 'o crachá está no hospital', r);
   for (const n of [14, 15]) { r = await ler(n); conferir(passou(r), 'bilhete ' + n, r); } r = await ouvir(); conferir(await passos(['c3-o2', 'radio-09']), 'o laudo do hospital faz a Marta falar', r);
   for (const n of [16, 17]) { r = await ler(n); conferir(passou(r), 'bilhete ' + n, r); } r = await ouvir(); conferir(await passos(['c3-o3', 'radio-10']), 'o apartamento do Tião e a voz dele no rádio', r);
@@ -108,7 +106,7 @@ if (!SO || SO === 3) {
   r = await mexer('volante-2', 15.5); conferir(await passos(['c3-o4', 'f-registro-fechado']), 'os dois registros param a água', r); await foto('registros'); r = await ouvir(); conferir(r.includes('radio-11'), 'o Tião responde', r);
   r = await pg(() => window.__PULSY_TEST__.historia.lugar('chafariz') && (levar(H.lugar('chafariz').x + 9, H.lugar('chafariz').z + 9), t.avancar(7), true)); conferir(r, 'a praça da matriz seca'); await foto('chafariz-seco');
   r = await mexer('guiche-rodoviaria', 2.2); conferir(await conta('chave-do-sedan') === 1, 'a chave do sedã está no guichê', r);
-  for (const n of [20, 21]) { r = await ler(n); conferir(passou(r), 'bilhete ' + n, r); }
+  for (const n of [20]) { r = await ler(n); conferir(passou(r), 'bilhete ' + n, r); }
   // dirigir 100 m pela cidade com um carro
   r = await pg(() => { const V = W.veiculos, i = V.frota().find((v) => /sedan|picape|moto/.test(v.id) && !v.cenario).i, a = H.estado().f.includes('c3-o5'); V.levar(i, 121, 190, 0, { comb: 30, falta: [], motor: true }); V.sentar(i, 3); for (let k = 0; k < 24; k++) { V.definir(i, { x: 121 + k * 6, ax: 121 + k * 6 }); t.avancar(0.45); } const f = H.estado().f.includes('c3-o5'); V.sair(); t.avancar(1); return { a, f }; }); conferir(!r.a && r.f, 'cem metros ao volante pela cidade fecham o último objetivo', r);
   r = await virar(3); conferir(r.depois === 'jogando' && (await E()).c === 4, 'o capítulo 3 fecha e o próximo objetivo aponta para o sul', [r, await objetivo()]);

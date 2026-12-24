@@ -81,7 +81,7 @@ body.parado #ocupado,body.parado #pegos{visibility:hidden}
 #marca-objetivo{position:absolute;left:50%;top:calc(4px*var(--k));margin-left:calc(-6px*var(--k));width:calc(12px*var(--k));height:calc(12px*var(--k));opacity:0}
 #marca-objetivo::before{content:"";position:absolute;inset:15%;transform:rotate(45deg);background:var(--placa);border:2px solid var(--tinta)}
 #marca-objetivo.visivel{opacity:1}#marca-objetivo.fora{opacity:.6}
-#objetivo{position:absolute;left:50%;top:calc(40px*var(--k));transform:translateX(-50%);max-width:calc(280px*var(--k));display:flex;align-items:center;gap:7px;font-size:calc(14px*var(--k));white-space:nowrap;opacity:0;transition:opacity .5s}
+#objetivo{position:absolute;left:50%;top:calc(40px*var(--k));transform:translateX(-50%);max-width:min(54vw,calc(440px*var(--k)));display:flex;align-items:center;gap:7px;font-size:calc(14px*var(--k));white-space:nowrap;opacity:0;transition:opacity .5s}
 #objetivo::before{content:"";width:7px;height:7px;transform:rotate(45deg);background:var(--placa);flex:none}
 #objetivo span{overflow:hidden;text-overflow:ellipsis}
 #objetivo.visivel{opacity:1}

@@ -12,7 +12,7 @@
 var Historia = (function () {
   var TEXTOS = {
     'pt-BR': {
-      ler: 'Ler', pegar: 'Pegar', abrir: 'Abrir', vasculhar: 'Vasculhar', girar: 'Girar', encher: 'Encher', dormir: 'Dormir', destrancar: 'Destrancar', capitulo: 'Capítulo', seguir: 'Toque para seguir', dia: 'Dia', bilhetes: 'Bilhetes', radio: 'Rádio',
+      ler: 'Ler', pegar: 'Pegar', abrir: 'Abrir', vasculhar: 'Vasculhar', girar: 'Girar', encher: 'Encher', dormir: 'Dormir', capitulo: 'Capítulo', seguir: 'Toque para seguir', dia: 'Dia', bilhetes: 'Bilhetes', radio: 'Rádio',
       girando: 'Girando', enchendo: 'Enchendo', abrindo: 'Abrindo', vasculhando: 'Vasculhando',
       semPe: 'Emperrada. Um pé de cabra abre', trancada: 'Trancada', semChaveIgreja: 'Trancada. A Zilda deve ter a chave', semCracha: 'Só abre com crachá da CMC', frente: 'Trancada. Tem uma porta nos fundos', semChavePonte: 'Trancado. O posto policial fechou a ponte',
       cheia: 'Garrafas cheias: +{n}', bebeu: 'Água de antes. Você bebeu até passar', vaziaAcabou: 'A caixa secou', registro: 'Um registro fechado. Falta o outro', registros: 'A água parou. A praça está secando', portao: 'O portão da Ponte Velha está aberto',
@@ -20,7 +20,7 @@ var Historia = (function () {
       obra: 'Construa no terreno: 6 peças', cama: 'Faça uma cama debaixo de um telhado', quando: 'Quando der: ',
     },
     en: {
-      ler: 'Read', pegar: 'Take', abrir: 'Open', vasculhar: 'Search', girar: 'Turn', encher: 'Fill', dormir: 'Sleep', destrancar: 'Unlock', capitulo: 'Chapter', seguir: 'Tap to continue', dia: 'Day', bilhetes: 'Notes', radio: 'Radio',
+      ler: 'Read', pegar: 'Take', abrir: 'Open', vasculhar: 'Search', girar: 'Turn', encher: 'Fill', dormir: 'Sleep', capitulo: 'Chapter', seguir: 'Tap to continue', dia: 'Day', bilhetes: 'Notes', radio: 'Radio',
       girando: 'Turning', enchendo: 'Filling', abrindo: 'Opening', vasculhando: 'Searching',
       semPe: 'Stuck. A crowbar would open it', trancada: 'Locked', semChaveIgreja: 'Locked. Zilda must have the key', semCracha: 'Opens only with a CMC badge', frente: 'Locked. There is a back door', semChavePonte: 'Locked. The police post closed the bridge',
       cheia: 'Bottles filled: +{n}', bebeu: 'Water from before. You drank your fill', vaziaAcabou: 'The tank ran dry', registro: 'One valve closed. One to go', registros: 'The water stopped. The square is drying', portao: 'The Old Bridge gate is open',
@@ -28,7 +28,7 @@ var Historia = (function () {
       obra: 'Build on the lot: 6 pieces', cama: 'Make a bed under a roof', quando: 'When you can: ',
     },
     es: {
-      ler: 'Leer', pegar: 'Tomar', abrir: 'Abrir', vasculhar: 'Registrar', girar: 'Girar', encher: 'Llenar', dormir: 'Dormir', destrancar: 'Abrir', capitulo: 'Capítulo', seguir: 'Toca para seguir', dia: 'Día', bilhetes: 'Notas', radio: 'Radio',
+      ler: 'Leer', pegar: 'Tomar', abrir: 'Abrir', vasculhar: 'Registrar', girar: 'Girar', encher: 'Llenar', dormir: 'Dormir', capitulo: 'Capítulo', seguir: 'Toca para seguir', dia: 'Día', bilhetes: 'Notas', radio: 'Radio',
       girando: 'Girando', enchendo: 'Llenando', abrindo: 'Abriendo', vasculhando: 'Registrando',
       semPe: 'Atascada. Una palanca la abre', trancada: 'Cerrada', semChaveIgreja: 'Cerrada. Zilda debe de tener la llave', semCracha: 'Solo abre con credencial de la CMC', frente: 'Cerrada. Hay una puerta atrás', semChavePonte: 'Cerrado. El puesto policial cerró el puente',
       cheia: 'Botellas llenas: +{n}', bebeu: 'Agua de antes. Bebiste hasta saciarte', vaziaAcabou: 'El tanque se secó', registro: 'Una válvula cerrada. Falta la otra', registros: 'El agua se detuvo. La plaza se seca', portao: 'El portón del Puente Viejo está abierto',
@@ -47,7 +47,7 @@ var Historia = (function () {
     'registro-caixa': { rot: 'encher', faz: 'enchendo', dura: 2.4, repete: true, usar: encherNaCaixa, ouve: 10, somVai: 'beber' },
     'caixa-suprimentos': { rot: 'abrir', faz: 'abrindo', dura: 2, pede: 'pe-de-cabra', sem: 'semPe', da: [['martelo', 1], ['prego', 30], ['madeira', 10]], ouve: 14, som: 'quebra-madeira' },
     'chave-da-ponte': { rot: 'pegar', da: [['chave-da-ponte', 1], ['pistola', 1], ['municao-9mm', 12]] },
-    'portao-ponte': { rot: 'destrancar', faz: 'abrindo', dura: 2.2, pede: 'chave-da-ponte', sem: 'semChavePonte', usar: abrirPonte, ouve: 24, som: 'portao', alcance: 3.4 },
+    'portao-ponte': { rot: 'abrir', faz: 'abrindo', dura: 2.2, pede: 'chave-da-ponte', sem: 'semChavePonte', usar: abrirPonte, ouve: 24, som: 'portao', alcance: 3.4 },
     'cracha-cmc': { rot: 'pegar', da: [['cracha-cmc', 1]] },
     'volante-1': { rot: 'girar', faz: 'girando', dura: 15, guarda: true, usar: fecharRegistro, ouve: 30, somVai: 'registro-gira' },
     'volante-2': { rot: 'girar', faz: 'girando', dura: 15, guarda: true, usar: fecharRegistro, ouve: 30, somVai: 'registro-gira' },
@@ -84,7 +84,8 @@ var Historia = (function () {
     'c1-o3': function () { return tem('f-bebeu'); },
     'c1-o5': function () { return tem('f-dormiu'); },
     'c2-o5': function () { return tem('f-primeira-chuva'); },
-    'c2-o7': function () { return Mundo.zona(Jogador.pos.x, Jogador.pos.z) === 3; },
+    'c1-o4': function () { return perto(-690, 691, 12) || (tem('f-radio-pego') && perto(-700, 524, 30)); },      // quem deu a volta pelo mato também passou
+    'c2-o7': function () { var p = Jogador.pos; return Mundo.zona(p.x, p.z) === 3 || (p.x > 4 && p.x < 80 && Math.abs(p.z - 200) < 70); },   // na outra margem, por onde for
     'c3-o5': function () { return H.andou >= 100; },
   };
   function fechou(o) { if (CHECA[o.id]) return CHECA[o.id](); if (o.faz) return fezTudo(o); return !!o.raio && perto(o.e[0], o.e[1], o.raio); }
@@ -193,6 +194,7 @@ var Historia = (function () {
   /** O estado guardado vira aparência: o que se pegou some, a tampa fica aberta. */
   function aparencia(id) {
     if (typeof Cenas === 'undefined') return; var D = COISAS[id]; if (!D) return;
+    if (id === 'maleta-comboio') Cenas.sumir('radio-de-pilha', feita(id)); else if (id === 'guiche-rodoviaria') Cenas.sumir('chave-do-sedan', feita(id));
     if (D.rot === 'pegar') Cenas.sumir(id, feita(id)); else if (!D.repete) Cenas.estado(id, feita(id) ? 1 : H.volta[id] ? H.volta[id] / D.dura : 0);
   }
   function arrumarCenas() {
@@ -253,6 +255,7 @@ var Historia = (function () {
       + '#abertura{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#ece5cf;font-family:var(--letra);pointer-events:none;background:#060a09}'
       + '#abertura.on{display:flex;animation:abre-cap 5.2s ease-in-out forwards}#abertura small{font-size:15px;letter-spacing:.32em;text-indent:.32em;text-transform:uppercase;color:#d9b36a}#abertura strong{font-size:clamp(34px,11vh,58px);line-height:1.05;font-weight:800;text-transform:uppercase;letter-spacing:.02em;margin:10px 0 12px}'
       + '#abertura hr{width:210px;height:9px;border:0;margin:0;background:radial-gradient(ellipse at 50% 0,rgba(143,192,182,.85),transparent 68%)}@keyframes abre-cap{0%{opacity:1;background:#060a09}30%{opacity:1;background:#060a09}62%{opacity:1;background:rgba(6,10,9,.25)}100%{opacity:0;background:rgba(6,10,9,0)}}'
+      + '#abertura.leve.on{animation-name:abre-leve}@keyframes abre-leve{0%{opacity:0;background:rgba(6,10,9,.5)}12%,62%{opacity:1;background:rgba(6,10,9,.34)}100%{opacity:0;background:rgba(6,10,9,0)}}'
       + '#virada{position:absolute;inset:0;display:none;pointer-events:auto;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#ece5cf;font-family:var(--letra);padding:0 12vw;cursor:pointer;background:linear-gradient(rgba(5,9,8,.93),rgba(8,14,13,.86) 48%,rgba(17,38,38,.9) 52%,rgba(4,10,10,.97))}'
       + '#virada.on{display:flex;animation:sobe-cap .5s ease-out}@keyframes sobe-cap{0%{opacity:0}100%{opacity:1}}#virada small{font-size:14px;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase;color:#d9b36a}#virada strong{font-size:clamp(28px,9vh,46px);line-height:1.05;font-weight:800;text-transform:uppercase;margin:6px 0 12px}'
       + '#virada p{margin:0;max-width:560px;font-size:18px;line-height:1.42;font-weight:500;text-wrap:balance;color:#ddd6c0}#virada ul{list-style:none;display:flex;gap:26px;margin:18px 0 0;padding:0;font-size:14px;color:#a9b3a6}#virada ul b{color:#ece5cf;font-size:17px;margin-right:5px;font-variant-numeric:tabular-nums}#virada em{position:absolute;bottom:20px;font-style:normal;font-size:14px;opacity:.65}'
@@ -298,10 +301,10 @@ var Historia = (function () {
   }
 
   // ── abertura e virada de capítulo ────────────────────────────────────────────────────────────
-  function abertura(n) { // o nome do capítulo sobre o mundo que clareia; não para o jogo
+  function abertura(n) { // o nome do capítulo sobre o mundo que clareia; não para o jogo (do 2 em diante, sem apagar a tela de quem anda)
     var C = cap(n); if (!C) return; montarFaixa();
     F.abertura.innerHTML = '<small></small><strong></strong><hr>'; F.abertura.firstChild.textContent = tx('capitulo') + ' ' + n; F.abertura.children[1].textContent = C.titulo;
-    F.abertura.classList.remove('on'); void F.abertura.offsetWidth; F.abertura.classList.add('on'); F.fimAbertura = 5.3; som('capitulo', 0.9);
+    F.abertura.classList.remove('on'); F.abertura.classList.toggle('leve', n > 1); void F.abertura.offsetWidth; F.abertura.classList.add('on'); F.fimAbertura = 5.3; som('capitulo', 0.9);
   }
   function virada(n) {
     var C = cap(n); if (!C) return; montarFaixa();
@@ -424,7 +427,7 @@ var Historia = (function () {
     },
   });
 
-  var RETORNOS = { 2: [-700, 526], 3: [-28, 200], 4: [121, 180] };
+  var RETORNOS = { 2: [-700, 526], 3: [24, 200], 4: [121, 180] };
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.historia = {
     estado: function () { var a = atual(); return { ligada: H.ligada, c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), fila: H.fila.slice(), toca: F.id, passo: a ? a.id : '', mostrado: H.mostrado, mao: M.id, cartao: H.cartao, alarme: H.alarme, caixa: H.caixa }; },
     ler: ler, usar: function (id) { terminar(id, COISAS[id]); }, concluir: concluir, por: function (k) { H.f[k] = 1; }, capitulo: function (n) { H.c = n; H.mostrado = ''; trancas(); arrumarCenas(); }, radio: radio, adiantar: adiantar, partir: partir, dados: function () { return H.dados; },
