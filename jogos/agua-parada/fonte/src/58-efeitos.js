@@ -235,10 +235,12 @@ var Efeitos = (function () {
     if (m.indexOf('metal') >= 0 || m === 'veiculo' || m === 'sucata' || m === 'cerca') return 'metal';
     return 'parede';
   }
+  /** Dentro do túnel o chão é a pista, e não o morro de cima. */
+  function normalDoChao(x, y, z, n) { if (typeof Tunel !== 'undefined' && Tunel.coberto(x, y, z)) { n.x = 0; n.y = 1; n.z = 0; return n; } return Mundo.normal(x, z, n); }
   /** Normal da superfície atingida: a do raio, a do terreno, ou a face mais de frente para quem atirou. */
   function normalDe(alvo, dx, dy, dz, saida) {
     if (Number.isFinite(alvo.nx) && Number.isFinite(alvo.ny) && Number.isFinite(alvo.nz)) { saida.x = alvo.nx; saida.y = alvo.ny; saida.z = alvo.nz; return saida; }
-    if (material(alvo) === 'terra') return Mundo.normal(alvo.x, alvo.z, saida);
+    if (material(alvo) === 'terra') return normalDoChao(alvo.x, Number.isFinite(alvo.y) ? alvo.y : Mundo.altura(alvo.x, alvo.z), alvo.z, saida);
     saida.x = 0; saida.y = 0; saida.z = 0;
     if (Math.abs(dx) > Math.abs(dz)) saida.x = dx > 0 ? -1 : 1; else saida.z = dz > 0 ? -1 : 1;
     return saida;
@@ -281,7 +283,7 @@ var Efeitos = (function () {
   }
   /** Poça no chão embaixo do corpo caído. */
   function poca(x, z, raio, segundos) {
-    Mundo.normal(x, z, _n);
+    normalDoChao(x, Mundo.altura(x, z), z, _n);
     marcar(x, Mundo.altura(x, z) + 0.01, z, _n.x, _n.y, _n.z, raio, 0x26333a, 0.62, segundos, 3);
   }
 

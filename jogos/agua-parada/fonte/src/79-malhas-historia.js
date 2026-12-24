@@ -322,10 +322,101 @@ var Cenas = (function () {
     for (k = 0; k < 6; k++) for (i = -1; i <= 1; i += 2) dupla(o, [i * 0.512, 0.578, -0.12 + k * 0.19, i * 0.512, 0.578, 0.07 + k * 0.19, i * 0.53, 0.3 + (k % 2) * 0.02, 0.07 + k * 0.19, i * 0.53, 0.3 + (k % 2) * 0.02, -0.12 + k * 0.19], C[(k * 3 + i + 1) % 5], i, 0, 0); for (i = 0; i < 5; i++) dupla(o, [-0.51 + i * 0.204, 0.578, 1.02, -0.306 + i * 0.204, 0.578, 1.02, -0.306 + i * 0.204, 0.32, 1.04, -0.51 + i * 0.204, 0.32, 1.04], C[(i * 2 + 1) % 5], 0, 0, 1);
   });
 
+  // ── o portão do Túnel do Mirante ───────────────────────────────────────────────────────────
+  // Duas folhas de 4 m que fecham em x = 0 e abrem para dentro da galeria (+Z); quem corta está em −Z. Estado: 0 a 0,9 o
+  // maçarico contorna a chapa da tranca, soldada por cima da emenda; de 0,9 a 1 ela cai e as folhas abrem.
+  var MEIO_T = 4, CORTE = { x: 0.75, y0: 0.55, y1: 1.95, fim: 0.9 }, COMP_T = 2 * (CORTE.y1 - CORTE.y0) + 2 * CORTE.x;
+  /** Onde o corte está quando andou `s` (0 a 1): sobe à esquerda de quem corta, atravessa e desce. */
+  function noCorte(s, q) { var d = limitar(s, 0, 1) * COMP_T, h = CORTE.y1 - CORTE.y0; if (d < h) { q.x = CORTE.x; q.y = CORTE.y0 + d; } else if (d < h + 2 * CORTE.x) { q.x = CORTE.x - (d - h); q.y = CORTE.y1; } else { q.x = -CORTE.x; q.y = CORTE.y1 - (d - h - 2 * CORTE.x); } return q; }
+  function quantoCorte(x, y) { var h = CORTE.y1 - CORTE.y0, e = CORTE.x - 0.02; return (x > e ? y - CORTE.y0 : x < -e ? h + 2 * CORTE.x + CORTE.y1 - y : h + CORTE.x - x) / COMP_T; }
+  forma('portao-tunel', 140, function (o, J, A) {
+    var AC = 0x6c7370, AE = 0x4c5350, N = [0, 0, -1], P = function (u, v, h) { return [-u, v, -0.012 - h]; };
+    function rebite(x, y, z) { var r = 0.022; folha(o, [x - r, y, z, x, y - r, z, x, y, z - 0.016], AC, -1, -1, -1); folha(o, [x, y - r, z, x + r, y, z, x, y, z - 0.016], AE, 1, -1, -1); folha(o, [x + r, y, z, x, y + r, z, x, y, z - 0.016], 0x87908b, 1, 1, -1); folha(o, [x, y + r, z, x - r, y, z, x, y, z - 0.016], 0x87908b, -1, 1, -1); }
+    function lado(s) {
+      var i, k, x0 = 0.015, x1 = MEIO_T - 0.03, T = 3.93, n = 4, w = (x1 - x0) / n;
+      function f(a, b) { return s > 0 ? [a, b] : [-b, -a]; }
+      function cx(a, y0, z0, b, y1, z1, cor, m) { var q = f(a, b); cl(o, q[0], y0, z0, q[1], y1, z1, cor, m); }
+      for (i = 0; i < n; i++) cx(x0 + w * i, 0.05, 0, x0 + w * (i + 1), T, 0.05, i % 2 ? 0x656c69 : 0x6f7673, 16 + 32 + (i === 0 || i === n - 1 ? 3 : 0) + 4 + 8);
+      [0.05, 1.2, 2.42, T - 0.16].forEach(function (y, q) { cx(x0, y, -0.085, x1, y + 0.15, 0, AE, 63 - 16); for (i = 0; i < 9; i++) rebite(s * (x0 + 0.2 + i * (x1 - x0 - 0.4) / 8), y + 0.075, -0.085); if (q) cx(x0, y, 0.05, x1, y + 0.1, 0.12, AE, 63 - 32); });
+      cx(x1 - 0.16, 0.2, -0.07, x1, T - 0.16, 0, AE, 63 - 16 - 12); cx(x0, 0.2, -0.06, x0 + 0.1, T - 0.16, 0, AE, 63 - 16 - 12);
+      for (i = 0; i < 8; i++) rebite(s * (x1 - 0.08), 0.42 + i * 0.44, -0.07);
+      // faixa de perigo, entre a travessa de baixo e a do meio
+      for (i = 0; i < 9; i++) { var a = 1.0 + i * 0.32, q2 = [a, 0.32, a + 0.16, 0.32, a + 0.38, 0.72, a + 0.22, 0.72]; if (a + 0.38 > x1 - 0.18) break; folha(o, [s * q2[0], q2[1], -0.004, s * q2[2], q2[3], -0.004, s * q2[4], q2[5], -0.004, s * q2[6], q2[7], -0.004], 0xb9952f, 0, 0, -1); }
+      for (k = 0; k < 3; k++) { cil(o, s * MEIO_T - 0.0, 0.5 + k * 1.35, -0.02, 0.075, 0.075, 0.26, 7, 0x3a403d, 'y', 3); cx(x1 - 0.85, 0.57 + k * 1.35, -0.1, x1, 0.69 + k * 1.35, -0.07, 0x3a403d, 63 - 16); }
+      if (s > 0) { palavra(o, P, 'FECHADO', -2.05, 3.13, 0.62, 0.1, 0xc9c3ae, 0.004, N, 0); palavra(o, P, 'TEM GENTE AQUI', -2.2, 1.84, 0.21, 0.03, 0xb9b8ae, 0.005, N, 0.22); }
+      else { palavra(o, P, 'POR ORDEM DA', 2.0, 3.34, 0.29, 0.05, 0xc9c3ae, 0.004, N, 0); palavra(o, P, 'DEFESA CIVIL', 2.0, 2.92, 0.29, 0.05, 0xc9c3ae, 0.004, N, 0); palavra(o, P, 'CADE A AGUA', 2.12, 1.86, 0.27, 0.042, 0x8c2f24, 0.005, N, 0.2); for (i = 0; i < 11; i++) traco(o, P, 1.05 + i * 0.09 + Math.floor(i / 5) * 0.08, 2.18, 1.07 + i * 0.09 + Math.floor(i / 5) * 0.08, 2.34, 0.018, 0xb9b8ae, 0.005, 0, 0, -1); }
+      // o rasgo do maçarico: só aparece até onde o corte chegou
+      A(7, function () { var g = 0.02, z = -0.108, c = [[CORTE.x, CORTE.y0, CORTE.x, CORTE.y1], [CORTE.x, CORTE.y1, 0, CORTE.y1]]; c.forEach(function (q) { folha(o, q[0] === q[2] ? [s * (q[0] - g), q[1], z, s * (q[0] + g), q[1], z, s * (q[0] + g), q[3], z, s * (q[0] - g), q[3], z] : [s * q[0], q[1] - g, z, 0, q[1] - g, z, 0, q[1] + g, z, s * q[0], q[1] + g, z], 0xffffff, 0, 0, -1); }); });
+    }
+    J(1, function () { lado(1); }); J(2, function () { lado(-1); });
+    J(3, function () { // a chapa soldada na emenda, com a tranca
+      var x = CORTE.x, i, z = -0.105; cl(o, -x, CORTE.y0, z, x, CORTE.y1, -0.086, 0x7b6a58, 63); for (i = 0; i < 2; i++) { cl(o, -x + 0.06, 0.8 + i * 0.72, z - 0.07, x - 0.06, 0.93 + i * 0.72, z, 0x3f4543, 63 - 16); for (var k = -1; k <= 1; k += 2) cl(o, k * 0.42 - 0.06, 0.76 + i * 0.72, z - 0.1, k * 0.42 + 0.06, 0.97 + i * 0.72, z, AE, 63 - 16); }
+      cl(o, -0.13, 1.1, z - 0.09, 0.13, 1.4, z, LATAO, 63 - 16); argola(o, 0, 1.44, z - 0.05, 0.09, 0.02, INOX, 8); for (i = 0; i < 12; i++) { var h = i < 6; rebite(h ? -x + 0.12 + i * 0.252 : (i & 1 ? 1 : -1) * (x - 0.05), h ? (i & 1 ? CORTE.y1 - 0.05 : CORTE.y0 + 0.05) : 0.75 + (i - 6) * 0.17, z); }
+    });
+  }, function (v, k, M) {
+    var t = limitar((v - CORTE.fim) / (1 - CORTE.fim), 0, 1), q, a;
+    if (k < 3) { q = limitar((t - 0.25) / 0.72, 0, 1); a = q * q * (3 - 2 * q) * 1.53; giraEm(M, k === 1 ? MEIO_T : -MEIO_T, 0, 0, 1, k === 1 ? a : -a); } else { q = limitar(t / 0.3, 0, 1); q *= q; giraEm(M, 0, CORTE.y0, -0.1, 0, -q * PI / 2); M.elements[13] -= (CORTE.y0 - 0.06) * q; M.elements[14] -= 0.12 * q; }
+  }, { tom: 0.12, escala: 0.7, ferrugem: 0.3, corFerrugem: COR.ferrugem, oc: 0.15, forca: 0.5, chao: true });
+
+  // ── o que ficou diante do túnel, e a barreira do lado de lá ────────────────────────────────
+  // Uma camada de rocha: anel de sete cantos tortos entre dois níveis, com a mesa de cima.
+  function camada(o, x, z, y0, y1, a, b, giro, k, cor, mesa) {
+    var abre = y0 < -5 ? 1.55 : 1, n = 7, P = [], Q = [], M = [], i, m; for (i = 0; i < n; i++) { var g = giro + (i + (acaso(k * 7 + i) - 0.5) * 0.5) * 2 * PI / n, r = 0.8 + acaso(k * 13 + i) * 0.38, t = 0.84 + acaso(k * 3 + i) * 0.14, c = Math.cos(g), d = Math.sin(g); P.push([x + c * a * r * abre, y0, z + d * b * r * abre + (abre - 1) * 3]); Q.push([x + c * a * r * t, y1 + (acaso(k * 5 + i) - 0.5) * 0.45, z + d * b * r * t]); }
+    for (i = 0; i < n; i++) { m = (i + 1) % n; var A = P[i], B = P[m], C = Q[m], D = Q[i], nx = (A[0] + B[0]) / 2 - x, nz = (A[2] + B[2]) / 2 - z; if (acaso(k + i * 2) > 0.5) { folha(o, [A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]], cor, nx, 0.1, nz); folha(o, [A[0], A[1], A[2], C[0], C[1], C[2], D[0], D[1], D[2]], cor, nx, 0.1, nz); } else { folha(o, [A[0], A[1], A[2], B[0], B[1], B[2], D[0], D[1], D[2]], cor, nx, 0.1, nz); folha(o, [B[0], B[1], B[2], C[0], C[1], C[2], D[0], D[1], D[2]], cor, nx, 0.1, nz); } M.push(D[0], D[1], D[2]); }
+    folha(o, M, mesa, 0, 1, 0);
+  }
+  var ROCHA = [0x7f7464, 0x685e51, 0x8a7d6a, 0x726858], MESA = [0x8f8862, 0x7f7f55];
+  // Feito para a encosta sul do morro: a frente é +Z, cada camada recua para dentro do barranco. 0 paredão, 1 espigão, 2 blocos caídos.
+  reg('rochedo', 3, function (o, v) {
+    var i, k; o.variacao = 0.06;
+    if (v === 2) { [[0, 0, 1.15, 0.95, 1.35], [1.9, 0.5, 0.75, 0.6, 0.95], [-1.4, 0.8, 0.6, 0.5, 0.7], [0.8, 1.6, 0.42, 0.36, 0.45], [-0.5, 1.8, 0.3, 0.26, 0.3], [2.9, 1.3, 0.3, 0.26, 0.32]].forEach(function (q, n) { camada(o, q[0], q[1], -0.8, q[4], q[2], q[3], n, n + 40, ROCHA[n & 3], ROCHA[(n + 2) & 3]); }); return; }
+    var C = v ? [[0, 0, 2.4, 2.0, 4], [1.9, 0.7, 1.4, 1.2, 2]] : [[-2.4, 0.3, 2.5, 2.0, 3], [1.0, -0.2, 2.9, 2.2, 5], [3.9, 0.5, 2.0, 1.7, 2], [-4.6, 0.8, 1.5, 1.3, 1]];
+    C.forEach(function (q, n) { var y = -1.6 + n * 0.35; for (k = 0; k < q[4]; k++) { var h = 1.15 + acaso(n * 5 + k * 3 + v) * 1.0, e = 1 - k * 0.13; camada(o, q[0] + (acaso(k * 3 + n) - 0.5) * 0.7, q[1] - k * 0.55, k ? y - 0.3 : -9, y + h, q[2] * e, q[3] * e, k * 0.8 + n, k * 11 + n * 5 + v * 17, ROCHA[(k + n) & 3], k === q[4] - 1 ? MESA[n & 1] : ROCHA[(k + n + 2) & 3]); y += h; } });
+  }, { tom: 0.24, escala: 1.3, oc: 1.0, forca: 0.75 }, function (v) { return v === 0 ? [['c', -2.4, 0.2, 1.9, 1.5, -5, 3.0, 'pedra'], ['c', 1.0, -0.6, 2.2, 1.8, -5, 5.4, 'pedra'], ['c', 3.9, 0.4, 1.6, 1.3, -5, 1.6, 'pedra']] : v === 1 ? [['o', 0, -0.4, 1.8, -5, 5, 'pedra'], ['o', 1.9, 0.6, 1.1, -5, 1.8, 'pedra']] : [['o', 0, 0, 1.0, -1, 1.2, 'pedra'], ['o', 1.9, 0.5, 0.65, -1, 0.8, 'pedra'], ['o', -1.4, 0.8, 0.5, -1, 0.55, 'pedra']]; });
+  Malhas.aprumo.rochedo = 1;
+
+  // As portas da frente do sedã, escancaradas: vai no mesmo lugar e rumo do carro. 0 as duas, 1 só a do motorista (+X), 2 só a outra.
+  reg('portas-do-sedan', 3, function (o, v) {
+    var s, L = 0x5c6f78, E = 0x17181a, F = 0x3f3a33; o.variacao = 0.03;
+    for (s = -1; s <= 1; s += 2) { if (v && (v === 1) !== (s > 0)) continue; var x = s * 0.88;
+      dupla(o, [x, 0.33, -0.22, x, 0.33, 0.84, x, 0.62, 0.84, x, 0.62, -0.22], E, s, 0, 0); dupla(o, [x, 0.62, -0.22, x, 0.62, 0.84, s * 0.825, 0.92, 0.84, s * 0.825, 0.92, -0.22], E, s, 0.1, 0); // o vão escuro
+      folha(o, [s * 0.888, 0.36, 0.02, s * 0.888, 0.36, 0.5, s * 0.886, 0.6, 0.44, s * 0.886, 0.6, 0.02], F, s, 0, 0); folha(o, [s * 0.886, 0.6, -0.02, s * 0.886, 0.6, 0.16, s * 0.836, 0.9, 0.06, s * 0.836, 0.9, -0.12], F, s, 0, 0); // a beira do banco
+      K.transformar(o, s * 0.89, 0, 0.86, 0, s * 1.12, 0); // a folha gira na coluna da frente
+      cl(o, -0.03, 0.3, -1.1, 0.03, 0.9, 0, L, 63); cl(o, s > 0 ? -0.05 : 0.03, 0.4, -1.0, s > 0 ? -0.03 : 0.05, 0.82, -0.1, F, 63); cl(o, s > 0 ? -0.09 : 0.05, 0.62, -0.75, s > 0 ? -0.05 : 0.09, 0.67, -0.4, E, 63);
+      barra(o, 0, 0.9, -1.07, -s * 0.13, 1.36, -0.95, 0.04, 0.05, L); barra(o, 0, 0.9, -0.03, -s * 0.13, 1.36, -0.5, 0.04, 0.05, L); barra(o, -s * 0.13, 1.36, -0.95, -s * 0.13, 1.36, -0.5, 0.04, 0.05, L);
+      K.semTransformar(o); }
+  }, { tom: 0.08, escala: 0.5, ferrugem: 0.42, umido: 0.55, corUmida: COR.sujeira, forcaUmida: 0.6, oc: 0.3, forca: 0.6, chao: true }, function (v) { var L = []; if (v !== 2) L.push(['c', 1.37, 0.62, 0.52, 0.06, 0, 1.3, 'veiculo', { r: -0.46 }]); if (v !== 1) L.push(['c', -1.37, 0.62, 0.52, 0.06, 0, 1.3, 'veiculo', { r: 0.46 }]); return L; });
+
+  // Garrafas e galões vazios, alinhados no meio-fio por quem esperou (2,6 m ao longo de X). 1 tem duas caídas.
+  reg('garrafas-em-fila', 2, function (o, v) {
+    var i, C = [0x9fb8bd, 0x7fa3ae, 0x8fae92, 0xb7bcb0, 0x6f93a6]; o.variacao = 0.05;
+    for (i = 0; i < 13; i++) { var x = -1.25 + i * 0.205 + (acaso(i + v * 5) - 0.5) * 0.02, z = (acaso(i * 3 + v) - 0.5) * 0.03, g = i % 5 === 2, r = g ? 0.085 : 0.045, h = g ? 0.24 : 0.2, c = C[(i * 2 + v) % 5]; if (v && i === 9) continue;
+      if (v && (i === 4 || i === 10)) { cil(o, x, 0.045, z + 0.12, 0.045, 0.045, 0.2, 6, c, 'x', 3); cil(o, x + 0.2, 0.045, z + 0.12, 0.045, 0.014, 0.07, 6, c, 'x', 0); continue; }
+      cil(o, x, 0, z, r, r, h, 6, c, 'y', 0); cil(o, x, h, z, r, 0.015, g ? 0.06 : 0.075, 6, c, 'y', 0); cil(o, x, h + 0.06, z, 0.016, 0.016, 0.025, 5, i % 3 ? 0x3f6f9a : 0xb9b8a8, 'y', 2); if (!g) cil(o, x, 0.07, z, r * 1.03, r * 1.03, 0.06, 6, [0xa03c2e, 0x4b7a55, 0x3f6f9a][i % 3], 'y', 0); }
+  }, { tom: 0.06, escala: 0.3, umido: 0.06, corUmida: COR.sujeira, forcaUmida: 0.5 }, function () { return []; });
+
+  // Cancela da quarentena: a vara de 7,4 m baixada sobre a pista (X), o contrapeso e as duas bases.
+  reg('cancela-quarentena', 1, function (o) {
+    var i, B = 0xa9a493, R = 0x9a3a2c; o.variacao = 0.04; K.chanfrada(o, -4.75, -0.6, -0.32, -4.05, 1.0, 0.32, 0.05, 0x8d897c); cl(o, -4.5, 1.0, -0.14, -4.3, 1.28, 0.14, ACO); cl(o, -5.9, 0.98, -0.2, -5.3, 1.3, 0.2, 0x4c5350); barra(o, -5.35, 1.14, 0, -4.3, 1.14, 0, 0.12, 0.12, ACO);
+    for (i = 0; i < 8; i++) barra(o, -4.3 + i * 1.05, 1.14 - i * 0.004, 0, -3.25 + i * 1.05, 1.136 - i * 0.004, 0, 0.11, 0.11, i % 2 ? R : B); for (i = 0; i < 4; i++) { barra(o, -2.9 + i * 1.9, 1.1, 0, -2.9 + i * 1.9, 0.42, 0, 0.02, 0.02, ACO); } barra(o, -2.9, 0.42, 0, 2.8, 0.42, 0, 0.03, 0.03, ACO);
+    cl(o, 4.02, -0.6, -0.16, 4.3, 1.02, 0.16, 0x8d897c); cl(o, 4.0, 1.02, -0.17, 4.06, 1.24, 0.17, ACO); cl(o, 4.26, 1.02, -0.17, 4.32, 1.24, 0.17, ACO);
+    K.transformar(o, 0, 0, 0.075, 0, 0, 0); cl(o, -0.62, 0.72, 0, 0.62, 1.5, 0.02, 0x2a2c2b, 63); cl(o, -0.58, 0.76, 0.02, 0.58, 1.46, 0.024, 0xb9b3a0, 16); var N = [0, 0, 1], P = function (u, w, h) { return [u, w, 0.024 + h]; }; palavra(o, P, 'PARE', 0, 1.23, 0.3, 0.055, R, 0.003, N, 0); palavra(o, P, 'ZONA FECHADA', 0, 0.9, 0.12, 0.02, 0x2b2925, 0.003, N, 0); K.semTransformar(o);
+  }, { tom: 0.1, escala: 0.6, ferrugem: 0.2, umido: 0.3, corUmida: COR.sujeira, forcaUmida: 0.5, oc: 0.25, forca: 0.6 }, function () { return [['c', -4.6, 0, 0.75, 0.34, -1, 1.3, 'concreto'], ['c', 4.16, 0, 0.16, 0.17, -1, 1.2, 'concreto'], ['c', 0, 0, 4.1, 0.08, 0.35, 1.2, 'metal', { f: true }]]; });
+  Malhas.aprumo['cancela-quarentena'] = 1;
+
+  // Painel da quarentena: dois mourões e uma chapa de 3,4 m, virada para +Z.
+  reg('placa-quarentena', 1, function (o) {
+    var N = [0, 0, 1], P = function (u, w, h) { return [u, w, 0.05 + h]; }, i, T = 0x2b2925, R = 0x8c2f24; o.variacao = 0.03; for (i = -1; i <= 1; i += 2) { cl(o, i * 1.35 - 0.06, -0.8, -0.1, i * 1.35 + 0.06, 3.5, 0.02, M2, 63 - 8); barra(o, i * 1.35, 1.9, -0.05, i * 1.35, 0, -1.1, 0.08, 0.08, M2); }
+    cl(o, -1.75, 1.35, 0.02, 1.75, 3.45, 0.05, 0xb5ae98, 63); cl(o, -1.75, 2.72, 0.05, 1.75, 3.45, 0.054, R, 16); palavra(o, P, 'QUARENTENA', 0, 3.08, 0.44, 0.07, 0xd6d0ba, 0.008, N, 0);
+    palavra(o, P, 'DAQUI NINGUEM PASSA', 0, 2.42, 0.22, 0.036, T, 0.004, N, 0); palavra(o, P, 'VOLTE PARA CASA', 0, 2.05, 0.22, 0.036, T, 0.004, N, 0); palavra(o, P, 'QUE CASA', 0.35, 1.62, 0.3, 0.045, 0x7a1f18, 0.01, N, 0.25); traco(o, P, -1.45, 2.04, 1.45, 2.08, 0.04, 0x7a1f18, 0.009, 0, 0, 1);
+    for (i = 0; i < 5; i++) K.bolha(o, [-1.2, -0.4, 0.62, 1.3, 1.52][i], [2.9, 1.6, 3.2, 1.75, 2.6][i], 0.062, 0.022, 0.022, 0.008, 5, 0x1c1a18, 0.2, i);
+  }, { tom: 0.1, escala: 0.6, ferrugem: 0.22, corFerrugem: COR.ferrugem, umido: 0.4, corUmida: COR.sujeira, forcaUmida: 0.5, oc: 0.2, forca: 0.5 }, function () { return [['c', 0, 0, 1.8, 0.09, -1, 3.4, 'metal']]; });
+  Malhas.aprumo['placa-quarentena'] = 1;
+
   // ── a malha ────────────────────────────────────────────────────────────────────────────────
   var MAXJ = 20, MAXV = 13500; // vértices: 4 500 triângulos é muito mais do que cabe em volta do jogador
   var S = { coisas: Object.create(null), lista: [], portas: null, malha: null, mat: null, n: 0, relogio: 0, fila: null, vez: 0, nv: 0, nj: 1, alvo: '', pulso: 0, q: 'media', pronto: false, formas: [0, 0, 0], refeitas: 0, pior: 0 };
-  var U = { uJ: { value: [] }, uAlvo: { value: -1 }, uPulso: { value: 0 }, uAlarme: { value: 0 } }, a4 = new THREE.Matrix4(), b4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), n3 = new THREE.Vector3(), SEM_SOL = null;
+  var U = { uJ: { value: [] }, uAlvo: { value: -1 }, uPulso: { value: 0 }, uAlarme: { value: 0 }, uCorte: { value: 0 }, uPonta: { value: new THREE.Vector4(0, -1e4, 0, 0) } }, a4 = new THREE.Matrix4(), b4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), n3 = new THREE.Vector3(), SEM_SOL = null;
   for (var ij = 0; ij < MAXJ; ij++) U.uJ.value.push(new THREE.Matrix4());
   function giraEm(M, x, y, z, eixo, a) { // rotação em torno de um eixo que passa por (x, y, z)
     if (eixo === 0) M.makeRotationX(a); else if (eixo === 1) M.makeRotationY(a); else M.makeRotationZ(a);
@@ -337,22 +428,24 @@ var Cenas = (function () {
     var o = new K.Obra(), ju = [], ef = [], jv = 0, av = 0; o.variacao = 0.04;
     function encher() { while (ju.length < o.p.length / 3) { ju.push(jv); ef.push(av); } }
     f.fazer(o, function (k, fn) { encher(); var a = jv; jv = k; fn(); encher(); jv = a; if (k > f.juntas) f.juntas = k; }, function (k, fn) { encher(); var a = av; av = k; fn(); encher(); av = a; });
-    encher(); if (f.acab) K.acabar(o, f.acab);
-    return (f.geo = { p: new Float32Array(o.p), n: new Float32Array(o.n), c: new Float32Array(o.c), j: new Uint8Array(ju), e: new Uint8Array(ef), nv: o.p.length / 3 });
+    encher(); var rasgo = null; if (f === F['portao-tunel']) { rasgo = new Uint8Array(ef.length); for (var q = 0; q < ef.length; q++) if (ef[q] === 7) rasgo[q] = limitar(quantoCorte(o.p[q * 3], o.p[q * 3 + 1]), 0, 1) * 255; } if (f.acab) K.acabar(o, f.acab);
+    return (f.geo = { p: new Float32Array(o.p), n: new Float32Array(o.n), c: new Float32Array(o.c), j: new Uint8Array(ju), e: new Uint8Array(ef), s: rasgo, nv: o.p.length / 3 });
   }
   function material() {
     var m = Malhas.material('cenario').clone(); m.name = 'malhas-historia';
     m.onBeforeCompile = function (sh) {
       for (var k in U) sh.uniforms[k] = U[k]; sh.uniforms.tempo = Palco.uniformes(null).tempo;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 marca;\nuniform mat4 uJ[ ' + MAXJ + ' ];\nuniform float uAlvo;\nuniform float uPulso;\nvarying float vBrilho;\nvarying float vEf;\nvarying vec3 vLoc;\n')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 marca;\nuniform mat4 uJ[ ' + MAXJ + ' ];\nuniform float uAlvo;\nuniform float uPulso;\nvarying float vBrilho;\nvarying float vEf;\nvarying float vRasgo;\nvarying vec3 vMundo;\nvarying vec3 vLoc;\n')
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n mat4 mJ = uJ[ int( marca.x + 0.5 ) ]; objectNormal = mat3( mJ ) * objectNormal;')
-        .replace('#include <begin_vertex>', 'vec3 transformed = ( mJ * vec4( position, 1.0 ) ).xyz; vBrilho = abs( marca.y - uAlvo ) < 0.5 ? uPulso : 0.0; vEf = marca.z; vLoc = position;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAlarme;\nuniform float tempo;\nvarying float vBrilho;\nvarying float vEf;\nvarying vec3 vLoc;\n')
-        .replace('#include <color_fragment>', '#include <color_fragment>\n if ( vEf > 4.5 ) { }\n else if ( vEf > 3.5 ) { float a = atan( vLoc.z - ' + '157.0' + ', vLoc.x - ' + '262.0' + ' ) * 26.0, r = sin( a * 3.1 + 1.7 * sin( a ) ) * 0.5 + sin( a * 7.3 + vLoc.y * 9.0 + tempo * 15.0 ) * 0.5; if ( r < -0.18 ) discard; diffuseColor.rgb *= 0.82 + 0.4 * r; }'
+        .replace('#include <begin_vertex>', 'vec3 transformed = ( mJ * vec4( position, 1.0 ) ).xyz; vBrilho = abs( marca.y - uAlvo ) < 0.5 ? uPulso : 0.0; vEf = marca.z; vRasgo = marca.w / 255.0; vMundo = transformed; vLoc = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAlarme;\nuniform float uCorte;\nuniform vec4 uPonta;\nuniform float tempo;\nvarying float vBrilho;\nvarying float vEf;\nvarying float vRasgo;\nvarying vec3 vMundo;\nvarying vec3 vLoc;\n')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n if ( vEf > 6.5 ) { if ( vRasgo > uCorte ) discard; diffuseColor.rgb = vec3( 0.012, 0.011, 0.01 ); }\n else if ( vEf > 4.5 ) { }\n else if ( vEf > 3.5 ) { float a = atan( vLoc.z - ' + '157.0' + ', vLoc.x - ' + '262.0' + ' ) * 26.0, r = sin( a * 3.1 + 1.7 * sin( a ) ) * 0.5 + sin( a * 7.3 + vLoc.y * 9.0 + tempo * 15.0 ) * 0.5; if ( r < -0.18 ) discard; diffuseColor.rgb *= 0.82 + 0.4 * r; }'
           + '\n else if ( vEf > 2.5 ) { vec2 p = vLoc.xz; float o = sin( p.x * 9.0 + tempo * 3.1 ) + sin( p.y * 11.0 - tempo * 2.6 ) + sin( ( p.x + p.y ) * 17.0 + tempo * 4.7 ); diffuseColor.rgb *= 0.86 + 0.16 * o + 0.5 * smoothstep( 1.7, 2.6, o ); }')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if ( vEf > 4.5 && vEf < 5.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 2.3 + 0.5 * sin( tempo * 7.0 + vLoc.x * 9.0 ) + 0.4 * sin( tempo * 11.3 + vLoc.y * 14.0 + vLoc.z * 5.0 ) ); else if ( vEf > 5.5 ) totalEmissiveRadiance += diffuseColor.rgb * 1.5;\n totalEmissiveRadiance += ( diffuseColor.rgb * 0.75 + vec3( 0.05, 0.042, 0.022 ) ) * vBrilho;\n if ( vEf > 0.5 && vEf < 1.5 ) totalEmissiveRadiance += vec3( 1.6, 0.62, 0.1 ) * uAlarme; else if ( vEf > 1.5 && vEf < 2.5 ) totalEmissiveRadiance += vec3( 1.4, 0.08, 0.04 ) * step( 0.86, fract( tempo * 0.55 ) );');
-    };
-    m.customProgramCacheKey = function () { return 'historia-2'; };
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if ( vEf > 4.5 && vEf < 5.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 2.3 + 0.5 * sin( tempo * 7.0 + vLoc.x * 9.0 ) + 0.4 * sin( tempo * 11.3 + vLoc.y * 14.0 + vLoc.z * 5.0 ) ); else if ( vEf > 5.5 && vEf < 6.5 ) totalEmissiveRadiance += diffuseColor.rgb * 1.5;\n totalEmissiveRadiance += ( diffuseColor.rgb * 0.75 + vec3( 0.05, 0.042, 0.022 ) ) * vBrilho;\n if ( vEf > 0.5 && vEf < 1.5 ) totalEmissiveRadiance += vec3( 1.6, 0.62, 0.1 ) * uAlarme; else if ( vEf > 1.5 && vEf < 2.5 ) totalEmissiveRadiance += vec3( 1.4, 0.08, 0.04 ) * step( 0.86, fract( tempo * 0.55 ) );'
+          + '\n if ( vEf > 6.5 ) { float q = max( uCorte - vRasgo, 0.0 ); totalEmissiveRadiance += ( vec3( 3.4, 2.3, 1.1 ) * exp( -q * 220.0 ) + vec3( 2.2, 0.5, 0.06 ) * exp( -q * 34.0 ) + vec3( 0.7, 0.05, 0.0 ) * exp( -q * 9.0 ) ) * uPonta.w; }'
+          + '\n if ( uPonta.w > 0.01 ) { vec3 d = vMundo - uPonta.xyz; float k = dot( d, d ); totalEmissiveRadiance += ( diffuseColor.rgb + 0.02 ) * vec3( 1.0, 0.5, 0.16 ) * uPonta.w * ( 5.0 * exp( -k * 40.0 ) + 0.9 * exp( -k * 1.6 ) ) * ( 0.85 + 0.15 * sin( tempo * 43.0 ) ); }');
+   };
+    m.customProgramCacheKey = function () { return 'historia-3'; };
     return m;
   }
   function criar() {
@@ -372,7 +465,7 @@ var Cenas = (function () {
       if (q.f && !c.F && window.console && console.warn) console.warn('[cenas] forma desconhecida: ' + q.f);
       S.coisas[id] = c; S.lista.push(c);
     }
-    S.pronto = true; S.relogio = 0; portaoFecha(S.coisas['portao-ponte']);
+    S.pronto = true; S.relogio = 0; portaoFecha(S.coisas['portao-ponte']); portaoDoTunel(S.coisas['portao-tunel']);
   }
   function assentar(c) { // do espaço do prédio (ou do chão) para o mundo, uma vez só
     if (c.certo) return; c.certo = true;
@@ -399,7 +492,7 @@ var Cenas = (function () {
       var x = G.p[i * 3], y = G.p[i * 3 + 1], z = G.p[i * 3 + 2], nx = G.n[i * 3], ny = G.n[i * 3 + 1], nz = G.n[i * 3 + 2], r = G.c[i * 3], g = G.c[i * 3 + 1], b = G.c[i * 3 + 2], X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14], mx = e[0] * nx + e[4] * ny + e[8] * nz, my = e[1] * nx + e[5] * ny + e[9] * nz, mz = e[2] * nx + e[6] * ny + e[10] * nz;
       if (luz) { luz.em(X, Y, Z, mx, my, mz, sala); r = (r + 0.02) * luz.r; g = (g + 0.018) * luz.g; b = (b + 0.016) * luz.b; mx = SEM_SOL[0]; my = SEM_SOL[1]; mz = SEM_SOL[2]; } // debaixo de teto a luz vem pintada, como a dos móveis
       P[o * 3] = X; P[o * 3 + 1] = Y; P[o * 3 + 2] = Z; N[o * 4] = mx * 127; N[o * 4 + 1] = my * 127; N[o * 4 + 2] = mz * 127; C[o * 3] = r; C[o * 3 + 1] = g; C[o * 3 + 2] = b;
-      Q[o * 4] = G.j[i] ? j - 1 + G.j[i] : 0; Q[o * 4 + 1] = slot; Q[o * 4 + 2] = G.e[i];
+      Q[o * 4] = G.j[i] ? j - 1 + G.j[i] : 0; Q[o * 4 + 1] = slot; Q[o * 4 + 2] = G.e[i]; Q[o * 4 + 3] = G.s ? G.s[i] : 0;
     }
     c.prox = j; if (f.mover) S.nj += f.juntas; S.nv = o; c.entrou = true;
   }
@@ -445,12 +538,28 @@ var Cenas = (function () {
     if (quer === 2) for (i = 0; i < 2; i++) { var s = i ? 1 : -1, x = s * (FOLHA + 0.2), z = FOLHA / 2; S.formas[i] = Colisao.inserirCaixa({ x: L.x + x * co + z * se, z: L.z - x * se + z * co, lx: 0.1, lz: FOLHA / 2, y: L.y - 1, altura: 3.4, rumo: L.giro + s * 0.15, tipo: 'metal' }); }
   }
 
+  // O do túnel: inteiro no vão até as folhas acabarem de abrir (estado > 0,97); depois, uma folha encostada em cada parede.
+  var TUNEL = { formas: [0, 0], quer: -1, antes: 0, sem: 0, ponta: { x: 0, y: 0, z: 0 }, q: { x: 0, y: 0 } };
+  function portaoDoTunel(c) {
+    if (!c) return; assentar(c); if (typeof Tunel !== 'undefined') Tunel.portao(c.v);
+    var quer = c.v > 0.97 ? 2 : 1, L = c.L, co = Math.cos(L.giro), se = Math.sin(L.giro), i, F2 = TUNEL.formas, q = noCorte(c.v / CORTE.fim, TUNEL.q), P = TUNEL.ponta, V = U.uPonta.value;
+    P.x = L.x + q.x * co - 0.12 * se; P.y = L.y + q.y; P.z = L.z - q.x * se - 0.12 * co; 
+    U.uCorte.value = c.v / CORTE.fim; V.x = P.x; V.y = P.y; V.z = P.z;
+    if (c.v > TUNEL.antes && c.v < CORTE.fim + 0.02) { V.w = 1; TUNEL.sem = 0; } TUNEL.antes = c.v;   // só esquenta avançando: parado, ou voltando atrás, esfria
+    if (TUNEL.quer === quer) return; TUNEL.quer = quer;
+    for (i = 0; i < 2; i++) if (F2[i]) { Colisao.remover(F2[i]); F2[i] = 0; }
+    if (quer === 1) F2[0] = Colisao.inserirCaixa({ x: L.x, z: L.z, lx: MEIO_T + 0.4, lz: 0.16, y: L.y - 1, altura: 6.6, rumo: L.giro, tipo: 'metal' });
+    else for (i = 0; i < 2; i++) { var x = (i ? 1 : -1) * (MEIO_T - 0.02), z = MEIO_T / 2; F2[i] = Colisao.inserirCaixa({ x: L.x + x * co + z * se, z: L.z - x * se + z * co, lx: 0.09, lz: MEIO_T / 2, y: L.y - 1, altura: 4.9, rumo: L.giro, tipo: 'metal' }); }
+  }
+  /** O corte parou de avançar: a brasa se apaga em dois segundos. */
+  function esfriar(dt) { var V = U.uPonta.value; if (V.w > 0) { TUNEL.sem += dt; if (TUNEL.sem > 0.2) V.w = Math.max(0, V.w - dt * 0.6); } }
+
   // ── o que os outros chamam ─────────────────────────────────────────────────────────────────
   function lugar(id) { var c = S.coisas[id]; if (!c) return null; assentar(c); return c.L; }
   function sumir(id, sim) { var c = S.coisas[id]; sim = sim !== false; if (!c || c.sumiu === sim) return; c.sumiu = sim; S.relogio = 0; }
   function estado(id, v) {
     var c = S.coisas[id]; if (!c) return; v = v < 0 ? 0 : v > 1 ? 1 : +v || 0; if (c.v === v) return; c.v = v;
-    if (id === 'sedan-alarme') U.uAlarme.value = v; else if (id === 'portao-ponte') portaoFecha(c);
+    if (id === 'sedan-alarme') U.uAlarme.value = v; else if (id === 'portao-ponte') portaoFecha(c); else if (id === 'portao-tunel') portaoDoTunel(c);
     juntas(c);
   }
   function destacar(id) { S.alvo = id || ''; U.uAlvo.value = alvoNaMalha(); }
@@ -463,7 +572,7 @@ var Cenas = (function () {
     novaPartida: limpar,
     atualizar: function (dt) {
       if (!S.pronto) return;
-      S.pulso = (S.pulso + dt * 2.6) % (2 * PI); U.uPulso.value = 0.3 + 0.3 * Math.sin(S.pulso);
+      esfriar(dt); S.pulso = (S.pulso + dt * 2.6) % (2 * PI); U.uPulso.value = 0.3 + 0.3 * Math.sin(S.pulso);
       S.relogio -= dt; if (S.relogio <= 0 && !S.fazendo) { S.relogio = 0.33; S.q = Palco.info().qualidade; ronda(); }
       if (S.fazendo) andar(false);
     },
@@ -475,7 +584,7 @@ var Cenas = (function () {
     return {
       lista: function () { return S.lista.map(function (c) { assentar(c); return { id: c.id, f: !!c.F, p: c.p, x: c.L.x, y: c.L.y, z: c.L.z, giro: c.L.giro, pronto: c.L.pronto, na: c.na, tris: c.F ? geo(c.F).nv / 3 : 0 }; }); },
       portas: function () { return S.portas; }, lugar: function (id) { var L = lugar(id); return L ? { x: L.x, y: L.y, z: L.z, giro: L.giro, pronto: L.pronto } : null; }, mesmo: function (id) { return lugar(id) === lugar(id); },
-      sumir: sumir, estado: estado, destacar: destacar, ja: function () { ronda(); andar(true); }, uso: function () { return { vertices: S.malha.geometry.drawRange.count, triangulos: S.malha.geometry.drawRange.count / 3, juntas: S.nj, refeitas: S.refeitas, pior: S.pior }; }, zerarPior: function () { S.pior = 0; },
+      sumir: sumir, estado: estado, destacar: destacar, ponta: function () { return [TUNEL.ponta.x, TUNEL.ponta.y, TUNEL.ponta.z, U.uPonta.value.w]; }, ja: function () { ronda(); andar(true); }, uso: function () { return { vertices: S.malha.geometry.drawRange.count, triangulos: S.malha.geometry.drawRange.count / 3, juntas: S.nj, refeitas: S.refeitas, pior: S.pior }; }, zerarPior: function () { S.pior = 0; },
       por: function (x, z, rumo, y) { Jogador.posicionar(x, z, rumo || 0, y); }, camera: function (v) { cam = v; },
       /** Raio contra as malhas de verdade (cenário e interior): [distância, nx, ny, nz] ou null. É como o teste sabe que o papel encosta em alguma coisa. */
       mira: function (ox, oy, oz, dx, dy, dz, max) {
@@ -489,5 +598,7 @@ var Cenas = (function () {
 
   return { lugar: lugar, sumir: sumir, estado: estado, destacar: destacar, serpentina: serpentina, palavra: palavra, traco: traco,
     // para 81-cenas-distrito.js: as mesmas ferramentas das cenas dos capítulos 1 a 3
-    oficina: { forma: forma, reg: reg, caixa: caixa, giraEm: giraEm, argola: argola, papel: papel, mais: mais, bota: bota, radio: radio, CHAO: CHAO, FERRO: FERRO, TINTA: TINTA, PANO: PANO } };
+    oficina: { forma: forma, reg: reg, caixa: caixa, giraEm: giraEm, argola: argola, papel: papel, mais: mais, bota: bota, radio: radio, CHAO: CHAO, FERRO: FERRO, TINTA: TINTA, PANO: PANO },
+    /** Onde está a brasa do corte no portão do túnel, no mundo e no estado de agora. */
+    pontaDoCorte: function (saida) { var q = saida || {}, P = TUNEL.ponta; q.x = P.x; q.y = P.y; q.z = P.z; return q; } };
 })();

@@ -87,6 +87,8 @@ var Palco = (function () {
   // força da luz mínima dos personagens   [2] lanterna: lugar, força   [3] rumo, cosseno da borda (−2 = luz em volta)
   // [4][5] e [6][7] luzes do mundo mais perto: lugar, força; cor, alcance   [8] sombra pintada (0..1), chuva, relâmpago, olho da noite
   var clima = { value: new Float32Array(36) };
+  // A galeria do túnel: [0] eixo x, z da boca sul, z da boca norte, perto?  [1] claridade que entra por cada boca, teto, resto
+  var tunel = { value: new Float32Array(8) };
   (function (c) { c[3] = 3; c[4] = c[5] = c[6] = c[7] = 1; c[32] = 1; })(clima.value);
   // Só do céu: [0] nuvem escura, estrelas  [1] nuvem clara, céu fechado  [2] serra de longe, lua  [3] serra de perto,
   // disco do sol  [4] rumo da lua  [5] raio: ângulo, desenho, força  [6] cor do disco
@@ -118,20 +120,32 @@ var Palco = (function () {
     '  return s + olhos;',
     '}',
   ].join('\n');
+  // Quanto da luz de fora chega em `m`: 1 em toda parte, menos dentro da galeria. `sol` = o sol que entra rasante pela boca sul.
+  var TUNEL_GLSL = [
+    'uniform vec4 tunel[ 2 ];',
+    'vec2 noTunel( vec3 m ) {',
+    '  if ( tunel[ 0 ].w < 0.5 || abs( m.x - tunel[ 0 ].x ) > 4.9 || m.z > tunel[ 0 ].y || m.z < tunel[ 0 ].z || m.y > tunel[ 1 ].z ) return vec2( 1.0 );',
+    '  float s = tunel[ 0 ].y - m.z, n = m.z - tunel[ 0 ].z, k = min( tunel[ 1 ].x * exp( -s * 0.1 ) + tunel[ 1 ].y * exp( -n * 0.1 ), 1.0 );',
+    '  vec3 d = nevoa[ 0 ].xyz; float t = s / max( d.z, 0.05 ), x = abs( m.x + d.x * t - tunel[ 0 ].x );',
+    '  float sol = ( 1.0 - smoothstep( 3.7, 4.1, x ) ) * ( 1.0 - smoothstep( tunel[ 1 ].z - 1.9, tunel[ 1 ].z - 1.5, m.y + d.y * t ) ) * tunel[ 1 ].x;',
+    '  return vec2( k * k * 0.9 + k * 0.1 + tunel[ 1 ].w, max( sol, smoothstep( 0.75, 1.0, k ) * step( n, s ) ) );',
+    '}',
+  ].join('\n');
   function trocarTrechos() {
     var C = THREE.ShaderChunk, L = THREE.ShaderLib;
     // Luz de perto e molhado em todo material iluminado; a luz mínima do personagem segue a hora, e o que não
     // tem luz (mancha de sangue no chão) escurece junto com o vale.
     C.lights_fragment_end += ['', '#ifdef USE_FOG',
       ' reflectedLight.directDiffuse *= 1.0 - 0.18 * clima[ 0 ].x; reflectedLight.indirectDiffuse *= 1.0 - 0.18 * clima[ 0 ].x;',
+      ' vec2 nt = noTunel( cameraPosition + vNevoa ); reflectedLight.directDiffuse *= nt.y; reflectedLight.indirectDiffuse *= nt.x; totalEmissiveRadiance *= max( nt.x, 0.15 );',
       ' vec3 dePerto = diffuseColor.rgb * luzesDePerto( cameraPosition + vNevoa, inverseTransformDirection( normal, viewMatrix ) );',
       ' reflectedLight.directDiffuse += dePerto;', '#endif'].join('\n');
     L.lambert.fragmentShader = L.lambert.fragmentShader.replace('+ totalEmissiveRadiance;', '+ totalEmissiveRadiance\n#ifdef USE_FOG\n * clima[ 1 ].w\n#endif\n;');
-    L.basic.fragmentShader = L.basic.fragmentShader.replace('vec3 outgoingLight = reflectedLight.indirectDiffuse;', 'vec3 outgoingLight = reflectedLight.indirectDiffuse;\n#ifdef USE_FOG\n outgoingLight *= clima[ 1 ].rgb + luzesDePerto( cameraPosition + vNevoa, vec3( 0.0, 1.0, 0.0 ) );\n#endif');
+    L.basic.fragmentShader = L.basic.fragmentShader.replace('vec3 outgoingLight = reflectedLight.indirectDiffuse;', 'vec3 outgoingLight = reflectedLight.indirectDiffuse;\n#ifdef USE_FOG\n outgoingLight *= clima[ 1 ].rgb * noTunel( cameraPosition + vNevoa ).x + luzesDePerto( cameraPosition + vNevoa, vec3( 0.0, 1.0, 0.0 ) );\n#endif');
     C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vNevoa;\n#endif';
     // da vista para o mundo sem inversa: vetor × matriz = transposta × vetor. É o caminho câmera → ponto.
     C.fog_vertex = '#ifdef USE_FOG\n vNevoa = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;\n#endif';
-    C.fog_pars_fragment = '#ifdef USE_FOG\n uniform float fogNear;\n uniform float fogFar;\n varying vec3 vNevoa;\n uniform vec4 clima[ 9 ];\n' + NEVOA_GLSL + '\n' + LUZES_GLSL + '\n#endif';
+    C.fog_pars_fragment = '#ifdef USE_FOG\n uniform float fogNear;\n uniform float fogFar;\n varying vec3 vNevoa;\n uniform vec4 clima[ 9 ];\n' + NEVOA_GLSL + '\n' + LUZES_GLSL + '\n' + TUNEL_GLSL + '\n#endif';
     C.fog_fragment = ['#ifdef USE_FOG', ' {', '  float nd = length( vNevoa );', // distância de verdade: girar a câmera não muda a névoa
       '  float nf = clamp( ( nd - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 );',
       '  nf = nf * ( 1.6 - 0.6 * nf );', // sobe cedo: camadas de profundidade já a meia distância
@@ -141,18 +155,18 @@ var Palco = (function () {
       '  if ( clima[ 0 ].y > 0.004 ) {', // neblina baixa: enche a baixada e deixa a copa e o telhado de fora
       '   float b = 1.0 - smoothstep( -0.5, clima[ 0 ].w, cameraPosition.y + vNevoa.y - clima[ 0 ].z );',
       '   nf = max( nf, b * clima[ 0 ].y * ( 1.0 - exp( -nd * 0.03 ) ) );', '  }',
-      '  gl_FragColor.rgb = mix( gl_FragColor.rgb, nevoaCor( vNevoa / max( nd, 0.001 ) ), nf );', ' }', '#endif'].join('\n');
+      '  gl_FragColor.rgb = mix( gl_FragColor.rgb, nevoaCor( vNevoa / max( nd, 0.001 ) ) * noTunel( cameraPosition + vNevoa ).x, nf );', ' }', '#endif'].join('\n');
     // O valor é um Float32Array: o three clona os uniforms por material, mas guarda ESTE por referência.
     for (var nome in THREE.ShaderLib) {
       var u = THREE.ShaderLib[nome].uniforms;
-      if (u && u.fogColor) { u.nevoa = nevoa; u.clima = clima; }
+      if (u && u.fogColor) { u.nevoa = nevoa; u.clima = clima; u.tunel = tunel; }
     }
   }
 
   /** Uniforms de um ShaderMaterial próprio que quer a névoa e a luz do jogo (com `fog: true`). */
   function uniformes(extra) {
     var u = {
-      fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 2 }, nevoa: nevoa, clima: clima,
+      fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 2 }, nevoa: nevoa, clima: clima, tunel: tunel,
       luzSol: luz.sol, luzCeu: luz.ceu, luzChao: luz.chao, solDir: luz.direcao, tempo: tempo,
     };
     for (var k in extra) u[k] = extra[k];
@@ -472,7 +486,7 @@ var Palco = (function () {
   return {
     direcaoSol: direcaoSol, NEVOA_GLSL: NEVOA_GLSL, LUZES_GLSL: LUZES_GLSL,
     // o clima escreve aqui (veja 53-clima.js)
-    nevoa: nevoa.value, clima: clima.value, ceuDados: ceuDados, luzes: luzes, apontar: apontar, alcance: alcance, LUZ: LUZ,
+    nevoa: nevoa.value, clima: clima.value, tunel: tunel.value, ceuDados: ceuDados, luzes: luzes, apontar: apontar, alcance: alcance, LUZ: LUZ,
     uniformes: uniformes, preparar: preparar, aoDesenhar: aoDesenhar, sombra: sombra,
     definirCeu: function (malha) { P.ceu = malha; },
     amostrar: amostrar,

@@ -16,7 +16,8 @@ var Historia = (function () {
       girando: 'Girando', enchendo: 'Enchendo', abrindo: 'Abrindo', vasculhando: 'Vasculhando',
       semPe: 'Emperrada. Um pé de cabra abre', trancada: 'Trancada', semChaveIgreja: 'Trancada. A Zilda deve ter a chave', semCracha: 'Só abre com crachá da CMC', frente: 'Trancada. Tem uma porta nos fundos', semChavePonte: 'Trancado. O posto policial fechou a ponte',
       cheia: 'Garrafas cheias: +{n}', bebeu: 'Água de antes. Você bebeu até passar', vaziaAcabou: 'A caixa secou', registro: 'Um registro fechado. Falta o outro', registros: 'A água parou. A praça está secando', portao: 'O portão da Ponte Velha está aberto',
-      alarme: 'O alarme!', solte: 'Precisa ficar girando', feito: 'Feito', cabe: 'Sua mochila está cheia', continua: 'A garagem está vazia. A história do Tião continua numa próxima versão do jogo',
+      alarme: 'O alarme!', solte: 'Precisa ficar girando', feito: 'Feito', cabe: 'Sua mochila está cheia', continua: 'A Quarentena está logo ali. A história continua numa próxima versão do jogo',
+      cortar: 'Cortar', cortando: 'Cortando', fabricar: 'Oficina', semMacarico: 'Aço soldado. Só um maçarico corta', semGas: 'Falta o cilindro de gás aqui perto', ouviram: 'O corte ecoa no vale. Eles ouviram', esfria: 'O aço está esfriando. Volte ao corte', tunel: 'O Túnel do Mirante está aberto', oficina: 'A oficina do Tião funciona: munição e peças',
       obra: 'construa no terreno (6 peças)', cama: 'faça uma cama debaixo de um telhado', quando: 'Quando der: ',
     },
     en: {
@@ -24,7 +25,8 @@ var Historia = (function () {
       girando: 'Turning', enchendo: 'Filling', abrindo: 'Opening', vasculhando: 'Searching',
       semPe: 'Stuck. A crowbar would open it', trancada: 'Locked', semChaveIgreja: 'Locked. Zilda must have the key', semCracha: 'Opens only with a CMC badge', frente: 'Locked. There is a back door', semChavePonte: 'Locked. The police post closed the bridge',
       cheia: 'Bottles filled: +{n}', bebeu: 'Water from before. You drank your fill', vaziaAcabou: 'The tank ran dry', registro: 'One valve closed. One to go', registros: 'The water stopped. The square is drying', portao: 'The Old Bridge gate is open',
-      alarme: 'The alarm!', solte: 'You have to keep turning', feito: 'Done', cabe: 'Your backpack is full', continua: 'The garage is empty. The story continues in a future version of the game',
+      alarme: 'The alarm!', solte: 'You have to keep turning', feito: 'Done', cabe: 'Your backpack is full', continua: 'The Quarantine is right there. The story continues in a future version of the game',
+      cortar: 'Cut', cortando: 'Cutting', fabricar: 'Workshop', semMacarico: 'Welded steel. Only a cutting torch works', semGas: 'The gas cylinder must be close by', ouviram: 'The cutting echoes in the valley. They heard it', esfria: 'The steel is cooling. Get back to it', tunel: 'The Mirante Tunnel is open', oficina: 'Tião\'s workshop works: ammo and parts',
       obra: 'build on the lot (6 pieces)', cama: 'make a bed under a roof', quando: 'When you can: ',
     },
     es: {
@@ -32,12 +34,13 @@ var Historia = (function () {
       girando: 'Girando', enchendo: 'Llenando', abrindo: 'Abriendo', vasculhando: 'Registrando',
       semPe: 'Atascada. Una palanca la abre', trancada: 'Cerrada', semChaveIgreja: 'Cerrada. Zilda debe de tener la llave', semCracha: 'Solo abre con credencial de la CMC', frente: 'Cerrada. Hay una puerta atrás', semChavePonte: 'Cerrado. El puesto policial cerró el puente',
       cheia: 'Botellas llenas: +{n}', bebeu: 'Agua de antes. Bebiste hasta saciarte', vaziaAcabou: 'El tanque se secó', registro: 'Una válvula cerrada. Falta la otra', registros: 'El agua se detuvo. La plaza se seca', portao: 'El portón del Puente Viejo está abierto',
-      alarme: '¡La alarma!', solte: 'Hay que seguir girando', feito: 'Hecho', cabe: 'Tu mochila está llena', continua: 'El garaje está vacío. La historia sigue en una próxima versión del juego',
+      alarme: '¡La alarma!', solte: 'Hay que seguir girando', feito: 'Hecho', cabe: 'Tu mochila está llena', continua: 'La Cuarentena está ahí mismo. La historia sigue en una próxima versión del juego',
+      cortar: 'Cortar', cortando: 'Cortando', fabricar: 'Taller', semMacarico: 'Acero soldado. Solo un soplete lo corta', semGas: 'Falta el cilindro de gas aquí cerca', ouviram: 'El corte resuena en el valle. Te oyeron', esfria: 'El acero se enfría. Vuelve al corte', tunel: 'El Túnel del Mirante está abierto', oficina: 'El taller de Tião funciona: munición y piezas',
       obra: 'construye en el terreno (6 piezas)', cama: 'haz una cama bajo techo', quando: 'Cuando puedas: ',
     },
   };
   var T = TEXTOS[IDIOMA] || TEXTOS['pt-BR'];
-  var ALCANCE = 2, ULTIMO = 3;                       // ULTIMO: o último capítulo que já se joga até o fim
+  var ALCANCE = 2, ULTIMO = 4;                       // ULTIMO: o último capítulo que já se joga até o fim
   // O que cada coisa faz: rotulo, segundos de mão ocupada, o que dá, o que pede e o barulho que faz (raio em metros).
   var COISAS = {
     'mala-comboio': { rot: 'vasculhar', faz: 'vasculhando', dura: 1.6, da: [['agua-limpa', 1], ['pano', 2]], ouve: 7 },
@@ -53,18 +56,29 @@ var Historia = (function () {
     'volante-2': { rot: 'girar', faz: 'girando', dura: 15, guarda: true, usar: fecharRegistro, ouve: 30, somVai: 'registro-gira' },
     'guiche-rodoviaria': { rot: 'vasculhar', faz: 'vasculhando', dura: 1.8, da: [['chave-do-sedan', 1], ['pilha', 2]], ouve: 7 },
     'cama-sitio': { rot: 'dormir', repete: true, usar: deitar },
+    'caixa-vermelha': { rot: 'abrir', faz: 'abrindo', dura: 1.4, da: [['chave-da-picape', 1]], ouve: 9, som: 'porta-metal' },
+    'ferramentas-do-tiao': { rot: 'pegar', da: [['chave-inglesa', 1]], fica: true },
+    'bancada-do-tiao': { rot: 'fabricar', repete: true, usar: oficina },
+    'peca-bateria': { rot: 'pegar', da: [['bateria', 1]] },
+    'peca-pneu': { rot: 'pegar', da: [['pneu', 1]] },
+    macarico: { rot: 'pegar', da: [['macarico', 1]] },
+    'armario-lab': { rot: 'abrir', faz: 'abrindo', dura: 1.6, da: [['antibiotico', 1], ['filtro-de-carvao', 1], ['kit-medico', 1], ['alcool', 2]], ouve: 8, som: 'porta-metal' },
+    'portao-tunel': { rot: 'cortar', faz: 'cortando', dura: 90, pede: 'macarico', sem: 'semMacarico', pode: temGas, guarda: true, usar: abrirTunel, ouve: 70, origem: 'macarico', somVai: 'macarico-corta', icone: 'macarico', cada: 0.9, alcance: 1.6, frente: true },
   };
+  // O corte do portão do túnel: as levas de Afogados que o barulho chama, e quanto ele aguenta parado antes de esfriar até o último terço.
+  var LEVAS = [15, 45, 75], LEVA = [6, 7, 7], ESPERA_CORTE = 8, TERCO = 30, GAS_PERTO = 7;
   // Quem espera em cada cena, até o objetivo `ate` fechar. As posições vêm de cenas.json (`bando-…`) ou daqui.
   var BANDOS = [
     { id: 'bando-vala', ate: 'c1-o4', de: 1 }, { id: 'bando-cela', ate: 'c2-o7', de: 1 }, { id: 'bando-isolamento', ate: 'c3-o2', de: 3 }, { id: 'bando-corredor', ate: 'c3-o3', de: 3 }, { id: 'bando-chafariz', ate: 'c3-o4', de: 3 },
+    { id: 'bando-tanque', ate: 'c4-o3', de: 3 }, { id: 'bando-tiao', ate: 'c4-o4', de: 3 },
   ];
   // bilhete lido → o que acontece
-  var LEU = { 15: 'radio-09', 17: 'radio-10' };
+  var LEU = { 15: 'radio-09', 17: 'radio-10', 24: 'radio-15' };
   var VOZ = { Marta: 'voz-marta', 'Tião': 'voz-tiao', 'Capitão Renan': 'voz-renan' };
 
   var H = {
     dados: null, cenas: null, ligada: true, c: 1, f: Object.create(null), b: Object.create(null), fila: [], relogio: 0, mostrado: '', alvoDe: '', calmo: 0, cartao: 0, abre: 0,
-    caixa: 12, volta: Object.create(null), alarme: 0, somAlarme: 0, andou: 0, ax: 0, az: 0, viu: '', testando: false,
+    caixa: 12, volta: Object.create(null), alarme: 0, somAlarme: 0, corte: { parado: 0, leva: 0, faisca: 0, luz: null, avisou: false }, tunel: 0, andou: 0, ax: 0, az: 0, viu: '', testando: false,
   };
   function tx(k, n) { return n === undefined ? T[k] : T[k].replace('{n}', String(n)); }
   function som(nome, vol, x, z) { if (typeof Som !== 'undefined') Som.tocar(nome, vol === undefined ? 1 : vol, x, z); }
@@ -87,18 +101,36 @@ var Historia = (function () {
     'c1-o4': function () { return perto(-690, 691, 12) || (tem('f-radio-pego') && perto(-700, 524, 30)); },      // quem deu a volta pelo mato também passou
     'c2-o7': function () { var p = Jogador.pos; return Mundo.zona(p.x, p.z) === 3 || (p.x > 4 && p.x < 80 && Math.abs(p.z - 200) < 70); },   // na outra margem, por onde for
     'c3-o5': function () { return H.andou >= 100; },
+    'c4-o2': function () { return picapeAnda() && !!H.b[22]; },
+    'c4-o6': function () { return tem('f-tunel-aberto'); },
   };
   function fechou(o) { if (CHECA[o.id]) return CHECA[o.id](); if (o.faz) return fezTudo(o); return !!o.raio && perto(o.e[0], o.e[1], o.raio); }
-  function atual() { var C = cap(H.c), i; if (C) for (i = 0; i < C.passos.length; i++) if (!tem(C.passos[i].id)) return C.passos[i]; return null; }
+  function atual() { var C = cap(H.c), i; if (C) for (i = 0; i < C.passos.length; i++) if (!C.passos[i].opc && !tem(C.passos[i].id)) return C.passos[i]; return null; }
+  // ── a picape e o gás do Tião ──
+  function picape() { var L = typeof Veiculos !== 'undefined' ? Veiculos.frota : null, i; if (L) for (i = 0; i < L.length; i++) if (L[i].id === 'picape') return L[i]; return null; }
+  function picapeAnda() { var V = picape(); return !V || !V.falta.length; }
+  function temGas(L) { if (typeof Carga === 'undefined' || (Carga.onde !== 'bracos' && Carga.longeDe(L.x, L.z) < GAS_PERTO)) return true; Hud.aviso(tx('semGas'), 3); return false; }
+  /** Para onde a marca aponta quando não é uma coisa parada da cena: a picape a consertar, o cilindro que ficou para trás. */
+  function guia(o) {
+    var V, p, L;
+    if (o.id === 'c4-o2' && feita('peca-bateria') && feita('peca-pneu') && !picapeAnda()) { V = picape(); return { x: V.x, z: V.z, txt: o.depois }; }
+    if (o.id === 'c4-o4' && H.b[24] && typeof Carga !== 'undefined' && Carga.onde) { p = Carga.pos; return { x: p.x, z: p.z }; }
+    if (o.id === 'c4-o6' && typeof Carga !== 'undefined' && Carga.onde && (L = lugar('portao-tunel'))) {
+      if (Carga.longeDe(L.x, L.z) < GAS_PERTO) return { x: L.x, z: L.z, txt: o.depois };
+      p = Carga.pos; if (Carga.onde === 'chao' || !perto(p.x, p.z, 25)) return { x: p.x, z: p.z };      // deixou para trás: primeiro o gás
+    }
+    return null;
+  }
   function concluir(id) {
     if (tem(id)) return;
     H.f[id] = 1; H.mostrado = '';
     if (id === 'c1-o2') radio('radio-02'); else if (id === 'c2-o4') { Clima.marcar(2, 2.5, false); radio('radio-05'); }
     else if (id === 'c2-o5') radio('radio-06'); else if (id === 'c2-o6') radio('radio-07'); else if (id === 'c3-o4') radio('radio-11'); else if (id === 'c3-o5') radio('radio-12');
+    if (id === 'c4-o1') Hud.aviso(tx('oficina'), 5);
     if (id === 'c1-o4') { H.alarme = 0; acender(0); }
     som('confirmar', 0.6);
     Eventos.emitir('passo-da-historia', 0, 0, 0, id);
-    var C = cap(H.c), i; for (i = 0; C && i < C.passos.length; i++) if (!tem(C.passos[i].id)) return;
+    var C = cap(H.c), i; for (i = 0; C && i < C.passos.length; i++) if (!C.passos[i].opc && !tem(C.passos[i].id)) return;
     if (C && H.c <= ULTIMO) { H.cartao = H.c; H.c++; H.calmo = 0; trancas(); }
   }
   function conferir() {
@@ -106,7 +138,8 @@ var Historia = (function () {
     for (i = 0; C && i < C.passos.length && H.c === n; i++) { o = C.passos[i]; if (!tem(o.id) && fechou(o)) concluir(o.id); }
     o = atual(); if (!o) { if (H.mostrado !== '-') { H.mostrado = '-'; Hud.objetivo(''); destacar(''); } return; }
     // de longe, a marca aponta o lugar; dentro dele, a coisa que falta
-    var alvo = '', L = null; for (i = 0; o.faz && i < o.faz.length; i++) if (!feita(o.faz[i])) { alvo = o.faz[i]; break; }
+    var alvo = '', L = null, G = guia(o); if (G) { var kg = o.id + '@' + Math.round(G.x / 4) + ',' + Math.round(G.z / 4) + (G.txt ? '+' : ''); if (kg !== H.mostrado) { H.mostrado = kg; Hud.objetivo(G.txt || o.txt, G.x, G.z); destacar(''); } return; }
+    for (i = 0; o.faz && i < o.faz.length; i++) if (!feita(o.faz[i])) { alvo = o.faz[i]; break; }
     if (o.id === 'c1-o5' && !tem('f-dormiu')) alvo = 'cama-sitio';
     if (alvo) { L = lugar(alvo); if (L && (!L.pronto || !perto(L.x, L.z, 70))) L = null; }
     var chave = o.id + (L ? ':' + alvo : ''); if (chave === H.mostrado) return; H.mostrado = chave;
@@ -130,8 +163,10 @@ var Historia = (function () {
       dx = L.x - x; dz = L.z - z; d = dx * dx + dz * dz; if (d > 12 || !serve(id)) continue;
       D = COISAS[id]; d = Math.sqrt(d); if (d > (D && D.alcance || ALCANCE) || L.y - y > 2.1 || L.y - y < -1) continue;
       if (d > 0.6 && (dx * fx + dz * fz) / d < 0.35) continue;
-      nota = d + (d > 0.6 ? 1 - (dx * fx + dz * fz) / d : 0) + (feita(id) ? 1.2 : -0.35);     // o que ainda não se viu ganha do já lido e do móvel ao lado
-      if (nota < melhor) { melhor = nota; O.id = id; O.alvo = L; O.rotulo = T[D ? D.rot : 'ler']; O.que = D && D.da && !D.dura ? 'ponto' : D && D.rot === 'dormir' ? '' : 'movel'; O.dist = Math.max(0, nota); }
+      if (D && D.frente && dx * Math.sin(L.giro) + dz * Math.cos(L.giro) < 0.15) continue;      // só pelo lado de fora
+      if (typeof Construcoes !== 'undefined' && Construcoes.dentro(L.x, L.y + 0.4, L.z) && !Construcoes.dentro(x, y + 1, z)) continue;     // pela parede não
+      nota = d + (d > 0.6 ? 1 - (dx * fx + dz * fz) / d : 0) + (feita(id) || (D && D.repete) ? 1.2 : -0.35);     // o que ainda não se viu ganha do já lido e (com a distância encurtada) do móvel ao lado
+      if (nota < melhor) { melhor = nota; O.id = id; O.alvo = L; O.rotulo = T[D ? D.rot : 'ler']; O.que = D && D.da && !D.dura ? 'ponto' : D && D.rot === 'dormir' ? '' : 'movel'; O.dist = Math.max(0, feita(id) || (D && D.repete) ? nota : nota * 0.4); }
     }
     return O.rotulo ? O : null;
   }
@@ -140,20 +175,24 @@ var Historia = (function () {
     var id = O.id, n = numeroDe(id), D = COISAS[id]; if (!id) return;
     if (n) { ler(n); return; }
     if (D.pede && Inventario.conta(D.pede) < 1) { Hud.aviso(tx(D.sem), 3); som('macaneta', 0.9, O.alvo.x, O.alvo.z); return; }
+    if (D.pode && !D.pode(O.alvo)) { som('cancelar', 0.6); return; }
     if (!D.dura) { terminar(id, D); return; }
     M.id = id; M.t = D.guarda ? H.volta[id] || 0 : 0; M.dura = D.dura; M.x = Jogador.pos.x; M.z = Jogador.pos.z; M.ouve = M.som = 0; Entrada.desligar('correr');
+    if (id === 'portao-tunel') { M.som = 0.5; document.body.classList.add('no-corte'); som('macarico-acende', 1, O.alvo.x, O.alvo.z); }
   }
-  function largar(avisa) { if (!M.id) return; if (COISAS[M.id].guarda) H.volta[M.id] = M.t; M.id = ''; Hud.progresso(-1); if (avisa) som('cancelar', 0.7); }
+  function largar(avisa) { if (!M.id) return; if (COISAS[M.id].guarda) H.volta[M.id] = M.t; if (M.id === 'portao-tunel') { H.corte.parado = 0; H.corte.avisou = false; apagar(); } M.id = ''; Hud.progresso(-1); if (avisa) som('cancelar', 0.7); }
   function andarMao(dt) {
     if (!M.id) return;
     var D = COISAS[M.id], p = Jogador.pos, dx = p.x - M.x, dz = p.z - M.z;
     if (Sobrevivencia.morto) { largar(false); return; }
     if (dx * dx + dz * dz > 0.16) { largar(true); if (D.guarda) Hud.aviso(tx('solte'), 2); return; }
     M.t += dt; M.ouve -= dt; M.som -= dt;
-    if (M.som <= 0) { M.som = 1; som(D.somVai || 'vasculhar', 0.9, p.x, p.z); }
-    if (M.ouve <= 0) { M.ouve = 0.9; Eventos.emitir('barulho', p.x, p.z, Jogador.agachado && !D.guarda ? D.ouve * 0.6 : D.ouve, 'historia'); }
+    if (M.som <= 0) { M.som = D.cada || 1; som(D.somVai || 'vasculhar', 0.9, p.x, p.z); }
+    if (M.ouve <= 0) { M.ouve = 0.9; Eventos.emitir('barulho', p.x, p.z, Jogador.agachado && !D.guarda ? D.ouve * 0.6 : D.ouve, D.origem || 'historia'); }
+    if (M.id === 'portao-tunel') { if (Entrada.acao('atirar') || Entrada.acao('mirar')) { largar(false); return; } cortar(dt); }      // quem puxa a arma larga o maçarico
+    if (D.guarda && M.id === 'portao-tunel' && typeof Cenas !== 'undefined') Cenas.estado(M.id, 0.9 * Math.min(1, M.t / D.dura)); else
     if (D.guarda && typeof Cenas !== 'undefined') Cenas.estado(M.id, Math.min(1, M.t / D.dura));
-    Hud.progresso(Math.min(1, M.t / M.dura), T[D.faz], '');
+    Hud.progresso(Math.min(1, M.t / M.dura), T[D.faz], D.icone || '');
     if (M.t < M.dura) return;
     var id = M.id; M.id = ''; Hud.progresso(-1); terminar(id, D);
   }
@@ -170,6 +209,7 @@ var Historia = (function () {
     if (D.usar && D.usar(id) === false) return;
     if (!D.repete) { H.f['x-' + id] = 1; aparencia(id); }
     if (id === 'maleta-comboio') { H.f['f-radio-pego'] = 1; radio('radio-01'); }
+    if (id === 'macarico' && !tem('f-tiao-calou')) radio('radio-14');
     conferir(); gravar();
   }
   function gravar() { if (typeof Jogo !== 'undefined' && Jogo.gravarAoSair && !H.testando) Jogo.gravarAoSair(); }
@@ -187,6 +227,29 @@ var Historia = (function () {
     H.f['x-' + id] = 1; delete H.volta[id];
     if (feita('volante-1') && feita('volante-2')) { H.f['f-registro-fechado'] = 1; H.seca = 0.001; Hud.aviso(tx('registros'), 4); } else Hud.aviso(tx('registro'), 3);
   }
+  /** Um passo de corte: faíscas e clarão no ponto em brasa, e as levas que o barulho traz. */
+  function cortar(dt) {
+    var L = lugar('portao-tunel'), K = H.corte, q = typeof Cenas !== 'undefined' && Cenas.pontaDoCorte ? Cenas.pontaDoCorte(ponta) : null, n; if (!L) return;
+    if (!q) { q = ponta; q.x = L.x; q.y = L.y + 1.5; q.z = L.z; } K.em = q;
+    var fx = Jogador.pos.x - q.x, fz = Jogador.pos.z - q.z, d = Math.sqrt(fx * fx + fz * fz) || 1; fx /= d; fz /= d;
+    K.faisca -= dt;
+    if (K.faisca <= 0) { K.faisca = 0.05; Efeitos.soltar('luz', 1, q.x + fx * 0.06, q.y, q.z + fz * 0.06, 0, 0, 0, 0, 0); Efeitos.soltar('faisca', 3, q.x + fx * 0.05, q.y, q.z + fz * 0.05, fx, 0.15, fz, 3.4, 0.9); if (Math.random() < 0.22) Efeitos.soltar('fumaca', 1, q.x + fx * 0.08, q.y, q.z + fz * 0.08, fx * 0.4, 0.8, fz * 0.4, 0.5, 0.5); }
+    while (K.leva < 3 && M.t >= LEVAS[K.leva]) {
+      n = LEVA[K.leva]; if (Clima.chuva > 0.05) n = 12;                                      // na chuva, a horda quase dobra
+      var de = [0.25, -0.6, 0.05][K.leva]; Afogados.abrirVagas(n); Afogados.levar(L.x, L.z + 6, n, de, 74, 4); if (!K.leva) Hud.aviso(tx('ouviram'), 4); som('horda-longe', 1, L.x + Math.sin(de) * 60, L.z + Math.cos(de) * 60); K.leva++;
+    }
+  }
+  var ponta = { x: 0, y: 0, z: 0 };
+  function apagar() { H.corte.faisca = 0; document.body.classList.remove('no-corte'); }
+  /** Parado, o corte espera um pouco e depois esfria até o último terço vencido. */
+  function esfriar(dt) {
+    var v = H.volta['portao-tunel'], K = H.corte, piso; if (!v || M.id === 'portao-tunel' || tem('f-tunel-aberto')) return;
+    piso = Math.floor(v / TERCO + 1e-6) * TERCO; K.parado += dt; if (K.parado < ESPERA_CORTE || v <= piso) return;
+    if (!K.avisou) { K.avisou = true; if (v - piso > 2 && perto(lugar('portao-tunel').x, lugar('portao-tunel').z, 60)) Hud.aviso(tx('esfria'), 3); }
+    v = Math.max(piso, v - dt * 1.5); H.volta['portao-tunel'] = v; if (typeof Cenas !== 'undefined') Cenas.estado('portao-tunel', 0.9 * v / COISAS['portao-tunel'].dura);
+  }
+  function abrirTunel(id) { delete H.volta[id]; H.f['f-tunel-aberto'] = 1; H.tunel = 0.001; apagar(); som('tunel-cai', 1, Jogador.pos.x, Jogador.pos.z); Eventos.emitir('barulho', Jogador.pos.x, Jogador.pos.z, 80, 'macarico'); Hud.aviso(tx('tunel'), 4); }
+  function oficina() { Jogo.abrirMochila({ fabricar: 'bancada-mecanica' }); return false; }
   function deitar() {
     var L = lugar('cama-sitio'); if (!L || typeof Estruturas === 'undefined') return false;
     Estruturas.deitarEm({ x: L.x, y: L.y, z: L.z, rumo: L.giro }, !tem('f-dormiu')); return false;
@@ -195,7 +258,8 @@ var Historia = (function () {
   function aparencia(id) {
     if (typeof Cenas === 'undefined') return; var D = COISAS[id]; if (!D) return;
     if (id === 'maleta-comboio') Cenas.sumir('radio-de-pilha', feita(id)); else if (id === 'guiche-rodoviaria') Cenas.sumir('chave-do-sedan', feita(id));
-    if (D.rot === 'pegar') Cenas.sumir(id, feita(id)); else if (!D.repete) Cenas.estado(id, feita(id) ? 1 : H.volta[id] ? H.volta[id] / D.dura : 0);
+    if (id === 'portao-tunel') { Cenas.estado(id, feita(id) ? 1 : 0.9 * (H.volta[id] || 0) / D.dura); return; }
+    if (D.rot === 'pegar' && !D.fica) Cenas.sumir(id, feita(id)); else if (!D.repete) Cenas.estado(id, feita(id) ? 1 : H.volta[id] ? H.volta[id] / D.dura : 0);
   }
   function arrumarCenas() {
     if (typeof Cenas === 'undefined') return;
@@ -215,13 +279,13 @@ var Historia = (function () {
   function abrirDiario() {
     if (!H.ligada || typeof Diario === 'undefined' || !H.dados) return false;
     var C = cap(H.c) || cap(H.dados.capitulos.length), a = atual(), objs = [], bils = [], rads = [], k;
-    C.passos.forEach(function (o) { objs.push({ txt: o.txt, feito: tem(o.id), atual: !!a && a.id === o.id }); });
+    C.passos.forEach(function (o) { objs.push({ txt: (o.opc ? tx('quando') + o.txt.charAt(0).toLowerCase() + o.txt.slice(1) : o.txt), feito: tem(o.id), atual: !!a && a.id === o.id }); });
     if (typeof Base !== 'undefined' && H.c > 1) { // a base não segura a história, mas o diário lembra dela
       var n = 0; for (k = 0; k < Base.lotes.length; k++) n += Base.pecas(k).length;
       objs.push({ txt: tx('quando') + T.obra, feito: n >= 6, atual: false }, { txt: tx('quando') + T.cama, feito: !!(typeof Estruturas !== 'undefined' && Estruturas.cama), atual: false });
     }
     H.dados.bilhetes.forEach(function (B) { if (B.cap > ULTIMO && !H.b[B.n]) return; bils.push(H.b[B.n] ? { n: B.n, titulo: B.titulo, lugar: B.lugar, papel: B.papel, texto: B.txt, assina: B.assina } : null); });
-    for (k = 1; k <= 23; k++) { var id = 'radio-' + (k < 10 ? '0' : '') + k, r = H.dados.radios[id]; if (k !== 22 && (tem(id) || k <= 12)) rads.push(tem(id) ? { quem: r.quem, texto: r.txt } : null); }
+    for (k = 1; k <= 23; k++) { var id = 'radio-' + (k < 10 ? '0' : '') + k, r = H.dados.radios[id]; if (k !== 22 && (tem(id) || k <= 15 || k === 23)) rads.push(tem(id) ? { quem: r.quem, texto: r.txt } : null); }
     Jogo.abrirFolha({
       abre: function (fim) { Diario.abrir({ capitulo: C.n, titulo: C.titulo, objetivos: objs, bilhetes: bils, radios: rads, fim: fim }); },
       botao: function (b) { if (typeof Leitura !== 'undefined' && Leitura.aberta) Leitura.botao(b, true); else Diario.botao(b, true); }, some: function () { if (typeof Leitura !== 'undefined' && Leitura.aberta) Leitura.fechar(); Diario.fechar(); },
@@ -252,6 +316,7 @@ var Historia = (function () {
       + '#no-ar b{display:flex;align-items:center;gap:7px;font-size:max(12px,12.5px*var(--k));line-height:1.1;letter-spacing:.06em;text-transform:uppercase;color:var(--voz,#d9b36a)}#no-ar b i{display:inline-flex;gap:2px;align-items:flex-end;height:10px}'
       + '#no-ar b i u{width:2px;height:100%;background:currentColor;transform-origin:50% 100%;transform:scaleY(.25)}#no-ar p{margin:calc(3px*var(--k)) 0 0;font-size:max(14px,15.5px*var(--k));line-height:1.28;font-weight:600;color:var(--creme);min-height:2.56em;text-wrap:pretty}#no-ar p span{opacity:0}'
       + 'body.radio-no-ar #aviso{top:calc(146px*var(--k))}body.radio-no-ar #regiao-placa{top:calc(176px*var(--k))}body.radio-no-ar #objetivo{opacity:0}body.parado #no-ar{visibility:hidden}'
+      + 'body.no-corte #ocupado{top:calc(118px*var(--k));transform:scale(.74)}body.no-corte.radio-no-ar #ocupado{top:calc(196px*var(--k))}'          // no corte, a brasa fica à vista
       + '#abertura{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#ece5cf;font-family:var(--letra);pointer-events:none;background:#060a09}'
       + '#abertura.on{display:flex;animation:abre-cap 5.2s ease-in-out forwards}#abertura small{font-size:15px;letter-spacing:.32em;text-indent:.32em;text-transform:uppercase;color:#d9b36a}#abertura strong{font-size:clamp(34px,11vh,58px);line-height:1.05;font-weight:800;text-transform:uppercase;letter-spacing:.02em;margin:10px 0 12px}'
       + '#abertura hr{width:210px;height:9px;border:0;margin:0;background:radial-gradient(ellipse at 50% 0,rgba(143,192,182,.85),transparent 68%)}@keyframes abre-cap{0%{opacity:1;background:#060a09}30%{opacity:1;background:#060a09}62%{opacity:1;background:rgba(6,10,9,.25)}100%{opacity:0;background:rgba(6,10,9,0)}}'
@@ -366,6 +431,7 @@ var Historia = (function () {
     if (!H.ligada || !H.dados) return;
     if (id === 3) radio('radio-08');
     if (id === 4 && H.c >= 4) radio('radio-13');
+    if (id === 5 && H.c >= 5) radio('radio-16');
   });
 
   // ── o sistema ──────────────────────────────────────────────────────────────────────────────
@@ -373,7 +439,8 @@ var Historia = (function () {
     if (!H.ligada || !H.dados) return;
     if (F.fimAbertura > 0) { F.fimAbertura -= dt; if (F.fimAbertura <= 0) F.abertura.classList.remove('on'); }
     if (H.abre) { abertura(H.abre); H.abre = 0; }
-    andarMao(dt); andarRadio(dt); andarAlarme(dt);
+    andarMao(dt); andarRadio(dt); andarAlarme(dt); esfriar(dt);
+    if (H.tunel > 0 && H.tunel < 1) { H.tunel = Math.min(1, H.tunel + dt / 2.2); if (typeof Cenas !== 'undefined') Cenas.estado('portao-tunel', 0.9 + 0.1 * H.tunel); }
     if (H.portao > 0 && H.portao < 1) { H.portao = Math.min(1, H.portao + dt / 1.8); if (typeof Cenas !== 'undefined') Cenas.estado('portao-ponte', H.portao); }
     if (H.seca > 0 && H.seca < 1) { H.seca = Math.min(1, H.seca + dt / 6); if (typeof Cenas !== 'undefined') Cenas.estado('chafariz', 1 - H.seca); }
     H.relogio -= dt; if (H.relogio > 0) return; H.relogio = 0.4;
@@ -383,7 +450,8 @@ var Historia = (function () {
     }
     if (H.c === 1 && !tem('c1-o4') && tem('f-radio-pego') && lugar('sedan-alarme') && perto(lugar('sedan-alarme').x, lugar('sedan-alarme').z, 40)) radio('radio-03');
     if (H.c === 1 && perto(-700, 520, 26)) radio('radio-04');
-    if (H.c === 4 && !tem('c4-chegou') && perto(566, 802, 26)) { H.f['c4-chegou'] = 1; Hud.aviso(tx('continua'), 7); }
+    if (H.c >= 4 && !tem('f-picape') && picape() && picapeAnda()) { H.f['f-picape'] = 1; if (!tem('f-tiao-calou')) radio('radio-23'); }
+    if (H.c > ULTIMO && !tem('fim-por-ora') && lugar('barreira-quarentena') && perto(lugar('barreira-quarentena').x, lugar('barreira-quarentena').z, 16)) { H.f['fim-por-ora'] = 1; Hud.aviso(tx('continua'), 7); }
     if (tem('c2-o4') && !tem('f-primeira-chuva')) { // a chuva da história: vale também para quem dormiu por cima dela; quem morreu antes ganha outra
       var ch = Clima.marcada; if (!ch) Clima.marcar(2, 2.5, false); else if (Jogo.relogio.dia * 24 + Jogo.relogio.hora > ch.ate + 0.1) H.f['f-primeira-chuva'] = 1;
     }
@@ -393,8 +461,9 @@ var Historia = (function () {
   }
   function zerar(ligada) {
     largar(false); calar(); if (F.abertura) F.abertura.classList.remove('on'); if (F.virada) F.virada.classList.remove('on');
-    H.ligada = ligada; H.c = 1; H.f = Object.create(null); H.b = Object.create(null); H.fila = []; H.mostrado = ''; H.relogio = 0; H.cartao = 0; H.abre = 0; H.caixa = 12; H.volta = Object.create(null); H.portao = 0; H.seca = 0; H.viu = ''; H.alarme = 0; H.andou = 0; H.ax = H.az = 0; F.quieto = 0; F.fimAbertura = 0;
-    BANDOS.forEach(function (B) { B.posto = false; }); trancas(); arrumarCenas(); if (!ligada) { Hud.objetivo(''); Clima.segurar(false); if (typeof Cenas !== 'undefined') Cenas.estado('portao-ponte', 1); }
+    H.ligada = ligada; H.c = 1; H.f = Object.create(null); H.b = Object.create(null); H.fila = []; H.mostrado = ''; H.relogio = 0; H.cartao = 0; H.abre = 0; H.caixa = 12; H.volta = Object.create(null); H.portao = 0; H.seca = 0; H.viu = ''; H.alarme = 0; H.tunel = 0; H.corte.leva = 0; H.corte.parado = 0; H.corte.em = null; H.andou = 0; H.ax = H.az = 0; F.quieto = 0; F.fimAbertura = 0;
+    BANDOS.forEach(function (B) { B.posto = false; }); trancas(); arrumarCenas(); if (!ligada) { Hud.objetivo(''); Clima.segurar(false); if (typeof Cenas !== 'undefined') { Cenas.estado('portao-ponte', 1); Cenas.estado('portao-tunel', 1); } }
+    if (typeof Carga !== 'undefined') Carga.ligar(ligada);
   }
   function lista(d) { return Array.isArray(d) ? d : []; }
   Sistemas.registrar({
@@ -411,7 +480,7 @@ var Historia = (function () {
       if (H.ligada) { Armas.desarmar(); H.abre = 1; }
     },
     atualizar: atualizar,
-    salvar: function () { return H.ligada ? { c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), q: H.fila.slice(0, 6), a: H.caixa } : undefined; },
+    salvar: function () { return H.ligada ? { c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), q: H.fila.slice(0, 6), a: H.caixa, t: Math.floor((H.volta['portao-tunel'] || 0) / TERCO) } : undefined; },
     carregar: function (d) {
       if (!H.ligada) return;
       H.abre = 0;
@@ -423,19 +492,26 @@ var Historia = (function () {
       lista(d.f).forEach(function (k) { if (typeof k === 'string' && /^[a-z0-9-]{2,40}$/.test(k)) H.f[k] = 1; });
       lista(d.b).forEach(function (n) { if (Number.isInteger(n) && n >= 1 && n <= 33) H.b[n] = 1; });
       H.fila = lista(d.q).filter(function (k) { return typeof k === 'string' && /^radio-\d\d$/.test(k); }); H.caixa = Number.isFinite(d.a) ? limitar(d.a, 0, 12) : 12;
+      if (d.t === 1 || d.t === 2) { H.volta['portao-tunel'] = d.t * TERCO; H.corte.leva = d.t; } H.tunel = tem('f-tunel-aberto') ? 1 : 0;
+      if (tem('c4-chegou')) delete H.f['c4-chegou'];                            // marca da versão em que a história parava aqui
       H.portao = tem('f-ponte-aberta') ? 1 : 0; H.seca = tem('f-registro-fechado') ? 1 : 0; arrumarCenas(); if (typeof Cenas !== 'undefined') Cenas.estado('portao-ponte', H.portao);
     },
   });
 
-  var RETORNOS = { 2: [-700, 526], 3: [24, 200], 4: [121, 180] };
+  var RETORNOS = { 2: [-700, 526], 3: [24, 200], 4: [121, 180], 5: [470, -100] }, GARAGEM = [560, 816];
+  Eventos.ouvir('carga', function (x, z, n, que) { if (H.ligada && que === 'pegou' && !feita('cilindro-de-gas')) { H.f['x-cilindro-de-gas'] = 1; H.relogio = 0; } });
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.historia = {
-    estado: function () { var a = atual(); return { ligada: H.ligada, c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), fila: H.fila.slice(), toca: F.id, passo: a ? a.id : '', mostrado: H.mostrado, mao: M.id, cartao: H.cartao, alarme: H.alarme, caixa: H.caixa }; },
+    estado: function () { var a = atual(); return { ligada: H.ligada, c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), fila: H.fila.slice(), toca: F.id, passo: a ? a.id : '', mostrado: H.mostrado, mao: M.id, cartao: H.cartao, alarme: H.alarme, caixa: H.caixa, corte: H.volta['portao-tunel'] || 0 }; },
     ler: ler, usar: function (id) { terminar(id, COISAS[id]); }, concluir: concluir, por: function (k) { H.f[k] = 1; }, capitulo: function (n) { H.c = n; H.mostrado = ''; trancas(); arrumarCenas(); }, radio: radio, adiantar: adiantar, partir: partir, dados: function () { return H.dados; },
     lugar: lugar, feita: feita, portas: function () { return H.portas; }, diario: abrirDiario, oferta: function () { var y = Jogador.yaw, o = oferecer(Jogador.pos.x, Jogador.pos.y, Jogador.pos.z, -Math.sin(y), -Math.cos(y)); return o ? { id: o.id, rotulo: o.rotulo } : null; }, virada: virada, abertura: abertura, calar: function () { H.fila = []; calar(); }, bandos: function () { return BANDOS.map(function (B) { return [B.id, !!B.posto]; }); }, coisas: function () { return Object.keys(COISAS); },
   };
   return {
     get capitulo() { return H.ligada ? H.c : 6; }, get ligada() { return H.ligada; }, tem: tem, abrirDiario: abrirDiario,
-    get retorno() { return H.ligada ? RETORNOS[Math.min(4, H.c)] || null : null; },
+    get retorno() { return !H.ligada ? null : H.c === 4 && tem('c4-o1') ? GARAGEM : RETORNOS[Math.min(5, H.c)] || null; },
+    /** Maçarico na mão: o Jogador faz o gesto e a arma some. */
+    get cortando() { return M.id === 'portao-tunel'; }, get corteEm() { return H.corte.em || null; },
+    /** A oficina do Tião vale como bancada mecânica (com gerador) para quem está nela. */
+    bancadaPerto: function (x, z) { var L = H.ligada ? lugar('bancada-do-tiao') : null; return !!L && L.pronto && (L.x - x) * (L.x - x) + (L.z - z) * (L.z - z) < 9; },
     /** Com o registro geral fechado, a cidade tem menos Afogados (não há mais água parada que os junte). */
     densidade: function (x, z) { return H.ligada && tem('f-registro-fechado') && Mundo.zona(x, z) === 3 ? 0.55 : 1; },
   };

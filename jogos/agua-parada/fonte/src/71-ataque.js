@@ -21,7 +21,7 @@ var Ataque = (function () {
   // por dificuldade: chance do ataque na chuva e na tempestade
   var CHANCE = { leve: [0.25, 0.5], normal: [0.5, 1], dura: [0.75, 1] };
   var PERIGOSA = [0, 0, 1, 1, 1, 1, 1];                    // zonas de perigo médio para cima (ordem de `Mundo.zona`)
-  var CALADO = { passo: 1, motor: 1, gerador: 1, 'batida-na-base': 1, sirene: 1, trovao: 1, porta: 1 };   // não somam na pressão
+  var CALADO = { passo: 1, motor: 1, gerador: 1, 'batida-na-base': 1, sirene: 1, trovao: 1, porta: 1, macarico: 1 };   // não somam na pressão
 
   // ataque
   var A = { estado: '', t: 0, lote: -1, onda: 0, total: 0, feitos: 0, lados: 0, rumos: [0, 0, 0], fora: 0, x: 0, z: 0, noite: -1, graca: -1, cama: false, hora: -1, mira: 0, medindo: -1, grito: 0 };

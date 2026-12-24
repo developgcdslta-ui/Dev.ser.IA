@@ -290,6 +290,9 @@ Mesmas peças da 4.8. Coisas novas em `cenas.json` e o que `Cenas.estado(id, v)`
 | `barreira-quarentena` | saída norte | só lugar |
 
 `86-carga.js`: `Carga` é o cilindro de gás, que não cabe na mochila. Fica no chão, nos braços (1,5 m/s, sem arma) ou na carga da picape. `Carga.onde` ('chao' | 'bracos' | 'picape'), `Carga.pos`, `Carga.por(x, y, z, rumo)`, `Carga.ligar(sim)`.
+Com o cilindro nos braços, quem muda de comportamento lê `Carga.nosBracos`: `Jogador` (velocidade, gesto `carregar`, só aceita interação com `carga: true` ou porta) e `Armas` (guarda a arma). O botão de ataque larga o cilindro. O evento `carga` traz `pegou`, `largou` ou `picape`.
+O corte: `Historia.cortando`, `Historia.corteEm` (o ponto em brasa, de `Cenas.pontaDoCorte`). Progresso em segundos (0 a 90) em `H.volta['portao-tunel']`; parado por mais de 8 s, esfria até o último terço; o save guarda só o terço (`t`). As levas entram aos 15, 45 e 75 s (6, 7 e 7; na chuva, 12 cada). `88-macarico.js` só desenha a tocha.
+Em `COISAS`: `fica` (pegou, mas a coisa continua na parede), `pode(L)` (condição extra), `origem` e `cada` (barulho e som do que demora), `frente` (só pelo lado de fora), `icone`. Em `capitulos.json`: `depois` (texto quando muda o que falta) e `opc` (não segura o capítulo; no diário vira "Quando der").
 O túnel é `87-tunel.js` (`Tunel`): o Morro do Mirante no relevo (`Mundo.chao` chama `Tunel.relevo(x, z, y)`), a galeria, a colisão dela e a luz de dentro (`Tunel.dentro(x, z)` de 0 a 1).
 
 ## 5. Entrada: ações, não botões

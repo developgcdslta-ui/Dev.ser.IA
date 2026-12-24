@@ -370,6 +370,7 @@ var Estruturas = (function () {
     perto.fogueira = perto.bancada = perto['bancada-mecanica'] = perto.gerador = false; var i, V, r, b = B(), lote = b && E.vivas.length ? b.loteEm(x, z) : -1;
     for (i = 0; i < E.vivas.length; i++) { V = E.vivas[i]; r = DUAS[V.id] ? BANCADA + 1 : BANCADA; if (V.id === 'gerador' || perto[V.id] === undefined || dist2(V, x, z) > r * r) continue; if (V.id !== 'fogueira' || D(V).a) { perto[V.id] = true; if (lote < 0) lote = V.p.lote; } }
     for (i = 0; i < E.vivas.length; i++) { V = E.vivas[i]; if (V.id === 'gerador' && V.p.lote === lote && D(V).a) perto.gerador = true; }
+    if (typeof Historia !== 'undefined' && Historia.bancadaPerto && Historia.bancadaPerto(x, z)) perto['bancada-mecanica'] = true;
     return perto;
   }
   function baus(lote) { return E.vivas.filter(function (V) { return V.id === 'bau' && V.p.lote === lote; }).map(function (V) { if (!Array.isArray(D(V).i)) D(V).i = []; return V.p; }); }

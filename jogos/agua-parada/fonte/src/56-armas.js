@@ -307,6 +307,7 @@ var Armas = (function () {
   }
 
   // ── um passo ─────────────────────────────────────────────────────────────────────────────
+  function carregando() { return (typeof Carga !== 'undefined' && Carga.nosBracos) || (typeof Historia !== 'undefined' && Historia.cortando); }   // as mãos no cilindro de gás ou no maçarico
   function atualizar(dt) {
     A.disparou += dt;
     if (A.disparou > 0.4) A.rajada = 0;
@@ -316,7 +317,7 @@ var Armas = (function () {
       if (!A.trocou && A.troca <= SOBE) { porNaMao(A.trocaVaga); A.trocou = true; }
       if (A.troca <= 0) A.troca = 0;
     }
-    if (morto()) { cancelarRecarga(); G.fase = 0; A.mirando = false; Entrada.desligar('mirar'); A.mira = misturar(A.mira, 0, suave(12, dt)); A.guarda = 0; mostrarMira(); animar(dt); arrumarJa(); return; }
+    if (morto() || carregando()) { cancelarRecarga(); G.fase = 0; A.mirando = false; Entrada.desligar('mirar'); A.mira = misturar(A.mira, 0, suave(12, dt)); A.guarda = 0; mostrarMira(); animar(dt); arrumarJa(); return; }
     if (Entrada.apertou('trocar-arma')) trocar(1);
     if (Entrada.apertou('arma-anterior')) trocar(-1);
     if (Entrada.apertou('atalho-1')) equiparVaga(0);
@@ -728,7 +729,7 @@ var Armas = (function () {
     var M = vista.malha, L = vista.esquerda, V = vista.movel, X = vista.extra, p = vista.p, c = vista.geo, primeira = Jogador.cam === 1 && !vitrine;
     vista.primeira = primeira;
     if (primeira) {
-      var some = vista.luneta, direita = vista.puxa > 0.02 && c.so, P = vista.info.movel;
+      var some = vista.luneta || carregando(), direita = vista.puxa > 0.02 && c.so, P = vista.info.movel;
       M.material = vista.material; M.onBeforeRender = antes; M.onAfterRender = longe;
       M.geometry = direita ? c.so : vista.penteAqui && !vista.penteFora ? c.com : c.sem;
       M.visible = !some; L.visible = !some && !!c.esquerda; V.visible = !some && !!c.movel;
@@ -744,7 +745,7 @@ var Armas = (function () {
       if (c.movel) { V.geometry = c.movel; matrizMovel(_n); V.matrix.multiplyMatrices(M.matrix, _n); V.matrixWorldNeedsUpdate = true; }
       X.visible = false;
       if (vista.info.maoD === 'direitaCabo') {                                            // antebraço: do punho até o cotovelo, que quase não sai do lugar
-        X.visible = true; X.geometry = vista.maos.manga;
+        X.visible = !some; X.geometry = vista.maos.manga;
         _v.set(PUNHO_D[0], PUNHO_D[1], PUNHO_D[2]).applyMatrix4(_n); _p1.copy(_v);
         _v.set(_v.x - (0.4 + (p[0] - 0.27) * 0.45), _v.y - (-0.5 + (p[1] + 0.25) * 0.3), _v.z - 0.06).negate();
         _q1.setFromUnitVectors(EIXO_Z, _v.normalize()); X.matrix.multiplyMatrices(_m, _w.compose(_p1, _q1, UM)); X.matrixWorldNeedsUpdate = true;

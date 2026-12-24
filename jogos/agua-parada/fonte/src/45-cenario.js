@@ -16,7 +16,7 @@ var Cenario = (function () {
   var CHEIA = { y: 1.3, ret: [-640, -230, 100, 420] }, LAMA = [0.205, 0.145, 0.073];
   // Coisa miúda e quintal somem de vez a partir daqui (m): na tela são dois ou três pontos no meio da névoa.
   var SOME = { alta: [999, 95, 140], media: [999, 60, 85], baixa: [120, 34, 44] }; // [o resto, miúdo, quintal]
-  var MIUDO = { papeis: 1, roupas: 1, mala: 1, brinquedo: 1, galoes: 1, cone: 1, fita: 1, lixeira: 1, cadeira: 1, colchao: 1, 'caixa-cmc': 1, caixote: 1, barril: 1, pneus: 1, carrinho: 1, 'banco-praca': 1, cocho: 1, cupinzeiro: 1, bicicleta: 1, orelhao: 1, varal: 1, solto: 1, quintal: 2,
+  var MIUDO = { 'garrafas-em-fila': 1, 'portas-do-sedan': 1, papeis: 1, roupas: 1, mala: 1, brinquedo: 1, galoes: 1, cone: 1, fita: 1, lixeira: 1, cadeira: 1, colchao: 1, 'caixa-cmc': 1, caixote: 1, barril: 1, pneus: 1, carrinho: 1, 'banco-praca': 1, cocho: 1, cupinzeiro: 1, bicicleta: 1, orelhao: 1, varal: 1, solto: 1, quintal: 2,
     'placa-esquina': 1, 'placa-pare': 1, floreira: 1, 'banco-concreto': 1, 'lixo-ensacado': 1, 'bone-na-cerca': 1, 'tampa-poco': 1, colchonetes: 1, 'malas-fila': 1, 'banco-de-onibus': 1, 'carrinho-mercado': 1, 'mesa-bar': 1, 'grade-isolamento': 1, palete: 1, bobina: 1, 'sacos-cimento': 1 };
   var C = { obras: [], tardias: [], fila: [], urbanas: [], postes: [], porPedaco: null, relogio: 0, pior: 0, detalhe: 36, verDentro: 16, proprias: Object.create(null), leves: Object.create(null), recips: [], abertos: Object.create(null), sujas: [], trocaPior: 0, aperto: 1, forca: null, some: SOME.media };
   /** Altura (y do mundo) da marca d'água em (x, z), ou null onde a cheia não chegou. */
@@ -437,7 +437,7 @@ var Cenario = (function () {
     if (o.novo) op.agua = null; // chegou depois da cheia
     if (em) { mp.set(o.x, y - 0.06, o.z); mq.setFromAxisAngle(EY, o.rumo); me.set(e, e, e); mb.compose(mp, mq, me); }
     else { // acompanha a inclinação do chão
-      Mundo.normal(o.x, o.z, saidaN);
+      Mundo.normal(o.x, o.z, saidaN); if (typeof Tunel !== 'undefined' && Tunel.coberto(o.x, y, o.z)) { saidaN.x = saidaN.z = 0; saidaN.y = 1; } // na galeria o normal seria o do morro
       var fx = Math.sin(o.rumo), fz = Math.cos(o.rumo), fy = -(saidaN.x * fx + saidaN.z * fz) / saidaN.y, l = Math.sqrt(1 + fy * fy); fx /= l; fy /= l; fz /= l;
       var rx = saidaN.y * fz - saidaN.z * fy, ry = saidaN.z * fx - saidaN.x * fz, rz = saidaN.x * fy - saidaN.y * fx, sobe = SEM_CORPO[o.id] ? 0.045 : -0.02; // o asfalto fica 4,5 cm acima do terreno
       mb.set(rx * e, saidaN.x * e, fx * e, o.x, ry * e, saidaN.y * e, fy * e, y + sobe, rz * e, saidaN.z * e, fz * e, o.z, 0, 0, 0, 1);
