@@ -70,11 +70,13 @@ await pg(() => {
 // ── prédios assentados ──────────────────────────────────────────────────────────────────────
 {
   const r = await pg(() => {
-    const T = window.__PULSY_TEST__, l = T.predios.lista(); let pior = 0, quem = '', estrada = 0;
-    for (const p of l) { const c = window.altura(p.x, p.z); for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const [x, z] = window.mundo(p, p.hx * i / 4, p.hz * j / 4); const d = Math.abs(window.altura(x, z) - c); if (d > pior) { pior = d; quem = p.id; } if (T.estradas.ocupa(x, z, 0)) estrada++; } }
+    const T = window.__PULSY_TEST__, h = T.estradas.terreno, l = T.predios.lista(); let pior = -9, quem = '', estrada = 0;
+    // o chão DESENHADO (células de 4 m) nunca passa do piso, e nenhum prédio pisa na estrada
+    const malha = (x, z) => { const i = Math.floor(x / 4), j = Math.floor(z / 4), u = x / 4 - i, v = z / 4 - j, a = h(i * 4, j * 4), b = h(i * 4 + 4, j * 4), c = h(i * 4, j * 4 + 4), d = h(i * 4 + 4, j * 4 + 4); return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); };
+    for (const p of l) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const [x, z] = window.mundo(p, (p.hx - 0.1) * i / 4, (p.hz - 0.1) * j / 4), d = malha(x, z) - p.piso; if (d > pior) { pior = d; quem = p.id; } if (T.estradas.ocupa(x, z, 0)) estrada++; }
     return { n: l.length, pior, quem, estrada };
   });
-  conferir(r.n === 28 && r.pior < 0.001, `terreno nivelado sob os ${r.n} prédios`, r);
+  conferir(r.n >= 190 && r.pior < 0.07 && r.estrada === 0, `o chão não entra em nenhum dos ${r.n} prédios`, r);
   conferir(r.estrada === 0, 'nenhum prédio pisa em estrada', r);
 }
 

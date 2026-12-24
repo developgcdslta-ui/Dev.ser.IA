@@ -432,6 +432,8 @@ Cidade em grade de 3 avenidas por 3 ruas, com quadras de 120 a 180 m. Sobrados c
 | `eta-santa-aurora` | Estação de tratamento de água | `(76, 330)` | `galpao` | 1 | `saque-industrial` | 4 | Borda oeste da cidade, a 75 m do rio. Registro geral da rede de água |
 | `bombeiros` | Quartel dos bombeiros | `(440, -90)` | `oficina` | 1 | `saque-ferramenta` | 3 | Ferramentas pesadas. Fica no caminho do túnel |
 
+> **Como foi montada (0.6.0).** As posições da tabela são as do plano; as da montagem estão em `gerador-do-mapa/cidades.py` (o hospital, por exemplo, ficou em (222, -27), virado para a rua). Os marcos têm lugar marcado e o resto da rua é preenchido encostando prédio em prédio: uns em que se entra (`predios`), outros fechados (`cascas`), que só têm fachada, volume e colisão.
+
 ### 4.4 `industrial` · Distrito Industrial
 Galpões grandes, pátios de asfalto e cercas de tela, tudo da CMC ou a serviço dela. Espaços abertos e longos, bons para arma de longo alcance e ruins para se esconder. É onde estão os materiais de construção em volume, a picape e o combustível com mais reserva. O rio passa a oeste, perto o bastante para a chuva encher o lugar de `inchado`.
 
@@ -450,6 +452,8 @@ Galpões grandes, pátios de asfalto e cercas de tela, tudo da CMC ou a serviço
 | `garagem-da-frota` | Garagem da frota | `(560, 800)` | `oficina` | 1 | `saque-oficina` | 3 | Picape. Peças de veículo |
 | `posto-do-distrito` | Posto do Distrito | `(480, 724)` | `posto` | 1 | `saque-posto` | 3 | Bomba de combustível com mais reserva |
 | `ferro-velho` | Ferro-velho | `(760, 830)` | única (pátio de sucata) + `oficina` | 1 | `saque-sucata` | 3 | Metal e peças para a base |
+
+> **Como foi montado (0.6.0).** Os lugares finais estão em `gerador-do-mapa/cidades.py`: a usina são três galpões lado a lado em z = 588, com a chaminé em (722, 566), os silos e a esteira atrás, e o pátio cercado na frente.
 
 ### 4.5 `quarentena` · Zona de Quarentena
 Acampamento militar montado num planalto atrás do Morro do Mirante. Fileiras de tendas, contêineres de carga, cercas duplas, torres de luz apagadas. Só se entra pelo túnel. O saque é o melhor do jogo (armas, munição, remédio), guardado por `blindado`. As cercas formam corredores: fugir exige conhecer os portões.

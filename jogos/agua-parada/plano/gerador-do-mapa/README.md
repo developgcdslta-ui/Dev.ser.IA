@@ -21,3 +21,15 @@ pista; o sedã da ponta do comboio fica em (-712, 699).
 `chao` é a lista do que se pinta ou se aplaina no chão (`CHAO`): `[x, z, meia largura, meio comprimento,
 giro em graus, tipo]`, com tipo 0 = calçada, 1 = patamar plano, 2 = trilha, 3 = borracha de freada. O sétimo
 campo de um objeto, quando é 1, diz que ele chegou depois da cheia da Vila e não leva lama.
+
+## `cidades.py`: Santa Aurora e o Distrito Industrial
+
+`gera_json.py` chama `cidades.tudo()`, que devolve os prédios em que se entra (`predios`), os fechados (`cascas`), objetos,
+cercas, postes e pisos das duas cidades. O contrato dos campos está em `../50-arquitetura.md`, §4.3.2.
+
+- Os marcos (hospital, matriz, delegacia, usina…) têm posição escrita; o script para se um deles bater em outro.
+- As ruas são preenchidas por `frente(a, b, lado, receita)`: as receitas (`CENTRO`, `COMERCIO`, `MORADIA`, `BORDA`) dizem a
+  proporção de abertos e fechados, os usos e os vãos. O sorteio tem semente fixa.
+- **O id de um prédio leva a posição no nome e é chave dos saves.** Depois de publicado, mexer numa receita, na ordem das
+  ruas ou na semente muda os ids. Objetos com posição escrita não gastam sorteio e podem entrar à vontade.
+- `AVISO … não coube` é normal para os sorteados e para dois ou três fechados do Distrito: o prédio só fica de fora.

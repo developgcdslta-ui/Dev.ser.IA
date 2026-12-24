@@ -9,6 +9,7 @@
  * (colados), recipientes e, com uma enchente que parte da rua pela mesma colisão de quem joga (raio 0,4 m,
  * degrau e rampa de verdade), que se chega a todo cômodo, a todo andar e a todo recipiente.
  */
+import { readFileSync } from 'node:fs';
 import { abrir, conferir, opcao, terminar } from './comum.mjs';
 
 // o galpao-metal é um vão só, com mezanino e treliça: passa dos 3500 de uma vez, e aqui o teto dele é 4200
@@ -23,16 +24,19 @@ const so = opcao('--so', '');
 
 let jogo = await abrir({ prefs: { som: false } });
 conferir(await jogo.comecar(), 'começa a partida');
-const { usos, livres } = await jogo.pg(() => {
+const { usos, livres: planos } = await jogo.pg(() => {
   const W = window.__PULSY_TEST__, t = window.__aguaParada.teste, L = [], P = W.predios.lista(), usos = {};
   for (const u in W.urbanos.usos) usos[u] = Object.keys(W.urbanos.usos[u].plantas || {});
-  for (let z = -900; z <= 900 && L.length < 60; z += 37) for (let x = -900; x <= 900 && L.length < 60; x += 37) {
+  for (let z = -900; z <= 900 && L.length < 6000; z += 13) for (let x = -900; x <= 900 && L.length < 6000; x += 13) {
     let a = 1e9, b = -1e9, ruim = false;
     for (let i = -15; i <= 15 && !ruim; i += 5) for (let k = -15; k <= 15; k += 5) { const m = t.mundo(x + i, z + k); a = Math.min(a, m.altura); b = Math.max(b, m.altura); if (b - a > 0.9) { ruim = true; break; } }
     if (!ruim && P.every((p) => Math.abs(p.x - x) > 36 || Math.abs(p.z - z) > 36)) L.push([x, z]);
   }
   return { usos, livres: L };
 });
+// longe das cidades (também há prédio fechado lá), dos objetos do mapa e dos lotes
+const mapa = JSON.parse(readFileSync(new URL('../ativos/dados/mapa.json', import.meta.url), 'utf8'));
+const livres = planos.filter(([x, z]) => mapa.cascas.every((c) => Math.abs(c[0] - x) > 40 || Math.abs(c[1] - z) > 40) && mapa.objetos.every((o) => Math.hypot(o[1] - x, o[2] - z) > 24) && !(x > 40 && x < 690 && z > -200 && z < 430) && !(x > 420 && x < 850 && z > 480 && z < 890)).reduce((L, q) => (L.every((o) => Math.abs(o[0] - q[0]) > 36 || Math.abs(o[1] - q[1]) > 36) && L.push(q), L), []).slice(0, 60);
 // o mesmo sorteio de Construcoes: o id decide a cena da moradia e quem mora em cima da loja
 const espalhar = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 1000003; return h; };
 const idDe = (n, arq, cena) => { for (let k = 0; ; k++) if (espalhar(`teste-${n}-${arq}-${k}`) % 4 === cena) return `teste-${n}-${arq}-${k}`; };
@@ -77,7 +81,7 @@ terminar('Prédios');
 /** Roda dentro da página: abre as portas e enche o prédio a partir da rua. */
 function andarPeloPredio(e) {
   const W = window.__PULSY_TEST__, t = window.__aguaParada.teste, C = W.colisao, A = W.urbanos.arquetipos[e[1]], p = W.predios.lista().find((q) => q.id === e[0]);
-  t.teleportar(p.x, p.z); W.cenario.terminar(); t.avancar(0.1);
+  t.teleportar(p.x, p.z); t.avancar(0.8); W.cenario.terminar(); t.avancar(0.3); W.cenario.terminar(); t.avancar(0.1); // na cidade o prédio só acorda na ronda seguinte
   W.predios.portas().forEach((q) => { if (q.id.startsWith(p.id + ':') && !q.aberta) W.predios.usar(q.id); });
   t.avancar(0.6);
   const y0 = W.predios.lista().find((q) => q.id === p.id).y, c = Math.cos(p.rumo), s = Math.sin(p.rumo), ox = (A.ox || 0) - p.hx, oz = (A.oz || 0) - p.hz;

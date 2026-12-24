@@ -238,7 +238,10 @@ conferir(ex < 230 && canhoto.vel > 1.5 && conta(L).length === 0 && L.every((c) =
 const giros = [];
 for (const p of [{ sens: 3 }, { sens: 5 }, { sens: 8, inverterY: true }]) {
   await pg((p) => { window.__PULSY_TEST__.configurar(p); window.__PULSY_TEST__.ajuda('desligado'); C.zerar(1, 'pistola'); }, p);
-  const a = (await foto()).olhar; await tocar('touchStart', 2, 560, 170); for (let k = 1; k <= 8; k++) await tocar('touchMove', 2, 560 + k * 5, 170 + k * 3); await andar(1 / 30); const b = (await foto()).olhar; await tocar('touchEnd', 2);
+  const a = (await foto()).olhar; // num gesto só, com um toque a cada 16 ms: o giro acelera com a rapidez do dedo, e a pressa da máquina mudaria a conta
+  await pg(() => { const alvo = document.elementFromPoint(560, 170); const solta = (tipo, x, y, t) => { const e = new PointerEvent(tipo, { pointerId: 77, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true }); Object.defineProperty(e, 'timeStamp', { value: t }); alvo.dispatchEvent(e); }; const t0 = performance.now();
+    solta('pointerdown', 560, 170, t0); for (let k = 1; k <= 8; k++) solta('pointermove', 560 + k * 5, 170 + k * 3, t0 + k * 16); window.__soltar = () => solta('pointerup', 600, 194, t0 + 140); });
+  await andar(1 / 30); const b = (await foto()).olhar; await pg(() => window.__soltar());
   giros.push([Math.abs(b.yaw - a.yaw), b.pitch - a.pitch]);
 }
 conferir(giros[0][0] < giros[1][0] * 0.8 && giros[2][0] > giros[1][0] * 1.4 && giros[1][1] > 0 && giros[2][1] < 0, 'sensibilidade e Y invertido das opções valem na hora', giros);

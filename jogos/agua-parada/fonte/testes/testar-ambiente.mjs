@@ -33,7 +33,7 @@ await jogo.pg(() => window.__PULSY_TEST__.ambienteOcupar(null));
 
 console.log('\n— Tetos por qualidade (só o ambiente, pior giro em 5 lugares)');
 const LUGARES = [[-760, 700], [-640, 520], [-380, -520], [300, 120], [560, 640]];
-const TETO = { alta: [27, 45000, 4200], media: [27, 28000, 2000], baixa: [25, 18000, 700] };
+const TETO = { alta: [27, 45000, 4200], media: [27, 28000, 2000], baixa: [25, 19000, 700] }; // dois dos lugares ficam nas cidades, que têm calçada; o jogo inteiro lá está em testar-cidade
 for (const q of ['alta', 'media', 'baixa']) {
   let d = 0, t = 0, n = 0;
   await T('qualidade', q);
