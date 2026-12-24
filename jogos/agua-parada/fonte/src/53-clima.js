@@ -322,7 +322,7 @@ var Clima = (function () {
     var i, l, n0 = -1, n1 = -1, m0 = 5600, m1 = 5600, t = agora() / 1000 % 3600, cl = Palco.clima, acesas = limitar((E.escuro - 0.12) * 3, 0, 1), chove = 1 - limitar(E.chuva * 1.6, 0, 1), perto = false;
     for (i = 0; i < MAX_L + MAX_D; i++) {
       l = luzDe(i); if (!l) continue; var dx = l.x + l.ax * 9 - cam.x, dz = l.z + l.az * 9 - cam.z; l.d2 = dx * dx + dz * dz;     // do holofote conta o chão que ele clareia
-      if (l.dona) l.agora = l.d2 > 26000 || !(l.forca > 0) ? 0 : (l.tipo === 'fogo' ? 1 : 1 - 0.75 * (1 - Math.max(E.escuro, E.fechado * 0.4))) * (l.tipo === 'holofote' ? 0.985 + 0.015 * Math.sin(t * 47 + i) : tremor(l, t));   // quem a pôs é quem diz se está acesa
+      if (l.dona) l.agora = l.d2 > 26000 || !(l.forca > 0) ? 0 : (l.tipo === 'fogo' ? 1 : 1 - 0.75 * (1 - Math.max(E.escuro, E.fechado * 0.4, E.breu))) * (l.tipo === 'holofote' ? 0.985 + 0.015 * Math.sin(t * 47 + i) : tremor(l, t));   // quem a pôs é quem diz se está acesa
       else l.agora = l.d2 > 26000 ? 0 : acesas * tremor(l, t) * (l.tipo === 'fogo' ? chove : 1);                       // a chuva apaga a fogueira
       L.forcas[i] = l.agora * (l.dona ? Math.min(1, l.forca / l.cheia) : 1);
       if (l.d2 < 26000 && (acesas > 0 || l.dona || l.tipo === 'fogo' || l.tipo === 'poste')) perto = true;
@@ -343,7 +343,7 @@ var Clima = (function () {
   }
   function escreverLuz(cl, p, V2) {
     var l = V2.i >= 0 ? luzDe(V2.i) : null; if (!l) { cl[p + 3] = 0; return; }
-    cl[p] = l.x; cl[p + 1] = l.y; cl[p + 2] = l.z; cl[p + 3] = l.forca * l.agora * V2.k * limitar((75 - Math.sqrt(l.d2)) / 20, 0, 1) * (l.dona && l.tipo === 'fogo' ? 0.25 + 0.75 * E.escuro : 1);   // apaga aos poucos antes de perder o lugar
+    cl[p] = l.x; cl[p + 1] = l.y; cl[p + 2] = l.z; cl[p + 3] = l.forca * l.agora * V2.k * limitar((75 - Math.sqrt(l.d2)) / 20, 0, 1) * (l.dona && l.tipo === 'fogo' ? 0.25 + 0.75 * Math.max(E.escuro, E.breu) : 1);   // apaga aos poucos antes de perder o lugar
     cl[p + 4] = l.cor[0]; cl[p + 5] = l.cor[1]; cl[p + 6] = l.cor[2]; cl[p + 7] = l.alcance;
   }
   // O holofote é uma luz com rumo: usa a mesma vaga das outras, com o alcance negativo e o rumo no lugar da cor.

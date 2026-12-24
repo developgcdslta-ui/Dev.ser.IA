@@ -238,7 +238,7 @@ var Tunel = (function () {
   function atualizar() {
     var c = Palco.camera.position, dx = c.x - X, dz = c.z - (ZS + ZN) / 2, perto = dx * dx + dz * dz < 190 * 190, V = U.value;
     if (T.malha) T.malha.visible = perto;
-    if (Serra.perto(c.x, c.z)) { var N = Serra.mina; V[0] = N.X; V[1] = N.ZB - 1.2; V[2] = N.ZF - 1.4; V[3] = N.LARGA + 1.2; V[4] = 1; V[5] = -N.LADO; V[6] = 14.7; V[7] = 0.03; return; } // as duas galerias nunca se veem juntas
+    if (Serra.perto(c.x, c.z)) { var N = Serra.mina; V[0] = N.X; V[1] = N.ZB - 1.2; V[2] = N.ZF - 1.4; V[3] = N.LARGA + 1.2; V[4] = 1; V[5] = -N.LADO; V[6] = 14.7; V[7] = 0.11; return; } // as duas galerias nunca se veem juntas
     V[0] = X; V[1] = ZS - 0.92; V[2] = ZN; V[3] = perto ? 4.9 : 0; V[4] = 0.05 + 0.95 * T.aberto; V[5] = 1; V[6] = -1.7; V[7] = 0.035;
   }
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.tunel = { partes: function () { return T.partes; }, dentro: dentro, coberto: coberto, topo: topo, encoberto: encoberto, ingreme: ingreme, semMorro: function (sim) { T.plano = !!sim; }, luz: function () { return Array.from(U.value); } };

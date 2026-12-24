@@ -8,7 +8,7 @@
 var Capitulo6 = (function () {
   var TEXTOS = {
     'pt-BR': {
-      entregar: 'Passar a água', ligar: 'Ligar', desligar: 'Desligar', colocar: 'Pôr a carga', acionar: 'Acionar', segredo: 'Abrir',
+      entregar: 'Dar a água', ligar: 'Ligar', desligar: 'Desligar', colocar: 'Pôr a carga', acionar: 'Acionar', segredo: 'Abrir',
       ligando: 'Ligando', colocando: 'Prendendo a carga', desligando: 'Desligando', passando: 'Passando as garrafas',
       semAgua: 'Marta precisa de 3 garrafas de água limpa', semSegredo: 'Fechado com segredo. São quatro números', semChaveiro: 'Trancada. É das chaves da Marta', semChavePaiol: 'Trancado. A chave não está aqui fora', martaTranca: 'Trancada por dentro. Tem uma portinhola do lado',
       semForca: 'Sem força. Ligue o painel da casa de força, lá embaixo', vejaMina: 'Marta pediu: veja a mina antes de escolher', semCarga: 'Falta a carga. O Ivo deixou três no paiol', doFora: 'Daqui você fica soterrado. Saia da mina', painelLigado: 'Força nos três volantes da crista', faltaVolante: 'Faltam {n} comportas', sirene: 'A sirene da barragem. Eles vêm pela crista', aguente: 'Aguente na crista: {n}', volte: 'Volte para a crista da represa',
@@ -20,7 +20,7 @@ var Capitulo6 = (function () {
       creditos: ['Água Parada', 'Uma história do Vale do Corisco', 'Um jogo do Console Pulsy', 'Obrigado por jogar até aqui'],
     },
     en: {
-      entregar: 'Pass the water', ligar: 'Switch on', desligar: 'Switch off', colocar: 'Set the charge', acionar: 'Trigger', segredo: 'Open',
+      entregar: 'Give water', ligar: 'Switch on', desligar: 'Switch off', colocar: 'Set the charge', acionar: 'Trigger', segredo: 'Open',
       ligando: 'Switching on', colocando: 'Strapping the charge', desligando: 'Switching off', passando: 'Passing the bottles',
       semAgua: 'Marta needs 3 bottles of clean water', semSegredo: 'Combination lock. Four numbers', semChaveiro: 'Locked. It takes one of Marta\'s keys', semChavePaiol: 'Locked. The key is not out here', martaTranca: 'Locked from inside. There is a hatch beside it',
       semForca: 'No power. Switch on the panel in the powerhouse below', vejaMina: 'Marta asked: see the mine before you choose', semCarga: 'No charge. Ivo left three in the magazine', doFora: 'You would be buried here. Get out of the mine', painelLigado: 'Power on the three crest wheels', faltaVolante: '{n} gates to go', sirene: 'The dam siren. They are coming along the crest', aguente: 'Hold the crest: {n}', volte: 'Get back to the dam crest',
@@ -32,7 +32,7 @@ var Capitulo6 = (function () {
       creditos: ['Água Parada', 'A story of the Corisco Valley', 'A Console Pulsy game', 'Thank you for playing this far'],
     },
     es: {
-      entregar: 'Pasar el agua', ligar: 'Encender', desligar: 'Apagar', colocar: 'Poner la carga', acionar: 'Accionar', segredo: 'Abrir',
+      entregar: 'Dar agua', ligar: 'Encender', desligar: 'Apagar', colocar: 'Poner la carga', acionar: 'Accionar', segredo: 'Abrir',
       ligando: 'Encendiendo', colocando: 'Sujetando la carga', desligando: 'Apagando', passando: 'Pasando las botellas',
       semAgua: 'Marta necesita 3 botellas de agua limpia', semSegredo: 'Cerrado con combinación. Son cuatro números', semChaveiro: 'Cerrada. Es de las llaves de Marta', semChavePaiol: 'Cerrado. La llave no está aquí afuera', martaTranca: 'Cerrada por dentro. Hay una ventanilla al lado',
       semForca: 'Sin energía. Enciende el panel de la casa de fuerza, abajo', vejaMina: 'Marta lo pidió: mira la mina antes de elegir', semCarga: 'Falta la carga. Ivo dejó tres en el polvorín', doFora: 'Aquí quedas sepultado. Sal de la mina', painelLigado: 'Energía en los tres volantes de la cresta', faltaVolante: 'Faltan {n} compuertas', sirene: 'La sirena de la presa. Vienen por la cresta', aguente: 'Aguanta en la cresta: {n}', volte: 'Vuelve a la cresta de la presa',
@@ -110,7 +110,7 @@ var Capitulo6 = (function () {
     Inventario.remover('carga-de-demolicao', 1); X.h.f['x-' + id] = 1; escolher('b'); var n = quantas(CARGAS); if (n === 3) { X.por('f-cargas-postas'); arrumar(); aviso('prontas', 5); } else aviso('cargas', 3, 3 - n);
   }
   function derrubar() {
-    var M = Serra.mina, i; X.por('f-mina-lacrada'); Inventario.remover('detonador', 1); S.lacra = 3.2; S.poeira = 0; foto('lacre-1', [M.X + 9, M.PATIO + 4.5, M.ZB + 22], [M.X, M.PATIO + 3, M.ZB], 1.5);
+    var M = Serra.mina, i; X.por('f-mina-lacrada'); Inventario.remover('detonador', 1); S.lacra = 3.2; S.poeira = 0;
     X.som('explosao', 1, M.X, M.ZB); X.som('tunel-cai', 1, M.X, M.ZB); if (typeof Represa !== 'undefined') Represa.lacrar(true);
     for (i = 0; i < 5; i++) { Efeitos.soltar('fogo', 10, M.X + (i - 2) * 0.8, M.PATIO + 1.2, M.ZB + 0.6, 0, 0.3, 1, 11, 0.7); Efeitos.soltar('terra', 26, M.X + (i - 2) * 0.9, M.PATIO + 1.4, M.ZB + 0.8, 0, 0.5, 1, 13, 0.8); } Efeitos.riscar(24, M.X, M.PATIO + 1.4, M.ZB + 1, 0, 0.5, 0.9, 15);
     Eventos.emitir('barulho', M.X, M.ZB, 160, 'explosao'); // quem estava lá dentro fica lá dentro
@@ -182,7 +182,8 @@ var Capitulo6 = (function () {
   }
   function atualizar(dt) {
     segurar(dt);
-    if (S.lacra > 0) { S.lacra -= dt; S.poeira -= dt; var M = Serra.mina; if (S.poeira <= 0) { S.poeira = 0.09; Efeitos.soltar('poeira', 3, M.X + (Math.random() - 0.5) * 6, M.PATIO + Math.random() * 2.4, M.ZB + 1.6, (Math.random() - 0.5) * 0.6, 0.25, 1, 4.5, 0.6); Efeitos.soltar('fumaca', 1, M.X + (Math.random() - 0.5) * 4, M.PATIO + 2, M.ZB + 1.2, 0, 0.6, 0.6, 1.4, 0.6); } }
+    if (S.lacra > 0) { S.lacra -= dt; S.poeira -= dt; var M = Serra.mina; if (S.lacra <= 0) foto('lacre-1', [M.X + 9, M.PATIO + 4.5, M.ZB + 22], [M.X, M.PATIO + 3, M.ZB]);   // com o entulho já assentado
+      if (S.poeira <= 0) { S.poeira = 0.09; Efeitos.soltar('poeira', 3, M.X + (Math.random() - 0.5) * 6, M.PATIO + Math.random() * 2.4, M.ZB + 1.6, (Math.random() - 0.5) * 0.6, 0.25, 1, 4.5, 0.6); Efeitos.soltar('fumaca', 1, M.X + (Math.random() - 0.5) * 4, M.PATIO + 2, M.ZB + 1.2, 0, 0.6, 0.6, 1.4, 0.6); } }
     if ((S.pinga -= dt) <= 0) { S.pinga = 1.9; BOMBAS.forEach(function (k) { var L = X.feita(k) ? null : X.lugar(k); if (L && X.perto(L.x, L.z, 40)) X.som('gerador', 0.55, L.x, L.z); }); }
     if (X.h.c > 6 && !S.fim && !F.fim && !X.tem('f-viu-o-fim')) S.fim = X.tem('f-fim-lacre') ? 'lacre' : X.tem('f-fim-comportas') ? 'comportas' : '';   // fechou o jogo antes de ver o final
     if (S.fim && !Sobrevivencia.morto && Jogador.modo === 'ape') { var q = S.fim; S.fim = ''; mostrarFinal(q); }
@@ -202,20 +203,21 @@ var Capitulo6 = (function () {
   var FINAIS = {
     comportas: { flag: 'f-fim-comportas', nome: 'finalA', telas: ['As três comportas abrem. A represa, parada havia tanto tempo, volta a ser rio.', 'Na margem, os Afogados viram o rosto todos juntos e descem atrás da água pelo cânion. Em seis horas, o reservatório é um chão de lama rachando ao sol.', 'No vale, as poças secam e ninguém mais se junta em volta delas. Na chuva seguinte, as ruas ficam vazias.', 'Rio abaixo, depois da cerca, há cidades que bebem do Corisco. A bacia de contenção do plano nunca saiu do papel. A água corre. Você não sabe até onde.'],
       nilo: 'O vale é nosso de novo. E o Nilo está rio abaixo, em algum lugar. Vou descer atrás dessa água e avisar quem eu puder. Obrigada por ter escolhido. Eu não conseguia.', marta: 'O vale é nosso de novo. Rio abaixo tem gente que não sabe o que vem. Fico neste rádio até alguém de lá responder. Obrigada por ter escolhido. Eu não conseguia.',
-      fotos: [['a1', [-112, 39, -806], [-80, 40, -874]], ['a2', [-44, 61, -868], [-120, 46, -935], 1], ['a3', [-84, 47, -850], [-72, 18, -760], 1], ['a4', [-66, 30, -800], [-74, 12, -700], 1]] },
+      fotos: [['a1', [-60, 34, -815], [-82, 42, -874]], ['a2', [-152, 60, -874], [-84, 40, -930]], ['a3', [-108, 31, -790], [-70, 20, -740]], ['a4', [-40, 34, -806], [-76, 24, -740]]] },
     lacre: { flag: 'f-fim-lacre', nome: 'finalB', telas: ['A serra treme uma vez só. A Galeria 9 fecha sobre a fonte, e o que estava lá embaixo fica lá embaixo.', 'Na captação, as duas bombas param. Pela primeira vez desde o começo, nenhum cano do vale leva nada a lugar nenhum.', 'A represa continua cheia. Na margem, eles continuam de pé, olhando. Vão ficar assim por anos. O vale não volta a ser de ninguém.', 'Rio abaixo, as torneiras seguem limpas, e quem bebe delas nunca vai saber que você existiu. A água parou. Você ficou do lado de cá.'],
       nilo: 'Nada passa da cerca. O Nilo vai crescer bebendo água boa e achando que a avó foi teimosa. Foi. Eu fico na torre, avisando da chuva. Tem poço no sítio. Volte quando quiser.', marta: 'Nada passa da cerca. Amanhã alguém lá fora abre a torneira sem pensar em nada. Foi isso que a gente comprou. Eu fico na torre, avisando da chuva. O sítio é seu.',
-      fotos: [['lacre-1'], ['b2', [-271.5, 54.6, -878], [-279, 52.4, -889]], ['b3', [-196, 58, -893], [-110, 48, -930]], ['b4', [-236, 62, -868], [-150, 50, -905]]] },
+      fotos: [['lacre-1'], ['b2', [-259, 57, -893], [-277, 55, -882]], ['b3', [-170, 55, -889], [-110, 50, -930]], ['b4', [-236, 66, -868], [-150, 48, -900]]] },
   };
   /** Uma foto do mundo com a câmera em `de`, olhando `para`: guarda numa tela pequena, sem o jogador nem as mãos. */
   function foto(nome, de, para) {
     if (typeof document === 'undefined' || !Palco.camera || Palco.perdido || !de) return;
-    var c = Palco.camera, p = c.position.clone(), q = c.quaternion.clone(), tela = document.createElement('canvas'), gl = document.querySelector('canvas'), some = [], fov = c.fov; if (!gl) return;
+    var c = Palco.camera, p = c.position.clone(), q = c.quaternion.clone(), tela = document.createElement('canvas'), gl = document.querySelector('canvas'), some = [], fov = c.fov, fg = Palco.cena.fog, fn = fg.near, ff = fg.far; if (!gl) return;
     Palco.cena.children.forEach(function (o) { if (o.visible && /^(jogador|mao|arma|sombras)/.test(o.name || '')) { some.push(o); o.visible = false; } }); if (Jogador.boneco && Jogador.boneco.mostrar) Jogador.boneco.mostrar(false);
     var filhos = c.children.map(function (o) { var v = o.visible; o.visible = false; return v; });
     c.position.set(de[0], de[1], de[2]); c.up.set(0, 1, 0); c.lookAt(para[0], para[1], para[2]);
-    try { Palco.desenhar(); Palco.desenhar(); var k = Math.min(1, 1280 / gl.width); tela.width = Math.max(2, Math.round(gl.width * k)); tela.height = Math.max(2, Math.round(gl.height * k)); tela.getContext('2d').drawImage(gl, 0, 0, tela.width, tela.height); S.fotos[nome] = tela; } catch (e) { S.fotos[nome] = null; }
-    some.forEach(function (o) { o.visible = true; }); c.children.forEach(function (o, i) { o.visible = filhos[i]; }); if (Jogador.boneco && Jogador.boneco.mostrar) Jogador.boneco.mostrar(Jogador.cam !== 1); c.position.copy(p); c.quaternion.copy(q); c.fov = fov;
+    fg.far = Palco.q.longe; fg.near = fg.far * 0.55;                                          // na foto, o ar abre até onde o vale está desenhado
+    try { Palco.desenhar(); fg.far = Palco.q.longe; fg.near = fg.far * 0.55; Palco.desenhar(); var k = Math.min(1, 1280 / gl.width); tela.width = Math.max(2, Math.round(gl.width * k)); tela.height = Math.max(2, Math.round(gl.height * k)); tela.getContext('2d').drawImage(gl, 0, 0, tela.width, tela.height); S.fotos[nome] = tela; } catch (e) { S.fotos[nome] = null; }
+    some.forEach(function (o) { o.visible = true; }); c.children.forEach(function (o, i) { o.visible = filhos[i]; }); if (Jogador.boneco && Jogador.boneco.mostrar) Jogador.boneco.mostrar(Jogador.cam !== 1); c.position.copy(p); c.quaternion.copy(q); c.fov = fov; fg.near = fn; fg.far = ff; return S.fotos[nome];
   }
   function acabar(q) {
     var Q = FINAIS[q]; if (X.tem(Q.flag)) return;
@@ -240,7 +242,7 @@ var Capitulo6 = (function () {
     if (!F.fim || Date.now() - F.desde < 500) return;
     F.passo++; F.desde = Date.now(); var q = F.telas[F.passo], k;
     if (!q) { var f = F.fim; F.fim = null; F.el.className = 'camada'; F.el.innerHTML = ''; S.fotos = Object.create(null); document.body.classList.remove('no-final'); X.por('f-viu-o-fim'); f(); X.gravar(); return; }
-    F.el.classList.toggle('texto', !!q.texto); if (!q.texto) for (k in S.fotos) if (S.fotos[k]) S.fotos[k].classList.toggle('on', k === q.foto);
+    F.el.classList.toggle('texto', !!q.texto); if (!q.texto) for (k in S.fotos) if (S.fotos[k]) S.fotos[k].classList.toggle('on', k === (S.fotos[q.foto] ? q.foto : 'b3'));
     var c = F.el.querySelector('.fala'); c.innerHTML = q.html; [].forEach.call(c.querySelectorAll('h2,p:not(.marta),.marta span'), function (e, i) { e.textContent = q.textos[i] || ''; });
     F.el.querySelector('em').textContent = X.tx(q.ultimo ? 'voltar' : 'seguir2'); X.som(F.passo ? 'navegar' : 'capitulo', 1); if (F.passo === 3) X.som('radio-abre', 1);
   }

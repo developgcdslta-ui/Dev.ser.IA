@@ -216,6 +216,12 @@ var Represa = (function () {
   }
   function limpar() { R.aberta = [0, 0, 0]; vazia(false); lacrar(false); }
 
+  // A gambiarra do Ivo ainda acesa: três lâmpadas no caminho e a claridade fria que sobe da fonte. [dx, y, z, tipo, força, alcance]
+  var LUZES = [[-1.1, 11.6, -671, 'vela', 9, 15], [-1.1, 11.1, -695, 'vela', 9, 15], [1.0, 11.6, -711.5, 'vela', 20, 24], [0, 9.6, -723.4, 'poste', 14, 17]], acesas = [];
+  function iluminar(sim) {
+    if (typeof Clima === 'undefined' || !!acesas.length === !!sim) return;
+    if (sim) acesas = LUZES.map(function (q) { return Clima.luzJa(Clima.porLuz(M.X + q[0], q[1], q[2], q[3], q[4], q[5])); }); else { acesas.forEach(function (l) { Clima.tirarLuz(l); }); acesas = []; }
+  }
   var QUANTOS = { alta: 300, media: 190, baixa: 110 };
   function vista(c, x, z, d) { var dx = c.x - x, dz = c.z - z; return dx * dx + dz * dz < d * d; }
   Sistemas.registrar({ nome: 'represa', ordem: 47.6,
@@ -229,7 +235,7 @@ var Represa = (function () {
     novaPartida: limpar,
     atualizar: function (dt) {
       var c = Palco.camera.position, q = Palco.info().qualidade, d = vista(c, -80, -870, 360), i, soma = 0;
-      if (!R.obra) return; R.obra.visible = d; R.mina.visible = vista(c, M.X, -680, 170); if (R.entulho) R.entulho.visible = R.lacre && R.mina.visible;
+      if (!R.obra) return; iluminar(vista(c, M.X, -690, 60) && !R.lacre); R.obra.visible = d; R.mina.visible = vista(c, M.X, -680, 170); if (R.entulho) R.entulho.visible = R.lacre && R.mina.visible;
       R.chapas.visible = d; R.gente.visible = !R.vazia && c.z < -800 && c.y > 45 && vista(c, -80, -900, 230); if (q !== R.q) { R.q = q; R.gente.geometry.setDrawRange(0, (QUANTOS[q] || 70) * R.porVulto); }
       for (i = 0; i < 3; i++) { soma += R.aberta[i] / 3; if (d) { R.m4.makeTranslation(VAOS[i], 45.55 + 4.6 * R.aberta[i], ZC); R.chapas.setMatrixAt(i, R.m4); } } if (d && R.ultima !== soma) { R.ultima = soma; R.chapas.instanceMatrix.needsUpdate = true; }
       R.descarga = R.vazia ? 0 : soma; R.agua.visible = d && R.descarga > 0.004; if (!R.agua.visible) return;

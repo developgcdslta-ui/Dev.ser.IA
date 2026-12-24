@@ -341,7 +341,7 @@ var Letreiros = (function () {
     /** Cartaz, pichação e número no pano cego da frente. O acaso sai do id do prédio, então o mapa pode crescer sem mudar o que já estava. */
     function fachadaUrbana(p, em) {
       var A = p.A, h = 7, k, cegos = [], porta = null; for (k = 0; k < p.id.length; k++) h = (h * 31 + p.id.charCodeAt(k)) % 1000003;
-      var s = Sorte.de(Mundo.semente, 48, h), z = (A.frente || 0) - 0.112;
+      var s = Sorte.de(Mundo.semente, 48, h), z = (A.frente || 0) - (A.chapa ? 0.165 : 0.112);   // na telha em pé, por fora das ondas
       if (A.livres) A.livres.forEach(function (q) { cegos.push([q[0], q[1]]); }); // trechos lisos da frente, [de, até] em metros: prédio fechado, sem planta
       else if (A.plantas && A.plantas[0] && A.plantas[0][0]) {
         var fr = A.plantas[0][0];

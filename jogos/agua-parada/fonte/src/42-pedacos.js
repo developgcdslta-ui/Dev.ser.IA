@@ -51,6 +51,7 @@ var Pedacos = (function () {
     o.terra = cidade * 0.16 + pl * 0.03 + limitar(inclinacao - 0.22, 0, 0.5) * 0.35;
     o.palha = pl * 0.05 - serra * 0.12;
     if (typeof Agua !== 'undefined') { var la = Agua.lama(x, z); o.terra += la * 0.5; o.palha -= la * 0.2; o.rocha -= la * 0.4; } // barranco de barro
+    if (z < -880 && y < Serra.LAGO) { var fu = limitar((Serra.LAGO - y) / 1.1, 0, 1); o.terra += fu * 0.75; o.palha -= fu * 0.2; o.rocha -= fu * 0.5; }   // o fundo da represa é só lama
     var pis = batido(x, z); if (pis) { o.terra += pis * 0.62; o.palha += pis * 0.1; }
     o.cidade = pl > 0 || x > 0 ? Mundo.urbano(x, z) : 0;
     cidade *= 1 - o.cidade * 0.75;

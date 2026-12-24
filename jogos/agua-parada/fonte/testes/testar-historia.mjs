@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * História (78): os capítulos 1 a 5 do começo ao fim, mexendo em cada coisa pelo botão de interagir, mais rádio, trancas, saves e quem já jogava antes.
- *     (a partir de modelo-3d/) node ../jogos/agua-parada/fonte/testes/testar-historia.mjs [--cartucho <arquivo>] [--parte 1|2|3|4|5] [--fotos <pasta>]
- * Parte 1: abertura e capítulo 1 · parte 2: capítulo 2 · parte 3: capítulo 3, saves e o resto · parte 4: capítulo 4 · parte 5: capítulo 5. Sem --parte, tudo.
+ * História (78): os capítulos 1 a 6 do começo ao fim, mexendo em cada coisa pelo botão de interagir, mais rádio, trancas, saves e quem já jogava antes.
+ *     (a partir de modelo-3d/) node ../jogos/agua-parada/fonte/testes/testar-historia.mjs [--cartucho <arquivo>] [--parte 1..7] [--fotos <pasta>]
+ * Parte 1: abertura e capítulo 1 · parte 2: capítulo 2 · parte 3: capítulo 3, saves e o resto · parte 4: capítulo 4 · parte 5: capítulo 5 · parte 6: capítulo 6 pelas comportas · parte 7: pelo lacre. Sem --parte, tudo.
  * Entre um lugar e outro o jogador é levado de uma vez (o caminho a pé é dos testes do mapa); perto da coisa, só o botão.
  */
 import { mkdirSync } from 'node:fs';
@@ -19,7 +19,7 @@ const foto = async (n) => { if (FOTOS) { await pg(() => { document.querySelector
 const preparar = () => pg(() => {
   const W = window.W = window.__PULSY_TEST__, t = window.t = window.__aguaParada.teste, H = window.H = W.historia;
   W.afogados.ambiente(false); W.afogados.limpar(); W.ataque.pausa(1e9);
-  window.levar = (x, z) => { W.cenas.por(x + 40, z, 0); t.avancar(0.02); t.teleportar(x, z); t.avancar(0.8); W.cenario.terminar(); t.avancar(0.5); };
+  window.levar = (x, z) => { W.cenas.por(x + 40, z, 0); t.avancar(0.02); t.teleportar(x, z); t.avancar(0.8); W.cenario.terminar(); t.avancar(0.5); if (window.semBando) W.afogados.limpar(); };
   window.ir = (id) => {
     let L = H.lugar(id); if (!L) return 'sem lugar'; levar(L.x, L.z); L = H.lugar(id); if (!L || !L.pronto) return 'não ficou pronta';
     for (const r of [1.1, 0.8, 1.4, 1.7, 2.4, 3]) for (let k = 0; k < 16; k++) {
@@ -28,8 +28,10 @@ const preparar = () => pg(() => {
     }
     return 'fora do alcance';
   };
+  /** De frente para a coisa, o botão a oferece? (`ir` tenta 480 lugares, e cada um é um quadro desenhado: não serve para o que NÃO se oferece.) */
+  window.oferece = (id) => { let L = H.lugar(id); levar(L.x + Math.sin(L.giro) * 1.1, L.z + Math.cos(L.giro) * 1.1); L = H.lugar(id); const x = L.x + Math.sin(L.giro) * 1.1, z = L.z + Math.cos(L.giro) * 1.1; W.jogador.porEm(x, W.colisao.pisoEm(x, z, L.y + 0.1), z, L.giro); t.avancar(0.1); return [L.pronto, (H.oferta() || {}).id || '']; };
   /** Aperta o botão e espera a mão terminar. */
-  window.usar = (seg) => { W.jogador.interagir(); t.avancar(seg || 0.3); };
+  window.usar = (seg) => { if (window.semBando) W.afogados.limpar(); W.jogador.interagir(); t.avancar(seg || 0.3); };
 });
 /** Vai até a coisa e mexe nela; devolve o rótulo que o botão mostrou. */
 const mexer = async (id, seg) => { const r = await pg(([id, s]) => { const r = ir(id); if (/^(sem|não|fora)/.test(r)) return r; usar(s); return r; }, [id, seg || 0]); return r; };
@@ -187,9 +189,59 @@ if (!SO || SO === 5) {
   await pg(() => { window.PulsyGame.saveSession(); window.PulsyGame.resumeSession(); }); await jogo.estado(['aguardando'], 3000); await jogo.botao('a'); await jogo.estado(['jogando'], 3000); await preparar(); await T(1); r = await E(); conferir(r.c === 5 && r.passo === 'c5-o5' && r.b.length === 5, 'salvar e voltar guarda o capítulo', r);
   r = await mexer('portao-serra', 2.6); conferir(r === 'Abrir' && await passou5('f-portao-aberto'), 'o cartão abre o Portão da Serra', r); await foto('serra-abrindo'); r = await virar(5); conferir(r.depois === 'jogando' && (await E()).c === 6, 'o capítulo 5 fecha', [r, await objetivo()]);
   await T(5); r = await pg(() => { const c = W.colisao; let ok = 0; for (let x = -343; x <= -337; x += 1) if (W.jogador.porEm(x, H.lugar("portao-serra").y, -380.6, 0)) ok++; return ok; }); conferir(r === 7, 'aberto, o vão fica livre', r); await foto('serra-aberta'); r = await ouvir(); conferir(r.includes('radio-19'), 'a Marta viu a luz verde', r);
-  r = await pg(() => { levar(-340, -398); t.avancar(2); return [H.estado().f.includes('fim-por-ora'), document.getElementById('aviso').textContent]; }); conferir(r[0] && /próxima versão/.test(r[1]), 'passado o portão, o jogo diz que a história continua', r);
+  r = await objetivo(); conferir(/torre/.test(r), 'passado o portão, o caminho é a torre', r);
   // quem parou na 0.9 (capítulo 5, com a marca antiga) segue daqui
   r = await pg(() => { const s = JSON.parse(JSON.stringify(H.estado())); return s.c; }); conferir(r === 6, 'o capítulo 6 espera na serra', r);
+}
+for (const caminho of ['comportas', 'lacre']) if (!SO || SO === (caminho === 'comportas' ? 6 : 7)) {
+  console.log('\n[Capítulo 6 · Água Parada · ' + caminho + ']');
+  const tem6 = async (k) => (await E()).f.includes(k), C6 = () => pg(() => W.capitulo6.estado()), A = caminho === 'comportas';
+  if (!SO && !A) { await pg(() => { t.novaPartida ? t.novaPartida() : 0; }); }
+  await pg((nilo) => { H.capitulo(6); ['f-radio-pego', 'f-dormiu', 'f-bebeu', 'f-primeira-chuva', 'f-ponte-aberta', 'f-registro-fechado', 'f-tunel-aberto', 'f-tiao-calou', 'f-picape', 'f-portao-aberto', 'radio-01', 'radio-08', 'radio-13', 'radio-16', 'radio-19', 'radio-23', 'c2-o5', 'c3-o5'].concat(nilo ? ['f-nilo-achado'] : []).forEach(H.por); H.calar(); W.clima.fixar(10, 0); window.semBando = true; }, A);
+  let r;
+  if (A) {
+    await pg(() => levar(-380, -500)); await T(1); r = await objetivo(); conferir(/torre|águas/.test(r), 'o objetivo é a torre', r);
+    r = [await trancada('marta-porta'), await trancada('marta-fundos')]; conferir(r[0] === 'trancada' && r[1] === 'trancada', 'as portas da Marta não abrem', r);
+    r = await pg(() => { const I = W.inventario; I.remover('agua-limpa', I.conta('agua-limpa')); I.dar('agua-limpa', 2); return ir('portinhola'); }); await pg(() => usar(2)); conferir(r === 'Dar a água' && !(await tem6('f-marta-agua')), 'duas garrafas não bastam', r);
+    await pg(() => W.inventario.dar('agua-limpa', 2)); r = await objetivo(); conferir(/águas limpas/.test(r), 'perto dela, o HUD diz o que a Marta pede', r); await foto('6-portinhola');
+    r = await mexer('portinhola', 2); conferir(await tem6('c6-o1') && await conta('chaveiro-da-usina') === 1 && await conta('agua-limpa') === 1, 'três águas, e a Marta passa as chaves', [r, await conta('agua-limpa')]); r = await ouvir(); conferir(r.includes('radio-20'), 'ela conta o que fez', r);
+    r = await mexer('armario-da-torre', 2.4); conferir(r === 'Abrir' && await conta('granada') >= 2 && await conta('municao-556') >= 60, 'com o segredo do Nilo, o armário abre', [r, await conta('municao-556')]);
+    r = await ler(32); conferir(passou(r), 'bilhete 32, no mural da vila dos mineiros', r); await foto('6-vila');
+    r = await trancada('paiol-da-mina'); conferir(r === 'trancada', 'o paiol da mina está trancado', r); r = await trancada('casa-de-forca'); conferir(r === 'abriu', 'as chaves da Marta abrem a casa de força', r);
+    r = await mexer('painel-comportas', 3); conferir(r === 'Ligar' && !(await tem6('x-painel-comportas')), 'antes da mina, o painel não liga', r);
+    r = await pg(() => oferece('chave-do-paiol')); conferir(r[0] && r[1] !== 'chave-do-paiol', 'antes do bilhete, ninguém sabe da chave', r); await pg(() => W.afogados.limpar());
+    r = await ler(30); conferir(passou(r), 'bilhete 30, no quadro da Galeria 9', r); await T(1); r = await mexer('chave-do-paiol', 0.4); conferir(r === 'Pegar' && await conta('chave-do-paiol') === 1 && !(await tem6('c6-o2')), 'a chave estava atrás do quadro', r); await foto('6-galeria');
+    r = await objetivo(); conferir(/fonte/.test(r), 'falta ver a fonte', r); r = await pg(() => { levar(-620, -716); t.avancar(1); return [H.estado().f.includes('f-fonte-vista'), W.afogados.lista().filter((z) => z.vida > 0).length]; }); conferir(r[0], 'chegar à fonte fecha o passo', r); await foto('6-fonte'); await pg(() => W.afogados.limpar());
+    r = await objetivo(); conferir(/Comportas|Lacre/.test(r), 'e abre a escolha', r); await pg(() => levar(-620, -640)); await T(1); r = await ouvir(); conferir(r.includes('radio-21'), 'lá fora, a Marta diz quais são os dois caminhos', r);
+  } else { // a parte comum já foi conferida no outro caminho: aqui, só o armário sem o segredo
+    r = await mexer('armario-da-torre', 2.4); conferir(r === 'Abrir' && !(await tem6('x-armario-da-torre')), 'sem o segredo, o armário fica fechado', r);
+    await pg(() => { H.usar('portinhola'); H.por('f-viu-fonte'); H.estado(); }); await ler(30); await T(1); await mexer('chave-do-paiol', 0.4); await T(1); r = await objetivo(); conferir(await tem6('f-fonte-vista') && /Comportas|Lacre/.test(r), 'vista a fonte, abre a escolha', r); await pg(() => { W.afogados.limpar(); H.calar(); });
+  }
+  const pergunta = async (id) => { r = await pg((id) => { const r = ir(id); W.afogados.limpar(); usar(0.3); const c0 = W.capitulo6.estado().pergunta; W.capitulo6.responder(true); return [r, c0, W.capitulo6.estado().vezes]; }, id); await esperar(560); return r; };
+  if (A) {
+    r = await mexer('painel-comportas', 3); conferir(r === 'Ligar' && await tem6('c6-a1'), 'o painel liga', r); await foto('6-painel'); r = await objetivo(); conferir(/volantes/.test(r), 'agora, os três volantes', r);
+    r = await pergunta('volante-c1'); conferir(r[0] === 'Girar' && r[1] && r[2] === 0, 'o primeiro volante pergunta, e o meio segundo inicial não vale', r); await foto('6-pergunta');
+    await jogo.botao('b'); await esperar(200); r = [await estado(), (await C6()).pergunta, await tem6('f-sem-volta-a')]; conferir(r[0] === 'jogando' && !r[1] && !r[2], 'B desiste e nada muda', r);
+    await pergunta('volante-c1'); await jogo.botao('a'); await esperar(100); r = [(await C6()).vezes, await tem6('f-sem-volta-a')]; conferir(r[0] === 1 && !r[1], 'um A só arma o botão', r); await esperar(560); await jogo.botao('a'); await esperar(200);
+    r = [await estado(), await tem6('f-sem-volta-a'), await tem6('c6-o3')]; conferir(r[0] === 'jogando' && r[1] && r[2], 'o segundo A é o passo sem volta', r);
+    r = await pg(() => { W.afogados.limpar(); t.avancar(8); const a = H.estado().mao, v = W.represa.estado ? W.represa.estado().aberta[0] : -1; W.jogador.interagir(); t.avancar(0.2); W.jogador.interagir(); t.avancar(6); return [a, v, W.represa.estado ? W.represa.estado().aberta[0] : -1]; }); conferir(r[0] === 'volante-c1' && r[2] > r[1] && r[1] > 0.2, 'a chapa sobe junto com a roda, e parar no meio não perde o que girou', r); await foto('6-volante');
+    r = await pg(() => { H.usar('volante-c1'); H.usar('volante-c2'); H.usar('volante-c3'); W.afogados.limpar(); t.teleportar(-80, -880, 52.05); t.avancar(6); return [H.estado().f.includes('c6-a2'), 0, W.capitulo6.estado(), W.afogados.lista().filter((z) => z.vida > 0).map((z) => [Math.round(z.x), +z.y.toFixed(1), Math.round(z.z)])]; }); conferir(r[0] && r[2].t > 3 && r[3].length >= 5 && r[3].every((z) => z[1] > 51 && Math.abs(z[2] + 880) < 6), 'com as três abertas, começa a contagem e eles vêm pela crista', r); r = await objetivo(); conferir(/Aguente.*\d:\d\d/.test(r), 'o HUD conta o tempo', r); await foto('6-crista');
+    r = await pg(() => { const a = W.capitulo6.estado().t; t.teleportar(-80, -780); t.avancar(6); const b = W.capitulo6.estado().t, s = document.getElementById('objetivo-texto').textContent; t.teleportar(-80, -880, 52.05); t.avancar(1); return [a, b, s]; }); conferir(r[1] - r[0] < 1 && /Volte/.test(r[2]), 'longe da crista o tempo não corre', r);
+    r = await pg(() => { W.afogados.limpar(); W.capitulo6.segundos(179.5); t.avancar(1); const e = H.estado(); return [e.c, e.f.includes('f-fim-comportas'), W.afogados.lista().filter((z) => z.vida > 0).length]; }); conferir(r[0] === 7 && r[1] && r[2] === 0, 'três minutos, e a represa volta a ser rio', r);
+  } else {
+    r = await trancada('paiol-da-mina'); conferir(r === 'abriu', 'com a chave, o paiol abre', r); r = await mexer('cargas-do-ivo', 2); conferir(r === 'Pegar' && await conta('carga-de-demolicao') === 3 && await conta('detonador') === 1, 'as três cargas e o detonador', [r, await conta('carga-de-demolicao')]); await foto('6-paiol');
+    r = await objetivo(); conferir(/pilares/.test(r), 'o caminho agora é o do lacre', r); r = await pg(() => oferece('ponto-do-detonador')); conferir(r[0] && r[1] !== 'ponto-do-detonador', 'sem as cargas postas, não há o que acionar', r);
+    r = []; for (const n of [1, 2, 3]) { r.push(await mexer('carga-' + n, 5.4)); if (n === 1) await foto('6-carga'); } conferir(r.every((k) => k === 'Pôr a carga') && await tem6('c6-b2') && await conta('carga-de-demolicao') === 0, 'uma carga em cada pilar', r);
+    r = await pergunta('ponto-do-detonador'); conferir(r[0] === 'Acionar' && r[1] && r[2] === 0, 'o detonador pergunta antes', r); await foto('6-pergunta-b'); await jogo.botao('a'); await esperar(560); await jogo.botao('a'); await esperar(200); await T(0.5); await foto('6-explosao'); await T(2);
+    r = await pg(() => [H.estado().f.includes('f-mina-lacrada'), W.jogador.porEm(-620, W.colisao.pisoEm(-620, -664, 12), -664, 0)]); conferir(r[0], 'a galeria veio abaixo', r); await foto('6-lacrada');
+    r = [await mexer('bomba-1', 2)]; r.push(await tem6('c6-b4')); conferir(r[0] === 'Desligar' && !r[1], 'a primeira bomba para', r); await foto('6-bombas'); r = await ler(31); conferir(passou(r) && await tem6('c6-o4'), 'bilhete 31, o diário da captação', r);
+    r = await mexer('bomba-2', 2); conferir(await tem6('f-fim-lacre') && (await E()).c === 7, 'a segunda, e nenhum cano do vale leva mais nada', r);
+  }
+  await T(0.5); await esperar(400); r = [await estado(), await C6()]; conferir(r[0] === 'mochila' && r[1].final === 0 && r[1].fotos.length >= 4, 'o final abre com as cenas do vale', r);
+  const telas = []; for (let k = 0; k < 6; k++) { await esperar(620); telas.push(await pg(() => document.querySelector('#fim-da-historia .fala').textContent)); if (FOTOS) await esperar(900); await foto('7-final-' + caminho + '-' + k); await jogo.botao('a'); }
+  await esperar(300); conferir(new RegExp(A ? 'voltar?a ser rio|volta a ser rio' : 'treme uma vez').test(telas[0]) && (A ? /avisar quem eu puder/ : /O sítio é seu/).test(telas[3]) && /Água Parada/.test(telas[4]) && /Dias vivos\d/.test(telas[5]), 'quatro telas, os créditos e os dias vivos', telas.map((x) => x.slice(0, 60))); r = [await estado(), await objetivo()]; conferir(r[0] === 'jogando', 'e o vale continua', r);
+  await pg(() => { window.PulsyGame.saveSession(); window.PulsyGame.resumeSession(); }); await jogo.estado(['aguardando'], 3000); await jogo.botao('a'); await jogo.estado(['jogando'], 3000); await preparar(); await T(2); r = [await E(), await C6()]; conferir(r[0].c === 7 && r[0].f.includes('f-fim-' + caminho) && r[1].final < 0, 'o save guarda o final, e a tela não volta', [r[0].c, r[1]]);
+  r = await pg(() => [W.represa.estado ? W.represa.estado() : 0, !!H.diario()]); await esperar(200); conferir(r[0].vazia === A && r[0].lacre === !A && r[1], 'a represa ficou como a escolha deixou, e o diário ainda abre', r);
 }
 const erros = jogo.erros(), viol = await jogo.violacoes(), rede = jogo.rede();
 conferir(!erros.length && !viol.length && !rede.length, 'sem erro, violação ou rede', { erros, viol, rede });

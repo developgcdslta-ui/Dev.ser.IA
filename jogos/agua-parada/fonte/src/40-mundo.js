@@ -76,7 +76,7 @@ var Mundo = (function () {
       var d = Math.sqrt(dx * dx + dz * dz) / c[2];
       if (d < menor) { menor = d; melhor = c[3]; }
     }
-    return melhor;
+    return melhor || (z < -430 && z > -960 && x > -760 && x < 60 ? 6 : 0);          // da mina à barragem, tudo é a serra
   }
 
   /** Altura da superfície da água em (x, z); -Infinity no seco (assim `aguaEm(x, z) > y` serve direto). */

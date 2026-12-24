@@ -399,7 +399,7 @@
         var cel = s ? cb : ca; if (cel < 0) continue; k = sala[cel]; o = O[onde[k]];
         if (deZ) K.transformar(o, i2 * 2, 0, s ? j2 * 2 + 2 : j2 * 2, 0, s ? MEIA : -MEIA, 0); else K.transformar(o, s ? i2 * 2 : i2 * 2 + 2, 0, j2 * 2, 0, s ? 0 : Math.PI, 0);
         if (t === 'M') { folha(o, [0, 0, ESP, 2, 0, ESP, 2, 1, ESP, 0, 1, ESP], acab(k).parede, 0, 0, 1); if (s || ca < 0 || cb < 0) cl(o, 0, 1, -ESP - 0.04, 2, 1.06, ESP + 0.04, 0x7f6a4c, 63); }
-        else if (t === 'H') folha(o, [0, 0, 0, 2, 0, 0, 2, 3, 0, 0, 3, 0], A.portaoDentro || 0x6a5f58, 0, 0, 1), H > 3.1 && folha(o, [0, 3, ESP, 2, 3, ESP, 2, H, ESP, 0, H, ESP], acab(k).parede, 0, 0, 1);
+        else if (t === 'H') folha(o, [0, 0, 0.09, 2, 0, 0.09, 2, 3, 0.09, 0, 3, 0.09], A.portaoDentro || 0x6a5f58, 0, 0, 1), H > 3.1 && folha(o, [0, 3, ESP, 2, 3, ESP, 2, H, ESP, 0, H, ESP], acab(k).parede, 0, 0, 1);
         else face(o, h, acab(k), H);
         if (!fora && s && h && (t === 'P' || t === 'V')) { // guarnição de madeira
           var g = A.guarnicao || 0x6a4f36; cl(o, h[0] - 0.07, 0, -0.13, h[0], h[3] + 0.07, 0.13, g, 1 + 2 + 16 + 32); cl(o, h[1], 0, -0.13, h[1] + 0.07, h[3] + 0.07, 0.13, g, 1 + 2 + 16 + 32); cl(o, h[0], h[3], -0.13, h[1], h[3] + 0.07, 0.13, g, 8 + 16 + 32);
