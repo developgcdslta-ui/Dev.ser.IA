@@ -244,6 +244,33 @@ Cenario.bloco(obra, x, z, r, que, y0, y1)   // com y0, y1: o interior deste bloc
 - **Envio à placa de vídeo:** no máximo perto de 1 MB por quadro com o jogo andando. Malha grande entra na cena com `setDrawRange(0, 0)` e ganha um atributo por quadro; textura grande se remenda com `Palco.remendar`. Normal em `Int8`, cor em meia precisão.
 - Quem cria geometria ou textura é quem chama `dispose`.
 
+### 4.8 História (etapa 7A, capítulos 1 a 3)
+Quatro peças, cada uma com um dono só. Texto e regra ficam em dados; quem desenha não sabe de capítulo.
+
+| Arquivo | Módulo | O que é |
+|---|---|---|
+| `ativos/dados/historia.json` | — | Capítulos, objetivos, textos dos bilhetes e do rádio (vêm de `10-historia.md`) |
+| `ativos/dados/cenas.json` | — | ONDE está cada coisa da história, e com que forma |
+| `79-malhas-historia.js` | `Cenas` | Desenha as coisas da história e as cenas montadas; dá a posição delas no mundo |
+| `75-leitura.js` | `Leitura`, `Diario` | A tela de ler um papel e a tela do diário |
+| `26-som-radio.js` | `Som` | O chiado e a voz do rádio |
+| `78-historia.js` | `Historia` | Estado, gatilhos, objetivos, rádio, trancas |
+
+```
+cenas.json: { "coisas": { id: { "f": forma, "e": [x, y, z, giro]                         // no mundo; y acima do chão
+                              | "p": idDoPrédio, "l": [lx, ly, lz, giro] } } }            // no espaço da planta do prédio, com o andar em ly
+            ids: "bilhete-NN", os itens-chave ("chave-da-ponte"…), e "maleta-comboio", "porta-luvas", "mala-comboio", "caixa-suprimentos",
+            "registro-caixa", "volante-1", "volante-2", "guiche-rodoviaria", "portao-ponte", "cama-sitio", "sedan-alarme"
+Cenas.lugar(id) → { x, y, z, giro, pronto } ou null       // mundo; `pronto` = o prédio já está montado e dá para chegar lá. Sempre o mesmo objeto por id
+Cenas.sumir(id, sim)      // pegou a chave: ela some        Cenas.estado(id, v)   // 0..1: portão abrindo, volante girando, tampa da caixa
+Cenas.destacar(id ou '')  // a única que brilha de leve
+Leitura.abrir({ n, papel, titulo, lugar, texto, assina, fim() })     // papel: 'aviso' | 'caderno' | 'crianca' | 'oficial' | 'laudo' | 'parede' | 'livro'
+Leitura.fechar()   .aberta   .botao(b, apertado) → tratou?
+Diario.abrir({ capitulo, titulo, objetivos: [{ txt, feito, atual }], bilhetes: [{ n, titulo, lugar, papel, texto, assina } ou null], radios: [{ quem, texto } ou null], fim() })
+Diario.fechar()    .aberto   .botao(b, apertado) → tratou?
+Construcoes.trancar(idDaPorta, sim)     // porta trancada não abre: portaPerto devolve `trancada`
+```
+
 ## 5. Entrada: ações, não botões
 Os sistemas nunca leem botões. Leem ações, e `Entrada` traduz conforme a fonte e o `Jogador.modo`. Mapa completo em [`40-controles-e-telas.md`](40-controles-e-telas.md).
 ```
