@@ -36,7 +36,7 @@ var Som = (function () {
     'passaro': [PERTO, 0.33, 0, 1.8, 'ambiente'], 'cigarra': [PERTO, 0.22, 0, 2.9, 'ambiente'], 'coruja': [PERTO, 0.3, 0, 1.6, 'ambiente'],
     'batida': [PERTO, 0.32, 0, 0.4, 'musica'], 'tique': [PERTO, 1.0, 0, 0.1, 'musica'], 'nota': [PERTO, 0.21, 0, 3.6, 'musica'],
   };
-  var UMA_SO = { morte: 1, nota: 1, batida: 1, tique: 1, recarregar: 1, curativo: 1, cigarra: 1, coruja: 1, chapa: 2, ranger: 2, comer: 2, beber: 2, explosao: 2, 'tiro-escopeta-casa': 2, 'sirene-grito': 2 };   // longo ou raro: menos variantes
+  var UMA_SO = { explosao: 2, morte: 1, nota: 1, batida: 1, tique: 1, recarregar: 1, curativo: 1, cigarra: 1, coruja: 1, chapa: 2, ranger: 2, comer: 2, beber: 2, explosao: 2, 'tiro-escopeta-casa': 2, 'sirene-grito': 2 };   // longo ou raro: menos variantes
   // nomes antigos: continuam valendo
   var APELIDOS = { 'passo': 'passo-terra', 'passo-duro': 'passo-asfalto', 'porta': 'porta-abre', 'coletar': 'pegar' };
   var CASA = { 'tiro-pistola': 'tiro-pistola-casa', 'tiro-escopeta': 'tiro-escopeta-casa', 'tiro-fuzil': 'tiro-fuzil-casa' };

@@ -156,7 +156,7 @@ var Ataque = (function () {
     if (!Number.isFinite(raio) || CALADO[origem] || H.pulso > 0.02) return;
     var dx = x - Jogador.pos.x, dz = z - Jogador.pos.z;
     if (H.estado === 'ativa' && dx * dx + dz * dz < 900) { H.x = x; H.z = z; if (raio >= 14) Afogados.ouviuBando(1); if (H.estado === 'ativa' && raio >= 30) Afogados.rumarBando(1, x, z); }
-    if (dx * dx + dz * dz > 3600) return;                 // barulho dos outros não é culpa dele
+    if (dx * dx + dz * dz > 3600 || origem === 'isca' || origem === 'fogo') return;   // barulho dos outros não é culpa dele, e a isca existe para tirar gente dali, não para juntar horda
     H.pulso = 0.5; H.pressao = Math.min(160, H.pressao + raio / 10);
   });
   function podeHorda() { return !H.estado && !A.estado && H.pausa <= 0 && capitulo() >= 2 && !morto(); }

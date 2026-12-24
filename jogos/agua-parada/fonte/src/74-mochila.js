@@ -375,7 +375,8 @@ var Mochila = (function () {
     if (u.folegoEm) L.push(['', E.recupera, 'bom']); if (u.folegoLivre) L.push(['', E.livre, 'bom']); if (u.alivia) L.push(['', E.dorme, 'bom']);
     if (b.carga) L.push(['+' + b.carga, E.carga, 'bom']); if (b.dano) L.push(['−' + Math.round((1 - b.dano) * 100) + '%', E.dano, 'bom']); if (b.chuva === 0) L.push(['', E.chuva, 'bom']); if (b.passo) L.push(['', E.passo, 'bom']);
     if (A) {
-      L.push([String(A.dano * (A.chumbos || 1)), E.dano, 'bom']);
+      if (A.dano > 0) L.push([String(A.dano * (A.chumbos || 1)) + (A.tipo === 'arremesso' && A.duracao ? '/s' : ''), E.dano, 'bom']);
+      if (A.tipo === 'arremesso') { if (A.raio) L.push([A.raio + ' m', E.deRaio, 'bom']); else L.push([A.barulho + ' m', E.deSom, 'bom']); if (A.duracao) L.push([A.duracao + ' s', E.deTempo, 'bom']); }
       if (A.municao) L.push([String(Inventario.conta(A.municao)), nomeDe(A.municao), Inventario.conta(A.municao) ? 'bom' : 'ruim']);
     }
     return L;
@@ -388,7 +389,7 @@ var Mochila = (function () {
   };
   /** Os botões de um item: [{ m: ação, rotulo, forte, k }]. */
   function acoes(x) {
-    var D = Dados.item(x.id), L = [], A = Inventario.ehArma(x.id);
+    var D = Dados.item(x.id), L = [], A = Inventario.vaiNaMao(x.id);
     if (M.quanto) return [{ m: 'larga-1', rotulo: t('mUm') }, { m: 'larga-metade', rotulo: t('mMetade') + ' (' + Math.floor(M.total / 2) + ')' }, { m: 'larga-tudo', rotulo: t('mTudo') + ' (' + M.total + ')' }];
     if (x.vestido) return [{ m: 'despir', rotulo: t('mTirar'), forte: true }];
     if (A) {
@@ -401,10 +402,10 @@ var Mochila = (function () {
   function selecionado() { var x = M.lista[M.foco]; return x && x.id === M.sel ? x : null; }
   function preencherDetalhe() {
     var x = selecionado(), D = x ? Dados.item(x.id) : null, h, A, est = '', imp;
-    vagas.forEach(function (v, k) { v.el.classList.toggle('chama', !!x && Inventario.escolheAtalho && Inventario.ehArma(x.id) && x.atalho !== k); });
+    vagas.forEach(function (v, k) { v.el.classList.toggle('chama', !!x && Inventario.escolheAtalho && Inventario.vaiNaMao(x.id) && x.atalho !== k); });
     if (!D) { e.det.innerHTML = '<div class="m-vazio">' + ic('mochila') + '<h3>' + esc(t('mVazia')) + '</h3><p>' + esc(t('mVaziaTexto')) + '</p></div>'; return; }
-    A = Inventario.ehArma(x.id);
-    M.total = A || x.vestido ? 1 : Inventario.conta(x.id);
+    A = Inventario.vaiNaMao(x.id);
+    M.total = Inventario.ehArma(x.id) || x.vestido ? 1 : Inventario.conta(x.id);
     if (x.vestido) est = t('mVestido'); else if (A && Armas.equipada === x.id) est = t('mNaMao'); else if (x.atalho >= 0) est = tn('mNoAtalho', x.atalho + 1);
     h = '<div class="m-ficha"><span class="m-foto c-' + x.cat + '">' + Icones.html(x.id) + '</span><div><h3>' + esc(nomeDe(x.id)) + '</h3><p class="m-tipo">' + esc(t('cats')[x.cat] || '') + (est ? ' · <em>' + esc(est) + '</em>' : '') + '</p>'
       + '<p class="m-tipo">' + (M.total > 1 ? '× ' + M.total + ' · ' : '') + (D.peso > 0 ? virgula(D.peso * M.total, D.peso * M.total < 0.1 ? 2 : 1) + ' kg' : '') + '</p></div></div>';
@@ -803,7 +804,7 @@ var Mochila = (function () {
   }
   function tocarVaga(i) {
     var x = selecionado(), id = Armas.atalho(i);
-    if (x && Inventario.escolheAtalho && Inventario.ehArma(x.id) && x.id !== id) { Inventario.equipar(x.id, i); preencher(); return; }
+    if (x && Inventario.escolheAtalho && Inventario.vaiNaMao(x.id) && x.id !== id) { Inventario.equipar(x.id, i); preencher(); return; }
     if (!id) return;
     M.aba = 0; preencherGrade();
     for (var k = 0; k < M.lista.length; k++) if (M.lista[k].atalho === i) { escolher(k); som('menu', 0.8); return; }
@@ -826,7 +827,7 @@ var Mochila = (function () {
     if (!b) return;
     var m = b.getAttribute('data-m'), k = Number(b.getAttribute('data-k'));
     if (m !== 'q-fora' && m !== 'q-nada') b.classList.add('apertado');
-    if (m === 'cela' && M.lista[k] && Inventario.ehArma(M.lista[k].id)) dedo.item = M.lista[k].id;
+    if (m === 'cela' && M.lista[k] && Inventario.vaiNaMao(M.lista[k].id)) dedo.item = M.lista[k].id;
     if (m === 'vaga' && Armas.atalho(k)) dedo.item = Armas.atalho(k);
     if (m === 'cela' && M.lista[k]) { escolher(k); som('menu', 0.7); }        // escolher responde ao encostar: nada se perde
     if (m === 'fazer') comecarFazer(ev.clientX);

@@ -207,6 +207,9 @@
   var GOLPE_BRACO = [0, -0.5, 0.32, -2.75, 0.5, -0.75, 0.62, -0.35, 1, -0.5], GOLPE_COTOVELO = [0, -1.1, 0.32, -1.5, 0.48, -0.15, 0.65, -0.25, 1, -1.1];
   var GOLPE_GIRO = [0, 0, 0.32, -0.45, 0.52, 0.5, 1, 0], GOLPE_TRONCO = [0, 0.06, 0.32, -0.12, 0.52, 0.38, 0.7, 0.3, 1, 0.06], GOLPE_ABRE = [0, -0.1, 0.32, -0.4, 0.5, 0.35, 1, -0.1];
   var BOTE = [0, 0, 0.3, 0.35, 0.5, 1, 0.68, 0.9, 1, 0];
+  // arremesso por cima do ombro: 0,4 = braço atrás da cabeça (fica ali enquanto se mira), 0,55 = soltou
+  var LANCA_BRACO = [0, -0.5, 0.4, -2.55, 0.55, -2.0, 0.7, -0.55, 1, -0.4], LANCA_COTOVELO = [0, -0.9, 0.4, -1.95, 0.55, -0.3, 0.7, -0.2, 1, -0.8], LANCA_ABRE = [0, -0.1, 0.4, -0.55, 0.56, 0.1, 0.74, 0.35, 1, -0.1];
+  var LANCA_GIRO = [0, 0, 0.4, -0.62, 0.58, 0.45, 1, 0], LANCA_TRONCO = [0, 0.05, 0.4, -0.2, 0.58, 0.34, 0.75, 0.28, 1, 0.05], LANCA_OUTRO = [0, -0.45, 0.4, -1.15, 0.58, 0.15, 0.75, 0.2, 1, -0.45], LANCA_PASSO = [0, 0, 0.4, 0.12, 0.57, 1, 0.72, 0.9, 1, 0];
   // Quedas: fase 0..1 até o tronco bater no chão (depois de 1, o quique), com o quadril, os pés e o tronco
   // cada um no seu tempo: os joelhos cedem, o quadril desce, o tronco vem por último.
   var QUEDA_COSTAS = { H: [0, 0.83, 0.34, 0.5, 0.78, 0.13, 1, 0.115], Z: [0, 0, 0.34, -0.13, 0.78, -0.43, 1, -0.5], E: [0, 0.06, 0.34, 0.07, 0.78, 0.2, 1, 0.3], D: [0, -0.06, 0.34, -0.02, 0.78, 0.06, 1, 0.14] };
@@ -282,6 +285,10 @@
       s.bracoE = curva(GOLPE_EQUILIBRA, f); s.bracoEz = 0.2 + 0.25 * positivo(s.troncoY);   // o braço esquerdo sobe no preparo e varre para trás no golpe
       // o quadril avança 25 cm sobre a perna da frente, que dá o passo; a de trás fica
       k = curva(BOTE, f); s.ladoZ = 0.25 * k - 0.04; plantar(s, 0.835 - 0.085 * k, 0.1 + 0.36 * k - s.ladoZ, -0.14 - s.ladoZ);
+    } else if (tipo === 'arremessando') {
+      s.bracoD = curva(LANCA_BRACO, f); s.antebracoD = curva(LANCA_COTOVELO, f); s.bracoDz = curva(LANCA_ABRE, f); s.troncoY = curva(LANCA_GIRO, f); s.tronco = curva(LANCA_TRONCO, f);
+      s.cabecaY = -s.troncoY * 0.85; s.cabeca = -s.tronco * 0.5; s.bracoE = curva(LANCA_OUTRO, f); s.antebracoE = -0.3; s.bracoEz = 0.12;      // a mão esquerda aponta o alvo
+      k = curva(LANCA_PASSO, f); s.ladoZ = 0.22 * k - 0.05; plantar(s, 0.835 - 0.07 * k, 0.1 + 0.32 * k - s.ladoZ, -0.16 - s.ladoZ);
     } else if (tipo === 'atacando') {                    // tapa largo com o braço direito
       k = curva(BOTE, f);
       s.bracoD = curva(GOLPE_BRACO, f) * 0.8; s.bracoDz = curva(GOLPE_ABRE, f) - 0.15; s.antebracoD = -0.5 + 0.3 * k; s.bracoE = -0.7 - 0.45 * k; s.antebracoE = -0.6; s.bracoEz = 0.15;
@@ -592,6 +599,6 @@
   Malhas.CAMPOS = CAMPOS; Malhas.assentar = assentar; Malhas.abaixar = abaixar; Malhas.viver = viver;
   Malhas.ciclo = ciclo; Malhas.CICLOS = CICLOS; Malhas.cicloDe = cicloDe; Malhas.alcancar = alcancar; Malhas.gesto = gesto; Malhas.pousos = pousos;
   Malhas.armaNaMao = armaNaMao;
-  Malhas.poses = ['parado', 'andando', 'correndo', 'agachado', 'agachado-andando', 'pulando', 'ferido', 'mirando', 'mirando-curta', 'golpeando',
+  Malhas.poses = ['parado', 'andando', 'correndo', 'agachado', 'agachado-andando', 'pulando', 'ferido', 'mirando', 'mirando-curta', 'golpeando', 'arremessando',
     'parado-afogado', 'parado-afogado-2', 'parado-afogado-3', 'arrastando', 'perseguindo', 'mancando', 'atacando', 'agarrando', 'caindo', 'caido', 'levantando', 'levantando-brucos'];
 })();

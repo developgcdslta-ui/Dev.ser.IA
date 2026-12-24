@@ -259,6 +259,11 @@ var Clima = (function () {
     } else { cartaz(l, l.i, tipo === 'vela' ? 0.05 : 0.2, 1, l.cor[0], l.cor[1], l.cor[2]); cartaz(l, l.i, 0.75, 0, l.cor[0] * 0.4, l.cor[1] * 0.4, l.cor[2] * 0.4); }
     subirLuzes(); return l;
   }
+  /** Explosão e garrafa não esperam a troca suave: a luz toma já o lugar da mais longe das duas que clareiam o mundo. */
+  function luzJa(l) {
+    if (!l) return l; var a = L.vaga[0].i >= 0 ? luzDe(L.vaga[0].i) : null, b = L.vaga[1].i >= 0 ? luzDe(L.vaga[1].i) : null, V2 = !a ? L.vaga[0] : !b ? L.vaga[1] : a.d2 > b.d2 ? L.vaga[0] : L.vaga[1];
+    V2.i = l.i; V2.k = 1; l.agora = 1; l.d2 = 0; return l;
+  }
   function limparTrecho(i) { var a = (TRI_L + i * TRI_D) * 9, k2; for (k2 = 0; k2 < TRI_D * 9; k2++) lp[a + k2] = 0; a = (TRI_L + i * TRI_D) * 12; for (k2 = 0; k2 < TRI_D * 12; k2++) lk[a + k2] = 0; }
   function tirarLuz(l) { var i = l ? L.donas.indexOf(l) : -1; if (i < 0) return; L.donas[i] = null; L.forcas[l.i] = 0; l.agora = 0; limparTrecho(i); subirLuzes(); }
   function malhaDeLuzes() {
@@ -586,6 +591,6 @@ var Clima = (function () {
     /** { de, ate } em horas desde o começo da partida, ou null: morrer seca o céu (`secar`) e apaga a marca. */
     get marcada() { return E.marcada; },
     segurar: function (sim) { if (E.segura !== !!sim) { E.segura = !!sim; E.planoDia = -1; } },
-    avancar: avancar, secar: secar, porLuz: porLuz, tirarLuz: tirarLuz,
+    avancar: avancar, secar: secar, porLuz: porLuz, tirarLuz: tirarLuz, luzJa: luzJa,
   };
 })();

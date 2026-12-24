@@ -52,7 +52,7 @@ var Afogados = (function () {
   var bateu = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 };
   // contra as peças do jogador: a peça em que bate e onde, o caminho pela passagem achada, há quanto tempo não o vê
   var PECA = new Array(MAX), BX = F(), BZ = F(), GOLPES = new Uint8Array(MAX), MEMO = new Uint8Array(MAX), VX = F(), VZ = F(), VX2 = F(), VZ2 = F(), VT = F(), SEMVAO = F(), SOFRENTE = F(), CEGO = F();
-  var PUXX = F(), PUXZ = F(), TREPA = F(), ARAME = F(), LENTO = F(), PISOU = new Int32Array(MAX), CLARO = new Uint8Array(MAX), BANDO = new Uint8Array(MAX), EMBORA = new Uint8Array(MAX);
+  var PUXX = F(), PUXZ = F(), TREPA = F(), ARAME = F(), LENTO = F(), PISOU = new Int32Array(MAX), CLARO = new Uint8Array(MAX), BANDO = new Uint8Array(MAX), EMBORA = new Uint8Array(MAX), DISTRAI = F();   // DISTRAI: segundos em que só a isca interessa
   for (var ip = 0; ip < MAX; ip++) PECA[ip] = null;
 
   function som(nome, v, x, z, op) { if (typeof Som !== 'undefined' && typeof Som.tocar === 'function') return Som.tocar(nome, v, x, z, op); return false; }
@@ -117,7 +117,7 @@ var Afogados = (function () {
 
   function liberar(i) {
     if (EST[i] === LIVRE) return;
-    EST[i] = LIVRE; HORDA[i] = 0; BANDO[i] = 0; PECA[i] = null; nAtivos--;
+    EST[i] = LIVRE; HORDA[i] = 0; BANDO[i] = 0; DISTRAI[i] = 0; PECA[i] = null; nAtivos--;
     if (lote) lote.esconder(i);
   }
   function limpar() {
@@ -225,7 +225,7 @@ var Afogados = (function () {
     return Math.sqrt(m);
   }
   /** O bando que ainda não viu o jogador segue para (x, z). */
-  function rumarBando(b, x, z) { for (var i = 0; i < MAX; i++) if (BANDO[i] === b && EST[i] === INVESTIGANDO) { AX[i] = x; AZ[i] = z; AUX[i] = -1; HORDA[i] = 1; } }
+  function rumarBando(b, x, z) { for (var i = 0; i < MAX; i++) if (BANDO[i] === b && EST[i] === INVESTIGANDO && !(DISTRAI[i] > 0)) { AX[i] = x; AZ[i] = z; AUX[i] = -1; HORDA[i] = 1; } }
   /** O bando acaba. `x, z` dados: vão embora dali, sem ligar para o jogador. Sem eles, viram gente do lugar. */
   function dispersar(b, x, z) {
     for (var i = 0; i < MAX; i++) {
@@ -280,7 +280,8 @@ var Afogados = (function () {
   function ferirEm(id, dano, dx, dz, parte, derruba, forca, fura) {
     var i = id | 0;
     if (i < 0 || i >= MAX || EST[i] === LIVRE || VIDA[i] <= 0) return false;
-    EMBORA[i] = 0;
+    if (parte === 'fogo' && VIDA[i] > dano) { VIDA[i] -= dano; if (sorte() < 0.1) voz('afogado-ferido', 0.7, i); return true; }   // arder não diz a ninguém onde está o jogador
+    EMBORA[i] = 0; DISTRAI[i] = 0;
     var T = dados(i), q = Number.isFinite(dano) ? dano : 0, ex = Number.isFinite(dx) ? dx : 0, ez = Number.isFinite(dz) ? dz : 0;
     var m = Math.sqrt(ex * ex + ez * ez), f = Number.isFinite(forca) ? forca : 1, S = T.especial;
     if (m > 0.001) { ex /= m; ez /= m; } else { ex = 0; ez = 0; }
@@ -346,6 +347,21 @@ var Afogados = (function () {
     }
   }
   Eventos.ouvir('barulho', aoBarulho);
+  /**
+   * A isca toca em (x, z): chame a cada pulso, depois do 'barulho'. Quem já ia para lá não repara em mais nada (só vê o jogador a
+   * 3,5 m); quem persegue de longe larga o jogador, se a isca está mais perto dele. Quem está em cima do jogador não cai nessa.
+   */
+  function distrair(x, z, raio) {
+    var r = raio * tempo.ouve * dificuldade('sentidos');
+    for (var i = 0; i < MAX; i++) {
+      var e = EST[i]; if (e === LIVRE || e === CAIDO || e === ATACANDO || VIDA[i] <= 0 || EMBORA[i]) continue;
+      var T = dados(i), alcance = Math.min(r * T.ouvido, T.tetoOuvido), dx = x - X[i], dz = z - Z[i], d2 = dx * dx + dz * dz; if (d2 > alcance * alcance) continue;
+      if (e === PERSEGUINDO) { if (DIST[i] < 5 || d2 > DIST[i] * DIST[i] * 1.6) continue; investigar(i, x, z); }
+      else if (HORDA[i] && !(DISTRAI[i] > 0) && DIST[i] >= 5) investigar(i, x, z);   // horda e ataque à base também
+      if (EST[i] !== INVESTIGANDO) continue;
+      var ox = AX[i] - x, oz = AZ[i] - z; if (ox * ox + oz * oz < 16 || d2 < 16) DISTRAI[i] = 1.3;
+    }
+  }
   /** Quem viu o jogador geme e puxa os vizinhos: eles vêm olhar, não sabem ainda onde ele está. */
   function chamarVizinhos(i, raio) {
     if (alertaDito <= 0) { alertaDito = 0.7; voz('afogado-alerta', 0.8, i); }
@@ -407,7 +423,7 @@ var Afogados = (function () {
   function pensar(i, px, pz, dx, dz, d) {
     var T = dados(i), e = EST[i], ve = false, ax, az, visao = (tempo.noite && T.visaoNoite > 0 ? T.visaoNoite : T.visaoDia) * tempo.visao * dificuldade('sentidos') * (Jogador.agachado ? 0.6 : 1);
     if (CLARO[i] && T.visaoDia > T.visaoNoite && tempo.noite) visao *= T.visaoDia / T.visaoNoite;   // debaixo do holofote é dia, para os dois lados
-    if (EMBORA[i]) visao = 3;
+    if (EMBORA[i]) visao = 3; if (DISTRAI[i] > 0) visao = Math.min(visao, 3.5);
     if (e === PERSEGUINDO || e === ATACANDO) visao *= 1.25;          // já viu: não perde na beira do alcance
     if (!morto() && d <= visao && (d < (e === PERSEGUINDO || e === ATACANDO ? 2 : Jogador.agachado ? 0.6 : 1.1) || (Math.sin(RUMO[i]) * dx + Math.cos(RUMO[i]) * dz) / d >= COS_VISAO)) ve = enxerga(i, dx, dz, d);
     if (ve && BANDO[i]) semSinal[BANDO[i]] = 0;
@@ -590,7 +606,7 @@ var Afogados = (function () {
       TEMPO[i] += dt; VISTO[i] += dt;
       DIST[i] = d;
       if (DORS[i] > 0) { DORS[i] -= dt; DOR[i] = Math.min(1, DOR[i] + dt / GOLPE_SOBE); } else if (DOR[i] > 0) DOR[i] = Math.max(0, DOR[i] - dt / GOLPE_VOLTA[DORP[i]]);
-      if (MANCO[i] > 0) MANCO[i] -= dt;
+      if (MANCO[i] > 0) MANCO[i] -= dt; if (DISTRAI[i] > 0) DISTRAI[i] -= dt;
       if (TONTO[i] > 0) TONTO[i] -= dt; else if (IMUNE[i] > 0) IMUNE[i] -= dt;
       if (ATRASO[i] > 0) { ATRASO[i] -= dt; if (ATRASO[i] <= 0 && calmo(e)) { investigar(i, PX[i], PZ[i]); e = INVESTIGANDO; } }
 
@@ -1117,7 +1133,7 @@ var Afogados = (function () {
       aoPisar: function (fn) { aoPisar = fn; },
       loteTodo: function () { return lote; },
       /** O que o corpo sente (testar-animacao.mjs) e como provocar cada coisa. */
-      corpo: function (i) { return { olha: OLHA[i], hesita: HESITA[i], tropeco: TROPECO[i], esbarra: ESBARRA[i], raspa: RASPA[i], alto: ALTO[i], fundo: FUNDO[i], v: VSOLTA[i], fase: FASE[i] }; },
+      corpo: function (i) { return { olha: OLHA[i], hesita: HESITA[i], tropeco: TROPECO[i], esbarra: ESBARRA[i], raspa: RASPA[i], distrai: DISTRAI[i], alto: ALTO[i], fundo: FUNDO[i], v: VSOLTA[i], fase: FASE[i] }; },
       tropecar: function (i) { TROPECO[i] = TROPECA; }, andar: function (i, x, z) { mudar(i, VAGANDO); AX[i] = x; AZ[i] = z; },
       barulho: function (x, z, raio) { Eventos.emitir('barulho', x, z, raio, 'teste'); },
       ambiente: function (liga) { ambienteLigado = !!liga; },
@@ -1150,7 +1166,7 @@ var Afogados = (function () {
   }
   return {
     plantar: plantar, /** Está vivo e na vaga i? */ vivo: function (i) { return i >= 0 && EST[i] !== LIVRE && VIDA[i] > 0; }, assentar: assentar, /** 'andarilho' | 'corredor' | … de quem está na vaga i. */ tipoDe: function (i) { return IDS[TIPO[i]]; },
-    perto: perto, ferirEm: ferirEm, surgir: surgir, surgirHorda: surgirHorda, limpar: limpar, tipos: TIPOS,
+    distrair: distrair, perto: perto, ferirEm: ferirEm, surgir: surgir, surgirHorda: surgirHorda, limpar: limpar, tipos: TIPOS,
     raio: raio, alvoNaMira: alvoNaMira, noArco: noArco, lugar: lugar, desprevenido: desprevenido, afastar: afastar,
     levar: levar, contarBando: contarBando, bandoLonge: bandoLonge, rumarBando: rumarBando, dispersar: dispersar, abrirVagas: abrirVagas,
     /** Há quantos segundos ninguém do bando vê o jogador. Zere com `ouviuBando(b)`. */

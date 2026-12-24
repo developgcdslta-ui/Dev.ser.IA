@@ -61,7 +61,7 @@ console.log('\n[Receitas]');
 {
   const TUDO = { fogueira: true, bancada: true, 'bancada-mecanica': true };
   const L = await de('fabricacao', 'lista');
-  conferir(L.length === 47, 'sem história, as 47 receitas que servem estão à vista (4 de arremesso esperam)', L.length);
+  conferir(L.length === 51, 'sem história, as 51 receitas estão à vista, com as 4 de arremesso', L.length);
   await cena([], [], TUDO, -1);
   const r = await pg((perto) => {
     const F = window.__PULSY_TEST__.fabricacao, I = window.__PULSY_TEST__.inventario, ruins = [], sem = [], soltas = [];
@@ -167,7 +167,7 @@ console.log('\n[Aba Fabricar]');
   await tocar('.f-filtro');
   let L = (await fab()).ordem; const da = await pg((ids) => ids.filter((x) => window.__PULSY_TEST__.fabricacao.falta(x) === '').length, L);
   conferir((await fab()).soDa && L.length === da && !L.includes('rec-besta'), 'o filtro deixa só o que dá para fazer', L);
-  await tocar('.f-filtro'); L = (await fab()).ordem; conferir(L.length === 4, 'e desmarcar traz as 4 de volta (as de arremesso esperam)', L.length);
+  await tocar('.f-filtro'); L = (await fab()).ordem; conferir(L.length === 8, 'e desmarcar traz as 8 de volta (4 são de arremesso)', L.length);
   await tocar('.f-cats button', 2);
   const r0 = await centro('.f-lista'), s0 = (await fab()).sel; await dedo('touchStart', r0.x, r0.y + 90); for (let k = 1; k <= 8; k++) { await dedo('touchMove', r0.x, r0.y + 90 - k * 22); await esperar(25); } await dedo('touchEnd'); await esperar(250);
   const rol = await pg(() => [document.querySelector('.f-lista').scrollTop, document.scrollingElement.scrollTop]);

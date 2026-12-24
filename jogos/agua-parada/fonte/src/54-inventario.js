@@ -22,6 +22,7 @@ var Inventario = (function () {
   function ehArma(id) { var D = Dados.arma(id); return !!D && D.tipo !== 'arremesso'; }
   function categoria(id) { return Dados.arma(id) ? 'arma' : ehMunicao(id) ? 'municao' : (item(id) || { cat: 'material' }).cat; }
   function pilhaDe(D) { return D.pilha > 0 ? D.pilha : D.tipo === 'arremesso' ? 5 : 1; }
+  function deJogar(id) { var D = Dados.arma(id); return !!D && D.tipo === 'arremesso'; }   // no atalho é só um apontador: a quantidade fica em `I.n`
   function atalhoDe(id) { for (var i = 0; i < 4; i++) if (Armas.atalho(i) === id) return i; return -1; }
   function conta(id) {
     if (ehMunicao(id)) return Armas.darMunicao(id, 0);
@@ -33,7 +34,7 @@ var Inventario = (function () {
     var p = 0, i, D, id, n;
     for (i = 0; i < I.ordem.length; i++) { D = item(I.ordem[i]); if (D) p += D.peso * I.n[I.ordem[i]]; }
     for (i = 0; i < MUNICOES.length; i++) { n = Armas.darMunicao(MUNICOES[i], 0); if (n > 0 && (D = item(MUNICOES[i]))) p += D.peso * n; }
-    for (i = 0; i < 4; i++) { id = Armas.atalho(i); D = id ? item(id) : null; if (D) p += D.peso; }
+    for (i = 0; i < 4; i++) { id = Armas.atalho(i); D = id && !deJogar(id) ? item(id) : null; if (D) p += D.peso; }
     I.limite = LIMITE; I.dano = 1;
     for (i = 0; i < LUGARES.length; i++) {
       id = I.vestido[LUGARES[i]]; D = id ? item(id) : null;
@@ -71,6 +72,14 @@ var Inventario = (function () {
     I.n[id] -= n;
     if (I.n[id] <= 0) { delete I.n[id]; I.ordem.splice(I.ordem.indexOf(id), 1); }
   }
+  /** Atalho que aponta para algo que se joga e já não há: esvazia. */
+  function soltos() { for (var i = 0; i < 4; i++) { var id = Armas.atalho(i); if (id && deJogar(id) && !(I.n[id] > 0)) Armas.acabou(id); } }
+  /** O primeiro de cada um vai para o último atalho livre fora da mão; dois tipos no máximo, que arma também precisa de lugar. */
+  function apontarAtalho(id) {
+    var n = 0, i; if (atalhoDe(id) >= 0) return;
+    for (i = 0; i < 4; i++) if (Armas.atalho(i) && deJogar(Armas.atalho(i))) n++;
+    for (i = 3; i >= 0 && n < 2; i--) if (Armas.apontar(i, id)) return;
+  }
   /**
    * Guarda `qtd` de `id` e devolve quanto coube. Arma vai para um atalho livre, senão para a mochila; `balas`
    * é o que veio no pente. `origem` 'silencio' não avisa o HUD. O que não coube fica com quem chamou.
@@ -88,7 +97,7 @@ var Inventario = (function () {
     } else {
       n = Math.min(n, cabe(id));
       if (n <= 0) return 0;
-      if (ehMunicao(id)) Armas.darMunicao(id, n); else por(id, n);
+      if (ehMunicao(id)) Armas.darMunicao(id, n); else { por(id, n); if (deJogar(id)) apontarAtalho(id); }
     }
     pesar();
     if (origem !== 'silencio') Eventos.emitir('item-pego', id, n, 0, origem || '');
@@ -99,7 +108,7 @@ var Inventario = (function () {
     if (n <= 0) return true;
     if (ehMunicao(id)) { if (conta(id) < n) return false; Armas.darMunicao(id, -n); pesar(); return true; }
     if (!(I.n[id] >= n)) return false;
-    tirar(id, n); pesar();
+    tirar(id, n); soltos(); pesar();
     return true;
   }
 
@@ -119,7 +128,7 @@ var Inventario = (function () {
   /** Tira `q` da mochila ou do atalho, sem pôr em lugar nenhum. */
   function sair(id, q) {
     var a = ehArma(id) ? atalhoDe(id) : -1;
-    if (a >= 0) { if (!Armas.porAtalho(a, null)) return false; } else if (ehMunicao(id)) Armas.darMunicao(id, -q); else tirar(id, q);
+    if (a >= 0) { if (!Armas.porAtalho(a, null)) return false; } else if (ehMunicao(id)) Armas.darMunicao(id, -q); else { tirar(id, q); soltos(); }
     pesar();
     return true;
   }
@@ -200,7 +209,7 @@ var Inventario = (function () {
   function naMao() { return Armas.equipada; }
   /** Põe a arma na mão ou no atalho `vaga` (0 a 3). A que estava ali volta para a mochila. */
   function equipar(id, vaga) {
-    if (!ehArma(id) || conta(id) < 1) return false;
+    if (!Dados.arma(id) || conta(id) < 1) return false;
     var de = atalhoDe(id), i, sai = null, antes;
     if (de >= 0 && !(vaga >= 0 && escolhe())) return Armas.equipar(id);
     if (escolhe()) {
@@ -214,14 +223,15 @@ var Inventario = (function () {
       if (!Armas.dar(id, 0)) return false;
       for (i = 0; i < 4; i++) if (antes[i] && atalhoDe(antes[i]) < 0) sai = antes[i];
     }
-    if (de < 0) tirar(id, 1);
-    if (sai) por(sai, 1);
+    if (de < 0 && !deJogar(id)) tirar(id, 1);
+    if (sai && !deJogar(sai)) por(sai, 1);
     pesar(); som('pegar');
     return true;
   }
   /** Tira a arma do atalho e guarda na mochila. */
   function guardar(i) {
     var id = Armas.atalho(i);
+    if (id && deJogar(id)) { Armas.porAtalho(i, null); som('largar'); return true; }
     if (!id || !escolhe() || espacosUsados() >= ESPACOS || !Armas.porAtalho(i, null)) return false;
     por(id, 1); pesar(); som('largar');
     return true;
@@ -245,6 +255,7 @@ var Inventario = (function () {
     var L = [], i, id, n;
     for (i = I.ordem.length - 1; i >= 0; i--) { id = I.ordem[i]; if (item(id) && item(id).fixo) continue; L.push([id, I.n[id]]); tirar(id, I.n[id]); }
     for (i = 0; i < MUNICOES.length; i++) { n = conta(MUNICOES[i]); if (n > 0) { L.push([MUNICOES[i], n]); Armas.darMunicao(MUNICOES[i], -n); } }
+    soltos();
     if (L.length) I.caida = { x: Math.round(x * 10) / 10, y: Math.round(Colisao.pisoEm(x, z, Jogador.pos.y + 0.5) * 10) / 10, z: Math.round(z * 10) / 10, dia: Jogo.relogio.dia, itens: L };
     pesar();
   });
@@ -254,8 +265,8 @@ var Inventario = (function () {
   /** Uma entrada por pilha: { id, n, cat, atalho (0-3 ou -1), vestido }. Só para telas: aloca. */
   function pilhas() {
     var L = [], i, id, q, P, D;
-    function empilhar(id, q) { D = item(id); if (!D) return; P = pilhaDe(D); while (q > 0) { L.push({ id: id, n: Math.min(q, P), cat: categoria(id), atalho: -1, vestido: false }); q -= P; } }
-    for (i = 0; i < 4; i++) if ((id = Armas.atalho(i))) L.push({ id: id, n: 1, cat: 'arma', atalho: i, vestido: false });
+    function empilhar(id, q) { D = item(id); if (!D) return; P = pilhaDe(D); var a = deJogar(id) ? atalhoDe(id) : -1; while (q > 0) { L.push({ id: id, n: Math.min(q, P), cat: categoria(id), atalho: a, vestido: false }); q -= P; } }
+    for (i = 0; i < 4; i++) if ((id = Armas.atalho(i)) && !deJogar(id)) L.push({ id: id, n: 1, cat: 'arma', atalho: i, vestido: false });
     for (i = 0; i < I.ordem.length; i++) empilhar(I.ordem[i], I.n[I.ordem[i]]);
     for (i = 0; i < MUNICOES.length; i++) if ((q = conta(MUNICOES[i])) > 0) empilhar(MUNICOES[i], q);
     for (i = 0; i < LUGARES.length; i++) if ((id = I.vestido[LUGARES[i]])) L.push({ id: id, n: 1, cat: 'roupa', atalho: -1, vestido: true });
@@ -285,6 +296,7 @@ var Inventario = (function () {
       if (I.relogio > 0) return;
       I.relogio = 0.5;
       if (I.conferir) { I.conferir = false; for (var k = I.ordem.length - 1; k >= 0; k--) if (ehArma(I.ordem[k]) && atalhoDe(I.ordem[k]) >= 0) tirar(I.ordem[k], I.n[I.ordem[k]]); }
+      soltos();
       pesar();
       if (I.peso > I.limite && !I.pesado) { I.pesado = true; Hud.aviso(t('pesado'), 3); } else if (I.peso <= I.limite) I.pesado = false;
       if (venceuCaida()) I.caida = null;
@@ -316,7 +328,7 @@ var Inventario = (function () {
 
   return {
     adicionar: adicionar, remover: remover, devolver: devolver, entregar: entregar, cabeTrocando: cabeTrocando, pilhaDe: function (id) { var D = item(id); return D ? pilhaDe(D) : 1; }, ORDEM: ORDEM, conta: conta, cabe: cabe, usar: usar, impedimento: impedimento, demora: demora, largar: largar, podeLargar: podeLargar,
-    equipar: equipar, guardar: guardar, vestir: vestir, despir: despir, vestido: vestido, pilhas: pilhas, categoria: categoria, atalhoDe: atalhoDe, ehArma: ehArma, pesar: pesar,
+    equipar: equipar, guardar: guardar, vestir: vestir, despir: despir, vestido: vestido, pilhas: pilhas, categoria: categoria, atalhoDe: atalhoDe, ehArma: ehArma, /** Arma ou coisa de jogar: o que cabe num atalho. */ vaiNaMao: function (id) { return !!Dados.arma(id); }, pesar: pesar,
     LUGARES: LUGARES, ESPACOS: ESPACOS, cancelarUso: cancelarUso,
     /** true se dá para escolher o atalho e guardar arma na mochila (precisa de `Armas.porAtalho`). */
     get escolheAtalho() { return escolhe(); },

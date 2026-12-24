@@ -6,7 +6,7 @@
 // Reserva cheia: o mais velho dá lugar ao novo. Nada de textura: a forma sai da cor por vértice ou do ponto.
 // Nunca há sangue: Afogado solta água.
 var Efeitos = (function () {
-  var MAX_P = 180, MAX_T = 14, MAX_M = 48, MAX_C = 30, MAX_F = 22;
+  var MAX_P = 220, MAX_T = 14, MAX_M = 48, MAX_C = 30, MAX_F = 22;
   var LADOS = 7;                       // a mancha é um leque de 7 lados com a borda transparente
   var TRI_CLARAO = 78;                 // clarão: estrela de frente e labareda ao longo do cano
   var pronto = false, cenaDona = null, tela = $('jogo');
@@ -32,6 +32,8 @@ var Efeitos = (function () {
     fio: [0.6, 0.6, 0.6, 0.12, 0.022, 0.16, 0.75, -0.55, 1.6],
     fogo: [1.9, 0.52, 0.07, 0.66, 0.13, 1.0, 0.42, -1.8, 1.4],
     folha: [0.13, 0.16, 0.06, 1, 0.05, 0, 0.8, 5, 2.5],
+    // explosão e fogo no chão: o rolo escuro que sobe, a chama miúda do pavio
+    fumo: [0.06, 0.056, 0.052, 0.3, 0.6, 1.1, 1.9, -1.1, 2.4], pavio: [2.2, 0.95, 0.22, 0.75, 0.035, 0.08, 0.17, -2.2, 1.5],
   };
   var CORES_P = new Float32Array(MAX_P * 3);
   // ── brilho ───────────────────────────────────────────────────────────────────────────────
@@ -50,7 +52,7 @@ var Efeitos = (function () {
   // miudezas: [raio, comprimento, cor, segundos, quique, giro]
   var MIUDOS = {
     curta: [0.0048, 0.02, 0xc9a24a, 5, 0.42, 15], longa: [0.0056, 0.044, 0xc9a24a, 5, 0.42, 13], cartucho: [0.0104, 0.058, 0x9a3a2a, 6, 0.32, 9], granada: [0.021, 0.06, 0xb89a45, 6, 0.3, 7],
-    pente: [0.017, 0.12, 0x26292a, 7, 0.16, 3], cilindro: [0.034, 0.22, 0x7d3a2e, 7, 0.16, 2], lasca: [0.0045, 0.05, 0xb08a5a, 2.2, 0.2, 17], caco: [0.009, 0.014, 0x8d8778, 2.4, 0.25, 12],
+    pente: [0.017, 0.12, 0x26292a, 7, 0.16, 3], cilindro: [0.034, 0.22, 0x7d3a2e, 7, 0.16, 2], lasca: [0.0045, 0.05, 0xb08a5a, 2.2, 0.2, 17], caco: [0.009, 0.014, 0x8d8778, 2.4, 0.25, 12], vidro: [0.011, 0.02, 0x6f7f58, 4, 0.3, 15],
   };
   var NOMES_M = Object.keys(MIUDOS), corM = new THREE.Color(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), corE = new THREE.Vector3();
 

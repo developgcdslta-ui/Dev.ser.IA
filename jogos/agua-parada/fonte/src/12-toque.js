@@ -168,10 +168,12 @@ var Toque = (function () {
     'lanca-granadas': 'M1 7h6V5h20v6h-9l-1 5h-3l-1-5H9l-2 4H3z',
     'pe-de-cabra': 'M3 17L22 5c2-2 5-3 7-1l-1 3c-2-1-3-1-5 1L5 19z',
     bastao: 'M3 16L25 3c3-1 5 2 3 4L6 19z', facao: 'M3 17l5-4L26 3l2 1-2 5L11 16l-6 3z',
-    machado: 'M4 17L20 6l-2-3c4-2 9 0 10 5l-4 3-2-3L6 19z', granada: 'M12 4h8v3h-2c4 1 5 4 5 6 0 4-3 6-7 6s-7-2-7-6c0-2 1-5 5-6h-2z',
+    machado: 'M4 17L20 6l-2-3c4-2 9 0 10 5l-4 3-2-3L6 19z', granada: 'M13 2h6l5 2 1 7-2 1-1-6-3-1v2c3 1 5 3 5 6 0 4-3 6-7 6s-7-2-7-6c0-3 2-5 5-6V4h-2z',
+    'garrafa-incendiaria': 'M14 6h4v3c3 1 4 3 4 5v4c0 1-1 2-2 2h-8c-1 0-2-1-2-2v-4c0-2 1-4 4-5zM16 5c-2-1-2-3 0-5 0 1 3 2 2 4 1 0 1-1 1-1 1 2 0 3-1 3z',
+    'isca-sonora': 'M12 1l3 2-4 3-1-2zM20 1l-3 2 4 3 1-2zM16 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM15 7v5l4 2 1-1-3-2V7zM10 18l-2 2h3l1-1zM22 18l2 2h-3l-1-1zM5 7L3 6c-2 3-2 7 0 10l2-1c-1-2-1-6 0-8zM27 7l2-1c2 3 2 7 0 10l-2-1c1-2 1-6 0-8z',
     maos: 'M9 8h3V3h2v5h1V2h2v6h1V3h2v6h1V5h2v8c0 4-3 6-6 6-4 0-5-2-6-4L7 11l2-1z',
   };
-  var PARECE = { 'arma-de-cano': 'escopeta', 'rifle-de-caca': 'fuzil', 'garrafa-incendiaria': 'granada', 'isca-sonora': 'granada' };
+  var PARECE = { 'arma-de-cano': 'escopeta', 'rifle-de-caca': 'fuzil' };
   function desenho(id) {
     return '<svg viewBox="0 0 32 20" width="70%" aria-hidden="true" style="display:block;margin:0 auto;pointer-events:none"><path fill="currentColor" d="' + (DESENHOS[PARECE[id] || id] || DESENHOS.maos) + '"/></svg>';
   }
@@ -280,6 +282,7 @@ var Toque = (function () {
     relogioBarra -= dt;
     Armas.estado(arma);
     var c = arma.recarregando > 0 ? Math.round(arma.recarregando * 40) : -1;
+    lancando(arma.arremesso ? arma.preparando ? 2 : 1 : 0);
     if (c !== escrito.carga) {
       escrito.carga = c; municao.classList.toggle('carregando', c >= 0);
       var b = municao.querySelector('.anel i'); if (b) b.style.transform = 'scaleX(' + Math.max(0, c) / 40 + ')';
@@ -288,7 +291,7 @@ var Toque = (function () {
     relogioBarra = 0.15;
     if (arma.nome !== escrito.nome || arma.pente !== escrito.pen || arma.reserva !== escrito.res) {
       escrito.nome = arma.nome; escrito.pen = arma.pente; escrito.res = arma.reserva;
-      texto(municao, 'nome', arma.nome); texto(municao, 'pen', arma.corpo ? '' : arma.pente); texto(municao, 'res', arma.corpo ? '' : ' / ' + arma.reserva);
+      texto(municao, 'nome', arma.nome); texto(municao, 'pen', arma.arremesso ? '× ' + arma.pente : arma.corpo ? '' : arma.pente); texto(municao, 'res', arma.corpo ? '' : ' / ' + arma.reserva);
       municao.classList.toggle('pouca', !arma.corpo && arma.pente <= arma.tamanho * 0.25);
     }
     var mudouMao = arma.id !== escrito.mao; escrito.mao = arma.id;
@@ -303,6 +306,21 @@ var Toque = (function () {
       if (mudouMao || id !== escrito.ids[i]) el.classList.toggle('na-mao', !!id && id === arma.id);
       escrito.ids[i] = id;
     }
+  }
+
+  // Com coisa de jogar na mão, o Atirar vira Lançar. Com o braço armado, o Recarregar vira Cancelar: vale tocar nele com
+  // outro dedo ou levar até ele o dedo que segura e soltar ali.
+  var lance = -1, botaoA = null, botaoRec = null;
+  function lancando(q) {
+    if (q === lance) return; lance = q;
+    botaoA = botaoA || $('toque').querySelector('.botao.a'); botaoRec = botaoRec || $('toque').querySelector('.botao.rec'); if (!botaoA || !botaoRec) return;
+    botaoA.querySelector('use').setAttribute('href', q ? '#i-lancar' : '#i-atirar'); botaoA.setAttribute('aria-label', q ? t('lancar') : 'Atirar');
+    botaoRec.querySelector('use').setAttribute('href', q === 2 ? '#i-fechar' : '#i-recarregar'); botaoRec.setAttribute('aria-label', q === 2 ? t('cancelar') : 'Recarregar');
+    botaoRec.classList.toggle('cancela', q === 2); botaoRec.classList.toggle('a-toa', q === 1); botaoRec.classList.remove('sobre');
+  }
+  function noCancelar(ev) {
+    if (lance !== 2 || !botaoRec) return false; var r = botaoRec.getBoundingClientRect(), f = 10 * k;
+    return ev.clientX > r.left - f && ev.clientX < r.right + f && ev.clientY > r.top - f && ev.clientY < r.bottom + f;
   }
 
   // ── cada botão ───────────────────────────────────────────────────────────────────────────
@@ -331,7 +349,7 @@ var Toque = (function () {
     el.addEventListener('pointermove', protegido(function (ev) {
       if (ev.pointerId !== dedo.id) return;
       ev.stopPropagation();
-      if (miraNele) girar(dedo, ev, 0.8); // Atirar também mira
+      if (miraNele) { if (lance === 2) { var c = noCancelar(ev); botaoRec.classList.toggle('sobre', c); if (c) { nascer(dedo, ev); dedo.novo = false; return; } } girar(dedo, ev, 0.8); } // Atirar também mira
       else if (arrasta && modo === 'ape') {
         if (!dedo.preso) girar(dedo, ev, 1);
         else if (Math.abs(ev.clientX - dedo.x) + Math.abs(ev.clientY - dedo.y) > 10 * k) { nascer(dedo, ev); dedo.preso = dedo.novo = false; } // um toque torto não mexe a mira
@@ -340,6 +358,7 @@ var Toque = (function () {
     var solta = protegido(function (ev) {
       ev.stopPropagation();
       if (ev.pointerId !== dedo.id) return;
+      if (miraNele && ev.type !== 'lostpointercapture' && (ev.type === 'pointercancel' ? lance === 2 : noCancelar(ev))) Armas.cancelarArremesso();
       dedo.id = null; definir(false);
     }, 'botao');
     el.addEventListener('pointerup', solta);

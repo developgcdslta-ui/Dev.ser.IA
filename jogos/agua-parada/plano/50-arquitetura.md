@@ -292,6 +292,10 @@ Mesmas peças da 4.8. Coisas novas em `cenas.json` e o que `Cenas.estado(id, v)`
 | `portao-tunel` | boca sul do túnel | 0 fechado; 0..0,9 o corte avança em brasa pela folha; 0,9..1 abre. Só em 1 dá passagem |
 | `barreira-quarentena` | saída norte | só lugar |
 
+`82-arremesso.js`: `Arremesso` é o que voa, quebra, queima e toca. `mostrar(id)` (o arco, a cada passo), `lancar(id)`, `explodir(x, y, z, D)` (também do lança-granadas). O arco e o voo usam a mesma conta, então o anel é onde cai. Arco, anéis, labaredas, chamas nos corpos e bola de fogo saem numa chamada só; cada objeto no ar é mais uma.
+A mão é das Armas: estado `T` em `56-armas.js`, `Armas.arremessar()`, `Armas.cancelarArremesso()`, `Armas.apontar(i, id)`, `Armas.acabou(id)`. **No atalho, o que se joga é só um apontador**: a quantidade mora em `Inventario.conta(id)`, o peso não conta duas vezes e, na última, o atalho esvazia e a mão volta à arma de antes. `Inventario.ehArma(id)` continua falso para eles; o que cabe num atalho é `Inventario.vaiNaMao(id)`.
+`Afogados.distrair(x, z, raio)` é o pulso da isca. `Clima.luzJa(luz)` faz uma luz nova clarear o mundo no mesmo quadro (explosão). `ferirEm(..., 'fogo')` não conta a ninguém onde está o jogador.
+
 `86-carga.js`: `Carga` é o cilindro de gás, que não cabe na mochila. Fica no chão, nos braços (1,5 m/s, sem arma) ou na carga da picape. `Carga.onde` ('chao' | 'bracos' | 'picape'), `Carga.pos`, `Carga.por(x, y, z, rumo)`, `Carga.ligar(sim)`.
 Com o cilindro nos braços, quem muda de comportamento lê `Carga.nosBracos`: `Jogador` (velocidade, gesto `carregar`, só aceita interação com `carga: true` ou porta) e `Armas` (guarda a arma). O botão de ataque larga o cilindro. O evento `carga` traz `pegou`, `largou` ou `picape`.
 O corte: `Historia.cortando`, `Historia.corteEm` (o ponto em brasa, de `Cenas.pontaDoCorte`). Progresso em segundos (0 a 90) em `H.volta['portao-tunel']`; parado por mais de 8 s, esfria até o último terço; o save guarda só o terço (`t`). As levas entram aos 15, 45 e 75 s (6, 7 e 7; na chuva, 12 cada). `88-macarico.js` só desenha a tocha.

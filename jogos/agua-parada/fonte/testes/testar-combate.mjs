@@ -314,9 +314,9 @@ conferir(sacar[0] > 0.08 && sacar[0] < 0.17 && sacar[1] < 0.42, `trocar: desce e
 
 const atalho = await pg(() => {
   const A = window.__PULSY_TEST__.armas, l = () => A.estado().atalhos.slice(), r = {}; C.t.avancar(0.5); C.usar('pistola', 0); A.recarregar(); C.t.avancar(0.3); r.antes = A.estado().recarregando;
-  const v = A.estado().vaga, o = (v + 1) % 4, a0 = l(); r.ok = A.porAtalho(o, 'pistola'); r.trocou = l()[o] === 'pistola' && l()[v] === a0[o]; r.depois = A.estado().recarregando; r.nao = [A.porAtalho(4, 'pistola'), A.porAtalho(0, 'nada'), A.porAtalho(0, 'granada')]; A.porAtalho(v, 'pistola'); r.volta = JSON.stringify(l()) === JSON.stringify(a0); return r;
+  const v = A.estado().vaga, o = (v + 1) % 4, a0 = l(); r.ok = A.porAtalho(o, 'pistola'); r.trocou = l()[o] === 'pistola' && l()[v] === a0[o]; r.depois = A.estado().recarregando; r.nao = [A.porAtalho(4, 'pistola'), A.porAtalho(0, 'nada'), A.porAtalho(0, 'municao-9mm')]; A.porAtalho(v, 'pistola'); r.volta = JSON.stringify(l()) === JSON.stringify(a0); return r;
 });
-conferir(atalho.antes > 0 && atalho.ok && atalho.trocou && atalho.depois === 0 && !atalho.nao.some(Boolean) && atalho.volta, 'porAtalho troca as duas de lugar, corta a recarga e recusa o que não é arma de mão', atalho);
+conferir(atalho.antes > 0 && atalho.ok && atalho.trocou && atalho.depois === 0 && !atalho.nao.some(Boolean) && atalho.volta, 'porAtalho troca as duas de lugar, corta a recarga e recusa o que não vai para a mão', atalho);
 
 }
 console.log('\n[Memória e erros]');
