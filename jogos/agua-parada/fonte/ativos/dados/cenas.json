@@ -129,11 +129,11 @@
   "bando-triagem": [["andarilho", 603.6, -556, 1.5], ["andarilho", 604.4, -561.8, 1.4], ["andarilho", 602.8, -565, 0.3], ["inchado", 606.6, -552.6, 2.2], ["andarilho", 609, -558, 3.6], ["andarilho", 611, -564, 4.4], ["andarilho", 604, -570, 5.1], ["corredor", 612, -549, 2.8], ["andarilho", 600.4, -547, 0.9], ["andarilho", 608, -573.4, 1.8], ["inchado", 566.8, -581.2, 0.6], ["andarilho", 561, -577, 2.4], ["andarilho", 571, -583, 4.0]],
   "bando-heliponto": [["andarilho", 757.4, -370.4, 0.4], ["andarilho", 766, -373.6, 5.4], ["andarilho", 752.6, -352, 2.6], ["corredor", 770, -356, 1.2]],
   "bando-paiol": [["blindado", 810.6, -537, 4.4], ["andarilho", 806.6, -543.4, 1.6], ["andarilho", 803.6, -534, 5.0]],
-  "bando-vila": [["andarilho", -522, -566, 0.6], ["andarilho", -534, -580, 2.2], ["inchado", -541, -585, 4.1], ["andarilho", -512, -556, 5.0], ["andarilho", -547, -592, 1.1], ["corredor", -528, -586, 3.4]],
-  "bando-patio": [["andarilho", -618, -640, 0.3], ["andarilho", -626, -634, 2.4], ["blindado", -613, -632, 4.4], ["andarilho", -624, -645, 3.1], ["corredor", -608, -637, 1.5]],
+  "bando-vila": [["andarilho", -522, -566, 0.6], ["andarilho", -534, -580, 2.2], ["inchado", -541, -585, 4.1], ["andarilho", -512, -556, 5.0], ["andarilho", -547, -592, 1.1], ["corredor", -528, -584.8, 3.4]],
+  "bando-patio": [["andarilho", -618, -640, 0.3], ["andarilho", -625.4, -632.6, 2.4], ["blindado", -613, -632, 4.4], ["andarilho", -624, -645, 3.1], ["corredor", -608, -635.2, 1.5]],
   "bando-fonte": [["andarilho", -621.6, -717.6, 3.3], ["andarilho", -618.2, -719.6, 2.9], ["inchado", -623.2, -723.4, 3.4], ["andarilho", -618.6, -724.4, 2.6], ["andarilho", -616.0, -721.4, 2.2], ["andarilho", -624.6, -719.4, 3.9]],
   "bando-forca": [["andarilho", -116, -828, 0.7], ["andarilho", -129, -825, 2.0], ["inchado", -124, -820, 5.2], ["corredor", -110, -824, 3.6]],
   "bando-captacao": [["andarilho", -258, -876, 1.2], ["andarilho", -262, -890, 4.0], ["inchado", -255, -883, 2.6], ["andarilho", -259, -868, 0.4]],
-  "bando-crista": [["andarilho", -110, -879.6, 1.6], ["andarilho", -60, -880.4, 4.6], ["andarilho", -126, -880.8, 1.2], ["corredor", -44, -879.8, 4.9]]
+  "bando-crista": [["andarilho", -106, -879.2, 1.6], ["andarilho", -60, -880.4, 4.6], ["andarilho", -126, -880.8, 1.2], ["corredor", -44, -879.8, 4.9]]
  }
 }

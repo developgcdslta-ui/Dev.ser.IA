@@ -6,7 +6,7 @@ O que fazer, em que ordem, o que roda em paralelo e quando cada coisa está pron
 1. **O integrador** (quem conduz a sessão) lê o estado em "Situação" no fim deste arquivo e escolhe a próxima **onda**.
 2. Cada tarefa da onda vai para um agente com: os arquivos de que ele é dono, as funções que entrega (da arquitetura), os documentos de `plano/` que detalham o assunto e o critério de pronto.
 3. Tarefas da mesma onda têm **arquivos diferentes**, então rodam ao mesmo tempo. Módulo que dá trabalho visual (malhas, telas) é desenvolvido numa cópia de rascunho e só entra em `fonte/src/` quando monta sem erro.
-4. O integrador junta: liga o que precisar em `casca.html`, `80-jogo.js` e `90-inicio.js`, roda montar + validar + testar, olha as capturas e mede `__aguaParada.info()`.
+4. O integrador junta: liga o que precisar em `casca.html`, `80-jogo.js` e `99-inicio.js`, roda montar + validar + testar, olha as capturas e mede `__aguaParada.info()`.
 5. Fecha a onda: atualiza "Situação", faz commit e push.
 
 Tamanho de uma tarefa: o que um agente termina e testa em 20 a 40 minutos. Maior que isso, divide.
@@ -24,7 +24,7 @@ Objetivo: andar pelo mapa em 1ª e 3ª pessoa, a 60 qps, com os controles de toq
 
 | Onda | Tarefa | Arquivos do dono | Depende de |
 |---|---|---|---|
-| 1A | Base, mundo por pedaços, jogador, entrada por ações, save pelos sistemas | `00-base`, `10-entrada`, `12-toque`, `30-palco`, `40-mundo`, `42-pedacos`, `48-colisao`, `50-jogador`, `60-saves`, `70-telas`, `80-jogo`, `90-inicio`, `casca.html`, `testes/testar.mjs` | — |
+| 1A | Base, mundo por pedaços, jogador, entrada por ações, save pelos sistemas | `00-base`, `10-entrada`, `12-toque`, `30-palco`, `40-mundo`, `42-pedacos`, `48-colisao`, `50-jogador`, `60-saves`, `70-telas`, `80-jogo`, `99-inicio`, `casca.html`, `testes/testar.mjs` | — |
 | 1A | Fábrica de malhas e galeria | `32-malhas`, `testes/galeria-malhas.js` | — |
 | 1B | Trocar as caixas do jogador e as árvores provisórias pelas de `Malhas`; personagem em partes instanciadas com `Malhas.pose` | `50-jogador`, `42-pedacos` | 1A |
 | 1B | Som ambiente do vale (vento, passos por tipo de chão) | `20-som` | 1A |
@@ -156,12 +156,12 @@ Atualize a cada onda fechada.
 | 2026-12-24 | História, capítulo 4 (0.8.0): `86-carga` (o cilindro nos braços, no chão ou na picape), `88-macarico`, `28-som-ferro`, `81-cenas-distrito`, `87-tunel`, regras em `78-historia` | Joga-se da garagem do Tião ao Túnel do Mirante: 6 objetivos (o laboratório é opcional), 5 bilhetes, 5 transmissões; picape consertada com peças achadas; corte do portão de 90 s com três levas de Afogados. `testar-historia --parte 4` |
 | 2026-12-24 | Armas de arremesso (0.9.0): `82-arremesso`, `29-som-arremesso`, mais trechos em `56`, `54`, `74`, `12`, `39`, `53`, `62`, `71` | Granada, garrafa incendiária e isca sonora se jogam. Segurar o ataque arma o braço e mostra o arco, soltar joga, levar o dedo ao Cancelar desiste. A isca tira a horda de cima do jogador; o fogo queima 8 s (metade na chuva) e clareia a noite; a granada respeita parede e fere quem jogou. O lança-granadas usa a mesma explosão. As 51 receitas aparecem. `testar-arremesso`, 4 partes. **Falta medir no aparelho e ouvir os sons.** Atiçar fogo em peça da base, em bicho e em veículo ainda não faz nada |
 | 2026-12-24 | História, capítulo 5 (0.10.0): `83-malhas-campanha`, `84-acampamento`, `85-cenas-quarentena`, `quarentena()` em `cidades.py`, regras em `78-historia` | Joga-se do túnel ao Portão da Serra: 5 objetivos (a lista de voo é opcional), 5 bilhetes, gravação nos alto-falantes, blindados guardando o comando, cartão que abre o paiol e o portão. Zona nova: posto, hospital de lona, fileiras de tendas, comando, heliponto com helicóptero, triagem, paiol enterrado. Pior giro em 16 lugares, sem Afogados: alta 54 chamadas e 48,0 mil triângulos; média 44 e 38,5 mil; baixa 36 e 27,1 mil. **Falta medir no aparelho** |
+| 2026-12-24 | História, capítulo 6 e os dois finais (0.11.0): `13-serra`, `89-represa`, `90-malhas-serra`, `91-cenas-serra`, `92-capitulo-6`, `serra()` em `cidades.py`, o motor em `78-historia` | A história fecha. Torre, vila dos mineiros, mina com a Galeria 9, captação, casa de força e barragem de 200 m com comportas que abrem. Escolha entre dois caminhos até o passo sem volta (A duas vezes, B desiste), 3 minutos de sirene e levas na crista, desabamento da galeria, finais com fotos tiradas do próprio vale na hora, créditos, dias vivos no recorde e jogo livre. `testar-historia --parte 6` (comportas) e `--parte 7` (lacre). Faltam: medir no aparelho, e alguém ouvir a sirene |
 
 Medida da 0.4.0, pior giro em seis lugares, sem Afogados: alta 43 chamadas e 56,6 mil triângulos; média 41 e 48,1 mil; baixa 33 e 37,8 mil. O aperto continua nos **triângulos da baixa** (teto de 38 mil, dentro do sobrado). O aparelho aguentou 65 mil na alta com folga.
 
-Provisório: o capítulo 6 é só um objetivo que aponta para a torre de rádio (passado o Portão da Serra, o jogo diz que a história continua); `testes/galeria-malhas.js` ainda desenha com o material antigo.
+Provisório: `testes/galeria-malhas.js` ainda desenha com o material antigo.
 
 ### O que a próxima sessão deve fazer primeiro
-1. Ler na issue 1 a medição da 0.7.0 à 0.10.0 no aparelho e atacar o que ficou em aberto na da 0.6.0.
-2. Capítulo 6: a torre de rádio, a mina e a represa, com os dois finais. O armário da torre abre se `f-nilo-achado`.
-3. Mãos da 1ª pessoa no estilo do corpo novo; item na mão ao comer e beber.
+1. Ler na issue 1 a medição da 0.7.0 à 0.11.0 no aparelho e atacar o que ficou em aberto na da 0.6.0.
+2. Mãos da 1ª pessoa no estilo do corpo novo; item na mão ao comer e beber.

@@ -172,7 +172,7 @@ var Clima = (function () {
       v(x0 + A[0], y0 + A[1], z0 + A[2], 0, 0, 2, i, R, G, U); v(x1 + A[0], y1 + A[1], z1 + A[2], 0, 0, 2, i, R, G, U); v(x1 + B[0], y1 + B[1], z1 + B[2], 0, 0, 2, i, R, G, U);
       v(x0 + A[0], y0 + A[1], z0 + A[2], 0, 0, 2, i, R, G, U); v(x1 + B[0], y1 + B[1], z1 + B[2], 0, 0, 2, i, R, G, U); v(x0 + B[0], y0 + B[1], z0 + B[2], 0, 0, 2, i, R, G, U); }
   }
-  var CORES_L = { vela: [1, 0.62, 0.27], fogo: [1, 0.5, 0.17], poste: [0.8, 0.95, 0.86], holofote: [0.93, 0.98, 0.86] };
+  var CORES_L = { fonte: [0.6, 0.86, 0.95], vela: [1, 0.62, 0.27], fogo: [1, 0.5, 0.17], poste: [0.8, 0.95, 0.86], holofote: [0.93, 0.98, 0.86] };
   function luz(x, y, z, tipo, forca, alcanceL) { var i = L.lista.length; if (i >= MAX_L) return null; var l = novaLuz(x, y, z, tipo, forca, alcanceL, i); L.lista.push(l); return l; }
   function novaLuz(x, y, z, tipo, forca, alcanceL, i) { return { x: x, y: y, z: z, tipo: tipo, cor: CORES_L[tipo] || CORES_L.vela, forca: forca, cheia: forca || 1, alcance: alcanceL, agora: 0, d2: 1e9, i: i, casa: null, dona: false, ax: 0, ay: 0, az: 0 }; }
 
@@ -313,6 +313,7 @@ var Clima = (function () {
   function tremor(l, t) { // cada luz tem o seu jeito de falhar
     var s = l.i * 1.7;
     if (l.tipo === 'vela') return 0.86 + 0.09 * Math.sin(t * 9 + s) + 0.07 * Math.sin(t * 23.3 + s * 3);
+    if (l.tipo === 'fonte') return 0.9 + 0.1 * Math.sin(t * 0.9);                       // a claridade que sobe da fonte respira devagar
     if (l.tipo === 'fogo') return 0.82 + 0.12 * Math.sin(t * 7.3 + s) + 0.1 * Math.sin(t * 17.9 + s * 2);
     var c = (t * 0.37 + s) % 4.7;   // lâmpada no fim: acesa, uns engasgos, um escuro curto
     if (c > 4.1) return 0.04; if (c > 3.1) return Math.sin(c * 61) > 0.1 ? 0.9 : 0.12;

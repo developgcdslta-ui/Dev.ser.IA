@@ -217,7 +217,7 @@ var Represa = (function () {
   function limpar() { R.aberta = [0, 0, 0]; vazia(false); lacrar(false); }
 
   // A gambiarra do Ivo ainda acesa: três lâmpadas no caminho e a claridade fria que sobe da fonte. [dx, y, z, tipo, força, alcance]
-  var LUZES = [[-1.1, 11.6, -671, 'vela', 9, 15], [-1.1, 11.1, -695, 'vela', 9, 15], [1.0, 11.6, -711.5, 'vela', 20, 24], [0, 9.6, -723.4, 'poste', 14, 17]], acesas = [];
+  var LUZES = [[-1.1, 11.6, -671, 'vela', 9, 15], [-1.1, 11.1, -695, 'vela', 9, 15], [1.0, 11.6, -711.5, 'vela', 20, 24], [0, 9.6, -723.4, 'fonte', 14, 17]], acesas = [];
   function iluminar(sim) {
     if (typeof Clima === 'undefined' || !!acesas.length === !!sim) return;
     if (sim) acesas = LUZES.map(function (q) { return Clima.luzJa(Clima.porLuz(M.X + q[0], q[1], q[2], q[3], q[4], q[5])); }); else { acesas.forEach(function (l) { Clima.tirarLuz(l); }); acesas = []; }

@@ -33,7 +33,7 @@ Os três precisam passar antes de qualquer entrega.
 - Comentários dizem o porquê. Nomes em português, como no kit.
 
 ## 3. Módulos e donos
-Um arquivo tem **um dono por tarefa**. Quem precisa de algo de outro módulo pede a função no contrato (§4), não edita o arquivo alheio. `casca.html`, `80-jogo.js` e `90-inicio.js` são do **integrador**.
+Um arquivo tem **um dono por tarefa**. Quem precisa de algo de outro módulo pede a função no contrato (§4), não edita o arquivo alheio. `casca.html`, `80-jogo.js` e `99-inicio.js` são do **integrador**.
 
 | Arquivo | Global | Responsabilidade | Etapa |
 |---|---|---|---|
@@ -80,7 +80,7 @@ Um arquivo tem **um dono por tarefa**. Quem precisa de algo de outro módulo ped
 | `74-mochila.js` | `Mochila` | Tela da mochila: inventário, fabricação, mapa, diário | 3 |
 | `78-historia.js` | `Historia` | Capítulos, objetivos, bilhetes, transmissões | 7 |
 | `80-jogo.js` | `Jogo` | Estados, laço, pausa, sessão, tela cheia | 1 |
-| `90-inicio.js` | `PulsyGame` | O contrato com o Console | 1 |
+| `99-inicio.js` | `PulsyGame` | O contrato com o Console | 1 |
 
 ## 4. Contratos entre módulos
 
@@ -362,7 +362,7 @@ Duas chaves, como manda `docs/04-saves.md`:
 
 ## 8. Como trabalhar em paralelo
 1. **Contrato primeiro.** A tarefa diz os arquivos do dono e as funções que ele entrega. Faltou algo em outro módulo? Combine a assinatura aqui antes de codar.
-2. **Arquivos separados.** Dois agentes nunca editam o mesmo arquivo na mesma onda. `casca.html`, `80-jogo.js`, `90-inicio.js` e este documento são do integrador.
+2. **Arquivos separados.** Dois agentes nunca editam o mesmo arquivo na mesma onda. `casca.html`, `80-jogo.js`, `99-inicio.js` e este documento são do integrador.
 3. **Registro em vez de fiação.** `Sistemas.registrar`, `Eventos`, `Pedacos.aoGerar` e as tabelas JSON existem para ninguém precisar mexer no laço.
 4. **Sempre verde.** Antes de entregar: `node --check` no arquivo, montar, validar e testar. Entrega com teste vermelho não entra.
 5. **Dados antes de código.** Tabela nova vai para `ativos/dados/` com os campos descritos em `30-sistemas.md`.
@@ -394,3 +394,39 @@ Mesmas peças da 4.8. O que `cenas.json` ganhou:
 - A textura dos letreiros (`51-letreiros.js`) está cheia: nome novo só entra com até 300×38, ou aumentando a textura.
 - Pedra e tronco somem a 42 m na qualidade baixa (`cortar`, em `42-pedacos.js`): eram as duas chamadas que passavam do teto no laboratório.
 - Teste: `testar-historia --parte 5`.
+
+### 4.11 Capítulo 6 (Serra do Corisco) e os finais
+
+| Arquivo | Objeto global | O que faz |
+|---|---|---|
+| `13-serra.js` | `Serra` | O relevo que é obra: crista, lago, cânion, pátio da casa de força, a galeria da mina e o que há por baixo dela |
+| `89-represa.js` | `Represa` | Barragem, comportas, água das calhas, multidão no lago, Galeria 9 e as luzes dela. `comporta(i, v)`, `vazia(sim)`, `lacrar(sim)` |
+| `90-malhas-serra.js` | — | Objetos do mapa (torre de 40 m, tubo novo, vagonetas, matacões) e o interior de cada prédio da serra |
+| `91-cenas-serra.js` | — | A forma das coisas em que a história mexe |
+| `92-capitulo-6.js` | `Capitulo6` | As regras só deste capítulo: caminhos, confirmação, sirene, levas, finais |
+
+`78-historia.js` continua sendo o motor. `Historia.estender(E)` recebe os textos, as `coisas`, os bandos e as regras do capítulo e devolve as funções internas de que ele precisa. Três campos novos em `COISAS`: `quando(id)` (só é oferecida se for verdade), `confirma(id, seguir)` (devolve `true` se vai perguntar antes) e `anda(id, quanto, dt)` (a cada passo do gesto demorado). `pesa: true` entrega o item mesmo com a mochila cheia, porque dele depende o final.
+
+**Caminhos.** Cada passo de `capitulos.json` pode ter `via: "a"` (comportas) ou `"b"` (lacre). Vale o caminho em que se mexeu por último (`f-via-a`, `f-via-b`). No passo sem volta entra `f-sem-volta-a` ou `-b`: as coisas do outro caminho param de responder e os passos dele somem do diário.
+
+| Id | Onde | Estado |
+|---|---|---|
+| `portinhola` | `torre-de-radio`, parede do transmissor | 1 aberta, com as três garrafas |
+| `armario-da-torre` | idem, sala da frente | 1 aberto; só com `f-nilo-achado` |
+| `bilhete-30`, `chave-do-paiol` | quadro de avisos da galeria | a chave só aparece com o bilhete lido |
+| `bilhete-31` | `captacao`, escrivaninha (opcional) | — |
+| `bilhete-32` | mural da vila dos mineiros | — |
+| `cargas-do-ivo` | `paiol-da-mina`, na mesa | 1 vazio |
+| `carga-1` a `-3` | pilares da câmara | 0 o X amarelo, 1 a carga com a luz |
+| `ponto-do-detonador` | boca da mina, do lado de fora | 0,5 pronto; de dentro da mina ele não aciona |
+| `painel-comportas` | `casa-de-forca`, fundo | 1 ligado |
+| `volante-c1` a `-c3` | crista, um por comporta | 0 a 1 em 20 s; o que se girou não se perde |
+| `bomba-1`, `bomba-2` | `captacao` | 1 parada; só depois da galeria lacrada |
+| portas `marta-porta`, `marta-fundos` | `torre-de-radio` | nunca abrem |
+| portas `casa-de-forca`, `captacao-frente`, `captacao-fundos` | — | `chaveiro-da-usina` |
+| porta `paiol-da-mina` | — | `chave-do-paiol` |
+| `bando-vila`, `-patio`, `-fonte`, `-forca`, `-captacao`, `-crista` | Serra | como nos outros capítulos |
+
+**Os 3 minutos.** O relógio só corre com o jogador na crista e as três comportas abertas. As levas (`LEVAS`, 58 ao todo em tempo seco) nascem na própria crista, a uns 45 m, e nunca passam de 24 de pé. Morrer zera o relógio e devolve o jogador na cabeceira oeste, com as comportas como estavam.
+
+**Finais.** `foto(nome, de, para)` move a câmera, abre a névoa, desenha um quadro e guarda numa tela pequena; as quatro telas do final usam essas fotos. O capítulo vira 7 e é salvo antes de a primeira tela aparecer; `f-viu-o-fim` faz o final abrir de novo se o jogo foi fechado no meio.

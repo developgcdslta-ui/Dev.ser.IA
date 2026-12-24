@@ -257,7 +257,7 @@ var Capitulo6 = (function () {
   function zerar() { S.t = S.chave = S.leva = S.sirene = S.cai = S.fuga = S.lacra = S.ronco = S.pinga = 0; S.dito = -1; S.fim = ''; S.fotos = Object.create(null); if (typeof Represa !== 'undefined') { Represa.vazia(false); Represa.lacrar(false); for (var i = 0; i < 3; i++) Represa.comporta(i, 0); } }
   X = Historia.estender({
     textos: TEXTOS, coisas: COISAS, checa: CHECA, vale: vale, fechado: fechado, guia: guia, concluiu: concluiu, atualizar: atualizar, olhar: olhar, arrumar: arrumar, zerar: zerar,
-    retorno: function () { return semVolta('a') ? [-176, -872] : X.tem('c6-b2') || via() === 'b' ? [-606, -628] : X.tem('c6-o1') ? [-380, -518] : null; },
+    retorno: function () { return semVolta('a') ? [-174.5, -880] : X.tem('c6-b2') || via() === 'b' ? [-606, -628] : X.tem('c6-o1') ? [-380, -518] : null; },
     portas: {
       'casa-de-forca': function (com) { return com('chaveiro-da-usina', 'semChaveiro'); }, 'captacao-frente': function (com) { return com('chaveiro-da-usina', 'semChaveiro'); }, 'captacao-fundos': function (com) { return com('chaveiro-da-usina', 'semChaveiro'); },
       'paiol-da-mina': function (com) { return com('chave-do-paiol', 'semChavePaiol'); }, 'marta-porta': function (com) { return com('', 'martaTranca'); }, 'marta-fundos': function (com) { return com('', 'martaTranca'); },

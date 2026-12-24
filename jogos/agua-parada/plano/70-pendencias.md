@@ -43,7 +43,6 @@ Bateu e por isso não aparece abaixo: teto de 40 Afogados, dia de 24 min (16 + 8
 | média | **Aba Ajustes e aba Peças da mochila.** `40` §5.1 define as duas. `50` §3 e `60` só falam de itens, mapa, fabricar e diário. Sem a aba Ajustes, o − não chega ao som em jogo | `60` (tarefa na onda 3B) e `50` §3 | Etapa 3, onda 3B |
 | baixa | **Limite de inclinação que o jogador sobe.** `20` §10 pede a `50` (assume 50°). `50` não trata | `50` §4.3 (ou `30`) | Etapa 3, onda 3A (relevo da Serra na 6C) |
 | baixa | **Peças da `picape` de história como item fixo.** `10` `c4-o2` manda achar "a peça" no `armazem-cmc`. `30` §8.1 diz 1 `bateria` e 1 `pneu`, mas ninguém as coloca lá | `10` (texto de `c4-o2`) e `20` (item fixo) | Etapa 7, onda 7A |
-| baixa | **Saque do `armario-da-torre`.** `10` §10 pede a `20`; `20` §10 devolve a `10`; `30` não tem tabela para ele | `10` (lista fixa de itens) | Etapa 7, onda 7A |
 | baixa | **Frases de fechamento de cada capítulo.** `40` §4.2 e §11 esperam 2 ou 3 linhas por capítulo vindas de `10`. `10` não tem | `10` | Etapa 7, onda 7B |
 
 ## Decisões para o dono do projeto

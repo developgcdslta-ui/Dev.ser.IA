@@ -229,7 +229,7 @@ Caminho do lacre (`final-lacre`):
 
 | Id | Lugar | O que o jogador faz | O que destrava |
 |---|---|---|---|
-| `c6-b1` | `paiol-da-mina`, sala do galpão de `mina-do-corisco` | Abre com `chave-do-paiol`. Pega 3 `carga-de-demolicao` e o `detonador` | Pilares marcados na Galeria 9 |
+| `c6-b1` | `paiol-da-mina`, casa de alvenaria no pátio da mina | Abre com `chave-do-paiol`. Pega 3 `carga-de-demolicao` e o `detonador` | Pilares marcados na Galeria 9 |
 | `c6-b2` | `mina-do-corisco`, Galeria 9 | Põe uma carga em cada um dos 3 pilares amarelos, dentro da água, no meio dos Afogados parados | `f-cargas-postas` |
 | `c6-b3` | `mina-do-corisco` `(-620, -640)`, boca da mina | Sai e aciona o `detonador`. O jogo pede confirmação: é o passo sem volta | `f-mina-lacrada`. A galeria desaba; a fonte fecha |
 | `c6-b4` | `captacao` `(-260, -880)` | Abre com `chaveiro-da-usina` e desliga as 2 bombas da captação | Final |
@@ -237,6 +237,7 @@ Caminho do lacre (`final-lacre`):
 - **Bloqueios que abrem:** nenhum novo.
 - **Recompensa:** o final. Depois dos créditos, o save vira "jogo terminado" (`c` = 7) e o jogador pode continuar no vale.
 - **Bilhetes:** `bilhete-30` a `bilhete-32`.
+- **`armario-da-torre`** (só com `f-nilo-achado`, segredo 0906): 60 `municao-556`, 2 `granada`, 2 `kit-medico`, 1 `antibiotico`, 2 `agua-limpa`.
 - **Regras de botão nos passos sem volta:** a confirmação ignora botões por ~500 ms e pede A duas vezes; B cancela. Vale a convenção do Console.
 
 ## 5. Bilhetes

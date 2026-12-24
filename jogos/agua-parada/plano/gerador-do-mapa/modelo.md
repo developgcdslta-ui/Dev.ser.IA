@@ -275,6 +275,8 @@ A parte alta do vale: estrada de terra em rampa, mata, pedra e as três obras da
 
 {{POI_serra}}
 
+**Como ficou (0.11.0).** `serra()` em `cidades.py`. Os prédios em que se entra são `torre-de-radio` (-395, -526), `mineiro-1` a `mineiro-6` ao longo da estrada (-525, -572), `mina-do-corisco` (-638, -645), `paiol-da-mina` (-601, -644), `captacao` (-275, -885) e `casa-de-forca` (-122, -843). A Galeria 9 desce da boca em (-620, -656) até a câmara da fonte, em z de -708 a -728. A crista da barragem é um piso plano a 52 m, de x -180 a 20 em z -880, com escada da casa de força até a ponta oeste. O tubo novo da CMC acompanha a estrada da mina até a barragem e é a referência para quem se perde.
+
 ### 4.7 `ermo` · Entre as regiões
 Pasto, capoeira, eucalipto e morros baixos. É o espaço de respiro e o caminho de quem evita a estrada. Quase não tem saque nem Afogados de dia. À noite e na chuva deixa de ser seguro, sem paredes para se abrigar. Os três bloqueios ficam aqui.
 

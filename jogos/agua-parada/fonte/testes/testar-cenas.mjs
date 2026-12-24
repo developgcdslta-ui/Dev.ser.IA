@@ -27,7 +27,7 @@ if (parte < 2) {
   conferir(!pede.filter((k) => !cenas.coisas[k]).length, `as ${pede.length} coisas da história têm lugar`, pede.filter((k) => !cenas.coisas[k]));
 
   // ── por onde se chega a cada coisa que fica ao ar livre ──
-  const DE = { comboio: [-752, 694], tombado: [-766, 694], fila: [-718, 694], sitio: [-700, 531], ponte: [-90, 208], campo: [-360, 303], chafariz: [255, 163], caixa: [-560, 142], onibus: [138, 155], sucata: [757, 832], tunel: [479.5, -122], quarentena: [479, -234], entrada: [512, -262], hospital: [607, -386], comando: [660, -422], triagem: [612, -566], heliponto: [750, -364], paiol: [804, -538], serra: [-340, -368] };
+  const DE = { comboio: [-752, 694], tombado: [-766, 694], fila: [-718, 694], sitio: [-700, 531], ponte: [-90, 208], campo: [-360, 303], chafariz: [255, 163], caixa: [-560, 142], onibus: [138, 155], sucata: [757, 832], tunel: [479.5, -122], quarentena: [479, -234], entrada: [512, -262], hospital: [607, -386], comando: [660, -422], triagem: [612, -566], heliponto: [750, -364], paiol: [804, -538], serra: [-340, -368], vila: [-520, -566], patio: [-606, -628], mina: [-619, -690, 5], forca: [-129, -863], crista: [-80, -880, 52.05], captacao: [-262, -878] };
   const deOnde = (id, L) => cenas.coisas[id].p ? null : Object.values(DE).reduce((a, b) => Math.hypot(a[0] - L.x, a[1] - L.z) < Math.hypot(b[0] - L.x, b[1] - L.z) ? a : b);
   const SEM_ALCANCE = { 'cela-posto': 1, 'bando-cela': 1, 'bando-tanque': 1 }, NO_MEIO = { chafariz: 3, 'bando-chafariz': 3, 'sedan-alarme': 2, 'barreira-quarentena': 8.6 }, medidas = [], soltos = [], longe = [], semMalha = [];
   await pg(() => { W.cenas.estado('gaveta-do-renan', 1); W.cenas.sumir('bilhete-28', false); W.cenas.sumir('cartao-da-quarentena', false); }); // o bilhete e o cartão só aparecem com ela aberta
@@ -35,7 +35,7 @@ if (parte < 2) {
     const L = await pg((id) => W.cenas.lugar(id), id), r = await pg(conferirCoisa, { id, de: deOnde(id, L), predio: cenas.coisas[id].p || '', forma: cenas.coisas[id].f || '' });
     medidas.push([id, r]);
     if (!r.pronto) semMalha.push([id, 'não ficou pronta']); else if (cenas.coisas[id].f && !r.na) semMalha.push([id, 'não entrou na malha']);
-    if (/^(papel|livro|cracha|chave)/.test(cenas.coisas[id].f || '') && id !== 'bilhete-28' /* no fundo da gaveta, que a mira só conhece fechada */ && !(r.apoio <= 0.065)) soltos.push([id, r.apoio]);
+    if (/^(papel|livro|cracha|chave(?!-da-bomba))/.test(cenas.coisas[id].f || '') && id !== 'bilhete-28' /* no fundo da gaveta, que a mira só conhece fechada */ && !/^(bilhete-30|chave-do-paiol)$/.test(id) /* no quadro da Galeria 9, que é da malha da represa: a mira não a conhece; ficam a 2 cm dele */ && !(r.apoio <= 0.065)) soltos.push([id, r.apoio]);
     if (SEM_ALCANCE[id] ? r.perto < 1.4 : !(r.perto <= (NO_MEIO[id] || 1.4))) longe.push([id, r.perto, r.semVer, r.passos]); if (r.estado !== 'jogando') semMalha.push([id, r.estado]);
   }
   conferir(!semMalha.length, 'toda coisa fica pronta e se desenha para quem está perto', semMalha);
@@ -66,7 +66,7 @@ if (parte < 2) {
 
   // ── bandos ──
   r = await pg((G) => { const f = []; for (const k in G) { const L = W.cenas.lugar(k); irA(L.x, L.z, L.y); if (W.predios.portas) W.predios.portas().forEach(() => {});
-    const solto = /-(entrada|hospital|comando|triagem|heliponto|paiol)$/.test(k); // ao ar livre, no terreno inclinado: cada um pisa no seu chão
+    const solto = /-(entrada|hospital|comando|triagem|heliponto|paiol|vila|patio|forca|captacao)$/.test(k); // ao ar livre, no terreno inclinado: cada um pisa no seu chão
     G[k].forEach((g, i) => { const y = solto ? W.colisao.pisoEm(g[1], g[2], t.mundo(g[1], g[2]).altura + 0.4) : L.y + (g[4] || 0); if (!W.colisao.livre(g[1], g[2], 0.32, y + 0.05)) f.push([k, i, 'preso']); if (solto) { if (y - t.mundo(g[1], g[2]).altura > 0.3) f.push([k, i, 'em cima de algo']); return; } const P = W.colisao.pisoEm(g[1], g[2], L.y + 0.6); if (Math.abs(P - L.y) > 0.45) f.push([k, i, 'piso', +(P - L.y).toFixed(2)]); }); } return f; }, cenas.gente);
   conferir(!r.length, 'ninguém dos bandos nasce preso nem fora do piso', r);
   conferir(cenas.gente['bando-vala'].length === 3 && cenas.gente['bando-cela'].length === 1 && cenas.gente['bando-isolamento'].length === 2 && cenas.gente['bando-corredor'].length >= 4 && cenas.gente['bando-chafariz'].length === 10, 'cada bando tem a conta certa');
@@ -131,7 +131,7 @@ async function conferirCoisa({ id, de, predio, forma }) {
   window.encher = window.encher || function (cx, cz, R, de, p) { // pontos pisáveis a partir de `de` (ou da rua em volta do prédio p)
     const C = W.colisao, F = 0.2, vistos = new Map(), fila = [], D = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]], corpo = { x: 0, y: 0, z: 0, raio: 0.4, altura: 1.8 };
     const entra = (x, y, z) => { const k = Math.round(x / F) + ',' + Math.round(z / F) + ',' + Math.round(y / 0.5); if (!vistos.has(k)) { vistos.set(k, [x, y, z]); fila.push([x, y, z]); } };
-    const chao = (x, z) => C.pisoEm(x, z, t.mundo(x, z).altura + 0.7);
+    const chao = (x, z) => C.pisoEm(x, z, !p && de[2] !== undefined ? de[2] + 0.3 : t.mundo(x, z).altura + 0.7);
     if (p) for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, x = p.x + Math.cos(a) * (Math.hypot(p.hx, p.hz) + 1.6), z = p.z + Math.sin(a) * (Math.hypot(p.hx, p.hz) + 1.6); if (C.livre(x, z, 0.4)) entra(x, chao(x, z), z); } else entra(de[0], chao(de[0], de[1]), de[1]);
     for (let i = 0; i < fila.length && vistos.size < 160000; i++) { const [x, y, z] = fila[i]; for (const [dx, dz] of D) { let cai = false; corpo.x = x; corpo.y = y; corpo.z = z; for (let m = 0; m < 3 && !cai; m++) { C.mover(corpo, dx * 0.1, dz * 0.1); const h = C.pisoEm(corpo.x, corpo.z, corpo.y + 0.42); cai = h < corpo.y - 0.6; corpo.y = h; } if (!cai && Math.abs(corpo.x - cx) < R && Math.abs(corpo.z - cz) < R) entra(corpo.x, corpo.y, corpo.z); } }
     return [...vistos.values()];
