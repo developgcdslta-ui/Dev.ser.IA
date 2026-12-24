@@ -1102,7 +1102,7 @@ var Afogados = (function () {
       mortos: function () { return contaMortos; },
       surgir: function (tipo, n, x, z) { return surgir(tipo, n, x, z); },
       /** Um só, no ponto exato, olhando para `rumo`, no estado pedido (nome). */
-      por: function (tipo, x, z, rumo, estado, modo) { var i = criar(tipo, x, z, NOMES.indexOf(estado || 'parado')); if (i >= 0) { MODO[i] = modo || 0; RUMO[i] = rumo || 0; JEITO[i] = 1; TAM[i] = 1; pintar(i, 1); if (EST[i] === PARADO) AUX[i] = 1e6; AX[i] = Jogador.pos.x; AZ[i] = Jogador.pos.z; RANTES[i] = RUMO[i]; lote.saltar(i); jeitoDe(i); lote.por(i, POSES.parados[MODO[i] % POSES.parados.length], 0, X[i], PISO[i], Z[i], RUMO[i], 1); } return i; },
+      plantar: plantar, por: function (tipo, x, z, rumo, estado, modo) { var i = criar(tipo, x, z, NOMES.indexOf(estado || 'parado')); if (i >= 0) { MODO[i] = modo || 0; RUMO[i] = rumo || 0; JEITO[i] = 1; TAM[i] = 1; pintar(i, 1); if (EST[i] === PARADO) AUX[i] = 1e6; AX[i] = Jogador.pos.x; AZ[i] = Jogador.pos.z; RANTES[i] = RUMO[i]; lote.saltar(i); jeitoDe(i); lote.por(i, POSES.parados[MODO[i] % POSES.parados.length], 0, X[i], PISO[i], Z[i], RUMO[i], 1); } return i; },
       horda: function (x, z, n, direcao) { return surgirHorda(x, z, n, direcao); },
       lista: function () {
         var l = [];

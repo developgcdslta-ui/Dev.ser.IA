@@ -200,6 +200,15 @@ def separados(q1, q2):
             if max(a) <= min(b) or max(b) <= min(a): return True
     return False
 
+# Capitulo 4: o labirinto aberto do ferro-velho, o barraco do Tiao e a doca do armazem. Sempre no fim da lista.
+HISTORIA_DO_DISTRITO = [
+    ('barraco-tiao', 772, 852, 180, 1, 0), ('suporte-cilindros', 759.0, 851, -90, 1, 0),
+    ('muro-sucata', 771.3, 822.2, 4, 1, 0), ('muro-sucata', 786.4, 822, -5, 1, 1), ('muro-sucata', 763.7, 835.2, -4, 1, 1), ('muro-sucata', 778.8, 834.8, 6, 1, 0),
+    ('muro-sucata', 767.4, 828.4, 88, 1, 0), ('muro-sucata', 786.6, 828.6, 93, 1, 1),
+    ('pilha-carros', 766.6, 843.6, 84, 1, 1), ('pilha-carros', 777.6, 843.4, 96, 1, 0), ('muro-sucata', 782.4, 843.8, 3, 1, 1), ('pilha-carros', 786.8, 850.5, 8, 1, 1),
+    ('tubos-novos', 465.2, 597.5, 8, 1, 0), ('tubos-novos', 468.0, 604.6, -4, 1, 1), ('engradado-bomba', 471.2, 588.2, 96, 1, 1),
+]
+
 def main():
     erros = conferir()
     pois = []
@@ -240,7 +249,7 @@ def main():
         pois=pois, casas=[list(c) for c in CASAS],
         lotes=[dict(id=l, tipo='base', ret=[x - w // 2, x + w // 2, z - h // 2, z + h // 2]) for (l, x, z, w, h) in LOTES],
         predios=SANTA_AURORA.predios + DISTRITO.predios, cascas=SANTA_AURORA.cascas + DISTRITO.cascas,
-        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA], cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA],
+        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA] + [list(o) for o in HISTORIA_DO_DISTRITO], cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA],
         postes=[list(p) for p in POSTES] + SANTA_AURORA.postes + DISTRITO.postes, chao=[list(c) for c in CHAO] + SANTA_AURORA.chao + DISTRITO.chao + [list(c) for c in CHAO_DA_HISTORIA])
     assert all(a in idx and b in idx for a, b, _, _ in TRECHOS)
     txt = json.dumps(mapa, ensure_ascii=False, separators=(',', ':'))

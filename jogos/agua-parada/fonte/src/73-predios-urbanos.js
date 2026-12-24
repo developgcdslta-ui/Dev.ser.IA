@@ -362,7 +362,7 @@
     cozinha: { parede: 0xb8b5a4, barra: [1.5, 0xa3b1af], rod: 0x6f7d7c, piso: ['ladrilho', 0x7c8a88, 0xb1ab98] }, banheiro: { parede: 0xb4b5aa, barra: [1.5, 0x8fa6a5], rod: 0x6a7c7c, piso: ['ladrilho', 0x9aa39c, 0x87938f] },
     loja: { piso: ['ceramica', 0x9a8f7a, 0x8c826f], rod: 0x6a5f50 }, deposito: { parede: 0xa09a88, rod: 0x7c776a, piso: ['cimento', 0x8a877d, 0x807d73] }, escada: { barra: [1.1, 0x7f8c86], rod: 0x4f5a56, piso: ['cimento', 0x8f8b80, 0x868277] },
     hospital: { parede: 0xb9bdb2, barra: [1.2, 0x86a196], rod: 0x5f7a70, piso: ['ceramica', 0xa3a99f, 0x979e95] }, escritorio: { parede: 0xb2aa96, rod: 0x5c4a38, piso: ['taco', 0x7a6044, 0x86694b] }, publico: { parede: 0xb8b29e, barra: [1.1, 0x86968a], rod: 0x55625a, piso: ['ladrilho', 0x9d9786, 0x928c7c] },
-    igreja: { parede: 0xc3bca8, barra: [1.3, 0x94897a], rod: 0x6d6456, piso: ['ladrilho', 0xa79a80, 0x8a6b55] }, mercado: { parede: 0xb7b6a8, barra: [0.9, 0x9a6a50], rod: 0x5f5548, piso: ['ceramica', 0xa8a493, 0x9d9988] }, galpao: { parede: 0x7f8786, barra: [0.6, 0x85827a], rod: 0x716e66, piso: ['cimento', 0x817e75, 0x767369] }, frio: { parede: 0xaab4b2, rod: 0x7f8a88, piso: ['cimento', 0x9aa09b, 0x8f9591] },
+    igreja: { parede: 0xc3bca8, barra: [1.3, 0x94897a], rod: 0x6d6456, piso: ['ladrilho', 0xa79a80, 0x8a6b55] }, mercado: { parede: 0xb7b6a8, barra: [0.9, 0x9a6a50], rod: 0x5f5548, piso: ['ceramica', 0xa8a493, 0x9d9988] }, galpao: { parede: 0x7f8786, barra: [0.6, 0x85827a], rod: 0x716e66, piso: ['cimento', 0x817e75, 0x767369] }, usina: { parede: 0x746f63, barra: [1.45, 0x565c48], rod: 0x3a4032, piso: ['cimento', 0x6f6c62, 0x64625a] }, frio: { parede: 0xaab4b2, rod: 0x7f8a88, piso: ['cimento', 0x9aa09b, 0x8f9591] },
   };
   var DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
   /** Células que o lance `e` = { i, j, d, de } ocupa: por elas passa o buraco do andar de cima. */
@@ -378,7 +378,7 @@
     if (P[chave + '|ok']) { for (q = 0; q < 3; q++) r[nomes[q]] = P[chave + '|' + nomes[q]] || null; return r; }
     var pl = A.plantas[a], nx = A.nx, nz = A.nz, An = L.andares[a], sala = An.sala, O = {}, fim = [], onde = [], furos = buracos(A, a), sobe = buracos(A, a + 1), HP = A.divisoria || alto, i, j, k;
     for (q = 0; q < 3; q++) { O[nomes[q]] = new K.Obra(); O[nomes[q]].variacao = 0.004; }
-    for (k = 0; k < An.S.length; k++) { fim[k] = A.salaPadrao || 'sala'; onde[k] = 'resto'; for (i = 0; i < An.S[k].j.length; i++) if (!a && 'VWRQAG P'.indexOf(An.S[k].j[i].t) >= 0) onde[k] = 'vista'; }
+    for (k = 0; k < An.S.length; k++) { fim[k] = A.salaPadrao || 'sala'; onde[k] = 'resto'; for (i = 0; i < An.S[k].j.length; i++) if (!a && 'VWRQAG P'.indexOf(An.S[k].j[i].t) >= 0) onde[k] = 'vista'; if (A.hall) onde[k] = 'vista'; }
     (A.salas && A.salas[a] || []).forEach(function (s) { fim[sala[s[1] * nx + s[0]]] = s[2]; });
     for (var c in furos) { k = c.split(','); k = sala[k[1] * nx + +k[0]]; if (onde[k] === 'resto') onde[k] = 'poco'; } for (c in sobe) { k = c.split(','); k = sala[k[1] * nx + +k[0]]; if (onde[k] === 'resto') onde[k] = 'poco'; }
     function acab(k) { var f = ACAB[fim[k]], g = D && D.salas && D.salas.indexOf(fim[k]) >= 0 ? D : null; return { parede: (g && g.parede) || f.parede || cor, barra: g && g.barra !== undefined ? g.barra : f.barra, rod: f.rod, piso: (g && g.piso) || f.piso }; }
@@ -451,7 +451,7 @@
 
   var TETO_COLADO = 1790;
   function casca(X) {
-    var A = X.A, p = X.p, nx = X.nx, nz = X.nz, LX = X.LX, LZ = X.LZ, T = tema(X), a, r = Math.min(p.hx, p.hz), corD = (X.F.dentro && X.F.dentro.parede) || A.corDentro || TINTAS[(p.feitio >> 3) % 4], D = X.F.dentro || null, H = X.alto, andares = X.andares;
+    var A = X.A, p = X.p, nx = X.nx, nz = X.nz, LX = X.LX, LZ = X.LZ, T = tema(X), a, r = Math.min(p.hx, p.hz), bx = A.hall ? X.mx(A.hall.U / 2 - A.hall.u0, LZ / 2) : p.x, bz = A.hall ? X.mz(A.hall.U / 2 - A.hall.u0, LZ / 2) : p.z, br = A.hall ? 26 : r, corD = (X.F.dentro && X.F.dentro.parede) || A.corDentro || TINTAS[(p.feitio >> 3) % 4], D = X.F.dentro || null, H = X.alto, andares = X.andares;
     p.corDentro = corD; p.tema = T; X.T = T; X.guarda = geo;
     if (window.__PULSY_TEST__ && window.__PULSY_TEST__.perfil) { var por0 = X.por; X.por = function (cam, g) { (window.__PULSY_TEST__.perfil[p.id] || (window.__PULSY_TEST__.perfil[p.id] = [])).push(Array.prototype.slice.call(arguments)); return por0.apply(null, arguments); }; }
     // os enfeites que não fazem falta (caixa-d'água, antena, varal, fio, ar-condicionado) só entram enquanto a
@@ -464,7 +464,7 @@
     X.box = function (cam, x, y, z, lx, ly, lz, cor, op) { X.por(cam, bloco(1, 1, 1, cor), x, y, z, 0, op || SEM, lx, ly, lz); }; // caixa centrada em x e z, apoiada em y
     X.peca = function (k, x, y, z, q, fazer, op) { X.por(0, geo(k, null, fazer), x, y, z, q || 0, op || SEM); };
     X.mais(function () { // o embasamento e o bloco de tudo o que é de fora
-      Cenario.bloco(X.obra, p.x, p.z, r); if (p.urbano) X.obra.blocos[X.obra.blocos.length - 1].casa = p; // a fachada pintada some quando este bloco aparece
+      Cenario.bloco(X.obra, bx, bz, br); if (p.urbano) X.obra.blocos[X.obra.blocos.length - 1].casa = p; // a fachada pintada some quando este bloco aparece
       X.por(0, bloco(1, 1, 1, 0x6e6f6b), LX / 2, -1.42, LZ / 2, 0, { longe: null, tom: 0.8 }, LX + (A.colado ? 0 : 0.24), 1.4, LZ + 0.24);
       X.caixa(LX / 2, LZ / 2, LX / 2 + (A.colado ? 0 : ESP), LZ / 2 + ESP, -1.4, 1.4, 'piso');
     });
@@ -820,7 +820,7 @@
   function longarinas(X, H, lados) { // perfis deitados que seguram a chapa, vistos por dentro
     X.por(1, geo('ulongar|' + H + '|' + lados, null, function (o) { var LX = X.LX, LZ = X.LZ, C = 0x5a6463, k, y; for (k = 0; k < Math.floor((H - 3.2) / 1.3); k++) { y = 3.35 + k * 1.3; cl(o, 0, y, 0.1, LX, y + 0.12, 0.22, C, 4 + 8 + 16); cl(o, 0, y, LZ - 0.22, LX, y + 0.12, LZ - 0.1, C, 4 + 8 + 32); if (lados) { cl(o, 0.1, y, 0, 0.22, y + 0.12, LZ, C, 1 + 4 + 8); cl(o, LX - 0.22, y, 0, LX - 0.1, y + 0.12, LZ, C, 2 + 4 + 8); } } }), 0, 0, 0, 0, { luz: X.L, longe: null, agua: null });
   }
-  function empenaMetal(X, T, LZ, y, sobe) { for (var s = 0; s < 2; s++) X.por(0, geo('uempmetal|' + LZ + '|' + T.k, null, function (o) { for (var d = 0; d < 2; d++) for (var i = 0; i < 4; i++) { var a = i * LZ / 8, b = (i + 1) * LZ / 8, f = function (t) { return sobe * t / (LZ / 2); }, Z = function (t) { return d ? LZ - t : t; }; folha(o, [-0.02, 0, Z(a), -0.02, 0, Z(b), -0.02, f(b), Z(b), -0.02, f(a), Z(a)], (i + d) % 2 ? T.base : T.claro, -1, 0, 0); folha(o, [0, 0, Z(a), 0, 0, Z(b), 0, f(b), Z(b), 0, f(a), Z(a)], (i + d) % 2 ? 0x353c3d : 0x3a4243, 1, 0, 0); } }), s ? X.LX : 0, y, s ? LZ : 0, s ? 2 : 0, SEM); }
+  function empenaMetal(X, T, LZ, y, sobe, so) { for (var s = 0; s < 2; s++) if (so === undefined || so === s) X.por(0, geo('uempmetal|' + LZ + '|' + T.k, null, function (o) { for (var d = 0; d < 2; d++) for (var i = 0; i < 4; i++) { var a = i * LZ / 8, b = (i + 1) * LZ / 8, f = function (t) { return sobe * t / (LZ / 2); }, Z = function (t) { return d ? LZ - t : t; }; folha(o, [-0.02, 0, Z(a), -0.02, 0, Z(b), -0.02, f(b), Z(b), -0.02, f(a), Z(a)], (i + d) % 2 ? T.base : T.claro, -1, 0, 0); folha(o, [0, 0, Z(a), 0, 0, Z(b), 0, f(b), Z(b), 0, f(a), Z(a)], (i + d) % 2 ? 0x353c3d : 0x3a4243, 1, 0, 0); } }), s ? X.LX : 0, y, s ? LZ : 0, s ? 2 : 0, SEM); }
 
   // supermercado: 24 × 16, marquise corrida e o salão das gôndolas
   arq('supermercado', {
@@ -1158,6 +1158,23 @@
     },
   }, { saque: 'saque-industrial' });
 
+  // A usina por dentro (capítulo 4): os três galpões em fila são um salão de 60 × 16 m às escuras, com as pontas e os
+  // portões fechados e as janelas tapadas de pó. Entra-se pelo portão do oeste ou pelas portas dos fundos do oeste e do
+  // meio; no meio, o tanque vai de parede a parede e só a passarela atravessa. `cena` é de 81-cenas-distrito.js.
+  // u corre de leste (0) para oeste (60); v, da frente (0) para os fundos (16).
+  var USINA = { U: 60, V: 16, alto: 7.5, breu: 0.85, amb: [0.2, 0.225, 0.205], F: [
+    [50, 1.6, -0.6, 19, 4.6, 4.4, 4.0, 0, 0, 1],                                   // o portão aberto
+    [29.6, 9.4, 8.2, 16, 5.2, 6.2, 5.2, 0, -1, 0], [53.5, 9.2, 8.2, 13, 1.6, 1.9, 1.7, 0, -1, 0], [13.4, 9.2, 7.8, 13, 1.3, 1.5, 1.4, 0, -1, 0], // telha que caiu
+    [7.0, 0.95, 11.6, 20, 4.6, 1.95, 0.6, 0.9, 0.25, -0.35], [6.6, 1.3, 11.6, 8, 1.5, 0.6, 0.16], // a boca da caldeira
+  ] };
+  [['usina-oeste', 40, ' ', '#', ['+#+#+#+#+G+G+#+H+H+#+', '+#+#+H+H+#+#+#+J+P+#+'], 10], ['usina-meio', 20, ' ', ' ', ['+H+H+#+#+#+#+#+#+H+H+', '+H+H+#+#+#+#+#+#+P+#+'], 0], ['usina-leste', 0, '#', ' ', ['+#+H+H+#+#+J+#+H+H+#+', '+#+#+H+H+#+J+#+J+P+#+'], 0]].forEach(function (q) {
+    var G = MEUS['galpao-usina'], lados = [q[2], q[3]], pl = [q[4][0]], i, livre = '+ + + + + + + + + + +'; for (i = 0; i < 8; i++) { if (i) pl.push(livre); pl.push(lados[0] + '                   ' + lados[1]); } pl.push(q[4][1]);
+    var A = Object.assign({}, G, { familia: 'galpao-usina', hall: Object.assign({ u0: q[1] }, USINA), salaPadrao: 'usina', tabuas: 1, plantas: [pl], portaoDentro: 0x5a463a, cima: [G.cima[0], G.cima[1], lados[0] === '#' ? '########' : '--------', lados[1] === '#' ? '########' : '--------'],
+      cobrir: function (X, T) { G.cobrir(X, T); if (lados[0] === '#') empenaMetal(X, T, 16, 7.5, 2.2, 0); if (lados[1] === '#') empenaMetal(X, T, 16, 7.5, 2.2, 1); },
+      fachada: function (X, T) { X.box(0, q[5] || 4, 3.02, -0.18, 4.6, 0.2, 0.2, T.escuro); friso(X, 0, 20, 7.3, 0.16, 0.12, T.escuro); for (var i = 0; i < 3; i++) X.box(0, i * 10, 0, -0.16, 0.4, 7.4, 0.2, T.escuro); cano(X, 9, 7.5, true); if (A.cena) A.cena(X, T); },
+    }); arq(q[0], A, { saque: 'saque-industrial' }); A.moveis = null;
+  });
+
   // ══ os usos ══════════════════════════════════════════════════════════════════════════════════
   // plantas['*']: salão de 6 × 8 m com a porta na rua e o depósito atrás (z de 8 a 12), a planta das lojas
   // coladas e dos sobrados. A lista por arquétipo manda quando existe.
@@ -1248,7 +1265,7 @@
     plantas: { 'galpao-metal': [].concat([['torno-mecanico', 2.4, 4.0, 1], ['torno-mecanico', 2.4, 7.4, 1], ['prensa', 1.6, 11.4, 1], ['bancada-oficina', 5.0, 15.4, 2], ['bancada-oficina', 0.5, 14.0, 1], ['bancada-oficina', 10.6, 15.4, 2, 0, { v: 1, vazio: 1 }], ['tanque', 13.8, 3.0, 0], ['tanque', 11.0, 3.0, 0], ['painel-eletrico', 9.6, 0.35, 0], ['painel-eletrico', 12.4, 0.35, 0], ['armario-aco', 14.2, 15.6, 2], ['armario-aco', 15.5, 15.6, 2, 0, { v: 1, vazio: 1 }], ['bobina-dentro', 10.4, 10.2, 0], ['palete-dentro', 13.6, 10.4, 0], ['caixote', 13.0, 7.4, 0], ['esteira-dentro', 8.6, 7.6, 1], ['papeis', 5.0, 9.4, 0], ['tambor', 6.0, 12.2, 0]], ESC_GALPAO, MEZANINO),
       'galpao-usina': [['torno-mecanico', 2.6, 11.4, 0], ['torno-mecanico', 2.6, 14.4, 0], ['prensa', 9.4, 3.0, 0], ['prensa', 11.6, 3.0, 0], ['esteira-dentro', 9.4, 9.0, 0], ['tanque', 17.6, 3.0, 0], ['tanque', 17.6, 6.0, 0], ['painel-eletrico', 7.2, 0.35, 0], ['painel-eletrico', 12.4, 0.35, 0], ['bancada-oficina', 14.0, 15.4, 2], ['armario-aco', 16.6, 11.8, 3], ['armario-aco', 16.6, 13.2, 3], ['palete-dentro', 8.0, 13.0, 0], ['palete-dentro', 8.0, 11.4, 0, 0, { v: 1 }], ['caixote', 11.4, 12.6, 0], ['bobina-dentro', 13.8, 11.4, 0], ['tambor', 18.8, 9.2, 0], ['papeis', 5.4, 7.8, 0]] } });
   // Sem uso dito pelo mapa, o arquétipo mostra o mais comum
-  [['galpao-metal', 'deposito'], ['galpao-usina', 'deposito'], ['publico', 'prefeitura'], ['sobrado-loja', 'mercearia'], ['loja-colada', 'ferragens']].forEach(function (p) { var A = MEUS[p[0]], M = TENHO[p[1]].plantas; A.moveis = M[p[0]] || (A.salao ? noSalao(M['*'], A.salao) : M['*']); if (A.lar) A.moveis = A.moveis.concat(A.lar[0]); });
+  [['galpao-metal', 'deposito'], ['galpao-usina', 'deposito'], ['usina-oeste', 'deposito'], ['usina-meio', 'deposito'], ['usina-leste', 'deposito'], ['publico', 'prefeitura'], ['sobrado-loja', 'mercearia'], ['loja-colada', 'ferragens']].forEach(function (p) { var A = MEUS[p[0]], M = TENHO[p[1]].plantas; A.moveis = M[p[0]] || M[A.familia] || (A.salao ? noSalao(M['*'], A.salao) : M['*']); if (A.lar) A.moveis = A.moveis.concat(A.lar[0]); });
 
   if (window.__PULSY_TEST__) { // para testar-predios.mjs: pôr o jogador num andar e olhar de onde se queira
     var olho = null;

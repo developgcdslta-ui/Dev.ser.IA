@@ -348,11 +348,11 @@ var Cenas = (function () {
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n mat4 mJ = uJ[ int( marca.x + 0.5 ) ]; objectNormal = mat3( mJ ) * objectNormal;')
         .replace('#include <begin_vertex>', 'vec3 transformed = ( mJ * vec4( position, 1.0 ) ).xyz; vBrilho = abs( marca.y - uAlvo ) < 0.5 ? uPulso : 0.0; vEf = marca.z; vLoc = position;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAlarme;\nuniform float tempo;\nvarying float vBrilho;\nvarying float vEf;\nvarying vec3 vLoc;\n')
-        .replace('#include <color_fragment>', '#include <color_fragment>\n if ( vEf > 3.5 ) { float a = atan( vLoc.z - ' + '157.0' + ', vLoc.x - ' + '262.0' + ' ) * 26.0, r = sin( a * 3.1 + 1.7 * sin( a ) ) * 0.5 + sin( a * 7.3 + vLoc.y * 9.0 + tempo * 15.0 ) * 0.5; if ( r < -0.18 ) discard; diffuseColor.rgb *= 0.82 + 0.4 * r; }'
+        .replace('#include <color_fragment>', '#include <color_fragment>\n if ( vEf > 4.5 ) { }\n else if ( vEf > 3.5 ) { float a = atan( vLoc.z - ' + '157.0' + ', vLoc.x - ' + '262.0' + ' ) * 26.0, r = sin( a * 3.1 + 1.7 * sin( a ) ) * 0.5 + sin( a * 7.3 + vLoc.y * 9.0 + tempo * 15.0 ) * 0.5; if ( r < -0.18 ) discard; diffuseColor.rgb *= 0.82 + 0.4 * r; }'
           + '\n else if ( vEf > 2.5 ) { vec2 p = vLoc.xz; float o = sin( p.x * 9.0 + tempo * 3.1 ) + sin( p.y * 11.0 - tempo * 2.6 ) + sin( ( p.x + p.y ) * 17.0 + tempo * 4.7 ); diffuseColor.rgb *= 0.86 + 0.16 * o + 0.5 * smoothstep( 1.7, 2.6, o ); }')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += ( diffuseColor.rgb * 0.75 + vec3( 0.05, 0.042, 0.022 ) ) * vBrilho;\n if ( vEf > 0.5 && vEf < 1.5 ) totalEmissiveRadiance += vec3( 1.6, 0.62, 0.1 ) * uAlarme; else if ( vEf > 1.5 && vEf < 2.5 ) totalEmissiveRadiance += vec3( 1.4, 0.08, 0.04 ) * step( 0.86, fract( tempo * 0.55 ) );');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if ( vEf > 4.5 && vEf < 5.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 2.3 + 0.5 * sin( tempo * 7.0 + vLoc.x * 9.0 ) + 0.4 * sin( tempo * 11.3 + vLoc.y * 14.0 + vLoc.z * 5.0 ) ); else if ( vEf > 5.5 ) totalEmissiveRadiance += diffuseColor.rgb * 1.5;\n totalEmissiveRadiance += ( diffuseColor.rgb * 0.75 + vec3( 0.05, 0.042, 0.022 ) ) * vBrilho;\n if ( vEf > 0.5 && vEf < 1.5 ) totalEmissiveRadiance += vec3( 1.6, 0.62, 0.1 ) * uAlarme; else if ( vEf > 1.5 && vEf < 2.5 ) totalEmissiveRadiance += vec3( 1.4, 0.08, 0.04 ) * step( 0.86, fract( tempo * 0.55 ) );');
     };
-    m.customProgramCacheKey = function () { return 'historia-1'; };
+    m.customProgramCacheKey = function () { return 'historia-2'; };
     return m;
   }
   function criar() {
