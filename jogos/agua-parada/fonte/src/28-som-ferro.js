@@ -28,7 +28,7 @@
     'macarico-acende': [[22, 0.8, 1, 0.9, undefined, 16000], 1, function (m, s, t) { var i; for (i = 0; i < 3; i++) sopro(m, s, 'bandpass', 4200, 2600, 3, 0.5, t + i * 0.13, 0.001, 0.03); nota(m, s, 'sine', 150, 60, 0.7, t + 0.42, 0.004, 0.12); sopro(m, s, 'lowpass', 1800, 420, 0.7, 0.8, t + 0.42, 0.006, 0.2); return sopro(m, s, 'bandpass', 900, 3000, 0.8, 0.4, t + 0.5, 0.1, 0.3); }],
     // um segundo de chama azul; quem toca repete a cada 0,9 s
     'macarico-corta': [[30, 0.62, 2, 1.05, undefined, 12000], 1, function (m, s, t) { var i; manta(m, s, 'bandpass', 2600, 0.6, 0.3, t, 1.0, 0.09); manta(m, s, 'bandpass', 640, 0.8, 0.34, t, 1.0, 0.09); for (i = 0; i < 16; i++) sopro(m, s, 'bandpass', R(2600, 5600), 2200, 3, R(0.15, 0.6), t + R(0.02, 0.92), 0.0006, R(0.008, 0.026)); return t + 1.01; }],
-    'tunel-cai': [[55, 0.75, 3, 2.3, undefined, 8000], 1, function (m, s, t) { sopro(m, s, 'bandpass', 380, 210, 3, 0.6, t, 0.3, 0.4); t += 0.72; nota(m, s, 'triangle', 74, 34, 1, t, 0.003, 0.5); sopro(m, s, 'lowpass', 900, 160, 0.7, 1, t, 0.003, 0.45); sino(m, s, t, 96, 0.8, 1.3); sino(m, s, t + 0.24, 131, 0.35, 0.8); return sopro(m, s, 'bandpass', 1500, 700, 0.8, 0.3, t + 0.05, 0.01, 0.9); }],
+    'tunel-cai': [[55, 0.75, 1, 2.3, undefined, 8000], 1, function (m, s, t) { sopro(m, s, 'bandpass', 380, 210, 3, 0.6, t, 0.3, 0.4); t += 0.72; nota(m, s, 'triangle', 74, 34, 0.75, t, 0.003, 0.5); sopro(m, s, 'lowpass', 900, 160, 0.7, 1, t, 0.003, 0.45); sino(m, s, t, 96, 0.8, 1.3); sino(m, s, t + 0.24, 131, 0.35, 0.8); return sopro(m, s, 'bandpass', 1500, 700, 0.8, 0.46, t + 0.05, 0.01, 0.9); }],
   };
   for (var n in L) { SomReceitas[n] = L[n][2]; if (typeof Som.registrar === 'function') Som.registrar(n, L[n][0], L[n][1]); }
 })();

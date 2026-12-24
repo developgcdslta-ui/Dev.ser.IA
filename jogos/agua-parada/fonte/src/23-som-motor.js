@@ -98,7 +98,7 @@ var SomMotor = (function () {
     return t + n * 0.105;
   }
   var R = {
-    'partida': [[12, 1.8, 2, 1.1], function (m, d, t) { var u = arranque(m, d, t, 0.42, true); nota(m, d, u, 0.5, 'sawtooth', 44, 88, 0.3, 0.05); ruido(m, d, u, 0.5, 'lowpass', 300, 900, 0.6, 0.6); return u + 0.52; }],
+    'partida': [[12, 1.8, 2, 1.1], function (m, d, t) { var u = arranque(m, d, t, 0.42, true); nota(m, d, u, 0.5, 'sawtooth', 44, 88, 0.3, 0.05); ruido(m, d, u, 0.5, 'lowpass', 420, 1300, 0.6, 0.6); return u + 0.52; }],
     'partida-falha': [[12, 1.6, 2, 1.6], function (m, d, t) { var u = arranque(m, d, t, 1.15, false); nota(m, d, u, 0.22, 'sawtooth', 66, 34, 0.2); ruido(m, d, u, 0.16, 'bandpass', 800, 300, 0.8, 0.5); return u + 0.25; }],
     'motor-morre': [[12, 1, 2, 0.8, 0, 12000], function (m, d, t) { var i, u = t; for (i = 0; i < 6; i++) { nota(m, d, u, 0.09, 'sawtooth', 88 - i * 8, 48 - i * 3, 0.3 - i * 0.03); ruido(m, d, u, 0.05, 'bandpass', 900, 420, 0.8, 0.55); u += 0.05 + i * 0.02; } return u + 0.1; }],
     'motor-falha': [[12, 1, 1, 0.5, 0, 12000], function (m, d, t) { ruido(m, d, t, 0.09, 'bandpass', 500, 180, 0.8, 1); nota(m, d, t, 0.14, 'sawtooth', 90, 36, 0.4); return ruido(m, d, t + 0.17, 0.08, 'bandpass', 380, 150, 0.8, 0.7); }],
