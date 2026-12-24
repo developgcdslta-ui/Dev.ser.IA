@@ -155,8 +155,9 @@ var Cenario = (function () {
   function novaObra(cx, cz, grupo) {
     return { cx: cx, cz: cz, grupo: grupo, itens: [[], [], []], conta: [0, 0, 0], ids: [], passos: [], passosEnvio: [], blocos: [], trocas: [], recips: [], agua: null, etapa: 0, item: 0, vert: 0, sub: 0, dados: null, fora: null, dentro: null, pronta: false, morta: false };
   }
-  /** O que for posto daqui em diante pertence a um bloco com este centro e raio. */
-  function bloco(obra, x, z, r, que) { obra.agua = cheia(x, z); obra.blocos.push({ que: que, miudo: MIUDO[que] || 0, sumiu: false, x: x, z: z, r: r, t0: obra.trocas.length, t1: 0, ini: obra.conta.slice(), fim: null, perto: null, dentro: null }); }
+  /** O que for posto daqui em diante pertence a um bloco com este centro e raio. Com `y0` e `y1`, o interior dele só
+   *  aparece com os pés do jogador nessa faixa de altura (um andar de prédio alto). */
+  function bloco(obra, x, z, r, que, y0, y1) { obra.agua = cheia(x, z); obra.blocos.push({ que: que, miudo: MIUDO[que] || 0, sumiu: false, x: x, z: z, r: r, t0: obra.trocas.length, t1: 0, ini: obra.conta.slice(), fim: null, perto: null, dentro: null, y0: y1 === undefined ? -1e9 : y0, y1: y1 === undefined ? 1e9 : y1 }); }
   /** Põe `g` na obra com a matriz dada. op = { tom, dx, dz, dentro, pe, luz, sala, agua, longe, leve } (veja `copiar`). */
   function porMatriz(obra, camada, g, m, op) {
     var e = m.elements;
@@ -265,7 +266,7 @@ var Cenario = (function () {
     if (!obra.pronta) return;
     var p = Jogador.pos, mudouFora = false, mudouDentro = false, i, B = obra.blocos;
     for (i = 0; i < B.length; i++) {
-      var b = B[i], dx = p.x - b.x, dz = p.z - b.z, d = Math.sqrt(dx * dx + dz * dz) - b.r, perto = d < C.detalhe + (b.perto ? FOLGA * C.aperto : 0), dentro = d < C.verDentro + (b.dentro ? 3 * C.aperto : 0);
+      var b = B[i], dx = p.x - b.x, dz = p.z - b.z, d = Math.sqrt(dx * dx + dz * dz) - b.r, perto = d < C.detalhe + (b.perto ? FOLGA * C.aperto : 0), dentro = d < C.verDentro + (b.dentro ? 3 * C.aperto : 0) && p.y > b.y0 - (b.dentro ? 0.4 : 0) && p.y < b.y1 + (b.dentro ? 0.4 : 0);
       if (C.forca) perto = C.forca === 'perto'; // só nos testes
       var sumiu = !C.forca && d > C.some[b.miudo] + (b.sumiu ? -3 : 0);
       if (perto !== b.perto || sumiu !== b.sumiu) { b.perto = perto; b.sumiu = sumiu; mudouFora = true; }
@@ -282,7 +283,7 @@ var Cenario = (function () {
       for (var i = 0; i < o.blocos.length; i++) {
         var b = o.blocos[i], dx = p.x - b.x, dz = p.z - b.z, d = Math.sqrt(dx * dx + dz * dz) - b.r, c = d < C.detalhe * k + (b.perto ? FOLGA * C.aperto : 0) ? 0 : 2;
         if (c && d > C.some[b.miudo]) continue;
-        n += b.fim[c] - b.ini[c]; if (d < C.verDentro * k + (b.dentro ? 3 * C.aperto : 0)) n += b.fim[1] - b.ini[1];
+        n += b.fim[c] - b.ini[c]; if (d < C.verDentro * k + (b.dentro ? 3 * C.aperto : 0) && p.y > b.y0 && p.y < b.y1) n += b.fim[1] - b.ini[1];
       }
     }
     return n / 3;
