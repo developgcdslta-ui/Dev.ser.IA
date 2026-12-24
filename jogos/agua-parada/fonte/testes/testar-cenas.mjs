@@ -27,15 +27,9 @@ if (parte !== 2) {
   conferir(!pede.filter((k) => !cenas.coisas[k]).length, `as ${pede.length} coisas da história têm lugar`, pede.filter((k) => !cenas.coisas[k]));
 
   // ── por onde se chega a cada coisa que fica ao ar livre ──
-<<<<<<< HEAD
   const DE = { comboio: [-752, 694], tombado: [-766, 694], fila: [-718, 694], sitio: [-700, 531], ponte: [-90, 208], campo: [-360, 303], chafariz: [255, 163], caixa: [-560, 142], onibus: [138, 155], sucata: [757, 832], tunel: [479.5, -122], quarentena: [479, -234] };
   const deOnde = (id, L) => cenas.coisas[id].p ? null : Object.values(DE).reduce((a, b) => Math.hypot(a[0] - L.x, a[1] - L.z) < Math.hypot(b[0] - L.x, b[1] - L.z) ? a : b);
   const SEM_ALCANCE = { 'cela-posto': 1, 'bando-cela': 1, 'bando-tanque': 1 }, NO_MEIO = { chafariz: 3, 'bando-chafariz': 3, 'sedan-alarme': 2, 'barreira-quarentena': 8.6 }, medidas = [], soltos = [], longe = [], semMalha = [];
-=======
-  const DE = { comboio: [-752, 694], tombado: [-766, 694], fila: [-718, 694], sitio: [-700, 531], ponte: [-90, 208], campo: [-360, 303], chafariz: [255, 163], caixa: [-560, 142], onibus: [138, 155], sucata: [757, 832], túnel: [480, -139], galeria: [480, -240] };
-  const deOnde = (id, L) => cenas.coisas[id].p ? null : Object.values(DE).reduce((a, b) => Math.hypot(a[0] - L.x, a[1] - L.z) < Math.hypot(b[0] - L.x, b[1] - L.z) ? a : b);
-  const SEM_ALCANCE = { 'cela-posto': 1, 'bando-cela': 1, 'bando-tanque': 1 }, NO_MEIO = { 'barreira-quarentena': 8, chafariz: 3, 'bando-chafariz': 3, 'sedan-alarme': 2 }, medidas = [], soltos = [], longe = [], semMalha = [];
->>>>>>> onda8-distrito
   for (const id of ids) {
     const L = await pg((id) => W.cenas.lugar(id), id), r = await pg(conferirCoisa, { id, de: deOnde(id, L), predio: cenas.coisas[id].p || '', forma: cenas.coisas[id].f || '' });
     medidas.push([id, r]);
