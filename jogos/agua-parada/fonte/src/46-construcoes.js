@@ -310,7 +310,7 @@ var Construcoes = (function () {
     if (!B.lista) listar(Estradas.mapa());
     var l = B.porPedaco.get(chave(cx, cz));
     var Q = Estradas.mapa().chao || [], t;
-    for (t = 0; t < Q.length; t++) if (Q[t][5] !== 1 && Math.floor(Q[t][0] / 64) === cx && Math.floor(Q[t][1] / 64) === cz) r.push(Q[t][5] >= 2 ? { solo: Q[t][5] === 2, x: Q[t][0], z: Q[t][1], hx: Q[t][2], hz: Q[t][3], rumo: Q[t][4] * Math.PI / 180, forca: 1 } : { patio: true, tom: 1.7, x: Q[t][0], z: Q[t][1], hx: Q[t][2], hz: Q[t][3], rumo: Q[t][4] * Math.PI / 180 });
+    for (t = 0; t < Q.length; t++) if (Q[t][5] !== 1 && Math.floor(Q[t][0] / 64) === cx && Math.floor(Q[t][1] / 64) === cz) r.push(Q[t][5] >= 4 ? { chao: Q[t][5], x: Q[t][0], z: Q[t][1], hx: Q[t][2], hz: Q[t][3], rumo: Q[t][4] * Math.PI / 180 } : Q[t][5] >= 2 ? { solo: Q[t][5] === 2, x: Q[t][0], z: Q[t][1], hx: Q[t][2], hz: Q[t][3], rumo: Q[t][4] * Math.PI / 180, forca: 1 } : { patio: true, tom: 1.7, x: Q[t][0], z: Q[t][1], hx: Q[t][2], hz: Q[t][3], rumo: Q[t][4] * Math.PI / 180 });
     if (l) for (var i = 0; i < l.length; i++) {
       var q = PATIO[l[i].arq];
       if (q) r.push({ patio: true, x: l[i].x + q[0] * l[i].s, z: l[i].z + q[0] * l[i].c, hx: q[1], hz: q[2], rumo: l[i].rumo });
