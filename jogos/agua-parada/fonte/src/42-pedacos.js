@@ -558,7 +558,7 @@ var Pedacos = (function () {
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.BufferAttribute(cores, 3));
     g.setAttribute('solo', new THREE.BufferAttribute(sol, 4));
-    g.setIndex(new THREE.BufferAttribute(INDICES, 1));
+    g.setIndex(new THREE.BufferAttribute(typeof Tunel !== 'undefined' ? Tunel.furar(cx, cz, INDICES) : INDICES, 1));
     g.computeBoundingSphere();
     var malha = new THREE.Mesh(g, P.material);
     malha.matrixAutoUpdate = false;
@@ -607,7 +607,7 @@ var Pedacos = (function () {
     for (i = 0; i < grupos; i++) {
       var gx = x0 + 6 + sorte() * (TAM - 12), gz = z0 + 6 + sorte() * (TAM - 12);
       var n = 1 + Math.floor(sorte() * (2.6 + fechada * 4.5) * aberto), esp = 3.5 + sorte() * 4;
-      var alta = limitar((Mundo.altura(gx, gz) - 10) / 24, 0, 1), especie = especieDoGrupo(sorte(), alta, fechada);
+      var alta = limitar((Mundo.topo(gx, gz) - 10) / 24, 0, 1), especie = especieDoGrupo(sorte(), alta, fechada);
       if (especie === MORTA) n = Math.min(n, 2);
       for (k = 0; k < n && feitas < ARV; k++) {
         var ang = k * 2.4 + sorte() * 1.3, dist = k === 0 ? 0 : esp * Math.sqrt(k) * (0.7 + sorte() * 0.5);
@@ -616,7 +616,7 @@ var Pedacos = (function () {
         if (x < x0 + 1 || x > x0 + TAM - 1 || z < z0 + 1 || z > z0 + TAM - 1 || Mundo.ocupado(x, z, 2)) continue;
         if (r5 < 1.05 * Mundo.urbano(x, z) && (k || r1 > 0.12)) continue; // na cidade, só uma ou outra árvore de quintal
         e = (0.95 + r1 * r1 * 0.95) * (k === 0 ? 1.12 : 0.92);
-        y = Mundo.altura(x, z);
+        y = Mundo.topo(x, z);
         v = Math.min(r2 < 0.88 ? especie : COPA, P.arvores.length - 1); // o grupo é de uma espécie, com uma ou outra de copa larga
         // um pouco enterrada e torta: não flutua na ladeira nem parece carimbo
         tmpP.set(x, y - 0.14 * e, z); tmpQ.setFromEuler(tmpE.set((r2 - 0.5) * 0.09, r3 * 6.2832, (r4 - 0.5) * 0.09)); tmpS.set(e, e * (0.92 + r5 * 0.22), e);
@@ -641,7 +641,7 @@ var Pedacos = (function () {
       e = i === 0 ? 0.8 + sorte() * 1.1 : 0.18 + sorte() * 0.4;
       var q1 = sorte(), q2 = sorte();
       if (Mundo.ocupado(x, z, 1) || emTerreno(x, z, 1.5) || (Mundo.urbano(x, z) > 0.25 && (e > 0.5 || q1 > 0.3))) continue;
-      y = Mundo.altura(x, z);
+      y = Mundo.topo(x, z);
       tmpP.set(x, y - 0.12 * e, z); tmpQ.setFromEuler(tmpE.set((q1 - 0.5) * 0.3, q2 * 6.2832, 0)); tmpS.set(e, e * (0.8 + q1 * 0.4), e);
       tmpM.compose(tmpP, tmpQ, tmpS);
       tom = 0.85 + q1 * 0.3;
@@ -652,8 +652,8 @@ var Pedacos = (function () {
       x = x0 + 5 + sorte() * (TAM - 10); z = z0 + 5 + sorte() * (TAM - 10); e = 0.8 + sorte() * 0.5; q1 = sorte() * 6.2832;
       if (Mundo.ocupado(x, z, 2.5) || emTerreno(x, z, 2.5) || Mundo.urbano(x, z) > 0.2) return;
       // deitado na ladeira: segue a inclinação do chão nas duas pontas
-      var hx = Math.cos(q1) * 1.6 * e, hz = -Math.sin(q1) * 1.6 * e, sobe = Math.atan2(Mundo.altura(x + hx, z + hz) - Mundo.altura(x - hx, z - hz), 3.2 * e);
-      y = Mundo.altura(x, z);
+      var hx = Math.cos(q1) * 1.6 * e, hz = -Math.sin(q1) * 1.6 * e, sobe = Math.atan2(Mundo.topo(x + hx, z + hz) - Mundo.topo(x - hx, z - hz), 3.2 * e);
+      y = Mundo.topo(x, z);
       tmpP.set(x, y - 0.04, z); tmpQ.setFromEuler(tmpE.set(0, q1, sobe, 'YXZ')); tmpE.order = 'XYZ'; tmpS.set(e, e, e);
       tmpM.compose(tmpP, tmpQ, tmpS);
       if (!porNoLote(P.tronco, ped.vaga, x, y, z, e, 1, 1, 1)) return;

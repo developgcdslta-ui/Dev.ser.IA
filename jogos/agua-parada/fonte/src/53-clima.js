@@ -70,7 +70,7 @@ var Clima = (function () {
   function claridade(v, i) { return (v[3 + i] + v[6 + i]) * 0.5 + v[i] * 0.3; }
 
   var E = {
-    chuva: 0, fechado: 0, molhado: 0, estado: 'limpo', falta: 0, escuro: 0, fase: 'tarde', dentro: 0, exposto: false, lanterna: 0, temLanterna: false,
+    chuva: 0, galeria: 0, fechado: 0, molhado: 0, estado: 'limpo', falta: 0, escuro: 0, fase: 'tarde', dentro: 0, exposto: false, lanterna: 0, temLanterna: false,
     plano: [null, null], marcada: null, segura: false, planoDia: -1, seco: -1, forcado: -1, preso: -1, horaDita: -1, faseDita: '', estadoDito: '', chuvaDita: -1, anunciar: true, sujo: true,
     lento: 0, raio: 0, raioT: 9, proxRaio: 6, trovaoEm: -1, trovaoForca: 0, trovaoLonge: false, somEm: 0, avisouDia: -1, ultima: -1,
   };
@@ -355,7 +355,7 @@ var Clima = (function () {
   // ── lanterna ───────────────────────────────────────────────────────────────────────────────
   var mO = new THREE.Vector3(), mD = new THREE.Vector3(), mL = new THREE.Vector3(0, 0, -1);
   function acender(dt) {
-    var quer = Math.max(E.escuro, E.dentro * Math.max(E.escuro, E.fechado * 0.4)) > 0.42 && !(typeof Sobrevivencia !== 'undefined' && Sobrevivencia.morto);
+    var quer = Math.max(E.escuro, E.dentro * Math.max(E.escuro, E.fechado * 0.4), E.galeria) > 0.42 && !(typeof Sobrevivencia !== 'undefined' && Sobrevivencia.morto);
     E.lanterna += ((quer ? 1 : 0) - E.lanterna) * suave(7, dt);
   }
   function andarLanterna(cam, dt) {
@@ -421,6 +421,7 @@ var Clima = (function () {
   }
   function telhadoDaBase(x, y, z) { return typeof Estruturas !== 'undefined' && Estruturas.tetoEm(x, y, z, C.teto); }
   function casaPerto(x, z) {
+    if (typeof Tunel !== 'undefined' && Tunel.caixa(x, z, C.u.casa.value)) { C.casa = null; return; }
     // debaixo do telhado que o jogador fez, ou a dois passos dele: o retângulo de células cobertas
     var fx = -Math.sin(Jogador.yaw), fz = -Math.cos(Jogador.yaw), q = C.u.casa.value, y0 = Jogador.pos.y + 1, T = C.teto;
     if (telhadoDaBase(x, y0, z) || telhadoDaBase(x + fx * 2.4, y0, z + fz * 2.4) || telhadoDaBase(x + fx * 5, y0, z + fz * 5)) { C.casa = null; q[0] = T.x; q[1] = T.z; q[2] = T.hx; q[3] = T.hz; q[4] = 1; q[5] = 0; q[6] = T.y; return; }
@@ -440,8 +441,8 @@ var Clima = (function () {
     var fx = -Math.sin(Jogador.yaw), fz = -Math.cos(Jogador.yaw);
     for (i = 0; i < n; i++) {
       var g = Math.random() * 6.283, r = 1 + Math.sqrt(Math.random()) * 7.5, x = cam.x + fx * 4.5 + Math.cos(g) * r, z = cam.z + fz * 4.5 + Math.sin(g) * r, y = Mundo.altura(x, z), o = (de + i) * 24, ag = typeof Agua !== 'undefined' ? Agua.nivel(x, z) : null;
-      if (ag !== null && ag > y) y = ag; else if (Estradas.ocupa(x, z, 0)) y += 0.04;
-      if (Construcoes.dentro(x, y + 1, z) || (typeof Estruturas !== 'undefined' && Estruturas.coberto(x, y + 1, z))) y = -1e4;
+      if (typeof Tunel !== 'undefined' && Tunel.encoberto(x, cam.y - 1, z)) y = Mundo.topo(x, z); else if (ag !== null && ag > y) y = ag; else if (Estradas.ocupa(x, z, 0)) y += 0.04;
+      if (Construcoes.dentro(x, y + 1, z) || (typeof Estruturas !== 'undefined' && Estruturas.coberto(x, y + 1, z)) || (typeof Tunel !== 'undefined' && Tunel.coberto(x, y + 1, z))) y = -1e4;
       for (k2 = 0; k2 < 6; k2++) { a[o + k2 * 4] = x; a[o + k2 * 4 + 1] = y; a[o + k2 * 4 + 2] = z; a[o + k2 * 4 + 3] = t; }
     }
     C.prox = (de + n) % RESPINGOS;
@@ -496,6 +497,7 @@ var Clima = (function () {
       tempoEm(r.dia * 24 + r.hora, r.dia);
       E.escuro = escuroEm(r.hora); E.fase = faseEm(r.hora);
       E.debaixo = Construcoes.dentro(p.x, p.y + 1, p.z) || (typeof Estruturas !== 'undefined' && Estruturas.coberto(p.x, p.y + 1, p.z));
+      E.galeria = 0; if (typeof Tunel !== 'undefined' && Tunel.coberto(p.x, p.y + 1, p.z)) { E.debaixo = true; E.galeria = Tunel.dentro(p.x, p.z); }
       E.temLanterna = E.lanternaTeste !== undefined ? E.lanternaTeste : typeof Inventario !== 'undefined' && Inventario.conta('lanterna') > 0;
       E.exposto = E.chuva > 0.05 && !E.debaixo && !(typeof Inventario !== 'undefined' && Inventario.vestido('capa-de-chuva'));
       if (E.chuva > 0) casaPerto(p.x, p.z);

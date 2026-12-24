@@ -38,6 +38,8 @@ var Mundo = (function () {
    */
   function altura(x, z) { return chao(x, z, false); }
   function terreno(x, z) { return chao(x, z, true); }
+  /** O chão em que o mato nasce: igual a `altura`, menos em cima da galeria do túnel, onde é o alto do morro. */
+  function topo(x, z) { return chao(x, z, z < -140 && z > -224 && x > 470 && x < 490); }
   function chao(x, z, malha) {
     var ondas = Math.sin(x * 0.011 + fase[0]) * 5.5 + Math.cos(z * 0.013 + fase[1]) * 5.0
       + Math.sin((x + z) * 0.027 + fase[2]) * 2.2 + Math.cos((x - z) * 0.034 + fase[3]) * 1.6
@@ -50,11 +52,13 @@ var Mundo = (function () {
     // As estradas se preparam na primeira altura pedida e têm de ver o vale SEM o rio: a pista cruza em aterro.
     if (!M.aberto) { M.aberto = 1; if (typeof Estradas !== 'undefined') Estradas.ajustar(x, z, y); M.aberto = 2; }
     if (M.aberto === 2 && typeof Agua !== 'undefined') y = Agua.escavar(x, z, y);
-    return typeof Estradas !== 'undefined' ? Estradas.ajustar(x, z, y, malha) : y; // a estrada aplaina o chão por onde passa
+    if (typeof Estradas !== 'undefined') y = Estradas.ajustar(x, z, y, malha); // a estrada aplaina o chão por onde passa
+    return M.aberto === 2 && z < -140 && z > -224 && typeof Tunel !== 'undefined' ? Tunel.relevo(x, z, y, malha) : y; // o Morro do Mirante
   }
 
   /** Há estrada, água ou construção em (x, z)? Mato, árvore e pedra não nascem ali. `margem` em metros. */
   function ocupado(x, z, margem) {
+    if (z < -130 && z > -234 && typeof Tunel !== 'undefined') { if (Tunel.ocupa(x, z, margem)) return true; if (Tunel.doMorro(x, z)) return false; } // a rua ali passa por baixo
     if (typeof Estradas !== 'undefined' && (Estradas.ocupa(x, z, margem) || Estradas.pavimento(x, z, margem))) return true;
     if (typeof Agua !== 'undefined' && Agua.ocupa(x, z, margem)) return true;
     return typeof Construcoes !== 'undefined' && !!Construcoes.ocupa && Construcoes.ocupa(x, z, margem);
@@ -332,7 +336,7 @@ var Mundo = (function () {
   });
 
   return {
-    semente: SEMENTE, METADE: METADE, altura: altura, terreno: terreno, aguaEm: aguaEm, ocupado: ocupado, zona: zona, normal: normal, plano: plano, criarSombra: criarSombra,
+    semente: SEMENTE, METADE: METADE, altura: altura, terreno: terreno, topo: topo, aguaEm: aguaEm, ocupado: ocupado, zona: zona, normal: normal, plano: plano, criarSombra: criarSombra,
     nomeZona: function (id) { var n = t('zonas'); return n[id] || n[0]; },
     /** Quanto o chão é de cidade em (x, z): 1 entre os prédios, 0 no pasto. */
     urbano: function (x, z) { return typeof Estradas !== 'undefined' ? Estradas.miolo(x, z) : 0; },
