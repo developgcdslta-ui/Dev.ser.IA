@@ -64,6 +64,7 @@ var Letreiros = (function () {
     supermercado: ['SUPERMERCADO AURORA', 'preço baixo de sol a sol', '#b8472a', '#f6e6b0', '#6a2413', 0, 2, 'sol'], hospital: ['HOSPITAL SANTA AURORA', 'pronto-socorro 24 horas', '#e6e5da', '#2f6a5c', '#bcc4b6', 0, 1, 'cruz'],
     rodoviaria: ['TERMINAL RODOVIÁRIO', 'Santa Aurora', '#3a5a44', '#efe4be', '#1c3024', 3, 1, 'onibus'], bombeiros: ['CORPO DE BOMBEIROS', '3º pelotão · Santa Aurora', '#9a2f26', '#f2e2b8', '#541610', 0, 1, 'chama'],
     'posto-aurora': ['POSTO AURORA', 'troca de óleo · borracheiro', '#c98a2a', '#2e2a26', '#94631a', 0, 2, 'sol'], 'posto-distrito': ['POSTO DO DISTRITO', 'diesel · lavagem · balança', '#3f6a6a', '#f0e6c0', '#1e3838', 0, 4, ''],
+    comando: ['CENTRO DE COMANDO', 'Zona de Quarentena do Corisco', '#474e35', '#e4dfc4', '#262b1b', 3, 1, 'estrela'],
   };
   var ESQUINAS = ['AV. AURORA', 'RUA DA MATRIZ', 'RUA DO MIRANTE', 'RUA DA ESTAÇÃO', 'RUA DAS FLORES', 'RUA DO COMÉRCIO'];
   // Cartazes de poste e de muro: [papel, tarja, título, linhas, desenho]. CMC, Exército, moradores.
@@ -84,7 +85,7 @@ var Letreiros = (function () {
   // Tamanho de cada desenho novo; o lugar quem dá é `arrumar`, uma vez.
   (function arrumar() {
     var I = [], k, i, j, LIVRE = [[0, 512, LARG, ALT], [1024, 0, LARG, 512], [932, 384, 1024, 512]], fila = []; // fila: [x, y, x final, altura]
-    for (k in OFICIAIS) I.push([k, 408, 52]);
+    for (k in OFICIAIS) I.push(k === 'comando' ? [k, 300, 38] : [k, 408, 52]); // a textura está cheia: a do comando só cabe menor
     for (k in LOJAS) for (i = 0; i < LOJAS[k].length; i++) I.push([k + '-' + i, 320, 38]);
     for (i = 0; i < CARTAZES.length; i++) I.push(['cartaz-' + i, 92, 128]);
     for (i = 0; i < ESQUINAS.length; i++) I.push(['esquina-' + i, 160, 46]);

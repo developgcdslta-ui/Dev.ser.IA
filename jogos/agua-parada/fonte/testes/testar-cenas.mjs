@@ -2,9 +2,9 @@
 /**
  * As cenas da história no mundo (79-malhas-historia.js e ativos/dados/cenas.json).
  *
- *     (a partir de modelo-3d/) node ../jogos/agua-parada/fonte/testes/testar-cenas.mjs [--cartucho <arquivo>] [--parte 1|2]
- *     partes: 1 = lugares, apoio, alcance, portão, bandos e contrato; 2 = custo de cada cena nas três qualidades.
- *     (--q alta|media|baixa e --so garagem,usina,… medem só um pedaço da parte 2)
+ *     (a partir de modelo-3d/) node ../jogos/agua-parada/fonte/testes/testar-cenas.mjs [--cartucho <arquivo>] [--parte 1|2|3|4]
+ *     partes: 1 = lugares, apoio, alcance, portão, bandos e contrato; 2, 3 e 4 = custo de cada cena na alta, na média e na baixa.
+ *     (--q alta|media|baixa e --so garagem,usina,… medem só um pedaço)
  *
  * Alcance: uma enchente pela mesma colisão de quem joga (raio 0,4 m, degrau e rampa de verdade) parte de um lugar por
  * onde o jogador chega e tem de pisar a menos de 1,4 m da coisa, com ela à vista. Porta comum se abre; porta presa, não.
@@ -20,21 +20,22 @@ await pg(() => { const W = window.W = window.__PULSY_TEST__; window.t = window._
   window.pular = (x, z, y) => { W.cenas.por(x + 9, z, 0); t.avancar(0.02); W.cenas.por(x, z, 0, y); }; // salto longo não conta como queda
   window.irA = (x, z, y) => { W.sobrevivencia.sarar(); W.sobrevivencia.curar(100); W.sobrevivencia.barras(100, 100); t.teleportar(x, z); t.avancar(0.8); W.cenario.terminar(); t.avancar(0.4); if (y !== undefined) pular(x, z, y); t.avancar(0.5); W.cenario.terminar(); t.avancar(0.2); W.cenas.ja(); }; });
 
-if (parte !== 2) {
+if (parte < 2) {
   const pede = ['radio-de-pilha', 'chave-da-igreja', 'chave-da-ponte', 'cracha-cmc', 'chave-do-sedan', 'maleta-comboio', 'porta-luvas', 'mala-comboio', 'caixa-suprimentos', 'registro-caixa', 'volante-1', 'volante-2', 'guiche-rodoviaria', 'portao-ponte', 'cama-sitio', 'sedan-alarme', 'cela-posto', 'chafariz', 'bando-vala', 'bando-cela', 'bando-isolamento', 'bando-corredor', 'bando-chafariz',
     'caixa-vermelha', 'ferramentas-do-tiao', 'bancada-do-tiao', 'peca-bateria', 'peca-pneu', 'macarico', 'bando-tanque', 'caldeira', 'radio-do-tiao', 'bando-tiao', 'cilindro-de-gas', 'armario-lab', 'bilhete-33'];
   for (let i = 1; i <= 24; i++) pede.push('bilhete-' + String(i).padStart(2, '0'));
   conferir(!pede.filter((k) => !cenas.coisas[k]).length, `as ${pede.length} coisas da história têm lugar`, pede.filter((k) => !cenas.coisas[k]));
 
   // ── por onde se chega a cada coisa que fica ao ar livre ──
-  const DE = { comboio: [-752, 694], tombado: [-766, 694], fila: [-718, 694], sitio: [-700, 531], ponte: [-90, 208], campo: [-360, 303], chafariz: [255, 163], caixa: [-560, 142], onibus: [138, 155], sucata: [757, 832], tunel: [479.5, -122], quarentena: [479, -234] };
+  const DE = { comboio: [-752, 694], tombado: [-766, 694], fila: [-718, 694], sitio: [-700, 531], ponte: [-90, 208], campo: [-360, 303], chafariz: [255, 163], caixa: [-560, 142], onibus: [138, 155], sucata: [757, 832], tunel: [479.5, -122], quarentena: [479, -234], entrada: [512, -262], hospital: [607, -386], comando: [660, -422], triagem: [612, -566], heliponto: [750, -364], paiol: [804, -538], serra: [-340, -368] };
   const deOnde = (id, L) => cenas.coisas[id].p ? null : Object.values(DE).reduce((a, b) => Math.hypot(a[0] - L.x, a[1] - L.z) < Math.hypot(b[0] - L.x, b[1] - L.z) ? a : b);
   const SEM_ALCANCE = { 'cela-posto': 1, 'bando-cela': 1, 'bando-tanque': 1 }, NO_MEIO = { chafariz: 3, 'bando-chafariz': 3, 'sedan-alarme': 2, 'barreira-quarentena': 8.6 }, medidas = [], soltos = [], longe = [], semMalha = [];
+  await pg(() => { W.cenas.estado('gaveta-do-renan', 1); W.cenas.sumir('bilhete-28', false); W.cenas.sumir('cartao-da-quarentena', false); }); // o bilhete e o cartão só aparecem com ela aberta
   for (const id of ids) {
     const L = await pg((id) => W.cenas.lugar(id), id), r = await pg(conferirCoisa, { id, de: deOnde(id, L), predio: cenas.coisas[id].p || '', forma: cenas.coisas[id].f || '' });
     medidas.push([id, r]);
     if (!r.pronto) semMalha.push([id, 'não ficou pronta']); else if (cenas.coisas[id].f && !r.na) semMalha.push([id, 'não entrou na malha']);
-    if (/^(papel|livro|cracha|chave)/.test(cenas.coisas[id].f || '') && !(r.apoio <= 0.065)) soltos.push([id, r.apoio]);
+    if (/^(papel|livro|cracha|chave)/.test(cenas.coisas[id].f || '') && id !== 'bilhete-28' /* no fundo da gaveta, que a mira só conhece fechada */ && !(r.apoio <= 0.065)) soltos.push([id, r.apoio]);
     if (SEM_ALCANCE[id] ? r.perto < 1.4 : !(r.perto <= (NO_MEIO[id] || 1.4))) longe.push([id, r.perto, r.semVer, r.passos]); if (r.estado !== 'jogando') semMalha.push([id, r.estado]);
   }
   conferir(!semMalha.length, 'toda coisa fica pronta e se desenha para quem está perto', semMalha);
@@ -65,7 +66,8 @@ if (parte !== 2) {
 
   // ── bandos ──
   r = await pg((G) => { const f = []; for (const k in G) { const L = W.cenas.lugar(k); irA(L.x, L.z, L.y); if (W.predios.portas) W.predios.portas().forEach(() => {});
-    G[k].forEach((g, i) => { if (!W.colisao.livre(g[1], g[2], 0.32, L.y + (g[4] || 0) + 0.05)) f.push([k, i, 'preso']); const P = W.colisao.pisoEm(g[1], g[2], L.y + 0.6); if (Math.abs(P - L.y) > 0.45) f.push([k, i, 'piso', +(P - L.y).toFixed(2)]); }); } return f; }, cenas.gente);
+    const solto = /-(entrada|hospital|comando|triagem|heliponto|paiol)$/.test(k); // ao ar livre, no terreno inclinado: cada um pisa no seu chão
+    G[k].forEach((g, i) => { const y = solto ? W.colisao.pisoEm(g[1], g[2], t.mundo(g[1], g[2]).altura + 0.4) : L.y + (g[4] || 0); if (!W.colisao.livre(g[1], g[2], 0.32, y + 0.05)) f.push([k, i, 'preso']); if (solto) { if (y - t.mundo(g[1], g[2]).altura > 0.3) f.push([k, i, 'em cima de algo']); return; } const P = W.colisao.pisoEm(g[1], g[2], L.y + 0.6); if (Math.abs(P - L.y) > 0.45) f.push([k, i, 'piso', +(P - L.y).toFixed(2)]); }); } return f; }, cenas.gente);
   conferir(!r.length, 'ninguém dos bandos nasce preso nem fora do piso', r);
   conferir(cenas.gente['bando-vala'].length === 3 && cenas.gente['bando-cela'].length === 1 && cenas.gente['bando-isolamento'].length === 2 && cenas.gente['bando-corredor'].length >= 4 && cenas.gente['bando-chafariz'].length === 10, 'cada bando tem a conta certa');
   r = await pg((G) => G['bando-chafariz'].map((g) => { const a = Math.atan2(262 - g[1], 157 - g[2]) - g[3]; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); }), cenas.gente);
@@ -111,9 +113,9 @@ if (parte !== 2) {
   conferir(lote.every((k) => k === 'h-de-cal' || k === 'biruta') && ids.every((k) => { const e = cenas.coisas[k].e; return !e || !(e[0] > x0 && e[0] < x1 && e[2] > z0 && e[2] < z1); }), 'no lote do campo só há o H no chão: constrói-se à vontade', lote);
 }
 
-if (parte !== 1) {
-  const TETO = { alta: [60, 80000], media: [48, 55000], baixa: [36, 38000] }, LUGAR = { comboio: [-752, 695], sítio: [-700, 530], vila: [-462, 262], mercadinho: [-448, 236], igreja: [-473, 300], posto: [-520, 243], campo: [-360, 304], ponte: [-86, 207], hospital: [221, -24], corredor: [420, 132, 6.3], cmc: [416, 133, 9.3], eta: [70, 336], rodoviária: [122, 160], chafariz: [262, 166], garagem: [565, 803], armazém: [484, 600], usina: [660, 590], passarela: [674, 588, 2.9], caldeira: [697, 588], sucata: [770, 828], barraco: [772, 848], laboratório: [752.5, 701] }, estouro = [], soQ = opcao('--q'), soL = opcao('--so');
-  for (const q in TETO) { const l = []; if (soQ && soQ !== q) continue;
+if (parte !== 1) { // 2 alta, 3 média, 4 baixa
+  const TETO = { alta: [60, 80000], media: [48, 55000], baixa: [36, 38000] }, LUGAR = { comboio: [-752, 695], sítio: [-700, 530], vila: [-462, 262], mercadinho: [-448, 236], igreja: [-473, 300], posto: [-520, 243], campo: [-360, 304], ponte: [-86, 207], hospital: [221, -24], corredor: [420, 132, 6.3], cmc: [416, 133, 9.3], eta: [70, 336], rodoviária: [122, 160], chafariz: [262, 166], garagem: [565, 803], armazém: [484, 600], usina: [660, 590], passarela: [674, 588, 2.9], caldeira: [697, 588], sucata: [770, 828], barraco: [772, 848], laboratório: [752.5, 701], 'posto-militar': [503, -276], 'hospital-de-lona': [588, -380], tendas: [676, -327], comando: [660, -428], 'mesa-do-plano': [660, -440, 11.4], heliponto: [762, -372], triagem: [608, -558], paiol: [822, -540], serra: [-340, -368] }, estouro = [], soQ = opcao('--q'), soL = opcao('--so');
+  for (const q in TETO) { const l = []; if (soQ ? soQ !== q : parte && q !== ['alta', 'media', 'baixa'][parte - 2]) continue;
     for (const n in LUGAR) { if (soL && !soL.split(',').includes(n)) continue; const v = await pg(([x, z, y, q]) => { t.qualidade(q); irA(x, z, y === null ? undefined : y); t.avancar(0.6); let c = 0, m = 0, h = 0; for (let i = 0; i < 8; i++) { t.olharPara(i * Math.PI / 4, 0.05, 3); t.avancar(0.15); const d = t.quemDesenha(); let a = 0, b = 0; for (const k in d) { a += d[k][0]; b += d[k][1]; } c = Math.max(c, a); m = Math.max(m, b); h = Math.max(h, (d['historia / malhas-historia'] || [0, 0])[1]); } return [c, m, h]; }, [LUGAR[n][0], LUGAR[n][1], LUGAR[n][2] || null, q]);
       l.push(`${n} ${v[0]}/${(v[1] / 1000).toFixed(1)} (${v[2]})`); if (v[0] > TETO[q][0] || v[1] > TETO[q][1]) estouro.push([q, n, ...v]); }
     console.log(`  · ${q} (chamadas/mil triângulos, e triângulos da malha da história): ${l.join(' · ')}`); }

@@ -143,7 +143,7 @@ var Sobrevivencia = (function () {
   // acima, 8 por metro. Um salto grande num quadro só é teleporte, não queda.
   function medirQueda(dt, dy, dist) {
     if (dist > 3 || dy > 3 || dy < -3) { queda = 0; return; }
-    var v = -dy / dt;
+    var v = -dy / dt; if (v > 60) { queda = 0; return; }   // mais que isso ninguém cai: é troca de andar por código
     if (v > 1.5) { if (v > queda) queda = v; return; }
     if (queda > 11) {
       var metros = queda * queda / 40;   // v² / 2g, com o g de 20 do Jogador

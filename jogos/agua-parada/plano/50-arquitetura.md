@@ -390,5 +390,7 @@ Mesmas peças da 4.8. O que `cenas.json` ganhou:
 - Tenda é arquétipo com `tenda: 1` (entra-se) ou `2` (fechada). O teto dela é parede inclinada: não leva letreiro, número nem relevo de fachada.
 - `ambulancia-aberta`, `van-aberta` e `viatura-aberta` são **só as portas de trás abertas**, que o saque põe por cima do veículo. No mapa entra o veículo inteiro.
 - A gravação do Capitão (`radio-16`) só toca a até 75 m de um alto-falante e se cala quando o jogador se afasta; as outras vozes são do rádio de mão.
+- Bando com `chao: 1` em `BANDOS`: a zona é inclinada, então cada Afogado nasce no próprio chão. Sem isso, todos usam a altura da âncora.
+- A textura dos letreiros (`51-letreiros.js`) está cheia: nome novo só entra com até 300×38, ou aumentando a textura.
 - Pedra e tronco somem a 42 m na qualidade baixa (`cortar`, em `42-pedacos.js`): eram as duas chamadas que passavam do teto no laboratório.
 - Teste: `testar-historia --parte 5`.

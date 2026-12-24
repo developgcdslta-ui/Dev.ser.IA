@@ -75,7 +75,7 @@ var Historia = (function () {
   var BANDOS = [
     { id: 'bando-vala', ate: 'c1-o4', de: 1 }, { id: 'bando-cela', ate: 'c2-o7', de: 1 }, { id: 'bando-isolamento', ate: 'c3-o2', de: 3 }, { id: 'bando-corredor', ate: 'c3-o3', de: 3 }, { id: 'bando-chafariz', ate: 'c3-o4', de: 3 },
     { id: 'bando-tanque', ate: 'c4-o3', de: 3 }, { id: 'bando-tiao', ate: 'c4-o4', de: 3 },
-    { id: 'bando-entrada', ate: 'c5-o1', de: 5 }, { id: 'bando-hospital', ate: 'c5-o2', de: 5 }, { id: 'bando-comando', ate: 'c5-o3', de: 5 }, { id: 'bando-triagem', ate: 'c5-o5', de: 5 }, { id: 'bando-heliponto', ate: 'c5-o4', de: 5 }, { id: 'bando-paiol', ate: 'x-paiol', de: 5 },
+    { id: 'bando-entrada', chao: 1, ate: 'c5-o1', de: 5 }, { id: 'bando-hospital', chao: 1, ate: 'c5-o2', de: 5 }, { id: 'bando-comando', chao: 1, ate: 'c5-o3', de: 5 }, { id: 'bando-triagem', chao: 1, ate: 'c5-o5', de: 5 }, { id: 'bando-heliponto', chao: 1, ate: 'c5-o4', de: 5 }, { id: 'bando-paiol', chao: 1, ate: 'x-paiol', de: 5 },
   ];
   // bilhete lido → o que acontece
   var LEU = { 15: 'radio-09', 17: 'radio-10', 24: 'radio-15', 27: 'radio-17', 29: 'radio-18' };
@@ -424,6 +424,7 @@ var Historia = (function () {
     };
     for (k in P) if (R[k]) Construcoes.trancar(P[k], H.ligada ? R[k] : null);
   }
+  function pe(x, z) { return Colisao.pisoEm(x, z, Mundo.altura(x, z) + 0.4); }
   function andarBandos() {
     if (typeof Afogados === 'undefined' || !Afogados.plantar) return;
     for (var i = 0; i < BANDOS.length; i++) {
@@ -431,7 +432,7 @@ var Historia = (function () {
       var longe = !perto(L.x, L.z, 88);
       if (B.posto) { if (longe && !perto(L.x, L.z, 132)) B.posto = false; continue; }
       if (longe || H.c < B.de || tem(B.ate) || !L.pronto || perto(L.x, L.z, G.minimo || 14)) continue;     // ninguém nasce na frente de quem olha
-      B.posto = true; for (k = 0; k < G.length; k++) Afogados.plantar(G[k][0], G[k][1], G[k][2], G[k][3], L.y + (G[k][4] || 0));
+      B.posto = true; for (k = 0; k < G.length; k++) Afogados.plantar(G[k][0], G[k][1], G[k][2], G[k][3], B.chao ? pe(G[k][1], G[k][2]) : L.y + (G[k][4] || 0));   // `chao`: ao ar livre, em terreno inclinado, cada um pisa no seu
     }
   }
   function acender(v) { if (typeof Cenas !== 'undefined') Cenas.estado('sedan-alarme', v); }

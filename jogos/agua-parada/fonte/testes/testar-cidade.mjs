@@ -41,10 +41,10 @@ r = await pg(() => {
   const ruim = [], tudo = W.fachadas.lista().filter((p) => !p.casca), arqs = {}; let n = 0;
   for (const p of tudo) { arqs[p.arq] = (arqs[p.arq] || 0) + 1; if (arqs[p.arq] > 2) continue; n++;
     t.teleportar(p.x, p.z); t.avancar(0.5); for (let k = 0; k < 14; k++) t.avancar(0.25); W.cenario.terminar(); t.avancar(0.3);
-    const P = W.predios.portas().filter((q) => q.id.indexOf(p.id + ':') === 0), R = W.recipientes.lista().filter((q) => q.predio === p.id); if (!P.length || (!R.length && !/usina|guarita/.test(p.arq))) ruim.push([p.id, p.arq, P.length, R.length]); }
+    const P = W.predios.portas().filter((q) => q.id.indexOf(p.id + ':') === 0), R = W.recipientes.lista().filter((q) => q.predio === p.id); if ((!P.length && !/^tenda-/.test(p.arq)) || (!R.length && !/usina|guarita|tenda-fechada/.test(p.arq))) /* tenda se entra pela aba, sem porta; a fechada é só a lona */ ruim.push([p.id, p.arq, P.length, R.length]); }
   return { ruim, n, arqs };
 });
-conferir(!r.ruim.length, `os ${Object.keys(r.arqs).length} tipos de prédio montam com porta e recipientes`, r.ruim);
+conferir(!r.ruim.length, `os ${Object.keys(r.arqs).length} tipos de prédio montam com porta (menos as tendas) e recipientes`, r.ruim);
 
 // ── fechado é sólido ──
 r = await pg(() => {
