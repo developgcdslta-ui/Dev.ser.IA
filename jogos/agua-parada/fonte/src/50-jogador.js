@@ -37,7 +37,7 @@ var Jogador = (function () {
   var CURTAS = { pistola: 1, revolver: 1, maos: 1 };
   var naChuva = false;   // só o teste liga; no jogo quem diz é Clima.exposto
   var ALTURA_DO_MOVEL = { armario: 2, estante: 2, geladeira: 2, mala: 0, caixote: 0, corpo: 0, saco: 0 };   // os outros ficam na cintura
-  var ENFAIXA = { atadura: 1, 'kit-medico': 1, tala: 1, 'pomada-de-ervas': 1 }, GUARDA_A_ARMA = { vasculhar: 1, enfaixar: 1, 'beber-agua': 1 };
+  var ENFAIXA = { atadura: 1, 'kit-medico': 1, tala: 1, 'pomada-de-ervas': 1 }, GUARDA_A_ARMA = { vasculhar: 1, enfaixar: 1, 'beber-agua': 1, carregar: 1 };
   var passada = { passo: 1.6, corrida: 0, giro: 0, manca: 0, agua: 0 };       // o que Malhas.pose precisa saber desta passada
   var armaAgora = {};
   var ajuda = 'leve';
@@ -145,7 +145,7 @@ var Jogador = (function () {
   }
   function mostrarCorpo() {
     J.boneco.some.value = J.some; J.boneco.mostrar(J.cam === 3 && J.some < 0.98);
-    J.boneco.visivel = J.cam === 3 && !construindo() && J.some < 0.55 && !(gesto.k > 0.5 && GUARDA_A_ARMA[gesto.nome]);     // é o que as Armas leem: a arma some com o corpo já meio desfeito
+    J.boneco.visivel = J.cam === 3 && !construindo() && !carregando() && J.some < 0.55 && !(gesto.k > 0.5 && GUARDA_A_ARMA[gesto.nome]);     // é o que as Armas leem: a arma some com o corpo já meio desfeito
   }
 
   // Soltou o manche: já se apruma enquanto freia, em vez de escorregar no meio do passo.
@@ -157,7 +157,8 @@ var Jogador = (function () {
   /** Escolhe o gesto pelo que está acontecendo (Saque, Inventario) e faz `k` entrar e sair. Só aparência: não trava nem solta nada. */
   function andarGesto(dt, vivo) {
     var quer = '', alto = gesto.alto, dura = 0, fazendo = typeof Saque !== 'undefined' ? Saque.fazendo : '', usando = typeof Inventario !== 'undefined' ? Inventario.usando : '';
-    if (vivo && J.noChao && !guardaDaArma() && !(armaAgora.recarregando > 0)) {
+    if (vivo && carregando()) { quer = 'carregar'; gesto.vez = ''; }   // [CARGA] o cilindro de gás
+    else if (vivo && J.noChao && !guardaDaArma() && !(armaAgora.recarregando > 0)) {
       if (fazendo === 'movel') quer = 'vasculhar';
       else if (construindo() && Base.fazendo) { quer = 'vasculhar'; alto = 1; }   // [BASE] mãos na peça
       else if (fazendo === 'poco') { quer = 'beber-agua'; alto = 1; }
@@ -279,6 +280,7 @@ var Jogador = (function () {
   // Construindo o corpo continua a pé, dono de si: só não atira, não pula, não agacha e não corre; a câmera se afasta.
   var CAM_OBRA = 4.5;
   function construindo() { return J.modo === 'construcao'; }
+  function carregando() { return typeof Carga !== 'undefined' && Carga.nosBracos; }
   function obra(sim) {
     if (dono || construindo() === !!sim) return;
     J.modo = sim ? 'construcao' : 'ape'; J.agachado = false; rotular(''); interacaoRelogio = 0; alvoId = -1; ima.t = 0;
@@ -384,7 +386,7 @@ var Jogador = (function () {
     for (i = 0; i < interacoes.length; i++) {
       var c = null;
       try { c = interacoes[i](J.pos.x, J.pos.y, J.pos.z, fx, fz); } catch (e) { if (window.console && console.warn) console.warn('[interação]', e && e.message ? e.message : e); }
-      if (!c || !c.rotulo || (construindo() && !c.obra)) continue;   // [BASE] na obra só vale o que é dela (porta, escada)
+      if (!c || !c.rotulo || (construindo() && !c.obra) || (carregando() && !c.carga)) continue;   // [BASE] na obra só vale o que é dela (porta, escada)
       var d = Number.isFinite(c.dist) ? c.dist : 1;
       if (d <= melhor) { melhor = d; contato = c; contatoPorta = null; rotulo = c.rotulo; }
     }
@@ -430,8 +432,8 @@ var Jogador = (function () {
     if (vivo) {
       ajudarMira(dt, J.forca > 0.05 || giro.yaw !== 0 || giro.pitch !== 0);
       if (Entrada.apertou('camera')) { trocarPessoa(); Som.menu(); }
-      if (Entrada.apertou('pular')) pular();
-      if (Entrada.apertou('agachar')) { J.agachado = !J.agachado || J.correndo; if (J.agachado) Entrada.desligar('correr'); }
+      if (Entrada.apertou('pular') && !carregando()) pular();
+      if (Entrada.apertou('agachar') && !carregando()) { J.agachado = !J.agachado || J.correndo; if (J.agachado) Entrada.desligar('correr'); }
       if (Entrada.apertou('interagir')) interagir();
       procurarInteracao(dt);
     }
@@ -439,7 +441,8 @@ var Jogador = (function () {
 
     var podeCorrer = typeof Sobrevivencia === 'undefined' || Sobrevivencia.podeCorrer !== false;
     if (vivo && mirando && Entrada.apertou('mirar') && Entrada.acao('correr')) Entrada.desligar('correr'); // mirar sai da corrida
-    J.correndo = vivo && podeCorrer && !construindo() && !(armas && Armas.disparando) && Entrada.acao('correr') && J.forca > 0.05;
+    J.correndo = vivo && podeCorrer && !construindo() && !carregando() && !(armas && Armas.disparando) && Entrada.acao('correr') && J.forca > 0.05;
+    if (carregando()) J.agachado = false;
     if (J.correndo) { J.agachado = false; if (mirando) { Entrada.desligar('mirar'); mirando = false; } } // correr levanta e sai da mira
     J.abaixo = misturar(J.abaixo, J.agachado && vivo ? 1 : 0, suave(12, dt));
     if (J.abaixo < 0.002) J.abaixo = 0;
@@ -450,6 +453,7 @@ var Jogador = (function () {
     var vmax = J.correndo ? CORRER : mirando ? MIRANDO : J.agachado ? AGACHADO : ANDAR;
     if (typeof Sobrevivencia !== 'undefined' && Sobrevivencia.passo < 1) vmax *= Sobrevivencia.passo;   // peso demais ou perna machucada
     if (typeof Afogados !== 'undefined' && Afogados.lentoJogador < 1) vmax *= Afogados.lentoJogador;   // enroscado no arame farpado
+    if (carregando()) vmax = Math.min(vmax, 1.5);                      // 70 kg nos braços
     if (J.fundo > 0) vmax *= 1 - 0.4 * J.fundo;
     // frente de quem olha = (-sen yaw, -cos yaw); direita = (cos yaw, -sen yaw)
     var fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw);
@@ -876,6 +880,8 @@ var Jogador = (function () {
     ajudaDeMira: function (nome) { ajuda = AJUDAS[nome] || nome === 'auto' ? nome : 'leve'; return ajuda; },
     get boneco() { return J.boneco; }, get sombra() { return J.sombra; },
     get pos() { return J.pos; }, get rumo() { return J.rumo; }, get modo() { return J.modo; },
+    /** Quanto o corpo já se desfez por a câmera estar colada nele (0..1). */
+    get sumido() { return J.some; }, get forca() { return J.forca; },
     /** No veículo é sempre 3: quem desenha arma na mão em 1ª pessoa (56-armas) fica quieto. A de lá é `Veiculos.camera`. */
     get cam() { return dono || construindo() ? 3 : J.cam; }, get yaw() { return J.yaw; }, get pitch() { return J.pitch; },
     get vx() { return J.vx; }, get vz() { return J.vz; }, get noChao() { return J.noChao; }, 
