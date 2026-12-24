@@ -36,10 +36,10 @@ var Pedacos = (function () {
   // ── o que é o chão em cada ponto ─────────────────────────────────────────────────────────
   // As mesmas contas existem duas vezes: aqui (para o capim nascer na grama e com a cor certa) e no
   // shader logo abaixo. Mudou uma, mude a outra.
-  var CORES = { grama: 0x67703f, palha: 0x8f855c, terra: 0x73644f, rocha: 0x827f76 };
+  var CORES = { grama: 0x67703f, palha: 0x8f855c, terra: 0x73644f, rocha: 0x827f76, batida: 0x85765f, cimento: 0x8e897b, caco: 0x865c48 };
   var LIN = {};
   (function () { for (var k in CORES) { var c = new THREE.Color(CORES[k]); LIN[k] = [c.r, c.g, c.b]; } })();
-  var solo = { terra: 0, rocha: 0, palha: 0, tr: 1, tg: 1, tb: 1, r: 0, g: 0, b: 0 };
+  var solo = { cidade: 0, terra: 0, rocha: 0, palha: 0, tr: 1, tg: 1, tb: 1, r: 0, g: 0, b: 0 };
 
   function degrau(a, b, v) { v = limitar((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
 
@@ -51,6 +51,8 @@ var Pedacos = (function () {
     o.terra = cidade * 0.16 + pl * 0.03 + limitar(inclinacao - 0.22, 0, 0.5) * 0.35;
     o.palha = pl * 0.05 - serra * 0.12;
     if (typeof Agua !== 'undefined') { var la = Agua.lama(x, z); o.terra += la * 0.5; o.palha -= la * 0.2; o.rocha -= la * 0.4; } // barranco de barro
+    o.cidade = pl > 0 || x > 0 ? Mundo.urbano(x, z) : 0;
+    cidade *= 1 - o.cidade * 0.75;
     // cidade puxa para o cinza, a serra esfria
     o.tr = 1 - cidade * 0.14 - serra * 0.2; o.tg = 1 - cidade * 0.1 - serra * 0.1; o.tb = 1 + cidade * 0.16 + serra * 0.16;
   }
@@ -68,6 +70,10 @@ var Pedacos = (function () {
     o.g = (LIN.grama[1] + (LIN.palha[1] - LIN.grama[1]) * p) * o.tg;
     o.b = (LIN.grama[2] + (LIN.palha[2] - LIN.grama[2]) * p) * o.tb;
     o.palha = p;
+    if (o.cidade > 0.003) { // terra batida, cimento e entulho entre os prédios: o mato fica em tufos
+      var ur = degrau(0.3, 0.62, o.cidade + (m - 0.5) * 0.9 + d * 0.5), mato = degrau(0.5, 0.64, Mundo.ruido(rx * 0.047 + 0.3, rz * 0.047 + 0.6) * 0.62 + Mundo.ruido(rx * 0.093, rz * 0.093) * 0.38);
+      o.cidade = ur; o.terra = Math.max(o.terra * (1 - ur), ur * (1 - mato));
+    }
     // Terreno de base: chão pisado (capim ralo, nenhum arbusto); debaixo das peças não nasce nada.
     var ob = typeof Base !== 'undefined' ? Base.terra(x, z) : 0;
     if (ob) o.rocha = ob > 1 ? 1 : Math.max(o.rocha, 0.64);
@@ -123,10 +129,10 @@ var Pedacos = (function () {
       sh.uniforms.texSolo = { value: Mundo.texSolo };
       sh.uniforms.texSombra = { value: S.tex }; sh.uniforms.tempo = U.tempo;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec3 solo;\nvarying vec3 vSolo;\nvarying vec2 vXZ;')
+        .replace('#include <common>', '#include <common>\nattribute vec4 solo;\nvarying vec4 vSolo;\nvarying vec2 vXZ;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolo = solo;\nvXZ = position.xz;');
       sh.fragmentShader = molhar(sh.fragmentShader, '0.12', '0.5')
-        .replace('#include <common>', '#include <common>\nuniform float tempo;\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nvarying vec3 vSolo;\nvarying vec2 vXZ;')
+        .replace('#include <common>', '#include <common>\nuniform float tempo;\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nvarying vec4 vSolo;\nvarying vec2 vXZ;')
         .replace('#include <color_fragment>', [
           // duas escalas de detalhe (2,4 m aos pés e 10,7 m, girada) e duas de manchas (97 m e 27 m)
           'vec2 xr = vec2( 0.8 * vXZ.x + 0.6 * vXZ.y, -0.6 * vXZ.x + 0.8 * vXZ.y );',
@@ -140,11 +146,30 @@ var Pedacos = (function () {
           'vec3 gr = mix( ' + v3(LIN.grama) + ', ' + v3(LIN.palha) + ', pPalha ) * ( 0.28 + 0.98 * d1.r + 0.46 * d2.r );',
           'vec3 te = ' + v3(LIN.terra) + ' * ( 0.30 + 1.0 * d1.g + 0.40 * d2.g );',
           'vec3 ro = ' + v3(LIN.rocha) + ' * ( 0.20 + 0.8 * d1.b + 0.8 * d2.b );',
-          'diffuseColor.rgb = mix( mix( gr, te, pTerra ), ro, pRocha ) * vColor.rgb * ( 0.82 + 0.36 * man );',
+          'vec3 chao = mix( mix( gr, te, pTerra ), ro, pRocha );',
+          // cidade: terra batida, laje de cimento velha com a beira quebrada, entulho moído; o capim só em manchas
+          'if ( vSolo.w > 0.003 ) {',
+          '  vec4 d3 = texture2D( texSolo, xr * 0.047 + vec2( 0.3, 0.6 ) );',
+          '  float ur = smoothstep( 0.3, 0.62, vSolo.w + ( man - 0.5 ) * 0.9 + mei * 0.5 + ( d1.g - 0.5 ) * 0.2 );',
+          '  float mato = smoothstep( 0.5, 0.64, d3.a * 0.62 + d2.a * 0.38 + ( d1.r - 0.5 ) * 0.16 );',
+          '  vec3 ba = ' + v3(LIN.batida) + ' * ( 0.40 + 0.74 * d1.g + 0.40 * d2.g ) * ( 0.74 + 0.52 * d3.a );',
+          '  float q = texture2D( texSolo, vXZ * 0.0231 + 0.17 ).a + ( d2.a - 0.5 ) * 0.2;',
+          '  float en = smoothstep( 0.50, 0.64, 1.0 - q );',                                   // entulho moído: brita e, aqui e ali, caco de tijolo
+          '  ba = mix( ba, mix( ' + v3(LIN.cimento) + ' * 0.85, ' + v3(LIN.caco) + ', smoothstep( 0.5, 0.62, d1.a * 0.6 + d3.a * 0.4 ) ) * ( 0.35 + 1.1 * d1.g ), en * smoothstep( 0.52, 0.72, d1.g + ( d2.g - 0.5 ) * 0.3 ) * 0.8 );',
+          //   restos de piso: placas de 2,5 m alinhadas com as ruas, juntas onde havia casa, soltas em volta, com a beira comida
+          '  vec2 pc = vXZ * 0.4, cel = floor( pc ), pf = abs( fract( pc ) - 0.5 );',
+          '  vec2 so = fract( sin( vec2( dot( cel, vec2( 12.99, 78.23 ) ), dot( cel, vec2( 39.35, 11.14 ) ) ) ) * 43758.55 );',
+          '  float bo = 0.488 - max( pf.x, pf.y ) - max( 0.0, d1.a * 0.5 + d2.a * 0.4 + d1.g * 0.1 - 0.43 - 0.2 * so.y ) * 0.9, ha = step( so.x, smoothstep( 0.5, 0.64, q ) * 0.72 ), ci = ha * smoothstep( 0.0, 0.012, bo ), lg = smoothstep( 30.0, 70.0, length( vNevoa ) );',
+          '  ci = mix( ci, smoothstep( 0.5, 0.64, q ) * 0.6, lg );',                          // longe, a média: placa menor que um ponto cintila
+          '  vec3 ce = ' + v3(LIN.cimento) + ' * ( 0.36 + 0.26 * so.y + 0.4 * d1.g + 0.34 * d2.a ) * ( 1.0 - 0.6 * ( 1.0 - lg ) * ( 1.0 - smoothstep( 0.0, 0.012, abs( d2.a - 0.46 - 0.1 * so.x ) ) ) );',
+          '  ba = mix( ba * ( 1.0 - 0.45 * ha * ( 1.0 - lg ) * smoothstep( -0.03, 0.0, bo ) ), ce, ci );',
+          '  chao = mix( chao, mix( ba, gr * 0.92, mato * ( 1.0 - 0.75 * ci ) ), ur );',
+          '}',
+          'diffuseColor.rgb = chao * vColor.rgb * ( 0.82 + 0.36 * man );',
         ].join('\n'))
         .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
     };
-    m.customProgramCacheKey = function () { return 'chao-2'; };
+    m.customProgramCacheKey = function () { return 'chao-3'; };
     return m;
   }
 
@@ -514,8 +539,8 @@ var Pedacos = (function () {
     }
     if (etapa > 1) { fechar(ped); return true; }
     var x0 = cx * TAM, z0 = cz * TAM;
-    var pos = new Float32Array(V * V * 3), nor = new Float32Array(V * V * 3), cores = new Float32Array(V * V * 3), sol = new Float32Array(V * V * 3);
-    var o = 0;
+    var pos = new Float32Array(V * V * 3), nor = new Float32Array(V * V * 3), cores = new Float32Array(V * V * 3), sol = new Float32Array(V * V * 4);
+    var o = 0, w = 0;
     for (var j = 0; j < V; j++) for (var i = 0; i < V; i++) {
       var gi = (j + 1) * G + (i + 1);
       var x = x0 + i * CEL, z = z0 + j * CEL, y = alturas[gi];
@@ -525,14 +550,14 @@ var Pedacos = (function () {
       nor[o] = nx / n; nor[o + 1] = ny / n; nor[o + 2] = nz / n;
       tendencia(x, z, y, Math.sqrt(nx * nx + nz * nz) / ny, solo);
       cores[o] = solo.tr; cores[o + 1] = solo.tg; cores[o + 2] = solo.tb;
-      sol[o] = solo.rocha; sol[o + 1] = solo.terra; sol[o + 2] = solo.palha;
+      sol[w++] = solo.rocha; sol[w++] = solo.terra; sol[w++] = solo.palha; sol[w++] = solo.cidade;
       o += 3;
     }
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-    g.setAttribute('solo', new THREE.BufferAttribute(sol, 3));
+    g.setAttribute('solo', new THREE.BufferAttribute(sol, 4));
     g.setIndex(new THREE.BufferAttribute(INDICES, 1));
     g.computeBoundingSphere();
     var malha = new THREE.Mesh(g, P.material);
@@ -589,6 +614,7 @@ var Pedacos = (function () {
         x = gx + Math.cos(ang) * dist; z = gz + Math.sin(ang) * dist;
         var r1 = sorte(), r2 = sorte(), r3 = sorte(), r4 = sorte(), r5 = sorte();
         if (x < x0 + 1 || x > x0 + TAM - 1 || z < z0 + 1 || z > z0 + TAM - 1 || Mundo.ocupado(x, z, 2)) continue;
+        if (r5 < 1.05 * Mundo.urbano(x, z) && (k || r1 > 0.12)) continue; // na cidade, só uma ou outra árvore de quintal
         e = (0.95 + r1 * r1 * 0.95) * (k === 0 ? 1.12 : 0.92);
         y = Mundo.altura(x, z);
         v = Math.min(r2 < 0.88 ? especie : COPA, P.arvores.length - 1); // o grupo é de uma espécie, com uma ou outra de copa larga
@@ -614,7 +640,7 @@ var Pedacos = (function () {
       x = junto ? pcx + (i ? Math.cos(a) * d : 0) : x0 + 2 + sorte() * (TAM - 4); z = junto ? pcz + (i ? Math.sin(a) * d : 0) : z0 + 2 + sorte() * (TAM - 4);
       e = i === 0 ? 0.8 + sorte() * 1.1 : 0.18 + sorte() * 0.4;
       var q1 = sorte(), q2 = sorte();
-      if (Mundo.ocupado(x, z, 1) || emTerreno(x, z, 1.5)) continue;
+      if (Mundo.ocupado(x, z, 1) || emTerreno(x, z, 1.5) || (Mundo.urbano(x, z) > 0.25 && (e > 0.5 || q1 > 0.3))) continue;
       y = Mundo.altura(x, z);
       tmpP.set(x, y - 0.12 * e, z); tmpQ.setFromEuler(tmpE.set((q1 - 0.5) * 0.3, q2 * 6.2832, 0)); tmpS.set(e, e * (0.8 + q1 * 0.4), e);
       tmpM.compose(tmpP, tmpQ, tmpS);
@@ -624,7 +650,7 @@ var Pedacos = (function () {
     }
     if (P.tronco && fechada > 0.3 && sorte() < 0.6) {
       x = x0 + 5 + sorte() * (TAM - 10); z = z0 + 5 + sorte() * (TAM - 10); e = 0.8 + sorte() * 0.5; q1 = sorte() * 6.2832;
-      if (Mundo.ocupado(x, z, 2.5) || emTerreno(x, z, 2.5)) return;
+      if (Mundo.ocupado(x, z, 2.5) || emTerreno(x, z, 2.5) || Mundo.urbano(x, z) > 0.2) return;
       // deitado na ladeira: segue a inclinação do chão nas duas pontas
       var hx = Math.cos(q1) * 1.6 * e, hz = -Math.sin(q1) * 1.6 * e, sobe = Math.atan2(Mundo.altura(x + hx, z + hz) - Mundo.altura(x - hx, z - hz), 3.2 * e);
       y = Mundo.altura(x, z);
@@ -692,7 +718,7 @@ var Pedacos = (function () {
     var x0 = P.gx * TAM - CEL, z0 = P.gz * TAM - CEL;
     while (P.linha < G) {
       var z = z0 + P.linha * CEL, base = P.linha * G;
-      for (var i = 0; i < G; i++) alturas[base + i] = Mundo.altura(x0 + i * CEL, z);
+      for (var i = 0; i < G; i++) alturas[base + i] = Mundo.terreno(x0 + i * CEL, z);
       P.linha++;
       if (agora() - t0 > orcamento) return true;
     }

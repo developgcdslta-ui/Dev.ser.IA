@@ -21,7 +21,7 @@ export {
   // trechos de shader
   ShaderChunk, ShaderLib,
   // texturas
-  Texture, DataTexture, CanvasTexture, TextureLoader, LoadingManager,
+  Texture, DataTexture, DataArrayTexture, CanvasTexture, TextureLoader, LoadingManager,
   // luzes
   AmbientLight, HemisphereLight, DirectionalLight, PointLight, SpotLight,
   // matemática

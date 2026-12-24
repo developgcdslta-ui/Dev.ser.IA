@@ -24,23 +24,38 @@ var Mundo = (function () {
     return w;
   }
 
-  /** Altura do chão em (x, z), em metros. Determinística; a serra sobe para o norte (z negativo). */
-  function altura(x, z) {
+  // Terreno aplainado das duas cidades: [x0, x1, z0, z1]. Rua de 8 m com fachada colada não aguenta ladeira de 12%.
+  var CIDADES = [[70, 710, -170, 410], [385, 880, 410, 900]], ONDA_CIDADE = 0.22;
+  function cidade(x, z) {
+    var w = 0;
+    for (var i = 0; i < 2; i++) { var c = CIDADES[i], d = Math.min(x - c[0], c[1] - x, z - c[2], c[3] - z) / 80; if (d > 0) { d = d > 1 ? 1 : d * d * (3 - 2 * d); if (d > w) w = d; } }
+    return w;
+  }
+
+  /**
+   * Altura do chão em (x, z), em metros, com a calçada das cidades (12 cm acima da rua). Determinística; a serra
+   * sobe para o norte (z negativo). `terreno` é a mesma conta sem a calçada: é o que a malha do chão desenha.
+   */
+  function altura(x, z) { return chao(x, z, false); }
+  function terreno(x, z) { return chao(x, z, true); }
+  function chao(x, z, malha) {
     var ondas = Math.sin(x * 0.011 + fase[0]) * 5.5 + Math.cos(z * 0.013 + fase[1]) * 5.0
       + Math.sin((x + z) * 0.027 + fase[2]) * 2.2 + Math.cos((x - z) * 0.034 + fase[3]) * 1.6
       + Math.sin(x * 0.083 + fase[4]) * Math.cos(z * 0.077 + fase[5]) * 0.7;
     var s = limitar((-z - 180) / 760, 0, 1);
     var serra = s * s * 58 + s * (Math.sin(x * 0.006 + fase[6]) * 9 + Math.cos(x * 0.019 + z * 0.015 + fase[7]) * 5);
-    var y = serra + ondas * (1 + s * 1.3) * (1 - plano(x, z) * 0.86);
+    var onda = 1 - plano(x, z) * 0.86, u = onda > ONDA_CIDADE ? cidade(x, z) : 0;
+    if (u > 0) onda += (ONDA_CIDADE - onda) * u;
+    var y = serra + ondas * (1 + s * 1.3) * onda;
     // As estradas se preparam na primeira altura pedida e têm de ver o vale SEM o rio: a pista cruza em aterro.
     if (!M.aberto) { M.aberto = 1; if (typeof Estradas !== 'undefined') Estradas.ajustar(x, z, y); M.aberto = 2; }
     if (M.aberto === 2 && typeof Agua !== 'undefined') y = Agua.escavar(x, z, y);
-    return typeof Estradas !== 'undefined' ? Estradas.ajustar(x, z, y) : y; // a estrada aplaina o chão por onde passa
+    return typeof Estradas !== 'undefined' ? Estradas.ajustar(x, z, y, malha) : y; // a estrada aplaina o chão por onde passa
   }
 
   /** Há estrada, água ou construção em (x, z)? Mato, árvore e pedra não nascem ali. `margem` em metros. */
   function ocupado(x, z, margem) {
-    if (typeof Estradas !== 'undefined' && Estradas.ocupa(x, z, margem)) return true;
+    if (typeof Estradas !== 'undefined' && (Estradas.ocupa(x, z, margem) || Estradas.pavimento(x, z, margem))) return true;
     if (typeof Agua !== 'undefined' && Agua.ocupa(x, z, margem)) return true;
     return typeof Construcoes !== 'undefined' && !!Construcoes.ocupa && Construcoes.ocupa(x, z, margem);
   }
@@ -60,8 +75,8 @@ var Mundo = (function () {
   /** Altura da superfície da água em (x, z); -Infinity no seco (assim `aguaEm(x, z) > y` serve direto). */
   function aguaEm(x, z) { var n = typeof Agua !== 'undefined' ? Agua.nivel(x, z) : null; return n === null ? -Infinity : n; }
   function normal(x, z, saida) {
-    var nx = altura(x - 1, z) - altura(x + 1, z);
-    var nz = altura(x, z - 1) - altura(x, z + 1);
+    var nx = terreno(x - 1, z) - terreno(x + 1, z); // sem o degrau do meio-fio
+    var nz = terreno(x, z - 1) - terreno(x, z + 1);
     var n = Math.sqrt(nx * nx + 4 + nz * nz);
     saida.x = nx / n; saida.y = 2 / n; saida.z = nz / n;
     return saida;
@@ -317,8 +332,10 @@ var Mundo = (function () {
   });
 
   return {
-    semente: SEMENTE, METADE: METADE, altura: altura, aguaEm: aguaEm, ocupado: ocupado, zona: zona, normal: normal, plano: plano, criarSombra: criarSombra,
+    semente: SEMENTE, METADE: METADE, altura: altura, terreno: terreno, aguaEm: aguaEm, ocupado: ocupado, zona: zona, normal: normal, plano: plano, criarSombra: criarSombra,
     nomeZona: function (id) { var n = t('zonas'); return n[id] || n[0]; },
+    /** Quanto o chão é de cidade em (x, z): 1 entre os prédios, 0 no pasto. */
+    urbano: function (x, z) { return typeof Estradas !== 'undefined' ? Estradas.miolo(x, z) : 0; },
     /** Textura do solo (R capim, G terra, B rocha, A ruído) e a leitura do ruído na CPU. */
     get texSolo() { return M.texSolo; }, ruido: ruido, get ceu() { return M.ceu; },
   };

@@ -247,6 +247,17 @@ var Vegetacao = (function () {
   /** Quanto o capim gosta de (x, z): manchas de uns 15 m, entre ralo e fechado. */
   function moita(x, z) { return limitar((Mundo.ruido(x * 0.017 + 0.2, z * 0.017 + 0.6) - 0.34) * 3.2, 0, 1); }
 
+  // Cidade: 2 = na fresta da calçada (rente à guia, na junta do fundo), 1 = no pé de parede e atrás da calçada.
+  function naFresta(x, z, sorte) {
+    var e = Estradas.calcadaEm(x, z);
+    if (e >= 0) {
+      var w = Estradas.larguraDaCalcada;
+      if (e > w + 0.1) return sorte < 0.6 ? 1 : 0;
+      return e < 0.03 ? 0 : (e < 0.24 || e > w - 0.22 ? sorte < 0.2 : Math.abs(e % 1.5 - 0.02) < 0.06 && sorte < 0.4) ? 2 : 0;
+    }
+    return sorte < 0.55 && typeof Construcoes !== 'undefined' && !Construcoes.ocupa(x, z, 0.12) && Construcoes.ocupa(x, z, 0.75) && !Estradas.pavimento(x, z, 0) ? 1 : 0;
+  }
+
   function plantarCelula(i) {
     var cx = V.cx[i], cz = V.cz[i], x0 = cx * CEL, z0 = cz * CEL, n = 0, base = i * K;
     var s = Sorte.de(Mundo.semente + 43, cx, cz), mx = x0 + CEL / 2, mz = z0 + CEL / 2;
@@ -254,16 +265,19 @@ var Vegetacao = (function () {
     Mundo.normal(mx, mz, nrm);
     var inclinacao = Math.sqrt(nrm.x * nrm.x + nrm.z * nrm.z) / Math.max(0.2, nrm.y);
     var dentro = Math.abs(mx) < Mundo.METADE - CEL && Math.abs(mz) < Mundo.METADE - CEL;
+    var urbana = Mundo.urbano(mx, mz) > 0.05;
     for (var k = 0; k < K && dentro; k++) {
       var x = x0 + s() * CEL, z = z0 + s() * CEL, r1 = s(), r2 = s(), r3 = s(), r4 = s();
-      var y = Mundo.altura(x, z), c = Pedacos.chaoEm(x, z, y, inclinacao), m = moita(x, z);
-      if (r1 > (1 - c.terra * 0.93) * (1 - c.rocha) * (0.58 + 0.42 * m)) continue;
-      if (Mundo.ocupado(x, z, 0.5)) continue;
+      var y = Mundo.altura(x, z), c = Pedacos.chaoEm(x, z, y, inclinacao), m = moita(x, z), fresta = 0;
+      if (urbana) fresta = naFresta(x, z, r1);
+      if (!fresta && r1 > (1 - c.terra * (c.cidade > 0.5 ? 0.985 : 0.93)) * (1 - c.rocha) * (0.58 + 0.42 * m)) continue;
+      if (fresta < 2 && Mundo.ocupado(x, z, fresta ? 0.05 : 0.5)) continue;
       var p = (base + n) * 4, seco = c.palha, tipo = r2 < 0.2 + seco * 0.6 ? ALTO : BAIXO;
       var flor = r3 < 0.012 + (m > 0.6 && r4 > 0.5 ? 0.05 : 0);
       if (flor) tipo = FLOR;
       var alt = tipo === ALTO ? 0.34 + r4 * 0.42 : tipo === FLOR ? 0.36 + r4 * 0.25 : 0.16 + r4 * 0.3;
       alt *= 0.7 + m * 0.5;
+      if (fresta === 2) { alt = 0.1 + r4 * 0.14; tipo = BAIXO; flor = false; } else if (fresta) alt = Math.max(alt, 0.26 + r4 * 0.4); else if (c.cidade > 0.5) alt *= 1.2;
       pos[p] = x; pos[p + 1] = y - 0.05; pos[p + 2] = z; pos[p + 3] = r3 * 6.2832;
       dado[p] = (0.34 + alt * 0.85) * (0.8 + r2 * 0.5); dado[p + 1] = alt; dado[p + 2] = k / K; dado[p + 3] = tipo;
       var tom = 0.92 + r1 * 0.35, q = (r4 - 0.5) * 0.22;
@@ -333,7 +347,7 @@ var Vegetacao = (function () {
         var y = Mundo.altura(x, z);
         Mundo.normal(x, z, nrm);
         var c = Pedacos.chaoEm(x, z, y, Math.sqrt(nrm.x * nrm.x + nrm.z * nrm.z) / Math.max(0.2, nrm.y));
-        if (c.rocha > 0.6 || Mundo.ocupado(x, z, 0.9)) continue;
+        if (c.rocha > 0.6 || Mundo.ocupado(x, z, 0.9) || r1 < Mundo.urbano(x, z) * 0.82) continue;
         var p = (base + n) * 4, tam = (k ? 0.75 : 1.15) + r1 * 0.75, seco = r2 < 0.22;
         arbPos[p] = x; arbPos[p + 1] = y - 0.03 - tam * 0.12; arbPos[p + 2] = z; arbPos[p + 3] = r3 * 6.2832;
         arbDado[p] = tam * 1.25; arbDado[p + 1] = tam * (0.8 + r2 * 0.3); arbDado[p + 2] = 0; arbDado[p + 3] = FOLHA;
