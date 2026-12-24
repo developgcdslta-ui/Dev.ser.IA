@@ -261,14 +261,14 @@ var Vegetacao = (function () {
   function plantarCelula(i) {
     var cx = V.cx[i], cz = V.cz[i], x0 = cx * CEL, z0 = cz * CEL, n = 0, base = i * K;
     var s = Sorte.de(Mundo.semente + 43, cx, cz), mx = x0 + CEL / 2, mz = z0 + CEL / 2;
-    V.y[i] = Mundo.altura(mx, mz);
+    V.y[i] = Mundo.topo(mx, mz);
     Mundo.normal(mx, mz, nrm);
     var inclinacao = Math.sqrt(nrm.x * nrm.x + nrm.z * nrm.z) / Math.max(0.2, nrm.y);
     var dentro = Math.abs(mx) < Mundo.METADE - CEL && Math.abs(mz) < Mundo.METADE - CEL;
     var urbana = Mundo.urbano(mx, mz) > 0.05;
     for (var k = 0; k < K && dentro; k++) {
       var x = x0 + s() * CEL, z = z0 + s() * CEL, r1 = s(), r2 = s(), r3 = s(), r4 = s();
-      var y = Mundo.altura(x, z), c = Pedacos.chaoEm(x, z, y, inclinacao), m = moita(x, z), fresta = 0;
+      var y = Mundo.topo(x, z), c = Pedacos.chaoEm(x, z, y, inclinacao), m = moita(x, z), fresta = 0;
       if (urbana) fresta = naFresta(x, z, r1);
       if (!fresta && r1 > (1 - c.terra * (c.cidade > 0.5 ? 0.985 : 0.93)) * (1 - c.rocha) * (0.58 + 0.42 * m)) continue;
       if (fresta < 2 && Mundo.ocupado(x, z, fresta ? 0.05 : 0.5)) continue;
@@ -344,7 +344,7 @@ var Vegetacao = (function () {
       var gx = (cx + 0.06 + s() * 0.88) * T, gz = (cz + 0.06 + s() * 0.88) * T, q = 1 + Math.floor(s() * 3.6);
       for (var k = 0; k < q && n < ARB; k++) {
         var x = gx + (k ? (s() - 0.5) * 4.5 : 0), z = gz + (k ? (s() - 0.5) * 4.5 : 0), r1 = s(), r2 = s(), r3 = s();
-        var y = Mundo.altura(x, z);
+        var y = Mundo.topo(x, z);
         Mundo.normal(x, z, nrm);
         var c = Pedacos.chaoEm(x, z, y, Math.sqrt(nrm.x * nrm.x + nrm.z * nrm.z) / Math.max(0.2, nrm.y));
         if (c.rocha > 0.6 || Mundo.ocupado(x, z, 0.9) || r1 < Mundo.urbano(x, z) * 0.82) continue;

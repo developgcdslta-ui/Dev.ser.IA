@@ -37,7 +37,7 @@ var Sombras = (function () {
     if (n >= MAX || d > LONGE || peso <= 0) return;
     Mundo.normal(x, z, N);
     var ix = 0, iz = 0, a = Math.min(1, (LONGE - d) / 10) * peso * forca, k, v = n * 4;
-    if (Math.abs(y - Mundo.altura(x, z)) < 0.12) { ix = -N.x / N.y; iz = -N.z / N.y; }     // dentro de casa o piso é plano
+    if (Math.abs(y - Mundo.topo(x, z)) < 0.12) { ix = -N.x / N.y; iz = -N.z / N.y; }     // dentro de casa o piso é plano
     for (k = 0; k < 4; k++) {
       var l = CANTOS[k * 2] * raio * 0.82, c = CANTOS[k * 2 + 1] * raio * 1.3 + raio * 0.24, ox = sz * l + sx * c, oz = -sx * l + sz * c, o = (v + k) * 3;
       P[o] = x + ox; P[o + 1] = y + 0.03 + ox * ix + oz * iz; P[o + 2] = z + oz;

@@ -189,7 +189,7 @@ var Jogador = (function () {
   /** Que chão é este, para o som do passo. */
   function chaoEm(x, y, z) {
     if (typeof Mundo.aguaEm === 'function' && Mundo.aguaEm(x, z) > y + 0.02) return 'agua';
-    var e = typeof Estradas !== 'undefined' && typeof Estradas.tipoEm === 'function' ? Estradas.tipoEm(x, z) : '';
+    var e = typeof Estradas !== 'undefined' && typeof Estradas.tipoEm === 'function' && !(typeof Tunel !== 'undefined' && Tunel.encoberto(x, y, z)) ? Estradas.tipoEm(x, z) : '';
     if (e === 'rodovia' || e === 'rua') return 'asfalto';
     if (typeof Construcoes !== 'undefined' && Construcoes.dentro && Construcoes.dentro(x, y + 1, z)) return 'madeira';
     if (e === 'terra') return 'terra';

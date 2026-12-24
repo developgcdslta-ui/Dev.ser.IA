@@ -358,6 +358,61 @@ var Cenas = (function () {
     if (k < 3) { q = limitar((t - 0.25) / 0.72, 0, 1); a = q * q * (3 - 2 * q) * 1.53; giraEm(M, k === 1 ? MEIO_T : -MEIO_T, 0, 0, 1, k === 1 ? a : -a); } else { q = limitar(t / 0.3, 0, 1); q *= q; giraEm(M, 0, CORTE.y0, -0.1, 0, -q * PI / 2); M.elements[13] -= (CORTE.y0 - 0.06) * q; M.elements[14] -= 0.12 * q; }
   }, { tom: 0.12, escala: 0.7, ferrugem: 0.3, corFerrugem: COR.ferrugem, oc: 0.15, forca: 0.5, chao: true });
 
+  // ── o que ficou diante do túnel, e a barreira do lado de lá ────────────────────────────────
+  // Uma camada de rocha: anel de sete cantos tortos entre dois níveis, com a mesa de cima.
+  function camada(o, x, z, y0, y1, a, b, giro, k, cor, mesa) {
+    var abre = y0 < -5 ? 1.55 : 1, n = 7, P = [], Q = [], M = [], i, m; for (i = 0; i < n; i++) { var g = giro + (i + (acaso(k * 7 + i) - 0.5) * 0.5) * 2 * PI / n, r = 0.8 + acaso(k * 13 + i) * 0.38, t = 0.84 + acaso(k * 3 + i) * 0.14, c = Math.cos(g), d = Math.sin(g); P.push([x + c * a * r * abre, y0, z + d * b * r * abre + (abre - 1) * 3]); Q.push([x + c * a * r * t, y1 + (acaso(k * 5 + i) - 0.5) * 0.45, z + d * b * r * t]); }
+    for (i = 0; i < n; i++) { m = (i + 1) % n; var A = P[i], B = P[m], C = Q[m], D = Q[i], nx = (A[0] + B[0]) / 2 - x, nz = (A[2] + B[2]) / 2 - z; if (acaso(k + i * 2) > 0.5) { folha(o, [A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]], cor, nx, 0.1, nz); folha(o, [A[0], A[1], A[2], C[0], C[1], C[2], D[0], D[1], D[2]], cor, nx, 0.1, nz); } else { folha(o, [A[0], A[1], A[2], B[0], B[1], B[2], D[0], D[1], D[2]], cor, nx, 0.1, nz); folha(o, [B[0], B[1], B[2], C[0], C[1], C[2], D[0], D[1], D[2]], cor, nx, 0.1, nz); } M.push(D[0], D[1], D[2]); }
+    folha(o, M, mesa, 0, 1, 0);
+  }
+  var ROCHA = [0x7f7464, 0x685e51, 0x8a7d6a, 0x726858], MESA = [0x8f8862, 0x7f7f55];
+  // Feito para a encosta sul do morro: a frente é +Z, cada camada recua para dentro do barranco. 0 paredão, 1 espigão, 2 blocos caídos.
+  reg('rochedo', 3, function (o, v) {
+    var i, k; o.variacao = 0.06;
+    if (v === 2) { [[0, 0, 1.15, 0.95, 1.35], [1.9, 0.5, 0.75, 0.6, 0.95], [-1.4, 0.8, 0.6, 0.5, 0.7], [0.8, 1.6, 0.42, 0.36, 0.45], [-0.5, 1.8, 0.3, 0.26, 0.3], [2.9, 1.3, 0.3, 0.26, 0.32]].forEach(function (q, n) { camada(o, q[0], q[1], -0.8, q[4], q[2], q[3], n, n + 40, ROCHA[n & 3], ROCHA[(n + 2) & 3]); }); return; }
+    var C = v ? [[0, 0, 2.4, 2.0, 4], [1.9, 0.7, 1.4, 1.2, 2]] : [[-2.4, 0.3, 2.5, 2.0, 3], [1.0, -0.2, 2.9, 2.2, 5], [3.9, 0.5, 2.0, 1.7, 2], [-4.6, 0.8, 1.5, 1.3, 1]];
+    C.forEach(function (q, n) { var y = -1.6 + n * 0.35; for (k = 0; k < q[4]; k++) { var h = 1.15 + acaso(n * 5 + k * 3 + v) * 1.0, e = 1 - k * 0.13; camada(o, q[0] + (acaso(k * 3 + n) - 0.5) * 0.7, q[1] - k * 0.55, k ? y - 0.3 : -9, y + h, q[2] * e, q[3] * e, k * 0.8 + n, k * 11 + n * 5 + v * 17, ROCHA[(k + n) & 3], k === q[4] - 1 ? MESA[n & 1] : ROCHA[(k + n + 2) & 3]); y += h; } });
+  }, { tom: 0.24, escala: 1.3, oc: 1.0, forca: 0.75 }, function (v) { return v === 0 ? [['c', -2.4, 0.2, 1.9, 1.5, -5, 3.0, 'pedra'], ['c', 1.0, -0.6, 2.2, 1.8, -5, 5.4, 'pedra'], ['c', 3.9, 0.4, 1.6, 1.3, -5, 1.6, 'pedra']] : v === 1 ? [['o', 0, -0.4, 1.8, -5, 5, 'pedra'], ['o', 1.9, 0.6, 1.1, -5, 1.8, 'pedra']] : [['o', 0, 0, 1.0, -1, 1.2, 'pedra'], ['o', 1.9, 0.5, 0.65, -1, 0.8, 'pedra'], ['o', -1.4, 0.8, 0.5, -1, 0.55, 'pedra']]; });
+  Malhas.aprumo.rochedo = 1;
+
+  // As portas da frente do sedã, escancaradas: vai no mesmo lugar e rumo do carro. 0 as duas, 1 só a do motorista (+X), 2 só a outra.
+  reg('portas-do-sedan', 3, function (o, v) {
+    var s, L = 0x5c6f78, E = 0x17181a, F = 0x3f3a33; o.variacao = 0.03;
+    for (s = -1; s <= 1; s += 2) { if (v && (v === 1) !== (s > 0)) continue; var x = s * 0.88;
+      dupla(o, [x, 0.33, -0.22, x, 0.33, 0.84, x, 0.62, 0.84, x, 0.62, -0.22], E, s, 0, 0); dupla(o, [x, 0.62, -0.22, x, 0.62, 0.84, s * 0.825, 0.92, 0.84, s * 0.825, 0.92, -0.22], E, s, 0.1, 0); // o vão escuro
+      folha(o, [s * 0.888, 0.36, 0.02, s * 0.888, 0.36, 0.5, s * 0.886, 0.6, 0.44, s * 0.886, 0.6, 0.02], F, s, 0, 0); folha(o, [s * 0.886, 0.6, -0.02, s * 0.886, 0.6, 0.16, s * 0.836, 0.9, 0.06, s * 0.836, 0.9, -0.12], F, s, 0, 0); // a beira do banco
+      K.transformar(o, s * 0.89, 0, 0.86, 0, s * 1.12, 0); // a folha gira na coluna da frente
+      cl(o, -0.03, 0.3, -1.1, 0.03, 0.9, 0, L, 63); cl(o, s > 0 ? -0.05 : 0.03, 0.4, -1.0, s > 0 ? -0.03 : 0.05, 0.82, -0.1, F, 63); cl(o, s > 0 ? -0.09 : 0.05, 0.62, -0.75, s > 0 ? -0.05 : 0.09, 0.67, -0.4, E, 63);
+      barra(o, 0, 0.9, -1.07, -s * 0.13, 1.36, -0.95, 0.04, 0.05, L); barra(o, 0, 0.9, -0.03, -s * 0.13, 1.36, -0.5, 0.04, 0.05, L); barra(o, -s * 0.13, 1.36, -0.95, -s * 0.13, 1.36, -0.5, 0.04, 0.05, L);
+      K.semTransformar(o); }
+  }, { tom: 0.08, escala: 0.5, ferrugem: 0.42, umido: 0.55, corUmida: COR.sujeira, forcaUmida: 0.6, oc: 0.3, forca: 0.6, chao: true }, function (v) { var L = []; if (v !== 2) L.push(['c', 1.37, 0.62, 0.52, 0.06, 0, 1.3, 'veiculo', { r: -0.46 }]); if (v !== 1) L.push(['c', -1.37, 0.62, 0.52, 0.06, 0, 1.3, 'veiculo', { r: 0.46 }]); return L; });
+
+  // Garrafas e galões vazios, alinhados no meio-fio por quem esperou (2,6 m ao longo de X). 1 tem duas caídas.
+  reg('garrafas-em-fila', 2, function (o, v) {
+    var i, C = [0x9fb8bd, 0x7fa3ae, 0x8fae92, 0xb7bcb0, 0x6f93a6]; o.variacao = 0.05;
+    for (i = 0; i < 13; i++) { var x = -1.25 + i * 0.205 + (acaso(i + v * 5) - 0.5) * 0.02, z = (acaso(i * 3 + v) - 0.5) * 0.03, g = i % 5 === 2, r = g ? 0.085 : 0.045, h = g ? 0.24 : 0.2, c = C[(i * 2 + v) % 5]; if (v && i === 9) continue;
+      if (v && (i === 4 || i === 10)) { cil(o, x, 0.045, z + 0.12, 0.045, 0.045, 0.2, 6, c, 'x', 3); cil(o, x + 0.2, 0.045, z + 0.12, 0.045, 0.014, 0.07, 6, c, 'x', 0); continue; }
+      cil(o, x, 0, z, r, r, h, 6, c, 'y', 0); cil(o, x, h, z, r, 0.015, g ? 0.06 : 0.075, 6, c, 'y', 0); cil(o, x, h + 0.06, z, 0.016, 0.016, 0.025, 5, i % 3 ? 0x3f6f9a : 0xb9b8a8, 'y', 2); if (!g) cil(o, x, 0.07, z, r * 1.03, r * 1.03, 0.06, 6, [0xa03c2e, 0x4b7a55, 0x3f6f9a][i % 3], 'y', 0); }
+  }, { tom: 0.06, escala: 0.3, umido: 0.06, corUmida: COR.sujeira, forcaUmida: 0.5 }, function () { return []; });
+
+  // Cancela da quarentena: a vara de 7,4 m baixada sobre a pista (X), o contrapeso e as duas bases.
+  reg('cancela-quarentena', 1, function (o) {
+    var i, B = 0xa9a493, R = 0x9a3a2c; o.variacao = 0.04; K.chanfrada(o, -4.75, -0.6, -0.32, -4.05, 1.0, 0.32, 0.05, 0x8d897c); cl(o, -4.5, 1.0, -0.14, -4.3, 1.28, 0.14, ACO); cl(o, -5.9, 0.98, -0.2, -5.3, 1.3, 0.2, 0x4c5350); barra(o, -5.35, 1.14, 0, -4.3, 1.14, 0, 0.12, 0.12, ACO);
+    for (i = 0; i < 8; i++) barra(o, -4.3 + i * 1.05, 1.14 - i * 0.004, 0, -3.25 + i * 1.05, 1.136 - i * 0.004, 0, 0.11, 0.11, i % 2 ? R : B); for (i = 0; i < 4; i++) { barra(o, -2.9 + i * 1.9, 1.1, 0, -2.9 + i * 1.9, 0.42, 0, 0.02, 0.02, ACO); } barra(o, -2.9, 0.42, 0, 2.8, 0.42, 0, 0.03, 0.03, ACO);
+    cl(o, 4.02, -0.6, -0.16, 4.3, 1.02, 0.16, 0x8d897c); cl(o, 4.0, 1.02, -0.17, 4.06, 1.24, 0.17, ACO); cl(o, 4.26, 1.02, -0.17, 4.32, 1.24, 0.17, ACO);
+    K.transformar(o, 0, 0, 0.075, 0, 0, 0); cl(o, -0.62, 0.72, 0, 0.62, 1.5, 0.02, 0x2a2c2b, 63); cl(o, -0.58, 0.76, 0.02, 0.58, 1.46, 0.024, 0xb9b3a0, 16); var N = [0, 0, 1], P = function (u, w, h) { return [u, w, 0.024 + h]; }; palavra(o, P, 'PARE', 0, 1.23, 0.3, 0.055, R, 0.003, N, 0); palavra(o, P, 'ZONA FECHADA', 0, 0.9, 0.12, 0.02, 0x2b2925, 0.003, N, 0); K.semTransformar(o);
+  }, { tom: 0.1, escala: 0.6, ferrugem: 0.2, umido: 0.3, corUmida: COR.sujeira, forcaUmida: 0.5, oc: 0.25, forca: 0.6 }, function () { return [['c', -4.6, 0, 0.75, 0.34, -1, 1.3, 'concreto'], ['c', 4.16, 0, 0.16, 0.17, -1, 1.2, 'concreto'], ['c', 0, 0, 4.1, 0.08, 0.35, 1.2, 'metal', { f: true }]]; });
+  Malhas.aprumo['cancela-quarentena'] = 1;
+
+  // Painel da quarentena: dois mourões e uma chapa de 3,4 m, virada para +Z.
+  reg('placa-quarentena', 1, function (o) {
+    var N = [0, 0, 1], P = function (u, w, h) { return [u, w, 0.05 + h]; }, i, T = 0x2b2925, R = 0x8c2f24; o.variacao = 0.03; for (i = -1; i <= 1; i += 2) { cl(o, i * 1.35 - 0.06, -0.8, -0.1, i * 1.35 + 0.06, 3.5, 0.02, M2, 63 - 8); barra(o, i * 1.35, 1.9, -0.05, i * 1.35, 0, -1.1, 0.08, 0.08, M2); }
+    cl(o, -1.75, 1.35, 0.02, 1.75, 3.45, 0.05, 0xb5ae98, 63); cl(o, -1.75, 2.72, 0.05, 1.75, 3.45, 0.054, R, 16); palavra(o, P, 'QUARENTENA', 0, 3.08, 0.44, 0.07, 0xd6d0ba, 0.008, N, 0);
+    palavra(o, P, 'DAQUI NINGUEM PASSA', 0, 2.42, 0.22, 0.036, T, 0.004, N, 0); palavra(o, P, 'VOLTE PARA CASA', 0, 2.05, 0.22, 0.036, T, 0.004, N, 0); palavra(o, P, 'QUE CASA', 0.35, 1.62, 0.3, 0.045, 0x7a1f18, 0.01, N, 0.25); traco(o, P, -1.45, 2.04, 1.45, 2.08, 0.04, 0x7a1f18, 0.009, 0, 0, 1);
+    for (i = 0; i < 5; i++) K.bolha(o, [-1.2, -0.4, 0.62, 1.3, 1.52][i], [2.9, 1.6, 3.2, 1.75, 2.6][i], 0.062, 0.022, 0.022, 0.008, 5, 0x1c1a18, 0.2, i);
+  }, { tom: 0.1, escala: 0.6, ferrugem: 0.22, corFerrugem: COR.ferrugem, umido: 0.4, corUmida: COR.sujeira, forcaUmida: 0.5, oc: 0.2, forca: 0.5 }, function () { return [['c', 0, 0, 1.8, 0.09, -1, 3.4, 'metal']]; });
+  Malhas.aprumo['placa-quarentena'] = 1;
+
   // ── a malha ────────────────────────────────────────────────────────────────────────────────
   var MAXJ = 20, MAXV = 13500; // vértices: 4 500 triângulos é muito mais do que cabe em volta do jogador
   var S = { coisas: Object.create(null), lista: [], portas: null, malha: null, mat: null, n: 0, relogio: 0, fila: null, vez: 0, nv: 0, nj: 1, alvo: '', pulso: 0, q: 'media', pronto: false, formas: [0, 0, 0], refeitas: 0, pior: 0 };
@@ -486,7 +541,7 @@ var Cenas = (function () {
   // O do túnel: inteiro no vão até as folhas acabarem de abrir (estado > 0,97); depois, uma folha encostada em cada parede.
   var TUNEL = { formas: [0, 0], quer: -1, antes: 0, sem: 0, ponta: { x: 0, y: 0, z: 0 }, q: { x: 0, y: 0 } };
   function portaoDoTunel(c) {
-    if (!c) return; assentar(c);
+    if (!c) return; assentar(c); if (typeof Tunel !== 'undefined') Tunel.portao(c.v);
     var quer = c.v > 0.97 ? 2 : 1, L = c.L, co = Math.cos(L.giro), se = Math.sin(L.giro), i, F2 = TUNEL.formas, q = noCorte(c.v / CORTE.fim, TUNEL.q), P = TUNEL.ponta, V = U.uPonta.value;
     P.x = L.x + q.x * co - 0.12 * se; P.y = L.y + q.y; P.z = L.z - q.x * se - 0.12 * co; 
     U.uCorte.value = c.v / CORTE.fim; V.x = P.x; V.y = P.y; V.z = P.z;

@@ -147,6 +147,30 @@ HISTORIA = [
 ] + [ponte('parapeito', s, w, 0 if w > 0 else 180, 1 if (s, w) in ((-4, -4.7), (8, 4.7)) else 0) for w in (-4.7, 4.7) for s in range(-12, 13, 4)] + [
  ('banco-de-onibus', 145.2, 157.5, 200, 1, 0),
 ]
+# Túnel do Mirante (capítulo 4). A pista vai por x = 480; o portão fecha a boca sul em z = -144,9 e a boca norte sai em z = -220.
+# A fila de carros deixa um corredor de 4 m por x = 476,4 a 481,6 até o portão; o fundo do túnel e a barreira ficam para o capítulo 5.
+def carro(x, z, r, porta, id='sedan'): return [(id, x, z, r, 1, 0)] + ([('portas-do-sedan', x, z, r, 1, porta, 1)] if porta is not None else [])
+TUNEL = carro(482.95, -132.6, 181, 0) + carro(482.8, -125.8, 178, None, 'van') + carro(483.0, -118.6, 183, 1) + carro(474.9, -129.4, 176, 2) + carro(474.6, -121.6, 184, None, 'picape') + carro(475.0, -113.6, 171, 0) + carro(486.6, -128.6, 152, None, 'sucata') + [
+ ('garrafas-em-fila', 484.45, -137.2, 90, 1, 0, 1), ('garrafas-em-fila', 484.45, -128.4, 90, 1, 1, 1), ('garrafas-em-fila', 475.55, -137.6, 270, 1, 1, 1), ('garrafas-em-fila', 475.55, -134.7, 270, 1, 0, 1),
+ ('malas-fila', 473.6, -140.2, 265, 1, 0, 1), ('malas-fila', 486.2, -140.6, 95, 1, 1, 1), ('malas-fila', 486.1, -136.2, 92, 1, 2, 1), ('mala', 477.0, -131.0, 40, 1, 1), ('mala', 481.5, -121.9, 110, 1, 0), ('colchonetes', 472.6, -135.6, 268, 1, 0, 1),
+ ('roupas', 480.9, -129.3, 30, 1, 0), ('papeis', 478.2, -138.6, 0, 1, 0), ('papeis', 481.8, -141.3, 70, 1, 1), ('brinquedo', 476.2, -139.8, 50, 1, 1), ('galoes', 487.6, -138.4, 20, 1, 0), ('carrinho-mercado', 473.9, -126.2, 30, 1, 1),
+ ('sacos-areia', 471.6, -142.0, 200, 1, 1), ('cone', 477.3, -142.6, 0, 1, 0), ('cone', 482.9, -142.4, 0, 1, 1), ('grade-isolamento', 488.6, -142.2, 15, 1, 0), ('grade-isolamento', 490.6, -140.9, 48, 1, 1),
+ # a pedra dos dois lados da boca e pela encosta
+ ('rochedo', 501.5, -147.2, 4, 1.15, 0), ('rochedo', 509.5, -149.6, 350, 1.0, 1), ('rochedo', 458.6, -147.4, 356, 1.2, 0), ('rochedo', 450.6, -149.2, 12, 1.05, 1), ('rochedo', 494.0, -153.4, 20, 0.8, 1), ('rochedo', 465.2, -153.8, 340, 0.85, 1),
+ ('rochedo', 498.2, -142.6, 30, 1, 2), ('rochedo', 460.4, -141.8, 200, 1.1, 2), ('rochedo', 522.0, -150.6, 10, 1.1, 0), ('rochedo', 436.0, -151.4, 352, 1.15, 0), ('rochedo', 536.5, -158.0, 340, 1.0, 1), ('rochedo', 420.0, -160.2, 15, 1.1, 1),
+ ('rochedo', 396.0, -152.8, 5, 1.2, 0), ('rochedo', 566.0, -152.2, 355, 1.2, 0), ('rochedo', 352.0, -156.0, 8, 1.15, 0), ('rochedo', 300.0, -153.0, 350, 1.2, 0), ('rochedo', 246.0, -155.4, 10, 1.1, 0), ('rochedo', 604.0, -156.6, 12, 1.1, 0),
+ ('rochedo', 501.0, -216.4, 184, 1.1, 0), ('rochedo', 459.4, -216.2, 176, 1.15, 0), ('rochedo', 449.6, -214.0, 200, 1.0, 1), ('rochedo', 512.0, -213.2, 170, 1.0, 1), ('rochedo', 463.0, -223.0, 60, 1, 2),
+ # a ponta oeste, até a beira do rio: passa gente, não passa carro
+ ('rochedo', -48.5, -178.6, 10, 1.3, 2), ('rochedo', -56.0, -181.5, 80, 1.1, 2), ('rochedo', -63.5, -178.0, 200, 1.35, 2), ('rochedo', -71.0, -181.8, 320, 1.15, 2), ('rochedo', -78.5, -178.8, 140, 1.3, 2),
+ # dentro da galeria, encostados na parede
+ ('sucata', 482.9, -171.5, 186, 1, 0), ('mala', 477.0, -161.2, 80, 1, 2), ('galoes', 483.6, -190.3, 0, 1, 1), ('cone', 477.0, -201.5, 0, 1, 1), ('roupas', 478.2, -187.0, 0, 1, 1), ('papeis', 480.6, -176.0, 40, 1, 1),
+ # a barreira da quarentena, a 25 m da boca norte
+ ('cancela-quarentena', 480, -244.0, 0, 1, 0), ('placa-quarentena', 487.2, -241.4, 350, 1, 0), ('barreira', 477.4, -247.6, 4, 1, 0), ('barreira', 479.6, -247.8, 356, 1, 0), ('barreira', 482.6, -251.2, 6, 1, 0), ('barreira', 484.8, -251.0, 172, 1, 1),
+ ('sacos-areia', 473.6, -243.4, 170, 1, 0), ('sacos-areia', 486.8, -246.2, 185, 1, 1), ('guarita-militar', 473.0, -249.0, 0, 1, 0), ('torre-luz', 489.6, -248.2, 200, 1, 0), ('gerador-morto', 491.8, -251.4, 80, 1, 0),
+ ('concertina', 468.6, -244.6, 0, 1, 0), ('concertina', 465.9, -244.6, 0, 1, 0), ('concertina', 491.9, -244.4, 0, 1, 0), ('concertina', 494.6, -244.4, 0, 1, 0),
+ ('caixa-cmc', 475.6, -254.2, 15, 1, 0), ('cone', 477.0, -241.2, 0, 1, 0), ('cone', 482.4, -240.8, 0, 1, 1), ('cone', 484.0, -242.0, 0, 1, 0), ('grade-isolamento', 470.6, -246.6, 90, 1, 0),
+]
+CERCAS_DO_TUNEL = [('tela', [470.2, -244.6, 452, -244.6, 440, -240]), ('tela', [490.4, -244.4, 508, -244.4, 520, -240])]
 CERCAS_DA_HISTORIA = [
  ('tela', [-386, 310.6, -364, 310.6]), ('tela', [-356, 310.6, -334, 310.6]),
 ] + [('tela', [c for p in ((-19, l * 5.2), (-19, l * 21), (-7, l * 24)) for c in na_ponte(*p)]) for l in (-1, 1)]
@@ -249,7 +273,7 @@ def main():
         pois=pois, casas=[list(c) for c in CASAS],
         lotes=[dict(id=l, tipo='base', ret=[x - w // 2, x + w // 2, z - h // 2, z + h // 2]) for (l, x, z, w, h) in LOTES],
         predios=SANTA_AURORA.predios + DISTRITO.predios, cascas=SANTA_AURORA.cascas + DISTRITO.cascas,
-        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA] + [list(o) for o in HISTORIA_DO_DISTRITO], cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA],
+        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA] + [list(o) for o in HISTORIA_DO_DISTRITO + TUNEL], cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA + CERCAS_DO_TUNEL],
         postes=[list(p) for p in POSTES] + SANTA_AURORA.postes + DISTRITO.postes, chao=[list(c) for c in CHAO] + SANTA_AURORA.chao + DISTRITO.chao + [list(c) for c in CHAO_DA_HISTORIA])
     assert all(a in idx and b in idx for a, b, _, _ in TRECHOS)
     txt = json.dumps(mapa, ensure_ascii=False, separators=(',', ':'))
