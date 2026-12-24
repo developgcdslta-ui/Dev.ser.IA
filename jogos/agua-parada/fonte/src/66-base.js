@@ -739,6 +739,8 @@ var Base = (function () {
     }
     if (oferta.rotulo) { oferta.dist = Math.min(md, 1.2); return oferta; }
     if (S.ligado || loteEm(x, z) < 0 || !tabela || !temMartelo()) return null;
+    // no meio da luta, a céu aberto, o botão só atrapalharia; debaixo do teto fica, que é quando se conserta a parede
+    if (typeof Afogados !== 'undefined' && Afogados.perseguindo > 0 && Afogados.perto(x, z, 8) > 0 && !coberto(x, y + 1, z)) return null;
     oferta.que = 'entrar'; oferta.obra = false; oferta.alvo = null; oferta.rotulo = tx('construir'); oferta.dist = 30;
     return oferta;
   }
