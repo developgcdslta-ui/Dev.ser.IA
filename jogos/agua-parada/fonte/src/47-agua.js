@@ -111,13 +111,13 @@ var Agua = (function () {
   function chave(cx, cz) { return (cx + 512) * 1024 + cz + 512; }
   /** Altura do chão DESENHADO: a mesma célula de 4 m e a mesma diagonal de 42-pedacos. */
   function naMalha(x, z) {
-    var i = Math.floor(x / 4), j = Math.floor(z / 4), u = x / 4 - i, v = z / 4 - j, b = Mundo.altura(i * 4 + 4, j * 4), c = Mundo.altura(i * 4, j * 4 + 4), a;
-    if (u + v < 1) { a = Mundo.altura(i * 4, j * 4); return a + (b - a) * u + (c - a) * v; }
-    a = Mundo.altura(i * 4 + 4, j * 4 + 4); return a + (c - a) * (1 - u) + (b - a) * (1 - v);
+    var i = Math.floor(x / 4), j = Math.floor(z / 4), u = x / 4 - i, v = z / 4 - j, b = Mundo.terreno(i * 4 + 4, j * 4), c = Mundo.terreno(i * 4, j * 4 + 4), a;
+    if (u + v < 1) { a = Mundo.terreno(i * 4, j * 4); return a + (b - a) * u + (c - a) * v; }
+    a = Mundo.terreno(i * 4 + 4, j * 4 + 4); return a + (c - a) * (1 - u) + (b - a) * (1 - v);
   }
   function porPoca(l, x, z, rx, rz, giro, naPista) {
     var c = Math.cos(giro), s = Math.sin(giro), y = naMalha(x, z), k;
-    for (k = 0; k < 4; k++) { var ex = k < 2 ? (k ? -rx : rx) : 0, ez = k < 2 ? 0 : (k === 3 ? -rz : rz); if (Math.abs(naMalha(x + ex * c - ez * s, z + ex * s + ez * c) - y) > (naPista ? 0.1 : 0.16)) return false; } // ladeira não junta água
+    for (k = 0; k < 4; k++) { var ex = k < 2 ? (k ? -rx : rx) : 0, ez = k < 2 ? 0 : (k === 3 ? -rz : rz); var bx = x + ex * c - ez * s, bz = z + ex * s + ez * c; if (Math.abs(naMalha(bx, bz) - y) > (naPista ? 0.1 : 0.16) || Estradas.calcadaEm(x + (bx - x) * 1.2, z + (bz - z) * 1.2) >= 0) return false; } // ladeira não junta água
     l.push({ x: x, z: z, rx: rx, rz: rz, c: c, s: s, y: y + (naPista ? 0.05 : 0.0), pista: naPista });
     return true;
   }

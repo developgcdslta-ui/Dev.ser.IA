@@ -34,7 +34,7 @@ await pg(() => {
 // ── estradas ────────────────────────────────────────────────────────────────────────────────
 {
   const r = await pg(() => {
-    const E = window.__PULSY_TEST__.estradas, h = window.altura, t = E.trechos(), CEL = 4;
+    const E = window.__PULSY_TEST__.estradas, h = E.terreno, t = E.trechos(), CEL = 4; // sem a calçada das cidades: é o que 42-pedacos desenha
     // altura do terreno DESENHADO: a mesma célula de 4 m e a mesma diagonal de 42-pedacos.js
     const malha = (x, z) => { const i = Math.floor(x / CEL), j = Math.floor(z / CEL), u = x / CEL - i, v = z / CEL - j, a = h(i * CEL, j * CEL), b = h(i * CEL + CEL, j * CEL), c = h(i * CEL, j * CEL + CEL), d = h(i * CEL + CEL, j * CEL + CEL); return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); };
     let fura = 0, n = 0, pior = 0, onde = null, degrau = 0, rampa = 0, torto = 0;
