@@ -328,7 +328,7 @@ var Cenas = (function () {
   var MEIO_T = 4, CORTE = { x: 0.75, y0: 0.55, y1: 1.95, fim: 0.9 }, COMP_T = 2 * (CORTE.y1 - CORTE.y0) + 2 * CORTE.x;
   /** Onde o corte está quando andou `s` (0 a 1): sobe à esquerda de quem corta, atravessa e desce. */
   function noCorte(s, q) { var d = limitar(s, 0, 1) * COMP_T, h = CORTE.y1 - CORTE.y0; if (d < h) { q.x = CORTE.x; q.y = CORTE.y0 + d; } else if (d < h + 2 * CORTE.x) { q.x = CORTE.x - (d - h); q.y = CORTE.y1; } else { q.x = -CORTE.x; q.y = CORTE.y1 - (d - h - 2 * CORTE.x); } return q; }
-  function quantoCorte(x, y) { var h = CORTE.y1 - CORTE.y0, e = CORTE.x - 0.02; return (x > e ? y - CORTE.y0 : x < -e ? h + 2 * CORTE.x + CORTE.y1 - y : h + CORTE.x - x) / COMP_T; }
+  function quantoCorte(x, y) { var h = CORTE.y1 - CORTE.y0, e = CORTE.x - 0.03; return (x > e ? y - CORTE.y0 : x < -e ? h + 2 * CORTE.x + CORTE.y1 - y : h + CORTE.x - x) / COMP_T; }
   forma('portao-tunel', 140, function (o, J, A) {
     var AC = 0x6c7370, AE = 0x4c5350, N = [0, 0, -1], P = function (u, v, h) { return [-u, v, -0.012 - h]; };
     function rebite(x, y, z) { var r = 0.022; folha(o, [x - r, y, z, x, y - r, z, x, y, z - 0.016], AC, -1, -1, -1); folha(o, [x, y - r, z, x + r, y, z, x, y, z - 0.016], AE, 1, -1, -1); folha(o, [x + r, y, z, x, y + r, z, x, y, z - 0.016], 0x87908b, 1, 1, -1); folha(o, [x, y + r, z, x - r, y, z, x, y, z - 0.016], 0x87908b, -1, 1, -1); }
@@ -361,7 +361,7 @@ var Cenas = (function () {
   // ── o que ficou diante do túnel, e a barreira do lado de lá ────────────────────────────────
   // Uma camada de rocha: anel de sete cantos tortos entre dois níveis, com a mesa de cima.
   function camada(o, x, z, y0, y1, a, b, giro, k, cor, mesa) {
-    var abre = y0 < -5 ? 1.55 : 1, n = 7, P = [], Q = [], M = [], i, m; for (i = 0; i < n; i++) { var g = giro + (i + (acaso(k * 7 + i) - 0.5) * 0.5) * 2 * PI / n, r = 0.8 + acaso(k * 13 + i) * 0.38, t = 0.84 + acaso(k * 3 + i) * 0.14, c = Math.cos(g), d = Math.sin(g); P.push([x + c * a * r * abre, y0, z + d * b * r * abre + (abre - 1) * 3]); Q.push([x + c * a * r * t, y1 + (acaso(k * 5 + i) - 0.5) * 0.45, z + d * b * r * t]); }
+    var abre = y0 < -5 ? 1.75 : 1, n = 7, P = [], Q = [], M = [], i, m; for (i = 0; i < n; i++) { var g = giro + (i + (acaso(k * 7 + i) - 0.5) * 0.5) * 2 * PI / n, r = 0.8 + acaso(k * 13 + i) * 0.38, t = 0.84 + acaso(k * 3 + i) * 0.14, c = Math.cos(g), d = Math.sin(g); P.push([x + c * a * r * abre, y0, z + d * b * r * abre + (abre - 1) * 3]); Q.push([x + c * a * r * t, y1 + (acaso(k * 5 + i) - 0.5) * 0.45, z + d * b * r * t]); }
     for (i = 0; i < n; i++) { m = (i + 1) % n; var A = P[i], B = P[m], C = Q[m], D = Q[i], nx = (A[0] + B[0]) / 2 - x, nz = (A[2] + B[2]) / 2 - z; if (acaso(k + i * 2) > 0.5) { folha(o, [A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]], cor, nx, 0.1, nz); folha(o, [A[0], A[1], A[2], C[0], C[1], C[2], D[0], D[1], D[2]], cor, nx, 0.1, nz); } else { folha(o, [A[0], A[1], A[2], B[0], B[1], B[2], D[0], D[1], D[2]], cor, nx, 0.1, nz); folha(o, [B[0], B[1], B[2], C[0], C[1], C[2], D[0], D[1], D[2]], cor, nx, 0.1, nz); } M.push(D[0], D[1], D[2]); }
     folha(o, M, mesa, 0, 1, 0);
   }
@@ -371,8 +371,8 @@ var Cenas = (function () {
     var i, k; o.variacao = 0.06;
     if (v === 2) { [[0, 0, 1.15, 0.95, 1.35], [1.9, 0.5, 0.75, 0.6, 0.95], [-1.4, 0.8, 0.6, 0.5, 0.7], [0.8, 1.6, 0.42, 0.36, 0.45], [-0.5, 1.8, 0.3, 0.26, 0.3], [2.9, 1.3, 0.3, 0.26, 0.32]].forEach(function (q, n) { camada(o, q[0], q[1], -0.8, q[4], q[2], q[3], n, n + 40, ROCHA[n & 3], ROCHA[(n + 2) & 3]); }); return; }
     var C = v ? [[0, 0, 2.4, 2.0, 4], [1.9, 0.7, 1.4, 1.2, 2]] : [[-2.4, 0.3, 2.5, 2.0, 3], [1.0, -0.2, 2.9, 2.2, 5], [3.9, 0.5, 2.0, 1.7, 2], [-4.6, 0.8, 1.5, 1.3, 1]];
-    C.forEach(function (q, n) { var y = -1.6 + n * 0.35; for (k = 0; k < q[4]; k++) { var h = 1.15 + acaso(n * 5 + k * 3 + v) * 1.0, e = 1 - k * 0.13; camada(o, q[0] + (acaso(k * 3 + n) - 0.5) * 0.7, q[1] - k * 0.55, k ? y - 0.3 : -9, y + h, q[2] * e, q[3] * e, k * 0.8 + n, k * 11 + n * 5 + v * 17, ROCHA[(k + n) & 3], k === q[4] - 1 ? MESA[n & 1] : ROCHA[(k + n + 2) & 3]); y += h; } });
-  }, { tom: 0.24, escala: 1.3, oc: 1.0, forca: 0.75 }, function (v) { return v === 0 ? [['c', -2.4, 0.2, 1.9, 1.5, -5, 3.0, 'pedra'], ['c', 1.0, -0.6, 2.2, 1.8, -5, 5.4, 'pedra'], ['c', 3.9, 0.4, 1.6, 1.3, -5, 1.6, 'pedra']] : v === 1 ? [['o', 0, -0.4, 1.8, -5, 5, 'pedra'], ['o', 1.9, 0.6, 1.1, -5, 1.8, 'pedra']] : [['o', 0, 0, 1.0, -1, 1.2, 'pedra'], ['o', 1.9, 0.5, 0.65, -1, 0.8, 'pedra'], ['o', -1.4, 0.8, 0.5, -1, 0.55, 'pedra']]; });
+    C.forEach(function (q, n) { var y = -1.6 + n * 0.35; for (k = 0; k < q[4]; k++) { var h = 1.15 + acaso(n * 5 + k * 3 + v) * 1.0, e = 1 - k * 0.13; camada(o, q[0] + (acaso(k * 3 + n) - 0.5) * 0.7, q[1] - k * 0.55, k ? y - 0.3 : -16, y + h, q[2] * e, q[3] * e, k * 0.8 + n, k * 11 + n * 5 + v * 17, ROCHA[(k + n) & 3], k === q[4] - 1 ? MESA[n & 1] : ROCHA[(k + n + 2) & 3]); y += h; } });
+  }, { tom: 0.24, escala: 1.3, oc: 1.0, forca: 0.75 }, function (v) { return v === 0 ? [['c', -2.4, 0.2, 1.9, 1.5, -16, 3.0, 'pedra'], ['c', 1.0, -0.6, 2.2, 1.8, -16, 5.4, 'pedra'], ['c', 3.9, 0.4, 1.6, 1.3, -16, 1.6, 'pedra'], ['c', -0.6, 1.6, 5.6, 1.9, -16, -4, 'pedra']] : v === 1 ? [['o', 0, -0.4, 1.8, -16, 5, 'pedra'], ['o', 1.9, 0.6, 1.1, -16, 1.8, 'pedra'], ['o', 0.6, 1.5, 2.6, -16, -4, 'pedra']] : [['o', 0, 0, 1.0, -1, 1.2, 'pedra'], ['o', 1.9, 0.5, 0.65, -1, 0.8, 'pedra'], ['o', -1.4, 0.8, 0.5, -1, 0.55, 'pedra']]; });
   Malhas.aprumo.rochedo = 1;
 
   // As portas da frente do sedã, escancaradas: vai no mesmo lugar e rumo do carro. 0 as duas, 1 só a do motorista (+X), 2 só a outra.

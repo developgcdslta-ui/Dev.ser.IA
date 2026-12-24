@@ -19,7 +19,7 @@ var Tunel = (function () {
   var MIRANTE = { z: -168.5, fundo: -177, y: 0 };
   var FUNDO = 4.6, ALTO = 9.1, BLOCO = 9;       // portal: fundo, altura e meia largura do bloco
   var X0 = -80, Z0 = -224, CEL = 4, NX = 277, NZ = 22, X1 = X0 + (NX - 1) * CEL, Z1 = Z0 + (NZ - 1) * CEL;
-  var H = null, T = { malha: null, aberto: 0, noMeio: false }, U = { value: Palco.tunel };
+  var H = null, T = { malha: null, aberto: 0, plano: false }, U = { value: Palco.tunel };
 
   // ── o morro ────────────────────────────────────────────────────────────────────────────────
   // Corte da encosta ao lado da estrada, de norte (−224) a sul (−140): paredão nas bocas, manso em cima.
@@ -45,7 +45,7 @@ var Tunel = (function () {
   function relevo(x, z, y, malha) {
     if (z >= Z1 || z <= Z0 || x <= X0) return y;
     if (!malha && noCorredor(x, z)) return y;
-    if (!H) preparar();
+    if (!H) preparar(); if (T.plano) return y;
     var u = Math.min((x - X0) / CEL, NX - 1.001), v = (z - Z0) / CEL, i = Math.floor(u), k = Math.floor(v), o = k * NX + i; u -= i; v -= k;
     if (u + v < 1) { var h = H[o]; return y + h + (H[o + 1] - h) * u + (H[o + NX] - h) * v; }
     var q = H[o + NX + 1]; return y + q + (H[o + NX] - q) * (1 - u) + (H[o + 1] - q) * (1 - v);
@@ -151,16 +151,16 @@ var Tunel = (function () {
   }
   // o portal olha para +Z local; `norte` é o de trás, aberto e mais simples
   function portal(o, norte) {
-    var i, s, q, r, y = pista(norte ? ZN : ZS), B = BLOCO, topoF = ALTO - 1.15; K.transformar(o, X, y, norte ? ZN : ZS, 0, norte ? Math.PI : 0, 0);
+    var nele = o.n.length, i, s, q, r, y = pista(norte ? ZN : ZS), B = BLOCO, topoF = ALTO - 1.15; K.transformar(o, X, y, norte ? ZN : ZS, 0, norte ? Math.PI : 0, 0);
     function f(x0, y0, x1, y1, z, cor) { folha(o, [x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z], cor, 0, 0, 1); }
     o.variacao = 0.015;
     for (s = -1; s <= 1; s += 2) { f(s > 0 ? LADO : -B, 0, s > 0 ? B : -LADO, PE, 0, CO); f(s > 0 ? LADO : -B, PE, s > 0 ? B : -LADO, topoF, 0, CO); folha(o, [s * B, 0, 0, s * B, 0, -FUNDO, s * B, ALTO, -FUNDO, s * B, ALTO, 0], CE, s, 0, 0); }
     for (i = 0; i < ARCO; i++) { q = noArco(i, 0); r = noArco(i + 1, 0); folha(o, [q[0], q[1], 0, r[0], r[1], 0, r[0], topoF, 0, q[0], topoF, 0], CO, 0, 0, 1); }
     // arco de aduelas saliente, com a pedra de fecho
-    var L0 = [-LADO, 0], M0 = [-(LADO + 0.75), 0], P = [L0], Q = [M0], h = 0.22; for (i = 0; i <= ARCO; i++) { P.push(noArco(i, 0)); Q.push(noArco(i, 0.75)); } P.push([LADO, 0]); Q.push([LADO + 0.75, 0]);
+    var L0 = [-LADO + 0.012, 0], M0 = [-(LADO + 0.75), 0], P = [L0], Q = [M0], h = 0.22; for (i = 0; i <= ARCO; i++) { P.push(noArco(i, -0.012)); Q.push(noArco(i, 0.75)); } P.push([LADO - 0.012, 0]); Q.push([LADO + 0.75, 0]);
     for (i = 0; i < P.length - 1; i++) { var a = P[i], b = P[i + 1], c = Q[i + 1], d = Q[i], cor = i % 2 ? CL : 0xb3af9f;
       folha(o, [a[0], a[1], h, b[0], b[1], h, c[0], c[1], h, d[0], d[1], h], cor, 0, 0, 1); folha(o, [c[0], c[1], h, d[0], d[1], h, d[0], d[1], 0, c[0], c[1], 0], CE, c[0] + d[0], c[1] + d[1] - 3, 0);
-      folha(o, [a[0], a[1], h, b[0], b[1], h, b[0], b[1], -0.05, a[0], a[1], -0.05], 0x77746a, -a[0] - b[0], 3 - a[1] - b[1], 0); }
+      folha(o, [a[0], a[1], h, b[0], b[1], h, b[0], b[1], -0.12, a[0], a[1], -0.12], 0x77746a, -a[0] - b[0], 3 - a[1] - b[1], 0); }
     K.perfil(o, [-0.42, PE + FLECHA - 0.12, 0.42, PE + FLECHA - 0.12, 0.6, PE + FLECHA + 1.0, -0.6, PE + FLECHA + 1.0], 0, 0.42, 'z', 0xb3af9f);
     // pilares, cornija, platibanda e a base
     for (s = -1; s <= 1; s += 2) { var x0 = s > 0 ? 6.6 : -7.9, x1 = x0 + 1.3; cl(o, x0, 0, 0, x1, topoF - 0.35, 0.38, CL, 63 - 32); cl(o, x0 - 0.12, topoF - 0.35, 0, x1 + 0.12, topoF, 0.5, 0xb3af9f, 63 - 32); cl(o, x0 - 0.1, 0, 0, x1 + 0.1, 0.55, 0.5, CE, 63 - 32); cl(o, x0 + 0.22, 1.1, 0.38, x1 - 0.22, 5.9, 0.4, CO, 16); }
@@ -171,7 +171,7 @@ var Tunel = (function () {
     var w = 16, alt = 0.92, e = alt / 4, passo = e * 2.9, ini = -(w * passo - e * 0.9) / 2, Pl = function (u, v, z) { return [u, v, z]; }, Nz = [0, 0, 1], yl = 7.0, k;
     for (k = norte ? 1 : 0; k < 2; k++) { var cl2 = k ? 0x3b4644 : 0x67645b, zz = k ? 0.1 : 0.008, dd = k ? 0 : 0.055; K.palavra(o, Pl, 'TUNEL DO MIRANTE', dd, yl - dd, alt, 0.14, cl2, zz, Nz, 0); K.traco(o, Pl, ini + passo + e * 0.8 + dd, yl + e * 2.35 - dd, ini + passo + e * 1.6 + dd, yl + e * 3.05 - dd, 0.12, cl2, zz, 0, 0, 1); }
     // mato que escorre da platibanda
-    for (i = 0; i < (norte ? 10 : 18); i++) { // tufos em cima e cipós de folha miúda, mais nas pontas do que no meio do letreiro
+    for (i = 0; i < (norte ? 9 : 17); i++) { // tufos em cima e cipós de folha miúda, mais nas pontas do que no meio do letreiro
       var u = K.acaso(i * 5 + 1) * 2 - 1, zv = 0.78, yv = topoF + 0.3, cm = [0x4d5a2c, 0x5f6b34, 0x79763d, 0x3f4c27][i & 3]; u = (u < 0 ? -1 : 1) * Math.pow(Math.abs(u), 0.55) * (B - 0.2);
       for (k = 0; k < 2; k++) { var la = 0.1 + K.acaso(i * 7 + k) * 0.12, ha = 0.25 + K.acaso(i * 3 + k) * 0.4, dx = (k - 0.5) * 0.35; folha(o, [u + dx - la, ALTO - 0.04, 0.1 + k * 0.2, u + dx + la, ALTO - 0.04, 0.1 + k * 0.2, u + dx + la * 0.4, ALTO + ha, 0.2 + k * 0.2], cm, 0, 0.3, 1); }
       if (i % 5 === 4) continue; var nf = 3 + Math.floor(K.acaso(i * 11 + 2) * K.acaso(i * 3) * 9);
@@ -187,6 +187,7 @@ var Tunel = (function () {
       cl(o, 6.72, 2.3, 0.4, 7.78, 3.75, 0.44, 0xb9952f, 63 - 32); cl(o, 6.79, 2.37, 0.44, 7.71, 3.68, 0.445, 0x24251f, 16); K.palavra(o, Pl, 'PARE', 7.25, 3.38, 0.27, 0.045, 0xd8b13a, 0.45, Nz, 0); K.palavra(o, Pl, 'INTERDITADO', 7.25, 2.85, 0.105, 0.018, 0xc9c6b6, 0.45, Nz, 0);
     }
     K.semTransformar(o);
+    if (norte) for (i = nele; i < o.n.length; i += 3) if (Math.abs(o.n[i]) > 0.5) { o.c[i] *= 0.42; o.c[i + 1] *= 0.44; o.c[i + 2] *= 0.5; } // o sol vem do sul: o morro faz sombra nesta boca
   }
   // Laje de concreto debruçada sobre a cidade: mureta, banco, luneta de moeda e a placa.
   function mirante(o) {
@@ -238,7 +239,7 @@ var Tunel = (function () {
     if (T.malha) T.malha.visible = perto;
     V[3] = perto ? 1 : 0; V[4] = 0.05 + 0.95 * T.aberto; V[5] = 1;
   }
-  if (window.__PULSY_TEST__) window.__PULSY_TEST__.tunel = { partes: function () { return T.partes; }, dentro: dentro, coberto: coberto, topo: topo, encoberto: encoberto };
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.tunel = { partes: function () { return T.partes; }, dentro: dentro, coberto: coberto, topo: topo, encoberto: encoberto, ingreme: ingreme, semMorro: function (sim) { T.plano = !!sim; }, luz: function () { return Array.from(U.value); } };
   Sistemas.registrar({ nome: 'tunel', ordem: 47.5, iniciar: function () {
     K = Malhas.kit || Malhas; K.traco = Cenas.traco; K.palavra = Cenas.palavra; folha = K.folha; cl = K.cl;
     MIRANTE.y = topo(X, MIRANTE.fundo) + 0.06; colidir(); Colisao.semRodas(ingreme); erguer(); var V = U.value; V[0] = X; V[1] = ZS - 0.92; V[2] = ZN; V[4] = 0.05; V[5] = 1; V[6] = -1.7; V[7] = 0.035;
