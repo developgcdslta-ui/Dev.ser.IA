@@ -449,6 +449,7 @@ var Jogador = (function () {
     J.fundo = misturar(J.fundo, J.noChao ? limitar((J.nivel - J.pos.y - 0.25) / 0.55, 0, 1) : 0, suave(8, dt)); if (J.fundo < 0.002) J.fundo = 0;
     var vmax = J.correndo ? CORRER : mirando ? MIRANDO : J.agachado ? AGACHADO : ANDAR;
     if (typeof Sobrevivencia !== 'undefined' && Sobrevivencia.passo < 1) vmax *= Sobrevivencia.passo;   // peso demais ou perna machucada
+    if (typeof Afogados !== 'undefined' && Afogados.lentoJogador < 1) vmax *= Afogados.lentoJogador;   // enroscado no arame farpado
     if (J.fundo > 0) vmax *= 1 - 0.4 * J.fundo;
     // frente de quem olha = (-sen yaw, -cos yaw); direita = (cos yaw, -sen yaw)
     var fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw);

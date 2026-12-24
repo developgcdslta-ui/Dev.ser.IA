@@ -96,6 +96,7 @@ await C('fixar', null);
 const vida = await pg(() => {
   const W = window.__PULSY_TEST__.clima, t = window.__aguaParada.teste, em = []; let d = 2, p; while (!(p = W.sortear(d))) d++;
   const anterior = W.sortear(d - 1), r = { d, p, estados: [], aviso: '' };
+  if (window.__PULSY_TEST__.ataque) window.__PULSY_TEST__.ataque.pausa(1e9);   // aqui só o céu: a horda que vem com a chuva é do testar-ataque
   t.teleportar(-700, 575); t.relogio(d, 0); t.avancar(0.3); const abs = p.de - 2.2; t.relogio(Math.floor(abs / 24), abs % 24);
   let antes = '';
   for (let i = 0; i < (p.ate - p.de + 4) * 30; i++) { t.avancar(2); const s = W.estado(); if (s.estado !== antes) { antes = s.estado; r.estados.push([s.estado, +(s.dia * 24 + s.hora - p.de).toFixed(2), +s.falta.toFixed(2)]); if (s.estado === 'aviso') r.aviso = document.getElementById('aviso').textContent; } r.max = Math.max(r.max || 0, s.chuva); r.molhou = Math.max(r.molhou || 0, s.molhado); r.fim = s; if (window.__aguaParada.estado() !== 'jogando') break; }

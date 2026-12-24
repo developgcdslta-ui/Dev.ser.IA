@@ -388,7 +388,9 @@ console.log('\n[Objetivos]');
   await porMoveis(CASA); await andar(0.4); await pg(() => { const S = window.__PULSY_TEST__.saque; S.contato(); S.agir(); }); await andar(2.6); await jogo.estado(['mochila'], 1500); await esperar(200);
   await tocar('.m-tudo'); await jogo.estado(['jogando'], 1500); await andar(1.2); o.push(await objetivo());
   await abrirMochila(); await tocar('.m-abas button', 1); await tocarItem('agua-limpa'); await tocar('.m-acoes button', 0); await fecharMochila(); await andar(1.2); o.push(await objetivo());
-  conferir(/casa do sítio/.test(o[0]) && /Vasculhe/.test(o[1]) && /coma e beba/.test(o[2]) && /Vila/.test(o[3]), 'sítio → vasculhar → comer e beber → Vila', o);
+  await pg(() => window.__PULSY_TEST__.inventario.dar('martelo', 1)); await andar(1.2); o.push(await objetivo());
+  await pg(() => { const B = window.__PULSY_TEST__.base; for (let x = 0; x < 3; x++) for (let z = 0; z < 2; z++) B.por('fundacao-de-madeira', 0, 5 + x, 4 + z, 0, 0); }); await andar(1.2); o.push(await objetivo());
+  conferir(/casa do sítio/.test(o[0]) && /Vasculhe/.test(o[1]) && /coma e beba/.test(o[2]) && /ferramentas/.test(o[3]) && o[4] !== o[3] && o[5] !== o[4] && /cama/i.test(o[5]), 'sítio → vasculhar → comer e beber → ferramentas → abrigo → cama', o);
 }
 
 const erros = jogo.erros(), viol = await jogo.violacoes(), rede = jogo.rede();

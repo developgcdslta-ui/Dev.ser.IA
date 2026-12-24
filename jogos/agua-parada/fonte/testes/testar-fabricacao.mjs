@@ -167,7 +167,7 @@ console.log('\n[Aba Fabricar]');
   await tocar('.f-filtro');
   let L = (await fab()).ordem; const da = await pg((ids) => ids.filter((x) => window.__PULSY_TEST__.fabricacao.falta(x) === '').length, L);
   conferir((await fab()).soDa && L.length === da && !L.includes('rec-besta'), 'o filtro deixa só o que dá para fazer', L);
-  await tocar('.f-filtro'); L = (await fab()).ordem; conferir(L.length === 8, 'e desmarcar traz as 8 de volta', L.length);
+  await tocar('.f-filtro'); L = (await fab()).ordem; conferir(L.length === 4, 'e desmarcar traz as 4 de volta (as de arremesso esperam)', L.length);
   await tocar('.f-cats button', 2);
   const r0 = await centro('.f-lista'), s0 = (await fab()).sel; await dedo('touchStart', r0.x, r0.y + 90); for (let k = 1; k <= 8; k++) { await dedo('touchMove', r0.x, r0.y + 90 - k * 22); await esperar(25); } await dedo('touchEnd'); await esperar(250);
   const rol = await pg(() => [document.querySelector('.f-lista').scrollTop, document.scrollingElement.scrollTop]);

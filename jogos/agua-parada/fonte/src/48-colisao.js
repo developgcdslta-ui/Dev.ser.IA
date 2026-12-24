@@ -141,14 +141,15 @@ var Colisao = (function () {
   }
 
   /** Cabe um corpo de pé, no chão, em (x, z)? Piso de prédio conta como ocupado; marquise alta, não. */
-  function livre(x, z, raio) {
-    var x0 = celula(x - raio), x1 = celula(x + raio), z0 = celula(z - raio), z1 = celula(z + raio), y = null;
+  function livre(x, z, raio, pes) {      // com `pes` (altura de quem está num piso), o piso e o que dá para pisar não contam
+    var x0 = celula(x - raio), x1 = celula(x + raio), z0 = celula(z - raio), z1 = celula(z + raio), y = null, comPiso = pes !== undefined;
     for (var cz = z0; cz <= z1; cz++) for (var cx = x0; cx <= x1; cx++) {
       var lista = grade.get(cz * LADO + cx);
       if (!lista) continue;
       for (var i = 0; i < lista.length; i++) {
         var f = lista[i];
         if (separar(f, x, z, raio) <= 0) continue;
+        if (comPiso) { if (f.y > pes + 1.7 || f.topo < pes + 0.35) continue; return false; }
         if (y === null) y = Mundo.altura(x, z);
         if (f.y > y + 2.2 || f.topo < y - 0.2) continue;
         return false;

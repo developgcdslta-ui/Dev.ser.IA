@@ -143,7 +143,7 @@ var Estruturas = (function () {
       if (!d.a || !aqui) return; if (Clima.chuva > 0.05 && !V.teto) { d.a = 0; E.sujo = true; som('fogo-apaga', 0.9, V, 'despejar'); if (V.d2 < 900) Hud.aviso(tx('apagou'), 3); return; }
       d.q = num(d.q, 0) - s; while (d.q <= 0 && num(d.l, 2) > 0) { d.l = num(d.l, 2) - 1; d.q += f.lenhaMin * 60; } if (d.q <= 0) { d.a = 0; d.q = 0; d.l = 0; if (V.d2 < 900) Hud.aviso(tx('acabou'), 3); }
     } else if (V.id === 'gerador') {
-      if (!d.a || !aqui) return; d.q = num(d.q, 0) - s; while (d.q <= 0 && num(d.g, 0) > 0) { d.g--; d.q += f.gasolinaMin * 60; } if (d.q <= 0) { d.a = 0; d.q = 0; d.g = 0; som('motor-para', 0.9, V); if (V.d2 < 1600) Hud.aviso(tx('secou'), 3); }
+      if (!d.a || !aqui) return; d.q = num(d.q, 0) - s; while (d.q <= 0 && num(d.g, 0) > 0) { d.g--; d.q += f.gasolinaMin * 60; } if (d.q <= 0) { d.a = 0; d.q = 0; d.g = 0; som('motor-morre', 0.9, V); if (V.d2 < 1600) Hud.aviso(tx('secou'), 3); }
     }
   }
   function atualizar(dt) {
@@ -297,7 +297,7 @@ var Estruturas = (function () {
   function pegarLimpa(V) { var d = D(V); d.l = num(d.l, 0) - levar(V, 'agua-limpa', d.l); }
   function porSuja(V) { var d = D(V), n = Math.min(tem('agua-suja'), F(V.id).fila - num(d.s, 0)); if (n > 0 && Inventario.remover('agua-suja', n)) { d.s = num(d.s, 0) + n; som('agua-enche', 0.9, V, 'despejar'); } }
   function trocarFiltro(V) { if (Inventario.remover('filtro-de-carvao', 1)) { D(V).f = F(V.id).filtro; som('ferramenta', 0.8, V); } }
-  function ligarMotor(V) { var d = D(V); d.a = d.a ? 0 : 1; if (d.a && !(d.q > 0)) { if (!(num(d.g, 0) > 0)) { d.a = 0; return; } d.g--; d.q = F('gerador').gasolinaMin * 60; } som(d.a ? 'partida' : 'motor-para', 1, V); E.som = d.a ? 0.8 : 2; if (d.a) Eventos.emitir('barulho', V.x, V.z, F('gerador').barulho, 'gerador'); for (var i = 0; i < E.vivas.length; i++) if (E.vivas[i].id === 'holofote') iluminar(E.vivas[i]); }
+  function ligarMotor(V) { var d = D(V); d.a = d.a ? 0 : 1; if (d.a && !(d.q > 0)) { if (!(num(d.g, 0) > 0)) { d.a = 0; return; } d.g--; d.q = F('gerador').gasolinaMin * 60; } som(d.a ? 'partida' : 'motor-morre', 1, V); E.som = d.a ? 0.8 : 2; if (d.a) Eventos.emitir('barulho', V.x, V.z, F('gerador').barulho, 'gerador'); for (var i = 0; i < E.vivas.length; i++) if (E.vivas[i].id === 'holofote') iluminar(E.vivas[i]); }
   function abastecer(V) { var d = D(V), n = Math.min(tem('gasolina'), TANQUE - num(d.g, 0) - (d.q > 0 ? 1 : 0)); if (n > 0 && Inventario.remover('gasolina', n)) { d.g = num(d.g, 0) + n; som('despejar', 0.9, V); } }
   function trocarLuz(V) { var d = D(V); d.d = d.d ? 0 : 1; iluminar(V); }
   function rearmar(V) { if (tem('madeira') < 2) { Hud.aviso(tx('faltaTabua'), 2.4); return; } Inventario.remover('madeira', 2); D(V).usos = F(V.id).usos; som('martelo', 0.9, V, 'ferramenta'); Eventos.emitir('barulho', V.x, V.z, 15, 'martelo'); mudou(V.p); }
@@ -320,12 +320,16 @@ var Estruturas = (function () {
     S.olho.set(V.x + V.s * 1.62 + V.c * 0.42, V.y + 1.85, V.z + V.c * 1.62 - V.s * 0.42); S.mira.set(V.x - V.s * 0.9 - V.c * 0.2, V.y + 0.55, V.z - V.c * 0.9 + V.s * 0.2);
     Entrada.soltarTudo(); Inventario.cancelarUso(); Jogador.pos.set(S.lado.x, S.lado.y, S.lado.z); Sobrevivencia.dormindo = true; Jogador.entregar(dono); Jogador.boneco.saltar(0); dono.corpo(); dono.camera(); mostrarTela(); som('dormir', 0.9, null, 'largar'); return '';
   }
-  /** Um lugar livre em pé junto da cama: o lado da vela, o outro, os pés. */
+  /** Um lugar livre em pé junto da cama, no mesmo piso e debaixo do mesmo teto: o lado da vela, o outro, os pés. */
+  var LADOS = [[0.95, 0.2], [0.85, 1.2], [-0.95, 0.2], [-0.85, 1.2], [0.95, -0.9], [-0.95, -0.9], [0, 1.6], [0, -2.1]];
   function aoLado(V, o) {
-    var L = [[0.95, 0.2], [0.8, 1.2], [-1.05, 0.2], [0, 1.6], [0, -2.1]], i, x, z, y;
-    for (i = 0; i < L.length; i++) { x = V.x + L[i][0] * V.c + L[i][1] * V.s; z = V.z - L[i][0] * V.s + L[i][1] * V.c; if (Colisao.livre(x, z, 0.3)) break; }
-    if (i === L.length) { x = V.x + 0.95 * V.c; z = V.z - 0.95 * V.s; }
-    y = Colisao.pisoEm(x, z, V.y + 0.6); o.x = x; o.z = z; o.y = y > V.y - 0.8 ? y : V.y; o.rumo = Math.atan2(V.x - x, V.z - z) + Math.PI;
+    var i, r, x, z, y, achou = false;
+    for (r = 0.3; r > 0.15 && !achou; r -= 0.1) for (i = 0; i < LADOS.length && !achou; i++) {
+      x = V.x + LADOS[i][0] * V.c + LADOS[i][1] * V.s; z = V.z - LADOS[i][0] * V.s + LADOS[i][1] * V.c; y = Colisao.pisoEm(x, z, V.y + 0.6);
+      achou = Math.abs(y - V.y) < 0.25 && Colisao.livre(x, z, r, V.y) && coberto(x, V.y + 1, z);
+    }
+    if (!achou) { x = V.x; z = V.z; y = V.y; }           // cercada de móveis: levanta em cima dela mesma, nunca do lado de fora
+    o.x = x; o.z = z; o.y = y; o.rumo = Math.atan2(V.x - x, V.z - z) + Math.PI;
   }
   function dormirUmPouco(dt) {
     S.t += dt; pintarTela();
@@ -337,7 +341,7 @@ var Estruturas = (function () {
     else if (typeof Afogados !== 'undefined' && Afogados.perto(S.V.x, S.V.z, 3) > 0) acordar('barulho');
   }
   function acordar(motivo) {
-    if (!S.V) return false; var m = T[motivo] && motivo !== 'levantar' ? motivo : 'barulho', L = S.lado; som(m === 'acordou' ? 'acordar' : 'cancelar', 0.8);
+    if (!S.V) return false; var m = T[motivo] && motivo !== 'levantar' ? motivo : 'barulho', L = S.lado; som(m === 'acordou' ? 'dormir' : 'cancelar', 0.6);
     S.V = null; Sobrevivencia.dormindo = false; Jogador.receber(L.x, L.z, L.rumo, L.y, S.yaw, S.cam); sumirTela(); Hud.aviso(tx(m), 3.5);
     E.passo = 0; Eventos.emitir('acordou', S.horas, 0, 0, m); if (Jogo.gravarAoSair) Jogo.gravarAoSair(); return true;
   }

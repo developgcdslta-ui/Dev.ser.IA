@@ -205,6 +205,8 @@ if (vale('horda')) {
   conferir(horda.passo === 0 && horda.fuzil === 'aviso' && !horda.rodovia, 'barulho demais chama a horda na Vila; passo não conta, e na rodovia não vem', horda);
   conferir(horda.total === 12 && horda.levas.length === 3 && horda.ativa === 'ativa' && horda.fim === '' && horda.pausa > 590 && !horda.logo, '12 no capítulo 2, em 3 levas; acaba com todos no chão e a próxima demora 10 min', horda);
   conferir(horda.chuva > 10 && horda.semSorte < 0, 'a chuva traz uma horda em 60% das vezes', horda);
+  const cedo = await pg(() => { const K = window.K; K.A.zerar(); K.A.sorte(0); K.P.clima.fixar(undefined, 0); K.t.relogio(2, 12); K.andar(1); K.P.clima.fixar(undefined, 0.6); const q = K.andar(70, () => K.A.estado().horda !== ''); K.P.clima.fixar(undefined, 0); K.A.zerar(); return q; });
+  conferir(cedo < 0, 'nos dois primeiros dias a chuva não traz horda', cedo);
 }
 
 if (vale('noite')) {

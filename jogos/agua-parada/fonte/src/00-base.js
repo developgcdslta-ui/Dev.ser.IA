@@ -42,7 +42,7 @@ var TXT = {
     morteAcorda: 'Você acorda no dia {n}, junto ao comboio.', nadaPerdido: 'Nada se perdeu.', acordar: 'Acordar',
     causas: {
       andarilho: 'Pego por um andarilho', corredor: 'Alcançado por um corredor', inchado: 'Sufocado por um inchado', blindado: 'Derrubado por um blindado',
-      sirene: 'Cercado', queda: 'Queda', fome: 'Fome', sede: 'Sede', chuva: 'Chuva contaminada', sangramento: 'Um ferimento sem atadura', enjoo: 'Água suja', desconhecida: 'O vale',
+      sirene: 'Cercado', queda: 'Queda', fome: 'Fome', sede: 'Sede', chuva: 'Chuva contaminada', sangramento: 'Um ferimento sem atadura', arame: 'Preso no arame farpado', espinhos: 'A própria armadilha', enjoo: 'Água suja', desconhecida: 'O vale',
     },
     norte: ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'],
     dicas: ['Agachado você faz menos barulho.', 'Tiro chama quem está longe.', 'Sem fôlego não dá para fugir. Guarde um pouco.', 'Eles perdem o rastro se você sumir de vista.', 'Água suja mata a sede. Depois cobra.', 'Vasculhar faz barulho. Olhe em volta antes.', 'Abaixo da metade de fome ou sede, a vida não volta.'],
@@ -98,7 +98,7 @@ var TXT = {
     objFezVasculhar: 'It all belonged to someone. Now it helps', objFezComer: 'Better. Now, the village', perdeuMochila: 'Your backpack is where you fell.',
     morteTitulo: 'You went under', causa: 'Cause', diasVivos: 'Days alive', recorde: 'Best', novoRecorde: 'new best',
     morteAcorda: 'You wake up on day {n}, next to the convoy.', nadaPerdido: 'Nothing was lost.', acordar: 'Wake up',
-    causas: { andarilho: 'Caught by a walker', corredor: 'Run down by a runner', inchado: 'Smothered by a bloated one', blindado: 'Beaten by an armored one', sirene: 'Surrounded', queda: 'A fall', fome: 'Hunger', sede: 'Thirst', chuva: 'Tainted rain', sangramento: 'An untreated wound', enjoo: 'Dirty water', desconhecida: 'The valley' },
+    causas: { andarilho: 'Caught by a walker', corredor: 'Run down by a runner', inchado: 'Smothered by a bloated one', blindado: 'Beaten by an armored one', sirene: 'Surrounded', queda: 'A fall', fome: 'Hunger', sede: 'Thirst', chuva: 'Tainted rain', sangramento: 'An untreated wound', arame: 'Caught in barbed wire', espinhos: 'Your own trap', enjoo: 'Dirty water', desconhecida: 'The valley' },
     norte: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
     dicas: ['Crouching makes less noise.', 'Gunshots call the ones far away.', 'Out of breath you cannot run away. Save some.', 'They lose your trail if you drop out of sight.', 'Dirty water quenches you. Then it collects.', 'Searching makes noise. Look around first.', 'Below half food or water, health does not return.'],
     ajudaPaginas: [
@@ -151,7 +151,7 @@ var TXT = {
     objFezVasculhar: 'Todo era de alguien. Ahora sirve', objFezComer: 'Mejor así. Ahora, la Vila', perdeuMochila: 'Tu mochila quedó donde caíste.',
     morteTitulo: 'Te hundiste', causa: 'Causa', diasVivos: 'Días vivo', recorde: 'Récord', novoRecorde: 'nuevo récord',
     morteAcorda: 'Despiertas el día {n}, junto al convoy.', nadaPerdido: 'No se perdió nada.', acordar: 'Despertar',
-    causas: { andarilho: 'Atrapado por un andante', corredor: 'Alcanzado por un corredor', inchado: 'Asfixiado por un hinchado', blindado: 'Derribado por un blindado', sirene: 'Rodeado', queda: 'Caída', fome: 'Hambre', sede: 'Sed', chuva: 'Lluvia contaminada', sangramento: 'Una herida sin venda', enjoo: 'Agua sucia', desconhecida: 'El valle' },
+    causas: { andarilho: 'Atrapado por un andante', corredor: 'Alcanzado por un corredor', inchado: 'Asfixiado por un hinchado', blindado: 'Derribado por un blindado', sirene: 'Rodeado', queda: 'Caída', fome: 'Hambre', sede: 'Sed', chuva: 'Lluvia contaminada', sangramento: 'Una herida sin venda', arame: 'Atrapado en el alambre de púas', espinhos: 'Tu propia trampa', enjoo: 'Agua sucia', desconhecida: 'El valle' },
     norte: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'],
     dicas: ['Agachado haces menos ruido.', 'Un disparo llama a los que están lejos.', 'Sin aliento no puedes huir. Guarda un poco.', 'Pierden tu rastro si desapareces de su vista.', 'El agua sucia quita la sed. Después cobra.', 'Registrar hace ruido. Mira alrededor antes.', 'Con menos de la mitad de hambre o sed, la vida no vuelve.'],
     ajudaPaginas: [

@@ -16,6 +16,7 @@ var Ataque = (function () {
   };
   var TX = TEXTOS[IDIOMA] || TEXTOS['pt-BR'];
   var PECAS_MIN = 10, AVISO = 30, ENTRE_ONDAS = 40, ONDAS = 3, MARGEM = 8, SAIU = 45, DURA_MAX = 360;
+  var DIA_HORDA = 3;                                       // antes disso quem começa ainda não tem com que se defender
   var H_AVISO = 20, H_ENTRE = 14, H_DURA = 240, H_INTERVALO = 600, PRESSAO_MAX = 100;
   // por dificuldade: chance do ataque na chuva e na tempestade
   var CHANCE = { leve: [0.25, 0.5], normal: [0.5, 1], dura: [0.75, 1] };
@@ -163,7 +164,7 @@ var Ataque = (function () {
   function naBase() { return temBase() && Clima.noite && Base.loteEm(Jogador.pos.x, Jogador.pos.z) >= 0 && contarPecas(Base.loteEm(Jogador.pos.x, Jogador.pos.z)) >= PECAS_MIN; }
   function vigiarHorda() {
     var ch = chove(), p = Jogador.pos;
-    if (ch && !H.chuva) H.em = sorte() < (Clima.estado === 'tempestade' ? 1 : 0.6) ? 15 + sorte() * 45 : -1;
+    if (ch && !H.chuva) H.em = Clima.dia >= DIA_HORDA && sorte() < (Clima.estado === 'tempestade' ? 1 : 0.6) ? 15 + sorte() * 45 : -1;
     if (!ch) H.em = -1;
     H.chuva = ch;
     if (H.em >= 0 && (H.em -= 0.5) <= 0) { H.em = -1; if (podeHorda() && !naBase()) chamarHorda(); }
