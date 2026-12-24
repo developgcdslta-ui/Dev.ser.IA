@@ -778,7 +778,7 @@ var Mochila = (function () {
     if (x && Inventario.largar(x.id, n) > 0) anotar(t('mLargar') + ': ' + (n > 1 ? n + ' × ' : '') + nomeDe(x.id));
     preencher();
   }
-  function temDiario() { return typeof Historia !== 'undefined' && !!Historia && typeof Historia.abrirDiario === 'function'; }
+  function temDiario() { return typeof Historia !== 'undefined' && !!Historia && typeof Historia.abrirDiario === 'function' && Historia.ligada !== false; }
   function agir(m) {
     var x = selecionado();
     if (m === 'fechar' || m === 'deixar') { fechar(); return; }

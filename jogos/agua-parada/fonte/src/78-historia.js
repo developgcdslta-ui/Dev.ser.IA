@@ -17,7 +17,7 @@ var Historia = (function () {
       semPe: 'Emperrada. Um pé de cabra abre', trancada: 'Trancada', semChaveIgreja: 'Trancada. A Zilda deve ter a chave', semCracha: 'Só abre com crachá da CMC', frente: 'Trancada. Tem uma porta nos fundos', semChavePonte: 'Trancado. O posto policial fechou a ponte',
       cheia: 'Garrafas cheias: +{n}', bebeu: 'Água de antes. Você bebeu até passar', vaziaAcabou: 'A caixa secou', registro: 'Um registro fechado. Falta o outro', registros: 'A água parou. A praça está secando', portao: 'O portão da Ponte Velha está aberto',
       alarme: 'O alarme!', solte: 'Precisa ficar girando', feito: 'Feito', cabe: 'Sua mochila está cheia', continua: 'A garagem está vazia. A história do Tião continua numa próxima versão do jogo',
-      obra: 'Construa no terreno: 6 peças', cama: 'Faça uma cama debaixo de um telhado', quando: 'Quando der: ',
+      obra: 'construa no terreno (6 peças)', cama: 'faça uma cama debaixo de um telhado', quando: 'Quando der: ',
     },
     en: {
       ler: 'Read', pegar: 'Take', abrir: 'Open', vasculhar: 'Search', girar: 'Turn', encher: 'Fill', dormir: 'Sleep', capitulo: 'Chapter', seguir: 'Tap to continue', dia: 'Day', bilhetes: 'Notes', radio: 'Radio',
@@ -25,7 +25,7 @@ var Historia = (function () {
       semPe: 'Stuck. A crowbar would open it', trancada: 'Locked', semChaveIgreja: 'Locked. Zilda must have the key', semCracha: 'Opens only with a CMC badge', frente: 'Locked. There is a back door', semChavePonte: 'Locked. The police post closed the bridge',
       cheia: 'Bottles filled: +{n}', bebeu: 'Water from before. You drank your fill', vaziaAcabou: 'The tank ran dry', registro: 'One valve closed. One to go', registros: 'The water stopped. The square is drying', portao: 'The Old Bridge gate is open',
       alarme: 'The alarm!', solte: 'You have to keep turning', feito: 'Done', cabe: 'Your backpack is full', continua: 'The garage is empty. The story continues in a future version of the game',
-      obra: 'Build on the lot: 6 pieces', cama: 'Make a bed under a roof', quando: 'When you can: ',
+      obra: 'build on the lot (6 pieces)', cama: 'make a bed under a roof', quando: 'When you can: ',
     },
     es: {
       ler: 'Leer', pegar: 'Tomar', abrir: 'Abrir', vasculhar: 'Registrar', girar: 'Girar', encher: 'Llenar', dormir: 'Dormir', capitulo: 'Capítulo', seguir: 'Toca para seguir', dia: 'Día', bilhetes: 'Notas', radio: 'Radio',
@@ -33,7 +33,7 @@ var Historia = (function () {
       semPe: 'Atascada. Una palanca la abre', trancada: 'Cerrada', semChaveIgreja: 'Cerrada. Zilda debe de tener la llave', semCracha: 'Solo abre con credencial de la CMC', frente: 'Cerrada. Hay una puerta atrás', semChavePonte: 'Cerrado. El puesto policial cerró el puente',
       cheia: 'Botellas llenas: +{n}', bebeu: 'Agua de antes. Bebiste hasta saciarte', vaziaAcabou: 'El tanque se secó', registro: 'Una válvula cerrada. Falta la otra', registros: 'El agua se detuvo. La plaza se seca', portao: 'El portón del Puente Viejo está abierto',
       alarme: '¡La alarma!', solte: 'Hay que seguir girando', feito: 'Hecho', cabe: 'Tu mochila está llena', continua: 'El garaje está vacío. La historia sigue en una próxima versión del juego',
-      obra: 'Construye en el terreno: 6 piezas', cama: 'Haz una cama bajo techo', quando: 'Cuando puedas: ',
+      obra: 'construye en el terreno (6 piezas)', cama: 'haz una cama bajo techo', quando: 'Cuando puedas: ',
     },
   };
   var T = TEXTOS[IDIOMA] || TEXTOS['pt-BR'];

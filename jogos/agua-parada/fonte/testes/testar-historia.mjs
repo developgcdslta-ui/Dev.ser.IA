@@ -112,7 +112,8 @@ if (!SO || SO === 3) {
   r = await virar(3); conferir(r.depois === 'jogando' && (await E()).c === 4, 'o capítulo 3 fecha e o próximo objetivo aponta para o sul', [r, await objetivo()]);
 
   console.log('\n[Diário, saves e quem já jogava]');
-  await pg(() => { H.calar(); W.afogados.limpar(); }); await pg(() => document.querySelector('.t-mochila,[data-acao="mochila"]') && W.historia.diario()); await T(0.1); await esperar(400); r = { e: await estado(), d: await pg(() => { const d = document.getElementById('diario'); return d ? d.textContent.length : 0; }) }; await foto('diario');
+  await pg(() => { H.calar(); W.afogados.limpar(); }); 
+  await pagina.keyboard.press('Tab'); await jogo.estado(['mochila'], 2500); await esperar(300); const bt = await pagina.locator('#mochila .m-diario').boundingBox(); if (bt) await pagina.mouse.click(bt.x + bt.width / 2, bt.y + bt.height / 2); conferir(!!bt && bt.height >= 40, 'o botão Diário está na mochila', bt); await esperar(500); r = { e: await estado(), d: await pg(() => { const d = document.getElementById('diario'); return d ? d.textContent.length : 0; }) }; await foto('diario');
   conferir(r.e === 'mochila' && r.d > 200, 'o diário abre com objetivos, bilhetes e rádio', r); await esperar(600); await jogo.botao('b'); await esperar(200); conferir(await estado() === 'jogando', 'e fecha no B');
   const antes = await E(); await pg(() => { window.PulsyGame.saveSession(); window.PulsyGame.resumeSession(); }); await jogo.estado(['aguardando'], 3000); await jogo.botao('a'); await jogo.estado(['jogando'], 3000); await T(1); const depois = await E();
   conferir(depois.c === antes.c && antes.f.every((k) => depois.f.includes(k)) && antes.b.length === depois.b.length, 'capítulo, fatos e bilhetes voltam do save', { antes: antes.f.length, depois: depois.f.length, c: depois.c });
