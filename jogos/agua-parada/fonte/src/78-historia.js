@@ -163,8 +163,9 @@ var Historia = (function () {
       dx = L.x - x; dz = L.z - z; d = dx * dx + dz * dz; if (d > 12 || !serve(id)) continue;
       D = COISAS[id]; d = Math.sqrt(d); if (d > (D && D.alcance || ALCANCE) || L.y - y > 2.1 || L.y - y < -1) continue;
       if (d > 0.6 && (dx * fx + dz * fz) / d < 0.35) continue;
-      nota = d + (d > 0.6 ? 1 - (dx * fx + dz * fz) / d : 0) + (feita(id) ? 1.2 : -0.35);     // o que ainda não se viu ganha do já lido e do móvel ao lado
-      if (nota < melhor) { melhor = nota; O.id = id; O.alvo = L; O.rotulo = T[D ? D.rot : 'ler']; O.que = D && D.da && !D.dura ? 'ponto' : D && D.rot === 'dormir' ? '' : 'movel'; O.dist = Math.max(0, nota); }
+      if (typeof Construcoes !== 'undefined' && Construcoes.dentro(L.x, L.y + 0.4, L.z) && !Construcoes.dentro(x, y + 1, z)) continue;     // pela parede não
+      nota = d + (d > 0.6 ? 1 - (dx * fx + dz * fz) / d : 0) + (feita(id) || (D && D.repete) ? 1.2 : -0.35);     // o que ainda não se viu ganha do já lido e (com a distância encurtada) do móvel ao lado
+      if (nota < melhor) { melhor = nota; O.id = id; O.alvo = L; O.rotulo = T[D ? D.rot : 'ler']; O.que = D && D.da && !D.dura ? 'ponto' : D && D.rot === 'dormir' ? '' : 'movel'; O.dist = Math.max(0, feita(id) || (D && D.repete) ? nota : nota * 0.4); }
     }
     return O.rotulo ? O : null;
   }

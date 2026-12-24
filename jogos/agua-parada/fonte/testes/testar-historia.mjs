@@ -24,7 +24,7 @@ const preparar = () => pg(() => {
     let L = H.lugar(id); if (!L) return 'sem lugar'; levar(L.x, L.z); L = H.lugar(id); if (!L || !L.pronto) return 'não ficou pronta';
     for (const r of [1.1, 0.8, 1.4, 1.7, 2.4, 3]) for (let k = 0; k < 16; k++) {
       const a = L.giro + k * Math.PI / 8 * (k % 2 ? 1 : -1), x = L.x + Math.sin(a) * r, z = L.z + Math.cos(a) * r, rumo = Math.atan2(-(L.x - x), -(L.z - z));
-      for (const dy of [0.05, -0.8, -1.3]) { if (!W.jogador.porEm(x, L.y + dy, z, rumo)) continue; t.olharPara(rumo, 0.12); t.avancar(0.1); const o = H.oferta(); if (o && o.id === id) return o.rotulo; }
+      for (const py of [W.colisao.pisoEm(x, z, L.y - 0.7), L.y + 0.05, L.y - 0.8, L.y - 1.3]) { if (!W.jogador.porEm(x, py, z, rumo) || py - W.colisao.pisoEm(x, z, py + 0.3) > 0.5) continue; W.cenas.por(x + 9, z, 0); t.avancar(0.02); if (!W.jogador.porEm(x, py, z, rumo)) continue;   /* salto longo não conta como queda */ t.olharPara(rumo, 0.12); t.avancar(0.1); const o = H.oferta(); if (o && o.id === id) return o.rotulo; }
     }
     return 'fora do alcance';
   };
