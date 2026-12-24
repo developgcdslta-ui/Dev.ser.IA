@@ -63,7 +63,7 @@ var Historia = (function () {
     'peca-pneu': { rot: 'pegar', da: [['pneu', 1]] },
     macarico: { rot: 'pegar', da: [['macarico', 1]] },
     'armario-lab': { rot: 'abrir', faz: 'abrindo', dura: 1.6, da: [['antibiotico', 1], ['filtro-de-carvao', 1], ['kit-medico', 1], ['alcool', 2]], ouve: 8, som: 'porta-metal' },
-    'portao-tunel': { rot: 'cortar', faz: 'cortando', dura: 90, pede: 'macarico', sem: 'semMacarico', pode: temGas, guarda: true, usar: abrirTunel, ouve: 70, origem: 'macarico', somVai: 'macarico-corta', icone: 'macarico', cada: 0.9, alcance: 1.6 },
+    'portao-tunel': { rot: 'cortar', faz: 'cortando', dura: 90, pede: 'macarico', sem: 'semMacarico', pode: temGas, guarda: true, usar: abrirTunel, ouve: 70, origem: 'macarico', somVai: 'macarico-corta', icone: 'macarico', cada: 0.9, alcance: 1.6, frente: true },
   };
   // O corte do portão do túnel: as levas de Afogados que o barulho chama, e quanto ele aguenta parado antes de esfriar até o último terço.
   var LEVAS = [15, 45, 75], LEVA = [6, 7, 7], ESPERA_CORTE = 8, TERCO = 30, GAS_PERTO = 7;
@@ -163,6 +163,7 @@ var Historia = (function () {
       dx = L.x - x; dz = L.z - z; d = dx * dx + dz * dz; if (d > 12 || !serve(id)) continue;
       D = COISAS[id]; d = Math.sqrt(d); if (d > (D && D.alcance || ALCANCE) || L.y - y > 2.1 || L.y - y < -1) continue;
       if (d > 0.6 && (dx * fx + dz * fz) / d < 0.35) continue;
+      if (D && D.frente && dx * Math.sin(L.giro) + dz * Math.cos(L.giro) < 0.15) continue;      // só pelo lado de fora
       if (typeof Construcoes !== 'undefined' && Construcoes.dentro(L.x, L.y + 0.4, L.z) && !Construcoes.dentro(x, y + 1, z)) continue;     // pela parede não
       nota = d + (d > 0.6 ? 1 - (dx * fx + dz * fz) / d : 0) + (feita(id) || (D && D.repete) ? 1.2 : -0.35);     // o que ainda não se viu ganha do já lido e (com a distância encurtada) do móvel ao lado
       if (nota < melhor) { melhor = nota; O.id = id; O.alvo = L; O.rotulo = T[D ? D.rot : 'ler']; O.que = D && D.da && !D.dura ? 'ponto' : D && D.rot === 'dormir' ? '' : 'movel'; O.dist = Math.max(0, feita(id) || (D && D.repete) ? nota : nota * 0.4); }

@@ -227,7 +227,8 @@ var Construcoes = (function () {
   };
   ARQ.casa = ARQ['casa-terrea'];
   // Cena da história num prédio só (79-malhas-historia.js), sem mexer nos irmãos do mesmo arquétipo:
-  // { dentro(lista de móveis) → lista, fora: [id, lx, y, lz, quartos, variação], presas: { nº da porta: 1 } }.
+  // { dentro(lista de móveis) → lista, fora: [id, lx, y, lz, quartos, variação], presas: { nº da porta: 1 },
+  //   arq: 'arquétipo no lugar do que o mapa diz' (a mesma medida) }.
   // Porta presa nunca abre nem se oferece. Móvel novo vai sempre para o fim da lista: a ordem é chave de save.
   var CENARIOS = Object.create(null), SEM_CENA = {};
   function arrumar(id, op) { CENARIOS[id] = op; }
@@ -254,6 +255,7 @@ var Construcoes = (function () {
   // ── a lista de prédios do mapa ─────────────────────────────────────────────────────────────
   function chave(cx, cz) { return (cx + 512) * 1024 + cz + 512; }
   function novo(id, arq, x, z, rumo, giro, cor, saque, usa) {
+    if (CENARIOS[id] && CENARIOS[id].arq) arq = CENARIOS[id].arq;
     var A = ARQ[arq];
     if (!A) return;
     var r = -(rumo || 0) * Math.PI / 2 + (giro || 0) * Math.PI / 180;
@@ -282,7 +284,7 @@ var Construcoes = (function () {
   /** Retângulos que Estradas precisa nivelar, um por prédio. */
   function patamares(m) {
     listar(m);
-    var l = B.lista.map(function (p) { return { x: p.x, z: p.z, hx: p.hx + 0.3, hz: p.hz + 0.3, rumo: p.rumo, arq: p.arq, solto: p.urbano && !p.casca && !p.A.colado }; }), Q = m.chao || [];
+    var l = B.lista.map(function (p) { return { x: p.x, z: p.z, hx: p.hx + 0.3, hz: p.hz + 0.3, rumo: p.rumo, arq: p.A.familia || p.arq, solto: p.urbano && !p.casca && !p.A.colado }; }), Q = m.chao || [];
     // galpões iguais lado a lado (a usina) são um prédio só: um nível para todos
     for (var a = 0; a < l.length; a++) for (var b = a + 1; l[a].solto && b < l.length; b++) if (l[b].arq === l[a].arq && l[b].rumo === l[a].rumo && Math.abs(l[a].rumo % Math.PI) < 1e-6 && Math.abs(l[a].z - l[b].z) < 0.1 && Math.abs(l[a].x - l[b].x) < l[a].hx + l[b].hx + 0.1) { var x0 = Math.min(l[a].x - l[a].hx, l[b].x - l[b].hx), x1 = Math.max(l[a].x + l[a].hx, l[b].x + l[b].hx); l[a].x = (x0 + x1) / 2; l[a].hx = (x1 - x0) / 2; l.splice(b, 1); b = a; }
     for (var i = 0; i < Q.length; i++) if (Q[i][5] === 1) l.push({ x: Q[i][0], z: Q[i][1], hx: Q[i][2], hz: Q[i][3], rumo: Q[i][4] * Math.PI / 180 });
@@ -519,6 +521,7 @@ var Construcoes = (function () {
   // mancha de sol no piso e a sobra; cantos e teto escurecem. Sai como cor de vértice (Cenario.copiar).
   function iluminar(p) {
     if (p.luz) return p.luz;
+    if (p.A.hall) return (p.luz = breu(p));
     var A = p.A, nx = A.nx, nz = A.nz, d = Palco.direcaoSol, solX = d.x * p.c - d.z * p.s, solZ = d.x * p.s + d.z * p.c, solY = d.y, alto = ANDAR * (A.pe || 1), P = [], a, i, j, k;
     for (a = 0; a < A.plantas.length; a++) {
       var pl = A.plantas[a], sala = new Int8Array(nx * nz).fill(-1), S = [], fila = [];
@@ -575,6 +578,29 @@ var Construcoes = (function () {
     L.ox = (A.ox || 0) - p.hx; L.oz = (A.oz || 0) - p.hz;
     return (p.luz = L);
   }
+  // Galpão às escuras (A.hall): vários módulos em fila são um salão só, com as mesmas luzes para todos, senão a emenda
+  // apareceria no piso. hall = { u0: onde este módulo começa no salão, U: comprimento, V: fundo, alto, amb: [r, g, b],
+  // F: [[u, y, v, alcance, r, g, b, nu, ny, nv], ...] } (nu, ny, nv = para onde o foco olha; sem eles, para todo lado).
+  function breu(p) {
+    var A = p.A, H = A.hall, F = H.F, L = { r: 1, g: 1, b: 1, andares: [{ sala: new Int8Array(A.nx * A.nz), S: [{ x0: 0, x1: A.nx * 2, z0: 0, z1: A.nz * 2, area: 1, amb: 0.2, j: [], viz: [] }] }], alto: H.alto, solX: 0, solY: 1, solZ: 0, ox: -p.hx, oz: -p.hz };
+    L.salaEm = function () { return 0; };
+    L.em = function (X, Y, Z, NX, NY, NZ) {
+      var ex = X - p.x, ez = Z - p.z, u = ex * p.c - ez * p.s + p.hx + H.u0, v = ex * p.s + ez * p.c + p.hz, y = Y - p.y, au = NX * p.c - NZ * p.s, av = NX * p.s + NZ * p.c, ao = 1, h, i;
+      var r = H.amb[0], g = H.amb[1], b = H.amb[2];
+      for (i = 0; i < F.length; i++) {
+        var f = F[i], du = f[0] - u, dy = f[1] - y, dv = f[2] - v, d2 = du * du + dy * dy + dv * dv, k = 1 - d2 / (f[3] * f[3]); if (k <= 0) continue;
+        var d = Math.sqrt(d2) || 1, cs = 0.3 + 0.7 * (du * au + dy * NY + dv * av) / d; if (cs <= 0) continue;
+        if (f.length > 7) { var cj = -(du * f[7] + dy * f[8] + dv * f[9]) / d; cs *= cj < 0 ? 0.06 : 0.1 + 0.9 * cj; }
+        k = k * k * cs / (0.35 + d2 * 0.055); r += f[4] * k; g += f[5] * k; b += f[6] * k;
+      }
+      if (au < 0.6 && au > -0.6) { h = Math.min(u, H.U - u); if (h < 1.2) ao *= 0.6 + 0.33 * (h < 0 ? 0 : h); } if (av < 0.6 && av > -0.6) { h = Math.min(v, H.V - v); if (h < 1.2) ao *= 0.6 + 0.33 * (h < 0 ? 0 : h); }
+      if (NY < 0.6) { h = y; if (h < 1) ao *= 0.72 + 0.28 * (h < 0 ? 0 : h); }
+      L.r = Math.min(1.7, r) * ao; L.g = Math.min(1.6, g) * ao; L.b = Math.min(1.5, b) * ao;
+    };
+    return L;
+  }
+  /** Quanto o lugar é escuro mesmo de dia, de 0 a 1 (galpão às escuras). É o que faz a lanterna acender de dia. */
+  function escuridao(x, y, z) { var p = predioEm(x, y, z); return p && !p.debaixo && p.p.A.hall ? p.p.A.hall.breu : 0; }
   /** Quanto da luz de fora chega em (x, y, z), de 0 a 1: 1 ao ar livre; dentro de casa, conforme a janela. */
   function luzEm(x, y, z) {
     var p = predioEm(x, y, z);
@@ -919,7 +945,7 @@ var Construcoes = (function () {
     var presa = !!((CENARIOS[p.id] || SEM_CENA).presas || SEM_CENA)[p.nPortas], id = p.id + ':' + p.nPortas++;
     // aberta de saída: a primeira casa convida a entrar; nas outras, uma parte ficou aberta na fuga
     var ab = p.id === 'casa-do-sitio' && id === 'casa-do-sitio:0' ? 1 : (s < (fora ? 0.22 : 0.45) ? 1 : 0), de = B.trocadas[id];
-    var q = { id: id, x: x + Math.cos(rumo) * w / 2, y: y, z: z - Math.sin(rumo) * w / 2, hx: x, hz: z, rumo: rumo, larg: w, aberta: false, padrao: !!ab, sentido: s * 97 % 1 < 0.5 ? 1 : -1, ang: 0, alvo: 0, forma: 0, tom: (fora ? 0.75 : 0.3) + (s * 31 % 1) * (fora ? 0.35 : 0.1), fria: fora ? 1 : 1.35, d2: 0, viva: true, vez: n, casa: p, fora: fora };
+    var q = { id: id, x: x + Math.cos(rumo) * w / 2, y: y, z: z - Math.sin(rumo) * w / 2, hx: x, hz: z, rumo: rumo, larg: w, aberta: false, padrao: !!ab, sentido: s * 97 % 1 < 0.5 ? 1 : -1, ang: 0, alvo: 0, forma: 0, tom: (p.A.hall ? 0.12 : fora ? 0.75 : 0.3) + (s * 31 % 1) * (fora ? 0.35 : 0.1), fria: fora ? 1 : 1.35, d2: 0, viva: true, vez: n, casa: p, fora: fora };
     if (de !== undefined) { ab = de ? 1 : 0; if (de) q.sentido = de; }
     q.presa = presa; if (presa || B.trancas[id]) ab = 0;
     q.aberta = !!ab; q.ang = q.alvo = ab ? ABRE * q.sentido : 0;
@@ -1089,7 +1115,7 @@ var Construcoes = (function () {
   function aquecer(lista) {
     if (!B.lista) listar(Estradas.mapa());
     var feitos = Object.create(null);
-    for (var i = 0; i < B.lista.length; i++) { var p = B.lista[i]; if (p.casca) continue; var k = p.arq + '|' + (p.A.paleta ? 0 : p.cor) + '|' + (p.urbano ? p.uso + (p.A.casca ? p.feitio % 6 : '') : p.id); if (!feitos[k]) { feitos[k] = true; if (lista) lista.push(ensaiar.bind(null, p)); else ensaiar(p); } }
+    for (var i = 0; i < B.lista.length; i++) { var p = B.lista[i]; if (p.casca) continue; var k = p.arq + '|' + (p.A.paleta ? 0 : p.cor) + '|' + (p.urbano ? p.uso + (p.A.casca ? p.feitio % 6 : '') + (CENARIOS[p.id] ? p.id : '') : p.id); if (!feitos[k]) { feitos[k] = true; if (lista) lista.push(ensaiar.bind(null, p)); else ensaiar(p); } }
   }
 
   /** Resumo da casa do sítio (ou do prédio `id`) para os testes. */
@@ -1169,8 +1195,8 @@ var Construcoes = (function () {
     registrar: registrar, uso: uso, passosDe: passosDe, fecharCaixa: fechar1, reboco: function (i) { return REBOCO[i % REBOCO.length]; },
     movel: movel, arrumar: arrumar, moveisEm: moveisEm,
     // para 73-predios-urbanos.js: as mesmas ferramentas da montagem da Vila
-    oficina: { arestaX: arestaX, arestaZ: arestaZ, acaso: acaso, tampada: tampada, rolo: rolo, manchas: manchasDeSol, bloco: bloco, toldo: toldo, tanque: tanque, pecas: function () { return B.pecas; }, tons: REBOCO, inclinado: inclinado, letreiroDe: letreiroDe, espalhar: espalhar },
-    recipientePerto: recipientePerto, recipientes: function () { return Cenario.recipientes; }, marcarVasculhado: Cenario.marcar, luzEm: luzEm, predios: function () { if (!B.lista) listar(Estradas.mapa()); return B.lista; }, letreiroDe: letreiroDe, piso: piso,
+    oficina: { arestaX: arestaX, arestaZ: arestaZ, acaso: acaso, tampada: tampada, rolo: rolo, manchas: manchasDeSol, bloco: bloco, toldo: toldo, tanque: tanque, pecas: function () { return B.pecas; }, tons: REBOCO, inclinado: inclinado, letreiroDe: letreiroDe, espalhar: espalhar, arquetipo: function (id) { return ARQ[id]; } },
+    recipientePerto: recipientePerto, recipientes: function () { return Cenario.recipientes; }, marcarVasculhado: Cenario.marcar, luzEm: luzEm, escuridao: escuridao, predios: function () { if (!B.lista) listar(Estradas.mapa()); return B.lista; }, letreiroDe: letreiroDe, piso: piso,
     aquecer: aquecer, vultos: vultos, patamares: patamares, sombras: sombras, ocupa: ocupa, dentro: dentro, portaPerto: portaPerto, usarPorta: usarPorta, trancar: trancar, diagnostico: diagnostico,
     get portas() { return B.portas.length; },
   };

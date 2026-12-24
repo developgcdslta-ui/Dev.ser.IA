@@ -70,7 +70,7 @@ var Clima = (function () {
   function claridade(v, i) { return (v[3 + i] + v[6 + i]) * 0.5 + v[i] * 0.3; }
 
   var E = {
-    chuva: 0, fechado: 0, molhado: 0, estado: 'limpo', falta: 0, escuro: 0, fase: 'tarde', dentro: 0, exposto: false, lanterna: 0, temLanterna: false,
+    chuva: 0, fechado: 0, molhado: 0, estado: 'limpo', falta: 0, escuro: 0, breu: 0, fase: 'tarde', dentro: 0, exposto: false, lanterna: 0, temLanterna: false,
     plano: [null, null], marcada: null, segura: false, planoDia: -1, seco: -1, forcado: -1, preso: -1, horaDita: -1, faseDita: '', estadoDito: '', chuvaDita: -1, anunciar: true, sujo: true,
     lento: 0, raio: 0, raioT: 9, proxRaio: 6, trovaoEm: -1, trovaoForca: 0, trovaoLonge: false, somEm: 0, avisouDia: -1, ultima: -1,
   };
@@ -355,7 +355,7 @@ var Clima = (function () {
   // ── lanterna ───────────────────────────────────────────────────────────────────────────────
   var mO = new THREE.Vector3(), mD = new THREE.Vector3(), mL = new THREE.Vector3(0, 0, -1);
   function acender(dt) {
-    var quer = Math.max(E.escuro, E.dentro * Math.max(E.escuro, E.fechado * 0.4)) > 0.42 && !(typeof Sobrevivencia !== 'undefined' && Sobrevivencia.morto);
+    var quer = Math.max(E.escuro, E.breu, E.dentro * Math.max(E.escuro, E.fechado * 0.4)) > 0.42 && !(typeof Sobrevivencia !== 'undefined' && Sobrevivencia.morto);
     E.lanterna += ((quer ? 1 : 0) - E.lanterna) * suave(7, dt);
   }
   function andarLanterna(cam, dt) {
@@ -366,8 +366,8 @@ var Clima = (function () {
     if (dt > 0) mL.lerp(mD, Math.min(1, dt * 13)).normalize(); else mL.copy(mD);                 // a mão chega um tico depois do olhar
     if (E.temLanterna) { // no peito, do lado da mão esquerda
       if (Jogador.cam === 1) mO.set(cam.x + Math.cos(y) * -0.22, cam.y - 0.22, cam.z + Math.sin(y) * 0.22); else mO.set(p.x + mD.x * 0.45 - Math.cos(y) * 0.2, p.y + 1.35, p.z + mD.z * 0.45 + Math.sin(y) * 0.2);
-      cl[8] = mO.x; cl[9] = mO.y; cl[10] = mO.z; cl[11] = E.lanterna; cl[12] = mL.x; cl[13] = mL.y + 0.02; cl[14] = mL.z; cl[15] = 0.8;
-    } else { cl[8] = p.x; cl[9] = p.y + 1.9; cl[10] = p.z; cl[11] = E.lanterna * 0.62 * Math.max(E.escuro, E.dentro); cl[15] = -2; }
+      cl[8] = mO.x; cl[9] = mO.y; cl[10] = mO.z; cl[11] = E.lanterna * (1 + 0.9 * E.breu); cl[12] = mL.x; cl[13] = mL.y + 0.02; cl[14] = mL.z; cl[15] = 0.8;
+    } else { cl[8] = p.x; cl[9] = p.y + 1.9; cl[10] = p.z; cl[11] = E.lanterna * (0.62 + 0.9 * E.breu) * Math.max(E.escuro, E.dentro); cl[15] = -2; }
   }
 
   // ── chuva ──────────────────────────────────────────────────────────────────────────────────
@@ -496,6 +496,7 @@ var Clima = (function () {
       tempoEm(r.dia * 24 + r.hora, r.dia);
       E.escuro = escuroEm(r.hora); E.fase = faseEm(r.hora);
       E.debaixo = Construcoes.dentro(p.x, p.y + 1, p.z) || (typeof Estruturas !== 'undefined' && Estruturas.coberto(p.x, p.y + 1, p.z));
+      E.breu = E.debaixo && Construcoes.escuridao ? Construcoes.escuridao(p.x, p.y + 1, p.z) : 0;   // galpão às escuras: a lanterna acende de dia
       E.temLanterna = E.lanternaTeste !== undefined ? E.lanternaTeste : typeof Inventario !== 'undefined' && Inventario.conta('lanterna') > 0;
       E.exposto = E.chuva > 0.05 && !E.debaixo && !(typeof Inventario !== 'undefined' && Inventario.vestido('capa-de-chuva'));
       if (E.chuva > 0) casaPerto(p.x, p.z);
