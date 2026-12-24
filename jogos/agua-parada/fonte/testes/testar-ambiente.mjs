@@ -141,6 +141,15 @@ const erros = jogo.erros().filter((e) => !/Context (Lost|Restored)/i.test(e));
 conferir(erros.length === 0, 'nenhum erro no console', erros.slice(0, 5));
 await jogo.fechar();
 
+console.log('\n— Qualidade automática');
+const au = await abrir({ largura: 420, altura: 370 }); await au.comecar();
+const aq = await au.pg(() => {
+  const q = window.__PULSY_TEST__.autoQ, n = (k, ms, at) => { let r = ''; for (let i = 0; i < k; i++) r = q(ms, at); return r; }, o = {}; window.__aguaParada.teste.qualidade('alta');
+  o.boa = n(4, 16.7); o.uma = q(18.8); o.volta = q(16.8); o.cai = n(2, 18.8); o.cedo = n(14, 16.7); o.sobe = n(1, 16.7); o.cai2 = n(2, 25); o.ataque = n(60, 16.7, true); o.depois = n(1, 16.7, false); return o;
+});
+conferir(aq.uma === 'alta' && aq.volta === 'alta' && aq.cai === 'media' && aq.cedo === 'media' && aq.sobe === 'alta' && aq.cai2 === 'media' && aq.ataque === 'media' && aq.depois === 'alta', 'desce com 4 s abaixo de 54 qps, espera mais a cada descida e não sobe durante o ataque', aq);
+await au.fechar();
+
 console.log('\n— Qualidade baixa salva');
 const leve = await abrir({ largura: 420, altura: 370, prefs: { versao: 1, som: false, qualidade: 'baixa' } });
 await leve.comecar();

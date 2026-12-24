@@ -21,6 +21,7 @@ await pg(() => { window.requestAnimationFrame = () => 1; });
 
 const modo = await pg(() => {
   const P = window.__PULSY_TEST__, A = P.ataque, col = P.colisao, real = A.modulos();
+  const porCapitulo = A.capitulo; A.capitulo = (n) => porCapitulo(n || 2); A.capitulo(2);   // sem a história o jogo vale como o capítulo 6; aqui o padrão é o 2
   const K = window.K = { P, A, af: P.afogados, t: window.__aguaParada.teste, col, feridos: [], real: !!real.Base };
   K.lotes = [[-716, -684, 544, 576], [-384, -336, 314, 346], [360, 400, 20, 60], [576, 624, 676, 724]].map((r, i) => ({ i, x0: r[0], x1: r[1], z0: r[2], z1: r[3], y: 0 }));
   const VIDA = { 'parede-de-madeira': 250, 'parede-de-tijolo': 900, 'porta-de-madeira': 180, 'vao-de-madeira': 220, 'fundacao-de-madeira': 300, 'cerca-farpada': 220, 'cerca-de-arame': 200, 'armadilha-de-espinhos': 12, 'escada-de-madeira': 200, 'escada-de-mao': 100, 'piso-de-madeira': 200, cama: 100, bau: 150 };

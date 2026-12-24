@@ -51,7 +51,8 @@ for (let i = 0; i < 1200; i++) { forno = await pg(() => window.__PULSY_TEST__.so
 const nomes = await pg(() => window.__PULSY_TEST__.som.nomes());
 console.log(`    ${forno.prontos} sons, ${(forno.bytes / 1e6).toFixed(1)} MB, maior trecho na linha principal ${forno.maiorTrecho.toFixed(1)} ms`);
 conferir(!forno.faltam && !forno.falhas && forno.prontos === nomes.length, 'todos assaram, sem falha', forno);
-conferir(forno.bytes < 17e6, 'a memória dos buffers fica abaixo de 17 MB', forno.bytes);
+// varia 0,2 MB entre rodadas (o fim de cada som é aparado); subiu de 17 para 17,5 com o rádio e os papéis da 0.7.0
+conferir(forno.bytes < 17.5e6, 'a memória dos buffers fica abaixo de 17,5 MB', forno.bytes);
 const PEDIDOS = ['tiro-pistola', 'tiro-escopeta', 'tiro-fuzil', 'tiro-pistola-casa', 'tiro-escopeta-casa', 'tiro-fuzil-casa', 'explosao', 'golpe-ar', 'golpe-carne', 'golpe-metal', 'golpe-madeira', 'golpe-terra', 'impacto-terra', 'impacto-madeira', 'impacto-metal', 'acerto', 'acerto-cabeca', 'pente-sai', 'pente-entra', 'ferrolho', 'cartucho', 'vazio', 'trocar-arma', 'recarregar',
   'passo-asfalto', 'passo-terra', 'passo-capim', 'passo-madeira', 'passo-agua', 'afogado-gemido', 'afogado-alerta', 'afogado-ataque', 'afogado-ferido', 'afogado-passo', 'afogado-queda', 'sirene-grito', 'porta-abre', 'porta-fecha', 'respiracao', 'coracao', 'dano', 'morte',
   'mochila-abre', 'mochila-fecha', 'mochila-cheia', 'pegar', 'largar', 'vasculhar', 'comer', 'beber', 'curativo', 'cancelar', 'menu', 'confirmar', 'pulo', 'pouso'];

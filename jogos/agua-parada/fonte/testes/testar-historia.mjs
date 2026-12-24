@@ -54,7 +54,8 @@ if (SO < 2) {
   console.log('\n[Capítulo 1 · O Comboio]');
   let r = await pg(() => ({ ab: document.getElementById('abertura').textContent, on: document.getElementById('abertura').className, armas: W.armas.estado() }));
   conferir(/Capítulo 1/.test(r.ab) && /on/.test(r.on), 'o nome do capítulo abre a partida', r.ab); conferir(await conta('pistola') === 0 && await conta('pe-de-cabra') === 0 && await conta('municao-9mm') === 0, 'começa de mãos vazias');
-  await T(1); conferir(/caminhão|frente/i.test(await objetivo()), 'o HUD mostra o primeiro objetivo', await objetivo());
+  const cortados = await pg(() => { const s = document.getElementById('objetivo-texto'), antes = s.textContent, L = []; H.dados().capitulos.forEach((c) => c.passos.forEach((o) => { s.textContent = o.txt + ' · 1,2 km'; if (s.scrollWidth > s.clientWidth + 1) L.push(o.txt); })); s.textContent = antes; return L; });
+  await T(1); conferir(!cortados.length, 'nenhum objetivo corta no HUD, mesmo com a distância', cortados); conferir(/caminhão|frente/i.test(await objetivo()), 'o HUD mostra o primeiro objetivo', await objetivo());
   r = await ler(1); conferir(passou(r), 'bilhete 1: Ler, papel na tela com o jogo parado, B fecha', r);
   const m = await mexer('maleta-comboio'); await T(0.3); conferir(m === 'Abrir' && !(await E()).f.includes('x-maleta-comboio'), 'a maleta pede o pé de cabra', m);
   r = [await mexer('mala-comboio', 2), await mexer('porta-luvas', 2), await mexer('maleta-comboio', 2.4)];

@@ -21,15 +21,16 @@ var QUALIDADES = {
 };
 var ORDEM_QUALIDADE = ['baixa', 'media', 'alta'];
 var COR_NEBLINA = 0xa4aca5; // média da névoa: só o fundo antes de o céu existir
-// Automática: janelas de 2 s; 2 janelas ruins (média > 20,5 ms) descem um nível, 5 boas sobem.
 var NEVOA_PERTO = 0.2;      // a névoa começa a esta fração de `longe`
-var AUTO_Q = { janelaMs: 2000, ruimMs: 20.5, boaMs: 17.6, janelasRuins: 2, janelasBoas: 5 };
+// Automática: janelas de 2 s; 2 ruins (abaixo de 54 qps) descem um nível. Para subir, 5 boas; cada descida triplica essa espera
+// (até 90 s), e nunca sobe durante um ataque: no aparelho quente ela ficava indo e voltando no pior momento (issue 1, 0.6.0).
+var AUTO_Q = { janelaMs: 2000, ruimMs: 18.5, boaMs: 17.6, janelasRuins: 2, janelasBoas: 5, esperaMax: 45 };
 
 var Palco = (function () {
   var P = {
     renderer: null, cena: null, camera: null, canvas: null, sol: null, hemisferio: null, ceu: null,
     escolha: 'auto', q: QUALIDADES.media, tela: 'cabin', perdido: false, antialias: false, sombra: false, querSombra: false, quadroSombra: 0, fracaoLonge: 1, tetoLonge: 1e3,
-    auto: { inicio: 0, soma: 0, n: 0, ruins: 0, boas: 0 },
+    auto: { inicio: 0, soma: 0, n: 0, ruins: 0, boas: 0, espera: AUTO_Q.janelasBoas },
     medida: { qps: 0, ms: 0, quadros: 0, desde: 0 },
   };
   var antesDeDesenhar = [], preparos = [];
@@ -281,9 +282,17 @@ var Palco = (function () {
     if (t - a.inicio < AUTO_Q.janelaMs) return;
     var media = a.soma / Math.max(1, a.n);
     a.inicio = t; a.soma = 0; a.n = 0;
-    var i = ORDEM_QUALIDADE.indexOf(P.q.nome);
-    if (media > AUTO_Q.ruimMs) { a.boas = 0; if (++a.ruins >= AUTO_Q.janelasRuins && i > 0) { a.ruins = 0; aplicarQualidade(ORDEM_QUALIDADE[i - 1]); } }
-    else if (media < AUTO_Q.boaMs) { a.ruins = 0; if (++a.boas >= AUTO_Q.janelasBoas && i < ORDEM_QUALIDADE.length - 1) { a.boas = 0; aplicarQualidade(ORDEM_QUALIDADE[i + 1]); } }
+    julgar(media, typeof Ataque !== 'undefined' && !!Ataque.estado);
+  }
+  function julgar(media, emAtaque) {
+    var a = P.auto, i = ORDEM_QUALIDADE.indexOf(P.q.nome);
+    if (media > AUTO_Q.ruimMs) {
+      a.boas = 0;
+      if (++a.ruins >= AUTO_Q.janelasRuins && i > 0) { a.ruins = 0; a.espera = Math.min(AUTO_Q.esperaMax, a.espera * 3); aplicarQualidade(ORDEM_QUALIDADE[i - 1]); }
+    } else {
+      a.ruins = 0; if (media >= AUTO_Q.boaMs) return;
+      if (++a.boas >= a.espera && i < ORDEM_QUALIDADE.length - 1 && !emAtaque) { a.boas = 0; aplicarQualidade(ORDEM_QUALIDADE[i + 1]); }
+    }
   }
 
   /** Esquece a medida (depois de pausa ou menu, o 1º quadro chega com um dt enorme). */
@@ -459,6 +468,7 @@ var Palco = (function () {
     return { largura: w, altura: h, coresDistintas: Object.keys(cores).length };
   }
 
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.autoQ = function (ms, emAtaque) { julgar(ms, !!emAtaque); return P.q.nome; };
   return {
     direcaoSol: direcaoSol, NEVOA_GLSL: NEVOA_GLSL, LUZES_GLSL: LUZES_GLSL,
     // o clima escreve aqui (veja 53-clima.js)

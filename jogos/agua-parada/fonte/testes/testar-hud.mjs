@@ -53,7 +53,7 @@ console.log('\n[Vida e fôlego]');
   conferir(cura[0] === 0 && cura[1] === 1 && cura[2] === 3, 'a vida só volta com fome e sede acima da metade: 1 por minuto, 3 bem alimentado', cura);
   await T('avancar', 14);
 
-  await pg(() => { window.__PULSY_TEST__.sobrevivencia.definir(100, 100); window.PulsyGame.onAxis(0, -1); window.PulsyGame.onButton('b', true); });
+  await pg(() => { window.__aguaParada.teste.teleportar(-300, -700); window.__PULSY_TEST__.sobrevivencia.definir(100, 100); window.PulsyGame.onAxis(0, -1); window.PulsyGame.onButton('b', true); });
   await T('avancar', 3);
   const f1 = await vida();
   await T('avancar', 9);
@@ -119,7 +119,7 @@ const medirHud = () => pg(() => {
     const r = e.getBoundingClientRect(); if (r.width > 0 && getComputedStyle(e).display !== 'none') c.push({ n: e.id || e.className, x1: r.left, y1: r.top, x2: r.right, y2: r.bottom });
   }
   const ruins = [], fora = c.filter((a) => a.x1 < 0 || a.y1 < 0 || a.x2 > innerWidth + 0.5 || a.y2 > innerHeight + 0.5).map((a) => a.n);
-  for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) { const a = c[i], b = c[j]; if (a.x1 < b.x2 - 0.5 && b.x1 < a.x2 - 0.5 && a.y1 < b.y2 - 0.5 && b.y1 < a.y2 - 0.5) ruins.push(a.n + ' × ' + b.n); }
+  for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) { const a = c[i], b = c[j]; if (a.x1 < b.x2 - 0.5 && b.x1 < a.x2 - 0.5 && a.y1 < b.y2 - 0.5 && b.y1 < a.y2 - 0.5) ruins.push(a.n + ' × ' + b.n + ' ' + [a.x1, a.x2, b.x1, b.x2].map(Math.round)); }
   return { ruins, fora };
 });
 // Texto pequeno, cortado ou fora da tela em qualquer camada visível.

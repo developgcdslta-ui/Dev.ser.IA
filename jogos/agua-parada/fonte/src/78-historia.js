@@ -338,7 +338,7 @@ var Historia = (function () {
     for (var i = 0; i < BANDOS.length; i++) {
       var B = BANDOS[i], G = H.gente && H.gente[B.id], L = lugar(B.id), k; if (!G || !L) continue;
       var longe = !perto(L.x, L.z, 88);
-      if (B.posto) { if (longe && !perto(L.x, L.z, 125)) B.posto = false; continue; }
+      if (B.posto) { if (longe && !perto(L.x, L.z, 132)) B.posto = false; continue; }
       if (longe || H.c < B.de || tem(B.ate) || !L.pronto || perto(L.x, L.z, G.minimo || 14)) continue;     // ninguém nasce na frente de quem olha
       B.posto = true; for (k = 0; k < G.length; k++) Afogados.plantar(G[k][0], G[k][1], G[k][2], G[k][3], L.y + (G[k][4] || 0));
     }

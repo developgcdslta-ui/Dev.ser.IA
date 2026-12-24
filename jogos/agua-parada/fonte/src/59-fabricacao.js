@@ -14,7 +14,8 @@ var Fabricacao = (function () {
 
   function base() { return falso ? falso.Base : typeof Base !== 'undefined' ? Base : null; }
   function estruturas() { return falso ? falso.Estruturas : typeof Estruturas !== 'undefined' ? Estruturas : null; }
-  function capitulo() { return typeof Historia !== 'undefined' && Number.isFinite(Historia.capitulo) ? Historia.capitulo : 6; }
+  /** Quem chegou ao fim da história que já existe tem todas as receitas: nada espera por um capítulo que ainda não se joga. */
+  function capitulo() { return typeof Historia !== 'undefined' && Number.isFinite(Historia.capitulo) && !Historia.tem('c4-chegou') ? Historia.capitulo : 6; }
 
   /** Vê onde se está: terreno e bancadas em volta. A tela chama ao abrir; `falta` e `fazer`, sempre. */
   function olhar() {

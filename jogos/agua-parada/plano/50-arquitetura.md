@@ -245,6 +245,8 @@ Cenario.bloco(obra, x, z, r, que, y0, y1)   // com y0, y1: o interior deste bloc
 - Quem cria geometria ou textura é quem chama `dispose`.
 
 ### 4.8 História (etapa 7A, capítulos 1 a 3)
+
+Sons: `26-som-radio` (chiado e vozes sintetizadas) e `27-som-papel`. Letras dos papéis: `ativos/letras/*.bin` (WOFF2 recortadas; licenças em `LICENCA.md` ao lado). `cenas.json` tem ainda `portas` (nome da tranca → id da porta) e `gente` (bandos parados de cada cena); `giro` é em graus no JSON e em radianos em `Cenas.lugar`.
 Quatro peças, cada uma com um dono só. Texto e regra ficam em dados; quem desenha não sabe de capítulo.
 
 | Arquivo | Módulo | O que é |
