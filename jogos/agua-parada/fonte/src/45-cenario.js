@@ -728,6 +728,12 @@ var Cenario = (function () {
     };
   })();
 
+  /** O prédio já está de pé (parede, porta e móvel), e não só a fachada ou a caixa que o fecha? */
+  function montado(p) {
+    var i, o, cx = Math.floor(p.x / TAM), cz = Math.floor(p.z / TAM);
+    if (p.urbano) { for (i = 0; i < C.tardias.length; i++) { o = C.tardias[i]; if (o.cx === cx && o.cz === cz && o.grupoUrbano.l.indexOf(p) >= 0) return o.pronta && !o.caixas.length; } return false; }
+    for (i = 0; i < C.obras.length; i++) { o = C.obras[i]; if (o.cx === cx && o.cz === cz && !o.grupoUrbano) return o.pronta; } return false;
+  }
   /** Árvores marcadas no mapa dentro do pedaço. Quem desenha é Pedacos, no lote das outras árvores; a colisão é daqui. */
   function arvores(cx, cz) {
     distribuir();
@@ -738,7 +744,7 @@ var Cenario = (function () {
 
   return {
     arvores: arvores, formaDoMuro: formaDoMuro, get urbanas() { distribuir(); return C.urbanas; }, // lances de tela e de muro alto, para Letreiros
-    fornecer: function (fn) { fornecedores.push(fn); }, fornecerTarde: function (fn) { tardios.push(fn); }, bloco: bloco, por: por, porMatriz: porMatriz, recipiente: recipiente, marcar: marcar, aberto: function (id) { return !!C.abertos[id]; }, cheia: cheia, cerca: porCerca, desistir: tirarRecipientes, get recipientes() { return C.recips; }, leve: leve, geometria: geometria, sombras: sombras,
+    fornecer: function (fn) { fornecedores.push(fn); }, fornecerTarde: function (fn) { tardios.push(fn); }, bloco: bloco, por: por, porMatriz: porMatriz, recipiente: recipiente, marcar: marcar, aberto: function (id) { return !!C.abertos[id]; }, cheia: cheia, cerca: porCerca, montado: montado, desistir: tirarRecipientes, get recipientes() { return C.recips; }, leve: leve, geometria: geometria, sombras: sombras,
     get obras() { return C.obras.length; }, get pendentes() { return C.fila.length; },
   };
 })();
