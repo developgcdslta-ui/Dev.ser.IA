@@ -283,7 +283,9 @@ Mesmas peças da 4.8. Coisas novas em `cenas.json` e o que `Cenas.estado(id, v)`
 | `ferramentas-do-tiao` | idem, quadro de ferramentas (chave inglesa) | 1 = levou |
 | `bancada-do-tiao` | idem, bancada mecânica do mapa: `Historia` abre a fabricação nela | — |
 | `peca-bateria`, `peca-pneu`, `bilhete-22` | `armazem-cmc`; o bilhete na doca | somem com `sumir` |
-| `bilhete-23`, `macarico`, `bando-tanque` | `usina-de-beneficiamento`: tanque de decantação com passarela, galpão escuro | `macarico` some |
+| `bilhete-23`, `macarico`, `bando-tanque` | `usina-de-beneficiamento`: tanque de decantação com passarela, galpão escuro. O bilhete fica no módulo `usina-oeste` (entrada) e o maçarico no `usina-leste` (fundo) | `macarico` some |
+| `caldeira` | `usina-leste`, o fogo na boca do forno | só lugar (para o som) |
+| porta `usina-fundos` | `usina-leste:0`. Fica trancada até pegar o maçarico, senão se chega a ele pelos fundos, sem passar pela passarela | `Construcoes.trancar` |
 | `bilhete-24`, `radio-do-tiao`, `cilindro-de-gas`, `bando-tiao` | `ferro-velho` | `cilindro-de-gas` só tem lugar, sem forma: a malha é da `Carga` |
 | `bilhete-33`, `armario-lab` | `laboratorio-cmc` (opcional) | 1 = armário aberto e vazio |
 | `portao-tunel` | boca sul do túnel | 0 fechado; 0..0,9 o corte avança em brasa pela folha; 0,9..1 abre. Só em 1 dá passagem |
@@ -293,6 +295,7 @@ Mesmas peças da 4.8. Coisas novas em `cenas.json` e o que `Cenas.estado(id, v)`
 Com o cilindro nos braços, quem muda de comportamento lê `Carga.nosBracos`: `Jogador` (velocidade, gesto `carregar`, só aceita interação com `carga: true` ou porta) e `Armas` (guarda a arma). O botão de ataque larga o cilindro. O evento `carga` traz `pegou`, `largou` ou `picape`.
 O corte: `Historia.cortando`, `Historia.corteEm` (o ponto em brasa, de `Cenas.pontaDoCorte`). Progresso em segundos (0 a 90) em `H.volta['portao-tunel']`; parado por mais de 8 s, esfria até o último terço; o save guarda só o terço (`t`). As levas entram aos 15, 45 e 75 s (6, 7 e 7; na chuva, 12 cada). `88-macarico.js` só desenha a tocha.
 Em `COISAS`: `fica` (pegou, mas a coisa continua na parede), `pode(L)` (condição extra), `origem` e `cada` (barulho e som do que demora), `frente` (só pelo lado de fora), `icone`. Em `capitulos.json`: `depois` (texto quando muda o que falta) e `opc` (não segura o capítulo; no diário vira "Quando der").
+As cenas do capítulo 4 estão em `81-cenas-distrito.js`. A usina são três módulos num salão só: `CENARIOS[id].arq` troca o arquétipo do mapa e `A.hall` (em 73, `USINA`) dá as luzes comuns aos três. `Construcoes.escuridao(x, y, z)` diz quanto um galpão é escuro mesmo de dia, e é por ela que a lanterna acende lá dentro. A cor do tubo novo é `Cenas.TUBO_NOVO`, com a faixa `Cenas.TUBO_FAIXA`: use as mesmas na serra, ou o objeto `tubos-novos`.
 O túnel é `87-tunel.js` (`Tunel`): o Morro do Mirante no relevo (`Mundo.chao` chama `Tunel.relevo(x, z, y)`), a galeria, a colisão dela e a luz de dentro (`Tunel.dentro(x, z)` de 0 a 1).
 
 ## 5. Entrada: ações, não botões
