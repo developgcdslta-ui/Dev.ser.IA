@@ -273,6 +273,25 @@ Diario.fechar()    .aberto   .botao(b, apertado) → tratou?
 Construcoes.trancar(idDaPorta, sim)     // porta trancada não abre: portaPerto devolve `trancada`
 ```
 
+### 4.9 Capítulo 4 (Ferro e Fumaça)
+
+Mesmas peças da 4.8. Coisas novas em `cenas.json` e o que `Cenas.estado(id, v)` faz com elas:
+
+| Id | Onde | Estado |
+|---|---|---|
+| `bilhete-21`, `caixa-vermelha` | `garagem-da-frota` | 1 = caixa aberta e vazia |
+| `ferramentas-do-tiao` | idem, quadro de ferramentas (chave inglesa) | 1 = levou |
+| `bancada-do-tiao` | idem, bancada mecânica do mapa: `Historia` abre a fabricação nela | — |
+| `peca-bateria`, `peca-pneu`, `bilhete-22` | `armazem-cmc`; o bilhete na doca | somem com `sumir` |
+| `bilhete-23`, `macarico`, `bando-tanque` | `usina-de-beneficiamento`: tanque de decantação com passarela, galpão escuro | `macarico` some |
+| `bilhete-24`, `radio-do-tiao`, `cilindro-de-gas`, `bando-tiao` | `ferro-velho` | `cilindro-de-gas` só tem lugar, sem forma: a malha é da `Carga` |
+| `bilhete-33`, `armario-lab` | `laboratorio-cmc` (opcional) | 1 = armário aberto e vazio |
+| `portao-tunel` | boca sul do túnel | 0 fechado; 0..0,9 o corte avança em brasa pela folha; 0,9..1 abre. Só em 1 dá passagem |
+| `barreira-quarentena` | saída norte | só lugar |
+
+`86-carga.js`: `Carga` é o cilindro de gás, que não cabe na mochila. Fica no chão, nos braços (1,5 m/s, sem arma) ou na carga da picape. `Carga.onde` ('chao' | 'bracos' | 'picape'), `Carga.pos`, `Carga.por(x, y, z, rumo)`, `Carga.ligar(sim)`.
+O túnel é `87-tunel.js` (`Tunel`): o Morro do Mirante no relevo (`Mundo.chao` chama `Tunel.relevo(x, z, y)`), a galeria, a colisão dela e a luz de dentro (`Tunel.dentro(x, z)` de 0 a 1).
+
 ## 5. Entrada: ações, não botões
 Os sistemas nunca leem botões. Leem ações, e `Entrada` traduz conforme a fonte e o `Jogador.modo`. Mapa completo em [`40-controles-e-telas.md`](40-controles-e-telas.md).
 ```
