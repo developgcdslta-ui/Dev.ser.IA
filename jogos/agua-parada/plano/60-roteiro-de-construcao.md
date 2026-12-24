@@ -151,12 +151,14 @@ Atualize a cada onda fechada.
 | 2026-12-23 | Etapa 5: modo construção (`66`), peças (`57`), estruturas (`67`), fabricação (`59`), baú, dormir, ataque à base (`71`), recursos (`69`), sons (`25`) | Pronta para testar no aparelho (0.5.0, cartucho compactado com 1,8 MB). Receitas todas à vista até existir a História, menos as 4 de arremesso. Horda de chuva só do dia 3 em diante |
 | 2026-12-24 | Engasgos da carga e da estrada (0.5.1) | Feito no computador, **falta medir no aparelho.** Carga com o processador 4× mais lento: maior fatia de código de 8,3 s para 1,6 s ou menos. Estrada: o maior envio à placa num quadro caiu de 2,4 para 0,95 MB, nos mesmos lugares em que o aparelho engasgava. Os montes de material eram modelados com o carro andando (107 ms) |
 | 2026-12-24 | Cidades (0.6.0): `73-predios-urbanos`, `76-fachadas`, `77-malhas-urbanas`, `31-texturas-da-rua`, `51`, `44`, gerador `cidades.py` | Santa Aurora e o Distrito Industrial de pé: 170 prédios em que se entra (14 arquétipos, 20 usos) e 300 fechados, calçada com meio-fio, 55 objetos novos, letreiros. De longe a cidade é uma malha só (fachadas pintadas); a menos de 58 m o prédio é montado aos poucos. **Falta medir no aparelho.** Faltam som de passo no concreto e mais variedade de cor por uso |
+| 2026-12-24 | História, capítulos 1 a 3 (0.7.0): `78-historia`, `79-malhas-historia`, `75-leitura`, `26-som-radio`, `27-som-papel`, `historia.json`, `cenas.json` | Joga-se do comboio à cidade: 17 objetivos, 20 bilhetes para ler, 12 transmissões de rádio com voz sintetizada, portas e a Ponte Velha trancadas de verdade, chuva marcada, cenas com Afogados, cartão de fim de capítulo, diário. A partida nova começa de mãos vazias; a antiga entra no capítulo 2. **Os textos dos bilhetes e do rádio só existem em pt-BR.** Do capítulo 4 em diante falta: a usina, a represa, a serra e a quarentena ainda não têm prédios |
 
 Medida da 0.4.0, pior giro em seis lugares, sem Afogados: alta 43 chamadas e 56,6 mil triângulos; média 41 e 48,1 mil; baixa 33 e 37,8 mil. O aperto continua nos **triângulos da baixa** (teto de 38 mil, dentro do sobrado). O aparelho aguentou 65 mil na alta com folga.
 
-Provisório: objetivos fixos até existir `78-historia`; granada, garrafa e isca só têm a malha; `testes/galeria-malhas.js` ainda desenha com o material antigo.
+Provisório: o capítulo 4 é só um objetivo que aponta para a garagem da frota; granada, garrafa e isca só têm a malha; `testes/galeria-malhas.js` ainda desenha com o material antigo.
 
 ### O que a próxima sessão deve fazer primeiro
-1. Ler na issue 1 a medição da 0.6.0 no aparelho (cidade na alta e na média, com Afogados).
-2. Arremessáveis (garrafa, isca, granada), que já se fabricam mas ainda não se jogam.
-3. Mãos da 1ª pessoa no estilo do corpo novo; item na mão ao comer e beber.
+1. Ler na issue 1 a medição da 0.7.0 no aparelho (e a da 0.6.0, se chegou).
+2. Capítulo 4 (garagem do Tião, armazém, usina): os prédios do Distrito já existem; falta a cena de cada coisa em `cenas.json` e os passos em `plano/gerador-da-historia/capitulos.json`.
+3. Arremessáveis (garrafa, isca, granada), que já se fabricam mas ainda não se jogam.
+4. Mãos da 1ª pessoa no estilo do corpo novo; item na mão ao comer e beber.

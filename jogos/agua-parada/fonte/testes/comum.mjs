@@ -71,9 +71,10 @@ export const CABINE = { width: 420, height: 370 };
 /**
  * Abre o cartucho (--cartucho <arquivo> ou o do jogo) como o Console abre: na cabine, 420×370.
  * `largura/altura` é a TELA CHEIA para onde `entrar()` e `comecar()` levam (828×411 = Galaxy S10).
+ * `historia: true` começa pela história (mãos vazias, capítulo 1); sem isso, tudo vem liberado, com a pistola na mão.
  * `console: false` abre como um navegador comum, sem ponte. `ponte`: código a mais, antes do cartucho.
  */
-export async function abrir({ largura = 828, altura = 411, escala = 1.75, prefs = null, console: noConsole = true, ponte = '' } = {}) {
+export async function abrir({ largura = 828, altura = 411, escala = 1.75, prefs = null, console: noConsole = true, ponte = '', historia = false } = {}) {
   const arquivo = path.resolve(opcao('--cartucho') || path.join(AQUI, '../../cartucho.html'));
   const capturas = opcao('--capturas') ? path.resolve(opcao('--capturas')) : null;
   const html = fs.readFileSync(arquivo, 'utf8');
@@ -91,7 +92,8 @@ export async function abrir({ largura = 828, altura = 411, escala = 1.75, prefs 
   pagina.on('request', (r) => { if (r.url() !== ORIGEM && !/^(data|blob):/.test(r.url())) rede.push(r.url()); });
   pagina.on('pageerror', (e) => brutos.push(String(e && e.message ? e.message : e)));
   pagina.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') brutos.push(m.text()); });
-  await pagina.addInitScript(noConsole ? PONTE + ponte : SEM_PONTE + ponte);
+  const semHistoria = historia ? '' : 'window.__PULSY_TEST__.semHistoria = true;\n';
+  await pagina.addInitScript((noConsole ? PONTE : SEM_PONTE) + semHistoria + ponte);
   if (prefs) await pagina.addInitScript((p) => { try { localStorage.setItem('agua-parada.prefs.v1', JSON.stringify(p)); } catch (e) { /* segue */ } }, prefs);
   await pagina.goto(ORIGEM, { waitUntil: 'load' });
   const pg = (codigo, arg) => pagina.evaluate(codigo, arg);

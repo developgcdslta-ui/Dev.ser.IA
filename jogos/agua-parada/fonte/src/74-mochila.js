@@ -196,7 +196,7 @@ var Mochila = (function () {
       postos: { maos: 'Mãos', fogueira: 'Fogueira', bancada: 'Bancada', 'bancada-mecanica': 'Bancada mecânica' }, perto: 'aqui perto', longe: 'longe daqui', acesa: 'acesa, aqui perto', apagada: 'nenhuma acesa aqui', qualquer: 'em qualquer lugar', gerador: 'com gerador: metade do tempo',
       temF: 'não se gasta', faltaF: 'falta', pede: 'Pede {n}', com: 'Com {n}', feito: 'Feito: {n}', segure: 'Segure para fazer mais', baus: 'Os baús do terreno entram na conta',
       motivos: { perigo: 'Tem Afogado atrás de você', bancada: 'Precisa de {n} por perto', ferramenta: 'Falta a ferramenta: {n}', vestido: 'Está no seu corpo: tire para usar', itens: 'Falta {n}', 'ja-tem': 'Só se leva uma arma de cada', peso: 'Não cabe: peso demais', espaco: 'Não cabe: mochila cheia', desconhecida: 'Ainda não' },
-      mochila: 'Mochila', bau: 'Baú', materiais: 'Guardar materiais', quantos: 'Escolher quantos', bauVazio: 'Vazio. Toque numa coisa da mochila para guardar aqui.', mochilaVazia: 'Não sobrou nada na mochila.', dica: 'Toque passa a pilha. Segure para escolher quantos.', dicaQ: 'Toque no que quer dividir',
+      diario: 'Diário', mochila: 'Mochila', bau: 'Baú', materiais: 'Guardar materiais', quantos: 'Escolher quantos', bauVazio: 'Vazio. Toque numa coisa da mochila para guardar aqui.', mochilaVazia: 'Não sobrou nada na mochila.', dica: 'Toque passa a pilha. Segure para escolher quantos.', dicaQ: 'Toque no que quer dividir',
       cheio: 'Aqui não cabe mais', semMaterial: 'Nenhum material na mochila', fixo: 'Isso fica com você', paraBau: 'No baú: {n}', paraMochila: 'Na mochila: {n}', guarda: 'Guardar {n}', pega: 'Pegar {n}', de: 'de {n}', metade: 'Metade', tudo: 'Tudo', menos: 'Menos', mais: 'Mais',
     },
     en: {
@@ -207,7 +207,7 @@ var Mochila = (function () {
       postos: { maos: 'Bare hands', fogueira: 'Campfire', bancada: 'Workbench', 'bancada-mecanica': 'Machine bench' }, perto: 'right here', longe: 'not nearby', acesa: 'lit, right here', apagada: 'none lit here', qualquer: 'anywhere', gerador: 'generator on: half the time',
       temF: 'not used up', faltaF: 'missing', pede: 'Needs {n}', com: 'With {n}', feito: 'Made: {n}', segure: 'Hold to keep making', baus: 'Chests on this lot count too',
       motivos: { perigo: 'A Drowned is after you', bancada: 'Needs nearby: {n}', ferramenta: 'Missing tool: {n}', vestido: 'You are wearing it: take it off first', itens: 'Missing {n}', 'ja-tem': 'You can carry one of each weapon', peso: 'No room: too heavy', espaco: 'No room: backpack full', desconhecida: 'Not yet' },
-      mochila: 'Backpack', bau: 'Chest', materiais: 'Store materials', quantos: 'Choose how many', bauVazio: 'Empty. Tap something in the backpack to store it here.', mochilaVazia: 'Nothing left in the backpack.', dica: 'Tap moves the stack. Hold to choose how many.', dicaQ: 'Tap what you want to split',
+      diario: 'Journal', mochila: 'Backpack', bau: 'Chest', materiais: 'Store materials', quantos: 'Choose how many', bauVazio: 'Empty. Tap something in the backpack to store it here.', mochilaVazia: 'Nothing left in the backpack.', dica: 'Tap moves the stack. Hold to choose how many.', dicaQ: 'Tap what you want to split',
       cheio: 'No more room here', semMaterial: 'No materials in the backpack', fixo: 'That stays with you', paraBau: 'In the chest: {n}', paraMochila: 'In the backpack: {n}', guarda: 'Store {n}', pega: 'Take {n}', de: 'of {n}', metade: 'Half', tudo: 'All', menos: 'Less', mais: 'More',
     },
     es: {
@@ -218,12 +218,14 @@ var Mochila = (function () {
       postos: { maos: 'Manos', fogueira: 'Fogata', bancada: 'Banco', 'bancada-mecanica': 'Banco mecánico' }, perto: 'aquí cerca', longe: 'lejos de aquí', acesa: 'encendida, aquí cerca', apagada: 'ninguna encendida', qualquer: 'en cualquier lugar', gerador: 'con generador: mitad del tiempo',
       temF: 'no se gasta', faltaF: 'falta', pede: 'Pide {n}', com: 'Con {n}', feito: 'Hecho: {n}', segure: 'Mantén pulsado para hacer más', baus: 'Los baúles del terreno también cuentan',
       motivos: { perigo: 'Un Ahogado te persigue', bancada: 'Necesita cerca: {n}', ferramenta: 'Falta la herramienta: {n}', vestido: 'Lo llevas puesto: quítatelo primero', itens: 'Falta {n}', 'ja-tem': 'Solo se lleva un arma de cada', peso: 'No cabe: demasiado peso', espaco: 'No cabe: mochila llena', desconhecida: 'Todavía no' },
-      mochila: 'Mochila', bau: 'Baúl', materiais: 'Guardar materiales', quantos: 'Elegir cuántos', bauVazio: 'Vacío. Toca algo de la mochila para guardarlo aquí.', mochilaVazia: 'No quedó nada en la mochila.', dica: 'Tocar pasa la pila. Mantén para elegir cuántos.', dicaQ: 'Toca lo que quieres dividir',
+      diario: 'Diario', mochila: 'Mochila', bau: 'Baúl', materiais: 'Guardar materiales', quantos: 'Elegir cuántos', bauVazio: 'Vacío. Toca algo de la mochila para guardarlo aquí.', mochilaVazia: 'No quedó nada en la mochila.', dica: 'Tocar pasa la pila. Mantén para elegir cuántos.', dicaQ: 'Toca lo que quieres dividir',
       cheio: 'Aquí no cabe más', semMaterial: 'Ningún material en la mochila', fixo: 'Eso se queda contigo', paraBau: 'En el baúl: {n}', paraMochila: 'En la mochila: {n}', guarda: 'Guardar {n}', pega: 'Tomar {n}', de: 'de {n}', metade: 'Mitad', tudo: 'Todo', menos: 'Menos', mais: 'Más',
     },
   };
   // `12k` = 12 px na tela de 411 de altura, crescendo com ela (a casca chama isso de calc(12px*var(--k))).
-  var CSS = ('#mochila.mochila .m-folha.fabricar>.m-grade,.m-folha.fabricar>.m-detalhe,.m-folha.fabricar>.m-lado,.m-fab{display:none}#mochila.mochila .m-folha.fabricar>.m-fab{display:grid}'
+  // Com história, o Diário divide o canto com o Fechar.
+  var CSS = ('#mochila .m-diario{display:none}#mochila .m-folha.com-diario .m-diario{grid-column:3;grid-row:1;justify-self:start;display:flex;align-items:center;justify-content:center;width:calc(44% - 3px);height:44k;min-height:44px;border:2px solid var(--tinta);border-radius:4px;font-size:max(13px,17k)}#mochila .com-diario .m-fechar{grid-column:3;grid-row:1;width:calc(56% - 3px);gap:3px}#mochila .com-diario .m-fechar .ic{font-size:17k}'
+    + '#mochila.mochila .m-folha.fabricar>.m-grade,.m-folha.fabricar>.m-detalhe,.m-folha.fabricar>.m-lado,.m-fab{display:none}#mochila.mochila .m-folha.fabricar>.m-fab{display:grid}'
     + '.m-abas button.fab{flex:1.62;margin-left:4k;display:flex;align-items:center;justify-content:center;gap:5k}.m-abas .fab .it{width:26k;height:26k}'
     // fabricar: categorias, lista, detalhe
     + '.m-fab{grid-column:1/4;min-height:0;grid-template-columns:max(84px,86k) minmax(0,1fr) minmax(0,1.26fr);grid-template-rows:minmax(0,1fr);gap:0 12k}'
@@ -310,6 +312,7 @@ var Mochila = (function () {
     e.pesos = el.querySelectorAll('.m-peso'); e.boneco = el.querySelector('.m-boneco'); e.titulo = e.saque.querySelector('h2'); e.nota = e.saque.querySelector('.m-nota'); e.tudo = e.saque.querySelector('.m-tudo');
     h = ''; t('mAbas').forEach(function (n, k) { h += '<button data-m="aba" data-k="' + k + '"><span>' + esc(n) + '</span><i></i></button>'; }); e.abas.innerHTML = h;
     var fab = novo('button', 'fab', e.abas, Icones.html('martelo') + '<span>' + esc(rot('fabricar')) + '</span><i></i>'); fab.setAttribute('data-m', 'aba'); fab.setAttribute('data-k', FAB);
+    novo('button', 'm-diario', e.folha, esc(rot('diario'))).setAttribute('data-m', 'diario');
     e.botoesAba = e.abas.querySelectorAll('button');
     e.fCats = el.querySelector('.f-cats'); e.fFiltro = el.querySelector('.f-filtro'); e.fLista = el.querySelector('.f-lista'); e.fCorpo = el.querySelector('.f-corpo'); e.fNota = el.querySelector('.f-det .m-nota'); e.fFazer = el.querySelector('.f-fazer'); e.fAnel = el.querySelectorAll('.f-anel circle')[1];
     h = ''; rot('abas').forEach(function (n, k) { h += '<button data-m="fcat" data-k="' + k + '" aria-label="' + esc(rot('inteiro')[k]) + '">' + Icones.html(ABA_ICONE[k]) + '<span>' + esc(n) + '</span><b></b></button>'; }); e.fCats.innerHTML = h;
@@ -775,9 +778,11 @@ var Mochila = (function () {
     if (x && Inventario.largar(x.id, n) > 0) anotar(t('mLargar') + ': ' + (n > 1 ? n + ' × ' : '') + nomeDe(x.id));
     preencher();
   }
+  function temDiario() { return typeof Historia !== 'undefined' && !!Historia && typeof Historia.abrirDiario === 'function' && Historia.ligada !== false; }
   function agir(m) {
     var x = selecionado();
     if (m === 'fechar' || m === 'deixar') { fechar(); return; }
+    if (m === 'diario') { if (temDiario()) Historia.abrirDiario(); return; }
     if (m === 'tudo') { pegarTudo(); return; }
     if (m === 'filtro') { F.soDa = !F.soDa; som('menu', 0.8); ordenarFab(); preencherFab(); e.fLista.scrollTop = 0; return; }
     if (m === 'obra') { irParaObra(); return; }
@@ -879,6 +884,7 @@ var Mochila = (function () {
     M.aberta = true; M.modo = fonte ? 'saque' : 'mochila'; M.fonte = fonte || null; M.aoFechar = aoFechar || null; M.abriu = t0; M.notaAte = 0; M.quanto = false; M.confirmar = 0; M.foco = 0;
     if (bau) M.modo = 'bau';
     if (!fonte) { M.sel = ''; M.aba = posto === null || bau ? 0 : FAB; }      // sempre abre em Tudo: a mão sabe onde está cada coisa
+    e.folha.classList.toggle('com-diario', temDiario());
     el.className = 'camada aberta ' + M.modo;
     if (fonte) preencherSaque(); else if (bau) abrirBau(bau); else { if (M.aba === FAB) { preencherGrade(); entrarFab(posto); preencherLado(); } else preencher(); contarFab(); }
     som('mochila-abre', fonte ? 0.6 : 1);
@@ -888,6 +894,7 @@ var Mochila = (function () {
   function esconder() {
     if (!M.aberta) return;
     M.aberta = false; largarDedo(); el.className = 'camada oculta';
+    if (Diario.aberto) Diario.fechar();                    // o diário aberto por cima sai junto
     if (B.b) { var fim = B.b.fim; B.b = null; fecharQuantos(); if (fim) fim(); }
     if (M.fonte && M.fonte.fim) M.fonte.fim();
     M.fonte = null;
@@ -897,6 +904,7 @@ var Mochila = (function () {
   // ── teclado e controle físico (apoio) ────────────────────────────────────────────────────
   function botao(b) {
     if (!M.aberta) return false;
+    if (Diario.aberto) return Diario.botao(b);
     if (agora() - M.abriu < 120) return true;
     if (b === 'b' && B.q) { fecharQuantos(); return true; }
     if (b === 'b' || b === 'start' || b === 'select') { fechar(); return true; }
@@ -922,7 +930,7 @@ var Mochila = (function () {
     fab: function () { return { cat: F.cat, sel: F.sel, soDa: F.soDa, posto: F.posto, ordem: F.ordem.map(function (R) { return R.id; }), girando: F.gira }; },
     bau: function () { return B.b ? { itens: JSON.parse(JSON.stringify(B.b.itens)), peso: pesoDoBau(), lados: [B.lados[0].length, B.lados[1].length], divide: B.divide, q: B.q ? { id: B.q.id, n: B.q.n, total: B.q.total } : null } : null; },
     icones: function () { return Icones.lista(); },
-    pedir: function (f) { Jogo.abrirMochila(f); },
+    pedir: function (f) { Jogo.abrirMochila(f); }, diario: temDiario,
   };
 
   return { abrir: abrir, fechar: fechar, esconder: esconder, botao: botao, get aberta() { return M.aberta; } };

@@ -88,7 +88,7 @@ var Afogados = (function () {
   }
   function densidadeEm(x, z) {
     var n = Mundo.zona(x, z), d = (tempo.noite ? DENSIDADE_NOITE : DENSIDADE)[n] || 0, c = (DENSIDADE_CHUVA[n] || 0) * (tempo.noite ? 1.2 : 1);
-    return Math.min(MAX, Math.round(misturar(d, Math.max(d, c), tempo.chove) * dificuldade('densidade')));
+    return Math.min(MAX, Math.round(misturar(d, Math.max(d, c), tempo.chove) * dificuldade('densidade') * (typeof Historia !== 'undefined' ? Historia.densidade(x, z) : 1)));
   }
   function morto() { return typeof Sobrevivencia !== 'undefined' && !!Sobrevivencia.morto; }
 
@@ -1142,8 +1142,14 @@ var Afogados = (function () {
     }
   }
 
+  /** Um Afogado de cena: parado no ponto exato, olhando para `rumo`, até ouvir ou ver alguém. Devolve a vaga ou -1. */
+  function plantar(tipo, x, z, rumo, y) {
+    var i = criar(tipo, x, z, PARADO); if (i < 0) return -1;
+    RUMO[i] = RANTES[i] = rumo || 0; AUX[i] = 1e6; if (Number.isFinite(y)) PISO[i] = y; JEITO[i] = 1; lote.saltar(i);
+    lote.por(i, POSES.parados[MODO[i] % POSES.parados.length], FASE[i], X[i], PISO[i], Z[i], RUMO[i], TAM[i]); return i;
+  }
   return {
-    assentar: assentar, /** 'andarilho' | 'corredor' | … de quem está na vaga i. */ tipoDe: function (i) { return IDS[TIPO[i]]; },
+    plantar: plantar, /** Está vivo e na vaga i? */ vivo: function (i) { return i >= 0 && EST[i] !== LIVRE && VIDA[i] > 0; }, assentar: assentar, /** 'andarilho' | 'corredor' | … de quem está na vaga i. */ tipoDe: function (i) { return IDS[TIPO[i]]; },
     perto: perto, ferirEm: ferirEm, surgir: surgir, surgirHorda: surgirHorda, limpar: limpar, tipos: TIPOS,
     raio: raio, alvoNaMira: alvoNaMira, noArco: noArco, lugar: lugar, desprevenido: desprevenido, afastar: afastar,
     levar: levar, contarBando: contarBando, bandoLonge: bandoLonge, rumarBando: rumarBando, dispersar: dispersar, abrirVagas: abrirVagas,

@@ -862,6 +862,8 @@ var Armas = (function () {
     cancelarRecarga(); A.mirando = false; A.mira = 0; A.guarda = 0; G.fase = 0; G.trava = 0; mostrarMira();
     for (var i = 0; i < MAX_ALVOS; i++) somaDano[i] = 0;
   }
+  /** Mãos vazias: na história, as primeiras armas se acham. */
+  function desarmar() { zerar(); A.atalhos = [null, null, null, null]; A.pente = {}; A.reserva = {}; porNaMao(0); vista.entradaT = 9; animar(0); }
   function comecar() {
     zerar();
     A.atalhos = COMECO.atalhos.slice(); A.pente = {}; A.reserva = {};
@@ -924,7 +926,7 @@ var Armas = (function () {
     /** Balas no pente da arma `id` (a que sai do baú traz as dela). */
     porBalas: function (id, n) { A.pente[id] = Math.max(0, Math.floor(n) || 0); },
     estado: estado, equipar: equipar, equiparAtalho: equiparVaga, trocar: trocar, dar: dar, porAtalho: porAtalho, darMunicao: darMunicao, recarregar: recarregar,
-    ajustar: ajustar, arrumar: arrumar,
+    ajustar: ajustar, arrumar: arrumar, desarmar: desarmar,
     atalho: function (i) { return A.atalhos[i] || null; },
     /** Balas no pente + reserva; -1 em corpo a corpo. */
     balas: function (id) { var D = Dados.arma(id); return D && D.tipo === 'fogo' ? (A.pente[id] || 0) + naReserva(D) : -1; },
