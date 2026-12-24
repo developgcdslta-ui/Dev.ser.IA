@@ -596,13 +596,22 @@ var Jogo = (function () {
         return;
       } else {
         Palco.aquecer();          // o que ainda está escondido compila agora, não no primeiro tiro
-        carregado = true;
+        carregado = true; setTimeout(adiantar, 400);
         $('carregando').style.display = 'none';
         if (precisaPorta()) { abrirPorta(); Jogador.cameraVitrine(0); redesenharParado(); } else atravessar();
         return;
       }
     } catch (e) { mostrarErro(e && e.message ? e.message : String(e)); return; }
     depois(function () { montarVale(mais); });
+  }
+
+  // O resto da carga (Sistemas.deixar) anda uma tarefa por vez com o título, a mochila ou a pausa na tela; jogando, só com o jogador parado.
+  var quieto = { x: 0, z: 0, n: 0 };
+  function adiantar() {
+    var p = Jogador.pos, espera = 70, anda = !pausado() && estado !== 'erro';
+    if (estado === 'jogando') { quieto.n = Math.hypot(p.x - quieto.x, p.z - quieto.z) < 0.02 ? quieto.n + 1 : 0; quieto.x = p.x; quieto.z = p.z; espera = 400; anda = anda && quieto.n > 3; }
+    if (!anda) espera = 400; else if (!Sistemas.umaDeixada()) return;
+    setTimeout(adiantar, espera);
   }
 
   function info() {
@@ -628,6 +637,7 @@ var Jogo = (function () {
       teleportar: function (x, z) { Jogador.teleportar(x, z); Hud.refazer(); atualizarMedidor(); Palco.desenhar(); },
       relogio: function (dia, hora) { if (Number.isFinite(dia)) partida.dia = dia; if (Number.isFinite(hora)) partida.hora = hora; return { dia: partida.dia, hora: partida.hora }; },
       prefs: function () { return JSON.parse(JSON.stringify(prefs)); },
+      fila: function () { while (Sistemas.umaDeixada()) { /* quem espera no título encontra tudo pronto */ } },
       chaoLivre: chaoLivre, reserva: function () { return reserva; },
       avancar: function (segundos) { var n = Math.round(segundos * 30); for (var i = 0; i < n && estado === 'jogando'; i++) passo(1 / 30); Palco.desenhar(); },
       olharPara: function (yaw, pitch, cam) { if (cam) Jogador.definirCamera(cam); Jogador.olharPara(yaw, pitch); Palco.desenhar(); },

@@ -253,6 +253,7 @@ var Eventos = (function () {
 // Jogo chama todos na ordem do número do arquivo. Um sistema com erro não derruba os outros. ────
 var Sistemas = (function () {
   var lista = [], mudos = null;   // mudos: só nos testes, para medir o jogo sem um sistema
+  var fila = [];                  // o que é longe do sítio e pode ficar pronto depois do título (ver `deixar`)
   function registrar(s) {
     if (!s || !s.nome) return;
     if (!Number.isFinite(s.ordem)) s.ordem = 99;
@@ -303,6 +304,10 @@ var Sistemas = (function () {
       if (typeof s.iniciar === 'function') { try { s.iniciar(); } catch (e) { avisar(s, 'iniciar', e); } }
       return true;
     },
+    /** Trabalho que não segura a carga: `deixar(fn)` guarda uma tarefa curta para depois do título, `umaDeixada()` faz a próxima e diz
+     *  quantas faltam. Só serve para o que também se monta sozinho na hora de usar, se a vez dele não tiver chegado. */
+    deixar: function (fn) { fila.push(fn); },
+    umaDeixada: function () { if (fila.length) { try { fila.shift()(); } catch (e) { avisar({ nome: 'fila' }, 'deixar', e); } } return fila.length; },
     get total() { return lista.length; },
     calar: function (nome, sim) { mudos = mudos || {}; mudos[nome] = !!sim; },
     novaPartida: function () { chamar('novaPartida'); },

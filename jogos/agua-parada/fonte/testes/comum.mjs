@@ -124,7 +124,9 @@ export async function abrir({ largura = 828, altura = 411, escala = 1.75, prefs 
         await pagina.mouse.click(200, 200);
         await this.telaCheia(true);
       }
-      return estado([...espera, 'erro']);
+      const fim = await estado([...espera, 'erro']);
+      if (fim === 'titulo' && !process.env.SEM_FILA) await pg(() => window.__aguaParada.teste.fila());   // como quem espera um pouco no título; SEM_FILA=1 é quem pula o título na hora
+      return fim;
     },
     async comecar() { if ((await pg(() => window.__aguaParada.estado())) !== 'titulo') await this.entrar(); await esperar(450); await botao('a'); return (await estado(['jogando'], 8000)) === 'jogando'; },
     async telaCheia(sim = true) {

@@ -1115,7 +1115,12 @@ var Construcoes = (function () {
   function aquecer(lista) {
     if (!B.lista) listar(Estradas.mapa());
     var feitos = Object.create(null);
-    for (var i = 0; i < B.lista.length; i++) { var p = B.lista[i]; if (p.casca) continue; var k = p.arq + '|' + (p.A.paleta ? 0 : p.cor) + '|' + (p.urbano ? p.uso + (p.A.casca ? p.feitio % 6 : '') + (CENARIOS[p.id] ? p.id : '') : p.id); if (!feitos[k]) { feitos[k] = true; if (lista) lista.push(ensaiar.bind(null, p)); else ensaiar(p); } }
+    // primeiro os da volta do sítio; o que só existe longe dele se ensaia depois do título (Sistemas.deixar)
+    for (var volta = 0; volta < 2; volta++) for (var i = 0; i < B.lista.length; i++) {
+      var p = B.lista[i], longe = lista && Math.hypot(p.x + 720, p.z - 520) > 600; if (p.casca || (longe && !volta)) continue;
+      var k = p.arq + '|' + (p.A.paleta ? 0 : p.cor) + '|' + (p.urbano ? p.uso + (p.A.casca ? p.feitio % 6 : '') + (CENARIOS[p.id] ? p.id : '') : p.id); if (feitos[k]) continue;
+      feitos[k] = true; if (longe) Sistemas.deixar(ensaiar.bind(null, p)); else if (lista) lista.push(ensaiar.bind(null, p)); else ensaiar(p);
+    }
   }
 
   /** Resumo da casa do sítio (ou do prédio `id`) para os testes. */

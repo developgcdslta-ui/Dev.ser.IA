@@ -240,6 +240,7 @@ Cenario.bloco(obra, x, z, r, que, y0, y1)   // com y0, y1: o interior deste bloc
 - Para saber quem gasta: `__aguaParada.teste.quemDesenha()` devolve chamadas e triângulos por nome, e `teste.desligar(nome)` mede o jogo sem uma parte (malha, sistema, `'hud'` ou `'toque'`).
 - A carga é em fatias (`Jogo.montarVale`) e a porta "Toque para jogar" só aparece no fim dela: com a página ocupada, o Console recusava o toque.
 - **Carga:** trabalho pesado de um sistema vai em `aquece()`, que devolve uma lista de tarefas curtas; `iniciar` fica leve. Forma nova que possa nascer no meio do jogo entra no forno (`45`, sistema `forno`).
+- **Fila depois do título:** o que só existe longe do sítio (mais de 600 m) não segura a carga: `Sistemas.deixar(fn)` dentro do `aquece()`. A fila anda uma tarefa por vez no título, na mochila e na pausa; jogando, só com o jogador parado. Só serve para o que também se monta sozinho na hora de usar. Nos testes, `entrar()` esvazia a fila; `SEM_FILA=1` mede quem pula o título na hora.
 - **Mundo que nasce aos poucos:** quem gera por quadro pede tempo a `Folga.pedir(quem, max)` e presta conta com `Folga.gastar()`: chão, capim e casas dividem 5 ms.
 - **Envio à placa de vídeo:** no máximo perto de 1 MB por quadro com o jogo andando. Malha grande entra na cena com `setDrawRange(0, 0)` e ganha um atributo por quadro; textura grande se remenda com `Palco.remendar`. Normal em `Int8`, cor em meia precisão.
 - Quem cria geometria ou textura é quem chama `dispose`.

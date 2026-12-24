@@ -168,7 +168,7 @@ var Carga = (function () {
       C.x = d.p[0]; C.y = num(d.p[1], 0); C.z = d.p[2]; C.rumo = num(d.r, 0); C.emPe = d.e === 1; C.arfa = 0;
       C.onde = d.o === 'picape' && picape() ? 'picape' : d.o === 'bracos' ? 'bracos' : 'chao'; C.t = 1;
     },
-    aquece: function () { return [malha]; },
+    aquece: function () { Sistemas.deixar(malha); return []; },
     descartar: function () { if (C.malha) { Palco.cena.remove(C.malha); C.geo.longe.dispose(); C.geo.nosBracos.dispose(); C.malha = null; C.geo = null; } },
   });
   var api = {
