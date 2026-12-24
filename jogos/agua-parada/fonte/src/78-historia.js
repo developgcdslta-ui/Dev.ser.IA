@@ -63,7 +63,7 @@ var Historia = (function () {
     'peca-pneu': { rot: 'pegar', da: [['pneu', 1]] },
     macarico: { rot: 'pegar', da: [['macarico', 1]] },
     'armario-lab': { rot: 'abrir', faz: 'abrindo', dura: 1.6, da: [['antibiotico', 1], ['filtro-de-carvao', 1], ['kit-medico', 1], ['alcool', 2]], ouve: 8, som: 'porta-metal' },
-    'portao-tunel': { rot: 'cortar', faz: 'cortando', dura: 90, pede: 'macarico', sem: 'semMacarico', pode: temGas, guarda: true, usar: abrirTunel, ouve: 70, origem: 'macarico', somVai: 'macarico-corta', cada: 0.9, alcance: 1.6 },
+    'portao-tunel': { rot: 'cortar', faz: 'cortando', dura: 90, pede: 'macarico', sem: 'semMacarico', pode: temGas, guarda: true, usar: abrirTunel, ouve: 70, origem: 'macarico', somVai: 'macarico-corta', icone: 'macarico', cada: 0.9, alcance: 1.6 },
   };
   // O corte do portão do túnel: as levas de Afogados que o barulho chama, e quanto ele aguenta parado antes de esfriar até o último terço.
   var LEVAS = [15, 45, 75], LEVA = [6, 7, 7], ESPERA_CORTE = 8, TERCO = 30, GAS_PERTO = 7;
@@ -177,7 +177,7 @@ var Historia = (function () {
     if (D.pode && !D.pode(O.alvo)) { som('cancelar', 0.6); return; }
     if (!D.dura) { terminar(id, D); return; }
     M.id = id; M.t = D.guarda ? H.volta[id] || 0 : 0; M.dura = D.dura; M.x = Jogador.pos.x; M.z = Jogador.pos.z; M.ouve = M.som = 0; Entrada.desligar('correr');
-    if (id === 'portao-tunel') { M.som = 0.5; som('macarico-acende', 1, O.alvo.x, O.alvo.z); }
+    if (id === 'portao-tunel') { M.som = 0.5; document.body.classList.add('no-corte'); som('macarico-acende', 1, O.alvo.x, O.alvo.z); }
   }
   function largar(avisa) { if (!M.id) return; if (COISAS[M.id].guarda) H.volta[M.id] = M.t; if (M.id === 'portao-tunel') { H.corte.parado = 0; H.corte.avisou = false; apagar(); } M.id = ''; Hud.progresso(-1); if (avisa) som('cancelar', 0.7); }
   function andarMao(dt) {
@@ -191,7 +191,7 @@ var Historia = (function () {
     if (M.id === 'portao-tunel') { if (Entrada.acao('atirar') || Entrada.acao('mirar')) { largar(false); return; } cortar(dt); }      // quem puxa a arma larga o maçarico
     if (D.guarda && M.id === 'portao-tunel' && typeof Cenas !== 'undefined') Cenas.estado(M.id, 0.9 * Math.min(1, M.t / D.dura)); else
     if (D.guarda && typeof Cenas !== 'undefined') Cenas.estado(M.id, Math.min(1, M.t / D.dura));
-    Hud.progresso(Math.min(1, M.t / M.dura), T[D.faz], '');
+    Hud.progresso(Math.min(1, M.t / M.dura), T[D.faz], D.icone || '');
     if (M.t < M.dura) return;
     var id = M.id; M.id = ''; Hud.progresso(-1); terminar(id, D);
   }
@@ -239,7 +239,7 @@ var Historia = (function () {
     }
   }
   var ponta = { x: 0, y: 0, z: 0 };
-  function apagar() { H.corte.faisca = 0; }
+  function apagar() { H.corte.faisca = 0; document.body.classList.remove('no-corte'); }
   /** Parado, o corte espera um pouco e depois esfria até o último terço vencido. */
   function esfriar(dt) {
     var v = H.volta['portao-tunel'], K = H.corte, piso; if (!v || M.id === 'portao-tunel' || tem('f-tunel-aberto')) return;
@@ -247,7 +247,7 @@ var Historia = (function () {
     if (!K.avisou) { K.avisou = true; if (v - piso > 2 && perto(lugar('portao-tunel').x, lugar('portao-tunel').z, 60)) Hud.aviso(tx('esfria'), 3); }
     v = Math.max(piso, v - dt * 1.5); H.volta['portao-tunel'] = v; if (typeof Cenas !== 'undefined') Cenas.estado('portao-tunel', 0.9 * v / COISAS['portao-tunel'].dura);
   }
-  function abrirTunel(id) { delete H.volta[id]; H.f['f-tunel-aberto'] = 1; H.tunel = 0.001; som('tunel-cai', 1, Jogador.pos.x, Jogador.pos.z); Eventos.emitir('barulho', Jogador.pos.x, Jogador.pos.z, 80, 'macarico'); Hud.aviso(tx('tunel'), 4); }
+  function abrirTunel(id) { delete H.volta[id]; H.f['f-tunel-aberto'] = 1; H.tunel = 0.001; apagar(); som('tunel-cai', 1, Jogador.pos.x, Jogador.pos.z); Eventos.emitir('barulho', Jogador.pos.x, Jogador.pos.z, 80, 'macarico'); Hud.aviso(tx('tunel'), 4); }
   function oficina() { Jogo.abrirMochila({ fabricar: 'bancada-mecanica' }); return false; }
   function deitar() {
     var L = lugar('cama-sitio'); if (!L || typeof Estruturas === 'undefined') return false;
@@ -315,6 +315,7 @@ var Historia = (function () {
       + '#no-ar b{display:flex;align-items:center;gap:7px;font-size:max(12px,12.5px*var(--k));line-height:1.1;letter-spacing:.06em;text-transform:uppercase;color:var(--voz,#d9b36a)}#no-ar b i{display:inline-flex;gap:2px;align-items:flex-end;height:10px}'
       + '#no-ar b i u{width:2px;height:100%;background:currentColor;transform-origin:50% 100%;transform:scaleY(.25)}#no-ar p{margin:calc(3px*var(--k)) 0 0;font-size:max(14px,15.5px*var(--k));line-height:1.28;font-weight:600;color:var(--creme);min-height:2.56em;text-wrap:pretty}#no-ar p span{opacity:0}'
       + 'body.radio-no-ar #aviso{top:calc(146px*var(--k))}body.radio-no-ar #regiao-placa{top:calc(176px*var(--k))}body.radio-no-ar #objetivo{opacity:0}body.parado #no-ar{visibility:hidden}'
+      + 'body.no-corte #ocupado{top:calc(118px*var(--k));transform:scale(.74)}body.no-corte.radio-no-ar #ocupado{top:calc(196px*var(--k))}'          // no corte, a brasa fica à vista
       + '#abertura{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#ece5cf;font-family:var(--letra);pointer-events:none;background:#060a09}'
       + '#abertura.on{display:flex;animation:abre-cap 5.2s ease-in-out forwards}#abertura small{font-size:15px;letter-spacing:.32em;text-indent:.32em;text-transform:uppercase;color:#d9b36a}#abertura strong{font-size:clamp(34px,11vh,58px);line-height:1.05;font-weight:800;text-transform:uppercase;letter-spacing:.02em;margin:10px 0 12px}'
       + '#abertura hr{width:210px;height:9px;border:0;margin:0;background:radial-gradient(ellipse at 50% 0,rgba(143,192,182,.85),transparent 68%)}@keyframes abre-cap{0%{opacity:1;background:#060a09}30%{opacity:1;background:#060a09}62%{opacity:1;background:rgba(6,10,9,.25)}100%{opacity:0;background:rgba(6,10,9,0)}}'
