@@ -84,6 +84,7 @@ var Tunel = (function () {
 
   /** Encosta que veículo não sobe: do pé do morro para dentro, e a beira do rio, tomada de pedra. */
   function ingreme(x, z) {
+    if (z < -600) return Serra.ingreme(x, z);
     if (z > -141 || z < -223 || x < -112) return 0;
     if (x < -40) return Math.max(0, 6 - Math.abs(z + 180));
     return Math.abs(x - X) > BLOCO - 0.5 ? Math.max(0, relevo(x, z, 0, true) - 2.4) : 0;
@@ -218,11 +219,11 @@ var Tunel = (function () {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texSolo;\nvarying vec3 vFace;')
         .replace('#include <color_fragment>', '#include <color_fragment>\n { vec4 a = texture2D( texSolo, vFace.xy * 0.043 ), b = texture2D( texSolo, vFace.xy * 0.37 );'
           + ' float e = texture2D( texSolo, vec2( vFace.x * 0.31, vFace.y * 0.021 ) ).a, f = texture2D( texSolo, vec2( vFace.x * 0.9 + 0.3, vFace.y * 0.05 ) ).a;'
-          + ' float suja = smoothstep( 0.5, 0.72, mix( a.a, e, 0.62 * vFace.z ) ), fio = smoothstep( 0.6, 0.76, f ) * smoothstep( 0.4, 0.6, a.a ) * vFace.z;'
+          + ' float suja = smoothstep( 0.5, 0.72, mix( a.a, e, 0.62 * abs( vFace.z ) ) ), fio = smoothstep( 0.6, 0.76, f ) * smoothstep( 0.4, 0.6, a.a ) * abs( vFace.z );'
           + ' diffuseColor.rgb *= 0.72 + 0.3 * a.a + 0.34 * b.g; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.44, 0.42, 0.36 ), suja * 0.8 ); diffuseColor.rgb *= 1.0 - 0.4 * fio;'
-          + ' vec2 j = abs( fract( vFace.xy / vec2( 2.4, 1.2 ) ) - 0.5 ); vec2 w = fwidth( vFace.xy ) / vec2( 2.4, 1.2 ); float l = max( smoothstep( 0.5 - 0.008 - w.x, 0.5, j.x ), 0.0 ) * ( 1.0 - smoothstep( 0.05, 0.2, w.x ) ); diffuseColor.rgb *= 1.0 - 0.28 * l; }');
+          + ' vec2 j = abs( fract( vFace.xy / vec2( 2.4, 1.2 ) ) - 0.5 ); vec2 w = fwidth( vFace.xy ) / vec2( 2.4, 1.2 ); float l = max( smoothstep( 0.5 - 0.008 - w.x, 0.5, j.x ), 0.0 ) * ( 1.0 - smoothstep( 0.05, 0.2, w.x ) ); diffuseColor.rgb *= 1.0 - 0.28 * l * step( -0.5, vFace.z ); }');
     };
-    m.customProgramCacheKey = function () { return 'tunel-1'; };
+    m.customProgramCacheKey = function () { return 'tunel-2'; };
     return m;
   }
   function erguer() {
@@ -237,7 +238,8 @@ var Tunel = (function () {
   function atualizar() {
     var c = Palco.camera.position, dx = c.x - X, dz = c.z - (ZS + ZN) / 2, perto = dx * dx + dz * dz < 190 * 190, V = U.value;
     if (T.malha) T.malha.visible = perto;
-    V[3] = perto ? 1 : 0; V[4] = 0.05 + 0.95 * T.aberto; V[5] = 1;
+    if (Serra.perto(c.x, c.z)) { var N = Serra.mina; V[0] = N.X; V[1] = N.ZB - 1.2; V[2] = N.ZF - 1.4; V[3] = N.LARGA + 1.2; V[4] = 1; V[5] = -N.LADO; V[6] = 14.7; V[7] = 0.03; return; } // as duas galerias nunca se veem juntas
+    V[0] = X; V[1] = ZS - 0.92; V[2] = ZN; V[3] = perto ? 4.9 : 0; V[4] = 0.05 + 0.95 * T.aberto; V[5] = 1; V[6] = -1.7; V[7] = 0.035;
   }
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.tunel = { partes: function () { return T.partes; }, dentro: dentro, coberto: coberto, topo: topo, encoberto: encoberto, ingreme: ingreme, semMorro: function (sim) { T.plano = !!sim; }, luz: function () { return Array.from(U.value); } };
   Sistemas.registrar({ nome: 'tunel', ordem: 47.5, iniciar: function () {
@@ -245,5 +247,9 @@ var Tunel = (function () {
     MIRANTE.y = topo(X, MIRANTE.fundo) + 0.06; colidir(); Colisao.semRodas(ingreme); erguer(); var V = U.value; V[0] = X; V[1] = ZS - 0.92; V[2] = ZN; V[4] = 0.05; V[5] = 1; V[6] = -1.7; V[7] = 0.035;
   }, atualizar: atualizar });
 
-  return { relevo: relevo, dentro: dentro, coberto: coberto, topo: topo, encoberto: encoberto, furar: furar, ocupa: ocupa, doMorro: doMorro, claridade: claridade, portao: portao, caixa: caixaDaChuva };
+  // Quem pergunta por galeria pergunta aqui; na serra, quem responde é a da mina (13-serra.js).
+  var S = Serra;
+  return { relevo: relevo, topo: topo, ocupa: ocupa, doMorro: doMorro, claridade: claridade, portao: portao, material: material,
+    dentro: function (x, z) { return x < -560 ? S.dentro(x, z) : dentro(x, z); }, coberto: function (x, y, z) { return x < -560 ? S.coberto(x, y, z) : coberto(x, y, z); }, encoberto: function (x, y, z) { return x < -560 ? S.encoberto(x, y, z) : encoberto(x, y, z); },
+    furar: function (cx, cz, I) { return S.furar(cx, cz, furar(cx, cz, I)); }, caixa: function (x, z, q) { return x < -560 ? S.caixa(x, z, q) : caixaDaChuva(x, z, q); } };
 })();

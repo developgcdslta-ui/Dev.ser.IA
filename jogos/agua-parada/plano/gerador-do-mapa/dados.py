@@ -80,6 +80,8 @@ NOS = [
  ('n-represa-oeste',-180,-880,'Ombreira oeste da represa'),
  ('n-represa-leste',20,-880,'Ombreira leste da represa'),
  ('n-captacao',-260,-884,'Estação de captação'),
+ ('n-desvio-forca',-202,-746,'Desvio da casa de força'),
+ ('n-forca',-122,-828,'Pátio da casa de força'),
 ]
 P = {n[0]:(n[1],n[2]) for n in NOS}
 
@@ -148,8 +150,9 @@ TRECHOS = [
  ('n-mineiros','n-mina','terra',6),
  ('n-bifurcacao','n-crista','terra',6),
  ('n-crista','n-represa-oeste','terra',6),
- ('n-represa-oeste','n-represa-leste','rua',6),
+ ('n-represa-oeste','n-represa-leste','ruina',6),   # sem pista nem aterro: a crista é da barragem (13-serra.js)
  ('n-represa-oeste','n-captacao','terra',4),
+ ('n-desvio-forca','n-forca','terra',4),
 ]
 
 LOTES = [('lote-sitio',-700,560,32,32),('lote-campo',-360,330,48,32),
@@ -207,7 +210,7 @@ POIS = {
  ('vila-dos-mineiros','Vila dos Mineiros',-520,-580,'`casa-terrea` (6)',1,'`saque-casa`',4,'Último saque comum antes da mina'),
  ('mina-do-corisco','Mina do Corisco',-620,-640,'única (boca da mina) + `galpao`',1,'`saque-industrial`',5,'Local do `final-lacre`'),
  ('captacao','Estação de captação',-260,-880,'`galpao`',1,'`saque-laboratorio`',5,'Captação de água da CMC na margem do reservatório'),
- ('casa-de-forca','Casa de força',-130,-850,'`publico`',2,'`saque-eletrica`',5,'Ao pé da represa. Acesso às comportas'),
+ ('casa-de-forca','Casa de força',-122,-844,'`publico`',2,'`saque-eletrica`',5,'Ao pé da represa. Acesso às comportas'),
  ('represa-do-corisco','Represa do Corisco',-80,-880,'única (barragem de 200 m)','-','`saque-eletrica`',5,'Local do `final-comportas`'),
 ],
 'ermo': [

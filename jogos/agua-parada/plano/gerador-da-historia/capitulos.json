@@ -37,7 +37,17 @@
     {"id": "c5-o4", "txt": "Veja a lista de voo no heliponto", "opc": 1, "e": [755, -376], "faz": ["bilhete-29"]},
     {"id": "c5-o5", "txt": "Volte e abra o Portão da Serra", "e": [-340, -376], "faz": ["portao-serra"]}
   ]},
-  {"n": 6, "id": "serra", "titulo": "Serra do Corisco", "fim": "", "passos": [
-    {"id": "c6-o1", "txt": "Suba até a torre de rádio", "e": [-380, -520]}
+  {"n": 6, "id": "agua-parada", "titulo": "Água Parada", "fim": "", "passos": [
+    {"id": "c6-o1", "txt": "Suba até a torre de rádio", "depois": "Passe 3 águas limpas à Marta", "e": [-380, -520], "faz": ["portinhola"]},
+    {"id": "c6-o2", "txt": "Vá à mina, até a Galeria 9", "depois": "Vá até a fonte, no fundo", "e": [-618, -650], "faz": ["bilhete-30", "chave-do-paiol"]},
+    {"id": "c6-o3", "txt": "Escolha: comportas ou lacre", "e": [-122, -836]},
+    {"id": "c6-o4", "txt": "Leia o diário da captação", "opc": 1, "e": [-268, -880], "faz": ["bilhete-31"]},
+    {"id": "c6-a1", "via": "a", "txt": "Ligue o painel da casa de força", "e": [-122, -836], "faz": ["painel-comportas"]},
+    {"id": "c6-a2", "via": "a", "txt": "Gire os 3 volantes na crista", "e": [-80, -879], "faz": ["volante-c1", "volante-c2", "volante-c3"]},
+    {"id": "c6-a3", "via": "a", "txt": "Aguente 3 minutos na crista", "e": [-80, -879]},
+    {"id": "c6-b1", "via": "b", "txt": "Pegue as cargas no paiol", "e": [-606, -644], "faz": ["cargas-do-ivo"]},
+    {"id": "c6-b2", "via": "b", "txt": "Ponha as cargas nos 3 pilares", "e": [-618, -650], "faz": ["carga-1", "carga-2", "carga-3"]},
+    {"id": "c6-b3", "via": "b", "txt": "Saia da mina e acione", "e": [-617, -651], "faz": ["ponto-do-detonador"]},
+    {"id": "c6-b4", "via": "b", "txt": "Desligue as bombas da captação", "e": [-268, -880], "faz": ["bomba-1", "bomba-2"]}
   ]}
 ]

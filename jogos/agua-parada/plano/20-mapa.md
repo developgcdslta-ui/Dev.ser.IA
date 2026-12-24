@@ -29,9 +29,9 @@ Norte em cima. Cada caractere vale 32 m na horizontal e 64 m na vertical (uma li
 ```
 ssssssssssssssssssssswwwwwwwwwwwwwwwww..........................
 ssssssssssssssssssssswwwwwwwwwwwwwwwww..........................
-sssssssssssssssssssssss::::--R---...............................
-sssssssssssssssssssssssss::ss~sss...............................
-sssssssssssssssssssssssss:sss~~ss...............................
+sssssssssssssssssssssss::::xxRxxx...............................
+sssssssssssssssssssssssss::::~sss...............................
+sssssssssssssssssssssssss::ss~~ss...............................
 sssssssssssssssssssssssss:ssss~ss...........qqqqqqqqqqqqqqqq....
 ssssssssssssM:::sssssss:::ssss~ss...........qqqqqqq-qqqqqqqq....
 sssssssssssssss::::sTs::ssssss~~s...........qqqqqqq-qqqqq:qq....
@@ -166,7 +166,7 @@ O reservatório cabe em 2 fileiras de pedaços. Um plano de água por pedaço, s
 
 ## 3. Estradas
 
-A rede é um grafo: 59 nós e 66 trechos retos. `Estradas` desenha uma faixa por trecho e arredonda as esquinas. Total: 2,0 km de rodovia, 5,6 km de rua e 2,4 km de terra.
+A rede é um grafo: 61 nós e 67 trechos retos. `Estradas` desenha uma faixa por trecho e arredonda as esquinas. Total: 2,0 km de rodovia, 5,4 km de rua e 2,5 km de terra.
 
 | Tipo | Largura | Aparência | Observação |
 |---|---|---|---|
@@ -237,6 +237,8 @@ A rede é um grafo: 59 nós e 66 trechos retos. `Estradas` desenha uma faixa por
 | `n-represa-oeste` | -180 | -880 | Ombreira oeste da represa |
 | `n-represa-leste` | 20 | -880 | Ombreira leste da represa |
 | `n-captacao` | -260 | -884 | Estação de captação |
+| `n-desvio-forca` | -202 | -746 | Desvio da casa de força |
+| `n-forca` | -122 | -828 | Pátio da casa de força |
 
 ### 3.2 Trechos
 | De | Para | Tipo | Largura (m) | Comprimento (m) |
@@ -305,8 +307,9 @@ A rede é um grafo: 59 nós e 66 trechos retos. `Estradas` desenha uma faixa por
 | `n-mineiros` | `n-mina` | terra | 6 | 128 |
 | `n-bifurcacao` | `n-crista` | terra | 6 | 216 |
 | `n-crista` | `n-represa-oeste` | terra | 6 | 243 |
-| `n-represa-oeste` | `n-represa-leste` | rua | 6 | 200 |
+| `n-represa-oeste` | `n-represa-leste` | ruína (intransitável) | 6 | 200 |
 | `n-represa-oeste` | `n-captacao` | terra | 4 | 80 |
+| `n-desvio-forca` | `n-forca` | terra | 4 | 115 |
 
 Os três bloqueios são nós: `n-ponte-velha`, `n-tunel-do-mirante` e `n-portao-da-serra`. Enquanto o capítulo não abre, os dois trechos que tocam o nó ficam fechados para o jogador e para os veículos. Não existe outro caminho entre os dois lados (seção 1.5).
 
@@ -492,7 +495,7 @@ A parte alta do vale: estrada de terra em rampa, mata, pedra e as três obras da
 | `vila-dos-mineiros` | Vila dos Mineiros | `(-520, -580)` | `casa-terrea` (6) | 1 | `saque-casa` | 4 | Último saque comum antes da mina |
 | `mina-do-corisco` | Mina do Corisco | `(-620, -640)` | única (boca da mina) + `galpao` | 1 | `saque-industrial` | 5 | Local do `final-lacre` |
 | `captacao` | Estação de captação | `(-260, -880)` | `galpao` | 1 | `saque-laboratorio` | 5 | Captação de água da CMC na margem do reservatório |
-| `casa-de-forca` | Casa de força | `(-130, -850)` | `publico` | 2 | `saque-eletrica` | 5 | Ao pé da represa. Acesso às comportas |
+| `casa-de-forca` | Casa de força | `(-122, -844)` | `publico` | 2 | `saque-eletrica` | 5 | Ao pé da represa. Acesso às comportas |
 | `represa-do-corisco` | Represa do Corisco | `(-80, -880)` | única (barragem de 200 m) | - | `saque-eletrica` | 5 | Local do `final-comportas` |
 
 ### 4.7 `ermo` · Entre as regiões
@@ -881,8 +884,8 @@ Tamanho estimado:
 |---|---|---|
 | `relevo` | 4096 amostras em base64 | ~5 500 |
 | `zonas`, `rio`, `agua`, `barreiras`, `bloqueios`, `regras` | | ~2 500 |
-| `nos` | 59 | ~1 900 |
-| `trechos` | 66 | ~2 900 |
+| `nos` | 61 | ~1 900 |
+| `trechos` | 67 | ~2 900 |
 | `pois` | 46 | ~7 500 |
 | `lotes` | 4 bases + ~60 quadras | ~5 000 |
 | `veiculos`, `bombas` | 12 + 5 | ~700 |

@@ -628,6 +628,8 @@ var Jogo = (function () {
     abrirFolha: function (f) { if (estado === 'mochila') mostrarFolha(f); else pedeFolha = f; },
     abrirMochila: function (fonte) { pedeMochila = { fonte: fonte || null }; },
     retomarSessao: retomarSessao, novaSessao: novaSessao, info: info,
+    /** O fim da história: os dias desta vida entram no recorde. Devolve { dias, recorde, novo }. */
+    fechouHistoria: function () { var d = Math.max(1, partida.dia - Sobrevivencia.nasceu + 1), a = prefs.diasMax; prefs.diasMax = Math.max(a, d); Saves.gravarPrefs(prefs); return { dias: d, recorde: prefs.diasMax, novo: d > a && a > 0 }; },
     gravarAoSair: function () { gravarPartidaAgora(); if (prefs) { lembrarCamera(); Saves.gravarPrefs(prefs); } },
     /** { dia, hora }: só leitura. */
     get relogio() { return partida; },

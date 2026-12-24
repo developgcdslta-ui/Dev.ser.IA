@@ -321,10 +321,59 @@ def quarentena():
     for i in range(5): o('rochedo', gx + 72 + i * 11.5, gz + 6 + (i % 2) * 3, 170 + i * 9, 1.1, i % 2); o('rochedo', gx - 72 - i * 11.5, gz + 6 + (i % 2) * 3, 190 - i * 9, 1.1, (i + 1) % 2)
     return C
 
+def serra():
+    """A Serra do Corisco (capítulo 6): a torre, a vila dos mineiros, o pátio da mina, o tubo, a captação, a casa de força
+    e o que ficou na crista. O relevo destes lugares é de 13-serra.js; a barragem e a galeria, de 89-represa.js."""
+    C = Cidade('serra', 906); o = C.obj; R = C.r
+    # ── a torre de rádio, no alto do morro ──
+    C.predio('loja', -395, -526, 1, 8, '', pid='torre-de-radio', fixo=True); C.reservar('torre', -397, -538, 6, 6)
+    o('torre-radio', -397, -538, 0); o('radio-parabolica', -388, -536.6, 160); o('gerador-morto', -403.4, -529, 90, 1, 1); o('tambores', -403.4, -524.6, 20); o('caixa-dagua', -401.6, -518.8, 0); o('varal', -390, -516, 90); o('vasilhas-viradas', -386.6, -529.4, 90, 1, 0)
+    o('picape', -380.6, -526.6, 20, 1, 0); o('banco-praca', -387, -523.2, 90); o('placa-cmc', -347.5, -470, 60, 1, 0)
+    C.cercas += [['tela', [-379, -537, -388, -543, -404, -543, -408, -534, -408, -520, -403, -513, -394, -512]]]
+    # ── a vila dos mineiros: três casas de cada lado da ladeira que desce para a mina ──
+    ux, uz = -0.7809, -0.6247; nx, nz = 0.6247, -0.7809; g = 38.66         # (nx, nz) aponta morro acima, a nordeste
+    def na(t, d): return round(-520 + ux * t + nx * d, 2), round(-560 + uz * t + nz * d, 2)
+    def ao(oid, t, d, r=0, var=0, esc=1): x, z = na(t, d); return o(oid, x, z, r - g, esc, var)
+    for i, (t, d, cor) in enumerate(((24, 12.4, 3), (46, 13, 1), (68, 12.6, 4), (30, -12.6, 5), (52, -13, 2), (74, -12.4, 0))):
+        x, z = na(t, d); C.predio('casa-terrea', x, z, 2 if d > 0 else 0, cor, '', -g, pid='mineiro-%d' % (i + 1), fixo=True)
+    for (t, d, i, r, v) in ((12, 6.4, 'mural-avisos', 0, 0), (9, -7, 'placa-cmc', 0, 0), (35, 15, 'caixa-dagua', 0, 0), (35.4, 8.6, 'varal', 90, 0), (57, 9, 'capacetes', 0, 0), (57.4, 10.6, 'bacias', 0, 0), (41, -9.4, 'varal', 90, 0), (63, -8.6, 'banco-praca', 180, 0), (15.6, 8.4, 'vasilhas-viradas', 10, 1), (37.6, -7.4, 'vasilhas-viradas', 180, 2),
+        (63.6, -11, 'carrinho', 60, 0), (85, 9.4, 'madeirame', 10, 0), (86, -9, 'monte-de-rejeito', 20, 0), (18, -9.6, 'pneus', 0, 0), (62, 0.8, 'mala', 40, 1), (44, -0.6, 'roupas', 0, 0), (28, 1.6, 'brinquedo', 70, 1), (50.6, 2.0, 'baldes', 0, 1), (79, -5.8, 'orelhao', 180, 0)): ao(i, t, d, r, v)
+    ao('sucata', 38, -1.8, 78); ao('picape', 82.6, 6.6, 92)
+    # ── o pátio da mina: o galpão a oeste, o paiol enterrado a leste, os trilhos no meio ──
+    C.predio('galpao-metal', -638, -645, 1, 2, '', pid='mina-do-corisco', fixo=True); C.predio('paiol', -601, -644, 3, 0, '', pid='paiol-da-mina', fixo=True); C.reservar('talude', -598, -644, 18, 20); C.reservar('trilhos', -620, -648, 5, 18)
+    o('vagoneta', -620.35, -643.6, 0, 1, 0); o('vagoneta', -620.35, -647.8, 0, 1, 1); o('vagoneta', -614.0, -650.6, 40, 1, 2); o('madeirame', -611.4, -653.4, 86); o('monte-de-rejeito', -625.6, -627.4, 200, 1.1, 1); o('capacetes', -626.8, -653.6, 0, 1, 1); o('caminhao', -611.6, -636.0, 128, 1, 2); o('torre-luz', -626.6, -634.6, 140); o('tambores', -628, -650.8, 0)
+    o('tubos-novos', -628.4, -638.4, 8, 1, 0); o('engradado-bomba', -627.6, -642.4, 90, 1, 2); o('caixa-cmc', -626, -657 + 5.4, 20); o('papeis', -617.8, -652.0, 40, 1, 1); o('galoes', -623.6, -651.8, 0, 1, 1); o('mala', -615.8, -642.6, 200, 1, 2)
+    # ── o tubo novo: da boca da mina à ombreira, no lado de fora da estrada, com um vão onde se atravessa ──
+    def tubo(*pts):
+        C.cercas.append(['tubo', [round(c, 1) for p in pts for c in p]])
+        (ax, az), (bx, bz) = pts[1], pts[0]; o('tubo-que-desce', bx, bz, math.degrees(math.atan2(-(bz - az), bx - ax)))
+        (ax, az), (bx, bz) = pts[-2], pts[-1]; o('tubo-que-desce', bx, bz, math.degrees(math.atan2(-(bz - az), bx - ax)))
+    def lado(a, b, d, vaos):
+        (ax, az), (bx, bz) = P[a], P[b]; L = math.hypot(bx - ax, bz - az); vx, vz = (bx - ax) / L, (bz - az) / L
+        for (t0, t1) in vaos: t1 = t1 if t1 > 0 else L + t1; tubo(*[(ax + vx * t - vz * d, az + vz * t + vx * d) for t in (t0, t1)])
+    lado('n-mina', 'n-mineiros', -5.6, ((25, 43), (47, 63), (67, 86), (91, -4))); lado('n-mineiros', 'n-bifurcacao', -5.4, ((8, 70), (78, 140), (148, -10)))
+    lado('n-bifurcacao', 'n-crista', 5.4, ((14, 84), (92, 150), (158, -8))); lado('n-crista', 'n-represa-oeste', 5.4, ((8, 60), (68, 92), (118, 170), (178, -8)))
+    o('placa-cmc', -230.5, -652, 300, 1, 0); o('tubos-novos', -231, -628, 70, 1, 1); o('engradado-bomba', -329, -471, 40, 1, 1)
+    # ── a captação, na beira do reservatório ──
+    C.predio('galpao-metal', -275, -885, 1, 7, '', pid='captacao', fixo=True); o('tubos-novos', -258, -892.4, 88, 1, 0); o('tambores', -263.4, -895.2, 0); o('sedan', -254, -879.6, 74); o('torre-luz', -262.6, -873.4, 60); o('placa-militar', -249, -889, 200, 1, 5); o('caixa-cmc', -264, -877, 12); o('bacias', -262.8, -881, 0)
+    # ── a casa de força, ao pé da barragem ──
+    C.predio('galpao-usina', -122, -843, 2, 6, '', pid='casa-de-forca', fixo=True); o('caminhao', -111.4, -829.4, 78, 1, 1); o('tambores', -135, -832.6, 30); o('tubos-novos', -106.6, -838, 6, 1, 1); o('torre-luz', -133.6, -829.6, 160); o('bobina', -107.4, -844.6, 90); o('grade-isolamento', -126.6, -826, 12, 1, 0); o('cone', -116.4, -826.2, 0, 1, 1)
+    # ── a crista: cobertura para os três minutos, no caminho entre os volantes ──
+    for (x, z, i, r, v) in ((-166, -881, 'caminhao', 78, 0), (-146, -879.2, 'barreira', 4, 0), (-128, -881.8, 'viatura', 104, 0), (-110, -878.4, 'sacos-areia', 90, 0), (-108.6, -881.6, 'sacos-areia', 95, 1), (-62, -879, 'sacos-areia', 90, 1), (-52, -881.6, 'caminhao', 96, 2), (-30, -878.6, 'barreira', 176, 1), (-26.6, -881.4, 'barreira', 184, 0), (-8, -880.6, 'viatura', 70, 0), (8, -879, 'torre-luz', 270, 0), (-98, -882.2, 'caixas-de-voo', 0, 1), (-66.4, -882.4, 'caixa-cmc', 14, 0), (-140, -882.4, 'mala', 20, 1), (-42, -878.4, 'papeis', 0, 1)): o(i, x, z, r, 1, v)
+    # ── pinheiro e pedra: a serra é mata ──
+    for _ in range(150):
+        x, z = R.choice([(R.uniform(-560, -350), R.uniform(-560, -430)), (R.uniform(-350, -200), R.uniform(-650, -470)), (R.uniform(-300, -200), R.uniform(-860, -650)), (R.uniform(-660, -540), R.uniform(-640, -560)), (R.uniform(-660, -560), R.uniform(-760, -670))])
+        if (x + 392) ** 2 + (z + 528) ** 2 < 420 or (abs(x + 620) < 28 and z < -650): continue
+        C.obj('arvore', x, z, R.randrange(360), R.choice([0.9, 1, 1.1, 1.2]), R.randrange(2), 2)
+    for (x, z, r, e, v) in ((-629.4, -659.4, 20, 1.1, 0), (-610.6, -659.6, 340, 1.1, 1), (-596, -655.4, 320, 1.2, 0), (-644, -658.4, 10, 1.2, 1), (-152, -826, 60, 1.2, 0), (-146, -812, 40, 1.1, 1), (-86, -822, 300, 1.2, 0), (-94, -806, 30, 1, 1), (-378, -512, 0, 0.9, 2), (-406, -540, 40, 1, 2)): o('rochedo', x, z, r, e, v)
+    C.postes += [[['n-bifurcacao', 'n-mineiros', 'n-mina'], 5.4, 44], [['n-bifurcacao', 'n-torre'], -4.4, 40], [['n-bifurcacao', 'n-crista', 'n-represa-oeste', 'n-captacao'], -5.6, 46]]
+    C.chao += [[-619, -642, 9, 12, 0, 5], [-384, -526, 5, 7, 0, 5], [-261, -884, 5, 8, 0, 5], [-121, -829.6, 14, 4, 0, 5]]
+    return C
+
 def tudo():
-    a, ma = santa_aurora(); b, mb = distrito(); ma.update(mb); c5 = quarentena()
+    a, ma = santa_aurora(); b, mb = distrito(); ma.update(mb); c5 = quarentena(); c6 = serra()
     for c in (a, b):                                       # metade das cores 0 a 5 vira caiação de cidade (12 a 17)
         for l, i in [(p, 5) for p in c.predios] + [(q, 6) for q in c.cascas]:
             x, z = (l[2], l[3]) if i == 5 else (l[0], l[1])
             if l[i] < 6 and int(x * 3 + z * 5) % 2: l[i] += 12
-    return a, b, c5, ma
+    return a, b, c5, c6, ma

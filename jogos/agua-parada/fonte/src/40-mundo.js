@@ -39,7 +39,7 @@ var Mundo = (function () {
   function altura(x, z) { return chao(x, z, false); }
   function terreno(x, z) { return chao(x, z, true); }
   /** O chão em que o mato nasce: igual a `altura`, menos em cima da galeria do túnel, onde é o alto do morro. */
-  function topo(x, z) { return chao(x, z, z < -140 && z > -224 && x > 470 && x < 490); }
+  function topo(x, z) { return chao(x, z, (z < -140 && z > -224 && x > 470 && x < 490) || (z < -650 && x < -600)); }
   function chao(x, z, malha) {
     var ondas = Math.sin(x * 0.011 + fase[0]) * 5.5 + Math.cos(z * 0.013 + fase[1]) * 5.0
       + Math.sin((x + z) * 0.027 + fase[2]) * 2.2 + Math.cos((x - z) * 0.034 + fase[3]) * 1.6
@@ -49,15 +49,18 @@ var Mundo = (function () {
     var onda = 1 - plano(x, z) * 0.86, u = onda > ONDA_CIDADE ? cidade(x, z) : 0;
     if (u > 0) onda += (ONDA_CIDADE - onda) * u;
     var y = serra + ondas * (1 + s * 1.3) * onda;
+    if (z < -460) y = Serra.bruto(x, z, y); // o vale da represa e o pátio da mina
     // As estradas se preparam na primeira altura pedida e têm de ver o vale SEM o rio: a pista cruza em aterro.
     if (!M.aberto) { M.aberto = 1; if (typeof Estradas !== 'undefined') Estradas.ajustar(x, z, y); M.aberto = 2; }
     if (M.aberto === 2 && typeof Agua !== 'undefined') y = Agua.escavar(x, z, y);
     if (typeof Estradas !== 'undefined') y = Estradas.ajustar(x, z, y, malha); // a estrada aplaina o chão por onde passa
+    if (z < -650 && M.aberto === 2) return Serra.relevo(x, z, y, malha);
     return M.aberto === 2 && z < -140 && z > -224 && typeof Tunel !== 'undefined' ? Tunel.relevo(x, z, y, malha) : y; // o Morro do Mirante
   }
 
   /** Há estrada, água ou construção em (x, z)? Mato, árvore e pedra não nascem ali. `margem` em metros. */
   function ocupado(x, z, margem) {
+    if (z < -600 && Serra.ocupa(x, z, margem)) return true;
     if (z < -130 && z > -234 && typeof Tunel !== 'undefined') { if (Tunel.ocupa(x, z, margem)) return true; if (Tunel.doMorro(x, z)) return false; } // a rua ali passa por baixo
     if (typeof Estradas !== 'undefined' && (Estradas.ocupa(x, z, margem) || Estradas.pavimento(x, z, margem))) return true;
     if (typeof Agua !== 'undefined' && Agua.ocupa(x, z, margem)) return true;
@@ -79,6 +82,7 @@ var Mundo = (function () {
   /** Altura da superfície da água em (x, z); -Infinity no seco (assim `aguaEm(x, z) > y` serve direto). */
   function aguaEm(x, z) { var n = typeof Agua !== 'undefined' ? Agua.nivel(x, z) : null; return n === null ? -Infinity : n; }
   function normal(x, z, saida) {
+    if (z < -870 && Serra.naCrista(x, z)) { saida.x = saida.z = 0; saida.y = 1; return saida; }
     var nx = terreno(x - 1, z) - terreno(x + 1, z); // sem o degrau do meio-fio
     var nz = terreno(x, z - 1) - terreno(x, z + 1);
     var n = Math.sqrt(nx * nx + 4 + nz * nz);

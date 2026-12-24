@@ -141,7 +141,7 @@ var Estradas = (function () {
     for (v = 0; v < 60; v++) {
       for (id in E.nos) { E.nos[id].soma = 0; E.nos[id].conta = 0; }
       for (i = 0; i < E.trechos.length; i++) { t = E.trechos[i]; t.a.soma += t.h[1] * 0.92 + t.cru[0] * 0.08; t.a.conta++; t.b.soma += t.h[t.n - 1] * 0.92 + t.cru[t.n] * 0.08; t.b.conta++; }
-      for (id in E.nos) { no = E.nos[id]; if (no.conta) no.h = no.soma / no.conta; }
+      for (id in E.nos) { no = E.nos[id]; if (no.conta) no.h = Serra.FIXO[id] || no.soma / no.conta; }
       for (i = 0; i < E.trechos.length; i++) {
         t = E.trechos[i]; t.h[0] = t.a.h; t.h[t.n] = t.b.h;
         for (k = 1; k < t.n; k++) t.h[k] = (t.h[k - 1] + t.h[k + 1]) * 0.46 + t.cru[k] * 0.08;

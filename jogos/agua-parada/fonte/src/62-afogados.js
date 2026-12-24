@@ -1166,6 +1166,10 @@ var Afogados = (function () {
   }
   return {
     plantar: plantar, /** Está vivo e na vaga i? */ vivo: function (i) { return i >= 0 && EST[i] !== LIVRE && VIDA[i] > 0; }, assentar: assentar, /** 'andarilho' | 'corredor' | … de quem está na vaga i. */ tipoDe: function (i) { return IDS[TIPO[i]]; },
+    /** Já vem vendo o jogador, esteja onde estiver (a crista da represa, na sirene). */
+    acordar: function (i) { if (i >= 0 && EST[i] !== LIVRE && VIDA[i] > 0) avistar(i, Jogador.pos.x, Jogador.pos.z); },
+    /** Some com quem está nesta caixa do mapa (a galeria que desaba). */
+    varrerCaixa: function (x0, x1, z0, z1) { for (var i = 0; i < MAX; i++) if (EST[i] !== LIVRE && X[i] > x0 && X[i] < x1 && Z[i] > z0 && Z[i] < z1) liberar(i); },
     distrair: distrair, perto: perto, ferirEm: ferirEm, surgir: surgir, surgirHorda: surgirHorda, limpar: limpar, tipos: TIPOS,
     raio: raio, alvoNaMira: alvoNaMira, noArco: noArco, lugar: lugar, desprevenido: desprevenido, afastar: afastar,
     levar: levar, contarBando: contarBando, bandoLonge: bandoLonge, rumarBando: rumarBando, dispersar: dispersar, abrirVagas: abrirVagas,

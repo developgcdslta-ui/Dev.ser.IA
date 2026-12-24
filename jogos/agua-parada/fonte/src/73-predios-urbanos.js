@@ -821,6 +821,7 @@
     X.por(1, geo('ulongar|' + H + '|' + lados, null, function (o) { var LX = X.LX, LZ = X.LZ, C = 0x5a6463, k, y; for (k = 0; k < Math.floor((H - 3.2) / 1.3); k++) { y = 3.35 + k * 1.3; cl(o, 0, y, 0.1, LX, y + 0.12, 0.22, C, 4 + 8 + 16); cl(o, 0, y, LZ - 0.22, LX, y + 0.12, LZ - 0.1, C, 4 + 8 + 32); if (lados) { cl(o, 0.1, y, 0, 0.22, y + 0.12, LZ, C, 1 + 4 + 8); cl(o, LX - 0.22, y, 0, LX - 0.1, y + 0.12, LZ, C, 2 + 4 + 8); } } }), 0, 0, 0, 0, { luz: X.L, longe: null, agua: null });
   }
   function empenaMetal(X, T, LZ, y, sobe, so) { for (var s = 0; s < 2; s++) if (so === undefined || so === s) X.por(0, geo('uempmetal|' + LZ + '|' + T.k, null, function (o) { for (var d = 0; d < 2; d++) for (var i = 0; i < 4; i++) { var a = i * LZ / 8, b = (i + 1) * LZ / 8, f = function (t) { return sobe * t / (LZ / 2); }, Z = function (t) { return d ? LZ - t : t; }; folha(o, [-0.02, 0, Z(a), -0.02, 0, Z(b), -0.02, f(b), Z(b), -0.02, f(a), Z(a)], (i + d) % 2 ? T.base : T.claro, -1, 0, 0); folha(o, [0, 0, Z(a), 0, 0, Z(b), 0, f(b), Z(b), 0, f(a), Z(a)], (i + d) % 2 ? 0x353c3d : 0x3a4243, 1, 0, 0); } }), s ? X.LX : 0, y, s ? LZ : 0, s ? 2 : 0, SEM); }
+  OF.empenaMetal = empenaMetal;   // para os galpões de 90-malhas-serra.js
 
   // supermercado: 24 × 16, marquise corrida e o salão das gôndolas
   arq('supermercado', {

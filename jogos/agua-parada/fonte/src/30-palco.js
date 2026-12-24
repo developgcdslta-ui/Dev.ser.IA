@@ -87,7 +87,8 @@ var Palco = (function () {
   // força da luz mínima dos personagens   [2] lanterna: lugar, força   [3] rumo, cosseno da borda (−2 = luz em volta)
   // [4][5] e [6][7] luzes do mundo mais perto: lugar, força; cor, alcance   [8] sombra pintada (0..1), chuva, relâmpago, olho da noite
   var clima = { value: new Float32Array(36) };
-  // A galeria do túnel: [0] eixo x, z da boca sul, z da boca norte, perto?  [1] claridade que entra por cada boca, teto, resto
+  // A galeria do túnel: [0] eixo x, z da boca sul, z da boca norte, meia largura (0 = longe)
+  // [1] claridade que entra por cada boca, teto, resto. A mina usa os mesmos números: norte negativo = não há boca norte, e é a meia largura da do sul
   var tunel = { value: new Float32Array(8) };
   (function (c) { c[3] = 3; c[4] = c[5] = c[6] = c[7] = 1; c[32] = 1; })(clima.value);
   // Só do céu: [0] nuvem escura, estrelas  [1] nuvem clara, céu fechado  [2] serra de longe, lua  [3] serra de perto,
@@ -124,10 +125,10 @@ var Palco = (function () {
   var TUNEL_GLSL = [
     'uniform vec4 tunel[ 2 ];',
     'vec2 noTunel( vec3 m ) {',
-    '  if ( tunel[ 0 ].w < 0.5 || abs( m.x - tunel[ 0 ].x ) > 4.9 || m.z > tunel[ 0 ].y || m.z < tunel[ 0 ].z || m.y > tunel[ 1 ].z ) return vec2( 1.0 );',
-    '  float s = tunel[ 0 ].y - m.z, n = m.z - tunel[ 0 ].z, k = min( tunel[ 1 ].x * exp( -s * 0.1 ) + tunel[ 1 ].y * exp( -n * 0.1 ), 1.0 );',
+    '  if ( tunel[ 0 ].w < 0.5 || abs( m.x - tunel[ 0 ].x ) > tunel[ 0 ].w || m.z > tunel[ 0 ].y || m.z < tunel[ 0 ].z || m.y > tunel[ 1 ].z ) return vec2( 1.0 );',
+    '  float s = tunel[ 0 ].y - m.z, n = m.z - tunel[ 0 ].z, k = min( tunel[ 1 ].x * exp( -s * 0.1 ) + max( tunel[ 1 ].y, 0.0 ) * exp( -n * 0.1 ), 1.0 ), b = tunel[ 1 ].y < 0.0 ? -0.5 - tunel[ 1 ].y : 3.7;',
     '  vec3 d = nevoa[ 0 ].xyz; float t = s / max( d.z, 0.05 ), x = abs( m.x + d.x * t - tunel[ 0 ].x );',
-    '  float sol = ( 1.0 - smoothstep( 3.7, 4.1, x ) ) * ( 1.0 - smoothstep( tunel[ 1 ].z - 1.9, tunel[ 1 ].z - 1.5, m.y + d.y * t ) ) * tunel[ 1 ].x;',
+    '  float sol = ( 1.0 - smoothstep( b, b + 0.4, x ) ) * ( 1.0 - smoothstep( tunel[ 1 ].z - 1.9, tunel[ 1 ].z - 1.5, m.y + d.y * t ) ) * tunel[ 1 ].x;',
     '  return vec2( k * k * 0.9 + k * 0.1 + tunel[ 1 ].w, max( sol, smoothstep( 0.75, 1.0, k ) * step( n, s ) ) );',
     '}',
   ].join('\n');

@@ -362,7 +362,7 @@ var Cenario = (function () {
     }
     for (i = 0; i < m.cercas.length; i++) {
       var tipo = m.cercas[i][0], pts = m.cercas[i][1], r = Sorte.de(Mundo.semente, 451, i), passo = tipo === 'arame' ? 3.4 : (tipo === 'madeira' ? 2 : larguraDe('guard-rail'));
-        if (tipo === 'muro' || tipo === 'muro-alto') passo = 4; else if (tipo === 'tela') passo = 2.6;
+        if (tipo === 'muro' || tipo === 'muro-alto') passo = 4; else if (tipo === 'tela') passo = 2.6; else if (tipo === 'tubo') passo = 6;
       for (j = 0; j + 3 < pts.length; j += 2) {
         var dx = pts[j + 2] - pts[j], dz = pts[j + 3] - pts[j + 1], L = Math.sqrt(dx * dx + dz * dz), n = Math.max(1, Math.round(L / passo));
         for (k = 0; k < n; k++) {
@@ -387,6 +387,7 @@ var Cenario = (function () {
     var m = Estradas.mapa(), l = [], t = Object.create(null), i, k;
     for (i = 0; i < m.cercas.length; i++) t[m.cercas[i][0]] = 1;
     if (t.tela) l.push(['poste-tela', 0]);
+    if (t.tubo) l.push(['tubo-da-serra', 0], ['tubo-da-serra', 1]);
     if (t['muro-alto']) for (i = 0; i < 4; i++) l.push(['muro-alto', i]);
     for (i = 0; i < m.postes.length && !t.poste; i++) for (k = 0; k < m.postes[i][0].length; k++) { var n = m.nos[m.postes[i][0][k]]; if (n && urbana(n[0], n[1])) t.poste = 1; }
     if (t.poste) l.push(['poste-concreto', 0], ['poste-concreto', 1]);
@@ -513,6 +514,12 @@ var Cenario = (function () {
       var alt = s.t < 0.1 ? 0.35 : 1.15, yb = Math.min(y, y2) - 0.5;
       por(obra, 0, geometria('muro', s.t < 0.1 ? 1 : 0), mx, my, mz, rumo, L / 4, 1, 1, { tom: 0.92 + s.u * 0.12, pe: my - 0.15 });
       obra.ids.push(Colisao.inserirCaixa({ x: mx, z: mz, lx: L / 2, lz: 0.1, y: yb, altura: my - yb + alt, rumo: rumo, tipo: 'parede' }));
+      return;
+    }
+    if (s.tipo === 'tubo') { // o tubo da CMC: cada lance de 6 m deita na ladeira; passa-se por cima
+      mb.makeRotationZ(Math.atan2(y2 - y, L)); mp.set(mx, my, mz); mq.setFromAxisAngle(EY, rumo); me.set(L / 6 * Math.sqrt(1 + (y2 - y) * (y2 - y) / (L * L)), 1, 1); mt.makeRotationFromQuaternion(mq).setPosition(mp); mt.multiply(mb).scale(me);
+      var pintado = s.t < 0.3 ? 1 : 0; porMatriz(obra, 0, geometria('tubo-da-serra', pintado), mt, { tom: 0.96 + s.u * 0.08, pe: my - 0.1, leve: leveDe('tubo-da-serra', pintado) });
+      obra.ids.push(Colisao.inserirCaixa({ x: mx, z: mz, lx: L / 2, lz: 0.28, y: Math.min(y, y2) - 0.6, altura: 1.3 + Math.abs(y2 - y) * 0.5, rumo: rumo, tipo: 'metal' }));
       return;
     }
     if (s.tipo === 'tela') { // alambrado de 2,4 m: aqui só o poste e o corpo; a malha de arame está na textura de Letreiros

@@ -78,7 +78,7 @@ var Ataque = (function () {
 
   // ── o ataque ─────────────────────────────────────────────────────────────────────────────
   function podeAtacar() {
-    if (A.estado || H.estado === 'ativa' || morto() || !temBase() || capitulo() < 2 || !Clima.noite || !chove()) return -1;
+    if (A.estado || secou() || H.estado === 'ativa' || morto() || !temBase() || capitulo() < 2 || !Clima.noite || !chove()) return -1;
     var p = Jogador.pos, l = Base.loteEm(p.x, p.z);
     return l >= 0 && contarPecas(l) >= PECAS_MIN ? l : -1;
   }
@@ -159,7 +159,8 @@ var Ataque = (function () {
     if (dx * dx + dz * dz > 3600 || origem === 'isca' || origem === 'fogo') return;   // barulho dos outros não é culpa dele, e a isca existe para tirar gente dali, não para juntar horda
     H.pulso = 0.5; H.pressao = Math.min(160, H.pressao + raio / 10);
   });
-  function podeHorda() { return !H.estado && !A.estado && H.pausa <= 0 && capitulo() >= 2 && !morto(); }
+  function secou() { return typeof Historia !== 'undefined' && !!Historia.secou; }      // depois do final das comportas
+  function podeHorda() { return !secou() && !H.estado && !A.estado && H.pausa <= 0 && capitulo() >= 2 && !morto(); }
   /** À noite, dentro do terreno construído, quem decide é o ataque. */
   function naBase() { return temBase() && Clima.noite && Base.loteEm(Jogador.pos.x, Jogador.pos.z) >= 0 && contarPecas(Base.loteEm(Jogador.pos.x, Jogador.pos.z)) >= PECAS_MIN; }
   function vigiarHorda() {
