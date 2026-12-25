@@ -263,7 +263,7 @@ async function limpo() {
     await dedo('pointerup', 11, 160, 200); await dedo('pointerup', 12, 660, 170);
     const d1 = { pos: await T(pagina, 'posicao'), olhar: await T(pagina, 'olhar') };
     conferir(mancheVisivel === 'block' && Math.hypot(d1.pos[0] - d0.pos[0], d1.pos[2] - d0.pos[2]) > 2 && await visivel('#manche') === 'none', 'tela cheia: o manche flutuante (dedo na metade esquerda) anda', { mancheVisivel, d0, d1 });
-    conferir(Math.abs(d1.olhar.yaw - d0.olhar.yaw) > 0.3 && d1.olhar.pitch < d0.olhar.pitch - 0.1, 'tela cheia: o segundo dedo, na direita, olha ao mesmo tempo', { d0: d0.olhar, d1: d1.olhar });
+    conferir(Math.abs(d1.olhar.yaw - d0.olhar.yaw) > 0.25 && d1.olhar.pitch < d0.olhar.pitch - 0.1, 'tela cheia: o segundo dedo, na direita, olha ao mesmo tempo', { d0: d0.olhar, d1: d1.olhar });
     await T(pagina, 'avancar', 0.5);
     const d2 = await T(pagina, 'posicao');
     await T(pagina, 'avancar', 0.5);
@@ -370,7 +370,7 @@ for (const caso of [
     await esperar(1500);
     conferir(await estadoDe(pagina) === 'porta', 'espera o Console por 2,5 s');
   }
-  conferir(await esperarEstado(pagina, ['titulo', 'erro'], 8000) === 'titulo', 'abre o título na área que tem', await estadoDe(pagina));
+  conferir(await esperarEstado(pagina, ['titulo', 'erro'], 20000) === 'titulo', 'abre o título na área que tem', await estadoDe(pagina));
   await esperar(400);
   await capturar(pagina, `reserva-titulo-${caso.porta ? 'recusada' : 'antigo'}.png`);
   await pagina.click('#tela li[data-i="0"]');

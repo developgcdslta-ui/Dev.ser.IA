@@ -27,4 +27,5 @@ Feita em 24 e 25/12/2026. A nota de **antes** é de cinco revisões independente
 - Carros parados lisos; o paiol da mina.
 - Dirigir ainda é só transporte: não há mangueira nem porta-malas.
 - Nenhuma pessoa ouviu os sons com atenção.
-- Nada desde a 0.6.0 foi medido no aparelho. O pátio da fazenda na qualidade baixa passa um pouco do teto de chamadas.
+- Nada desde a 0.6.0 foi medido no aparelho. O pátio da fazenda na qualidade baixa passa em 2 do teto de 36 chamadas.
+- A abertura não mudou: com o processador 2 vezes mais lento e lado a lado, a 0.11.0 levou 22,1 e 19,1 s, e a 0.12.0, 19,6 e 20,6 s.
