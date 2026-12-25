@@ -10,7 +10,7 @@
 // Os dois níveis saem das MESMAS medidas e do mesmo material: trocar um pelo outro a 10 m só muda o contorno.
 (function () {
   var K = Malhas.kit, U = K.gente, acaso = K.acaso, rgb = K.rgb, RAD = Math.PI / 180, NY = U.ORIGEM[0][1], Q = U.ORIGEM[1][1];
-  var LUGARES = [[114, 120], [56, 52]];                  // triângulos de cada lugar [cabeça, tronco], de perto e de longe
+  var LUGARES = [[172, 120], [56, 52]];                  // triângulos de cada lugar [cabeça, tronco], de perto e de longe
   var T = {
     pele: 0xc6c9ba, peleFunda: 0x8f978b, camisa: 0xd2d1c4, calca: 0xb9b8b0, pano: 0x9b9a8c, alga: 0x4c5f2b, algaEscura: 0x324020, lama: 0x4e4231,
     amarelo: 0xc79a34, amareloSujo: 0x8f6f31, faixa: 0xd9dccb, colete: 0xd8803a, coleteEscuro: 0x7d4524, metal: 0x6a7072,
@@ -33,6 +33,10 @@
       [0.241, 0.242, -0.006, 0.081, 0.102, 0.108, 1], [0.292, 0.29, -0.01, 0.079, 0.095, 0.1, 1, 1], [0.337, 0.333, -0.016, 0.053, 0.057, 0.066, 1, 1]],
     topo: [0.355, -0.018], cor: rgb(T.pele),
     relevo: { '5,0': 0.02, '6,0': 0.011, '7,0': 0.004, '7,17': -0.012, '7,34': -0.011, '6,34': 0.005, '4,0': -0.004, '4,17': -0.003, '5,34': -0.004, '4,34': -0.006, '3,0': 0.003 },
+    // órbita funda, maçã saltada, face chupada, boca frouxa (a mesma conta do jogador: 33)
+    rosto: [[0.031, 0.2085, 0.0185, 0.0145, -0.0125], [0.0315, 0.2045, 0.0098, 0.0078, 0.0056], [0.03, 0.2345, 0.022, 0.0072, 0.0052], [0, 0.236, 0.012, 0.009, 0.001], [0.05, 0.1795, 0.0155, 0.0105, 0.0068],
+      [0.046, 0.142, 0.0165, 0.02, -0.0085], [0, 0.134, 0.024, 0.015, 0.0045], [0, 0.1415, 0.015, 0.0036, 0.0034], [0, 0.112, 0.0145, 0.0045, 0.0042], [0, 0.125, 0.017, 0.0075, -0.0085], [0, 0.0925, 0.015, 0.0115, 0.0075],
+      [0.0112, 0.1625, 0.004, 0.0046, 0.0046], [0.05, 0.112, 0.012, 0.014, 0.0034]],
   };
 
   // Mão de afogado: palma comprida, três dedos (o do meio são dois juntos) crispados e o polegar.
@@ -80,7 +84,7 @@
     longo: function (C) {
       U.calota(C, CARA, function (g) { return raiz(g) + 0.012; }, 0.013, 6, CAB, CAB);
       if (C.nivel) { mechas(C, [[[100, 0.3, 0.01], [100, -0.12, 0, 0.09, -0.05, 0.5]]], 0.05); return; }
-      mechas(C, [comprido(66, -0.12, 0.008), comprido(-66, -0.14, 0.008), comprido(112, -0.2, 0.012), comprido(-112, -0.19, 0.012), comprido(170, -0.22, 0.014)], 0.042);
+      mechas(C, [comprido(58, -0.06, 0.006), comprido(78, -0.15, 0.01), comprido(-60, -0.11, 0.006), comprido(-80, -0.17, 0.01), comprido(108, -0.2, 0.013), comprido(-110, -0.18, 0.013), comprido(142, -0.23, 0.014), comprido(-140, -0.21, 0.014), comprido(180, -0.24, 0.015)], 0.026);
     },
     bone: function (C) {
       var P = cor(0x8d6552), B = cor(0x5a3f35), k, a = [], b = [];
@@ -109,7 +113,7 @@
       A = C.anel(a, 0, 0.9, 0, P, true); B = C.anel(b, 0, 0.55, 0, P, true); C.tecer(A, B, [0, 0.2, 1]);
       C.tecer(B, C.anel(b.map(function (p) { return [p[0] * 0.7, NY - 0.07, p[2] * 0.62]; }), 0, 0.15, 0, P, true), [0, -0.2, 1]);
       if (C.nivel) return;
-      mechas(C, [comprido(72, -0.2, 0.006), comprido(-72, -0.17, 0.006), comprido(180, -0.29, 0.012)], 0.05);
+      mechas(C, [comprido(64, -0.13, 0.004), comprido(82, -0.22, 0.01), comprido(-66, -0.16, 0.004), comprido(-84, -0.2, 0.01), comprido(160, -0.27, 0.012), comprido(-160, -0.29, 0.012)], 0.03);
     },
   };
 
@@ -210,7 +214,7 @@
     var F = {
       nomeCabeca: c, nomeTronco: G.tronco[(n + (n / G.cabeca.length | 0)) % G.tronco.length], manga: d(G.manga, 1) + (a(2) - 0.5) * 0.03, barra: d(G.barra, 3) + (a(4) - 0.5) * 0.03, calca: d(G.calca, 5) + (a(6) - 0.5) * 0.04, gola: d(G.gola, 7),
       agua: 0.55 + a(8) * 0.75, rasgo: G.rasgo * (0.5 + 0.5 * a(9)), cabelo: CABELOS[Math.floor(a(10) * CABELOS.length)], sapato: solto ? -1 : SAPATOS[n % SAPATOS.length], careca: c === 'ralo' ? 0.5 : c === 'calvo' ? 0 : 1, lama: 0.14 + a(11) * 0.32, magreza: G.magreza * (0.5 + 0.5 * a(12)),
-      rosto: tipo === 'sirene' ? 2 : n % 2, semente: a(13),
+      rosto: tipo === 'sirene' ? 2 : [0, 4, 1, 5][(n + (n / 4 | 0)) % 4], semente: a(13),
     };
     return (feitios[numero] = F);
   }
@@ -242,80 +246,133 @@
     });
   }
 
-  // ── os rostos: 4 pinturas de frente num quadro só (2 afogados, a sirene e o sobrevivente) ─
+  // ── os rostos: 6 pinturas de frente num quadro só (4 de Afogado, a da sirene e a do sobrevivente) ─
   // Cada quadro cobre x −0,1..0,1 e y 0,04..0,36 da cabeça. Cor guardada como raiz(linear ÷ 2): vai até 2,
-  // para o branco do olho sair mais claro que a pele que o multiplica.
+  // para o branco do olho sair mais claro que a pele que o multiplica. Alfa = relevo fino (rugas, lábios, pálpebras).
+  // A sombra das formas (cova do olho, lado do nariz, embaixo do lábio) sai da mesma escultura que faz a malha.
+  var ROSTOS = [3, 2];
   function rostos() {
     return K.guardar('rostos', function () {
-      var W = 192, H = 256, cv = document.createElement('canvas'), g, i; cv.width = W * 2; cv.height = H * 2; g = cv.getContext('2d');
+      var W = 232, H = 304, cv = document.createElement('canvas'), g, i; cv.width = W * ROSTOS[0]; cv.height = H * ROSTOS[1]; g = cv.getContext('2d', { willReadFrequently: true });
       function css(l, a) { return 'rgba(' + [0, 1, 2].map(function (k) { return Math.round(255 * Math.sqrt(Math.min(2, l[k]) / 2)); }).join(',') + ',' + (a === undefined ? 1 : a) + ')'; }
       function L(hex, k) { var c = rgb(hex); k = k || 1; return [c[0] * k, c[1] * k, c[2] * k]; }
       function X(x) { return (x / 0.2 + 0.5) * W; } function Y(y) { return (1 - (y - 0.04) / 0.32) * H; } var E = W / 0.2;
       function nuvem(x, y, rx, ry, c, a, giro) { g.save(); g.translate(X(x), Y(y)); g.rotate(giro || 0); g.scale(rx * E, ry * H / 0.32); var d = g.createRadialGradient(0, 0, 0, 0, 0, 1); d.addColorStop(0, css(c, a)); d.addColorStop(0.45, css(c, a * 0.72)); d.addColorStop(0.75, css(c, a * 0.25)); d.addColorStop(1, css(c, 0)); g.fillStyle = d; g.fillRect(-1, -1, 2, 2); g.restore(); }
-      function forma(pts, c, a) { g.beginPath(); g.moveTo(X(pts[0]), Y(pts[1])); for (var i = 2; i < pts.length; i += 4) g.quadraticCurveTo(X(pts[i]), Y(pts[i + 1]), X(pts[i + 2]), Y(pts[i + 3])); g.closePath(); g.fillStyle = css(c, a); g.fill(); }
-      function traco(pts, larg, c, a) { g.beginPath(); g.moveTo(X(pts[0]), Y(pts[1])); for (var i = 2; i < pts.length; i += 4) g.quadraticCurveTo(X(pts[i]), Y(pts[i + 1]), X(pts[i + 2]), Y(pts[i + 3])); g.lineWidth = larg * E; g.lineCap = 'round'; g.strokeStyle = css(c, a); g.stroke(); }
+      function caminho(pts) { g.beginPath(); g.moveTo(X(pts[0]), Y(pts[1])); for (var i = 2; i < pts.length; i += 4) g.quadraticCurveTo(X(pts[i]), Y(pts[i + 1]), X(pts[i + 2]), Y(pts[i + 3])); }
+      function forma(pts, c, a) { caminho(pts); g.closePath(); g.fillStyle = css(c, a); g.fill(); }
+      function traco(pts, larg, c, a) { caminho(pts); g.lineWidth = larg * E; g.lineCap = 'round'; g.strokeStyle = css(c, a); g.stroke(); }
       function veia(x, y, a, n, larg, c) { var i; g.beginPath(); g.moveTo(X(x), Y(y)); for (i = 0; i < n; i++) { a += (acaso(x * 900 + i * 3 + y * 77) - 0.5) * 1.1; x += Math.cos(a) * 0.009; y += Math.sin(a) * 0.009; g.lineTo(X(x), Y(y)); if (i === 1 && n > 3) (function (x, y, a) { g.stroke(); veia(x, y, a, n - 2, larg * 0.7, c); g.beginPath(); g.moveTo(X(x), Y(y)); })(x, y, a + 0.8); } g.lineWidth = larg * E; g.strokeStyle = css(c, 0.3); g.stroke(); }
-      function quadro(k, cor) { g.setTransform(1, 0, 0, 1, (k % 2) * W, (k < 2 ? 1 : 0) * H); g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.fillStyle = css(cor); g.fillRect(0, 0, W, H); }
+      // fios soltos ao longo de um arco: sobrancelha, bigode, barba
+      function fios(n, semente, fn, larg, c, a) { g.lineWidth = larg * E; g.lineCap = 'round'; g.strokeStyle = css(c, a); for (var i = 0; i < n; i++) { var q = fn(acaso(i * 1.7 + semente), acaso(i * 2.3 + semente + 0.5), acaso(i * 3.1 + semente + 0.25)); if (!q) continue; g.beginPath(); g.moveTo(X(q[0]), Y(q[1])); g.lineTo(X(q[0] + q[2]), Y(q[1] + q[3])); g.stroke(); } }
+      function quadro(k, cor) { g.setTransform(1, 0, 0, 1, (k % ROSTOS[0]) * W, Math.floor(k / ROSTOS[0]) * H); g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.fillStyle = css(cor); g.fillRect(0, 0, W, H); }
+      function mancha(n, semente, c, a) { for (var i = 0; i < n; i++) nuvem((acaso(i + semente) - 0.5) * 0.17, 0.06 + acaso(i * 1.9 + semente) * 0.26, 0.006 + acaso(i * 2.7 + semente) * 0.018, 0.005 + acaso(i * 3.3 + semente) * 0.014, c, a * (0.4 + 0.6 * acaso(i * 4.1 + semente)), acaso(i) * 3); }
 
       function afogado(k, op) {
-        var P = L(T.pele), s, roxo = L(0x6a5f70), fundo = L(0x2c2a30), verde = L(0x7f8f6c), azul = L(0x5f7480), pouca = L(0x8c8a88); quadro(k, P);
+        var P = L(T.pele, op.claro), s, roxo = L(0x6f6474), fundo = L(0x2c2a30), verde = L(0x7f8f6c), azul = L(0x5f7480), pouca = L(0x877f80), v = op.idade || 0; quadro(k, P);
         nuvem(-0.05, 0.3, 0.05, 0.035, verde, 0.4); nuvem(0.045, 0.12, 0.05, 0.04, verde, 0.35); nuvem(0.03, 0.29, 0.03, 0.025, roxo, 0.3);
+        mancha(16, k * 31 + 3, roxo, 0.3); mancha(14, k * 17 + 9, L(T.pele, 1.3), 0.32);
         for (s = -1; s <= 1; s += 2) {
-          var o = op.torto && s > 0 ? 0.6 : 1;
-          nuvem(s * 0.058, 0.136, 0.026, 0.046, fundo, 0.32 * (op.leve || 1), s * 0.25);                                     // face encovada
-          nuvem(s * 0.05, 0.178, 0.024, 0.014, L(T.pele, 1.35), 0.45);                                      // maçã inchada
-          nuvem(s * 0.033, 0.208, 0.034, 0.03, roxo, 0.62 * (op.leve || 1), s * 0.12); nuvem(s * 0.031, 0.212, 0.025, 0.019, fundo, 0.66, s * 0.15); nuvem(s * 0.02, 0.216, 0.014, 0.018, fundo, 0.6);   // órbita
-          nuvem(s * 0.036, 0.188, 0.024, 0.01, L(0x9a8f98), 0.55, s * -0.1);                               // bolsa embaixo do olho
-          traco([s * 0.018, 0.192, s * 0.036, 0.178, s * 0.054, 0.194], 0.0016, fundo, 0.5);
-          // olho: globo leitoso, a íris apagada, a pálpebra caída por cima
-          var h = op.olho * o; forma([s * 0.0165, 0.2035, s * 0.03, 0.2065 + h, s * 0.0465, 0.202, s * 0.031, 0.2015 - h * 0.62, s * 0.0165, 0.2035], L(0xd9dcc9, 1.35), 1);
-          nuvem(s * 0.0305, 0.2042, 0.0068, 0.0062, L(0x8f9c98), 0.8); nuvem(s * 0.0305, 0.2042, 0.0028, 0.0026, L(0xdfe6dc, 1.5), 0.9);
-          nuvem(s * 0.044, 0.204, 0.006, 0.006, L(0x7a5f5f), 0.5); nuvem(s * 0.018, 0.2035, 0.004, 0.004, L(0x7a5f5f), 0.5);
-          traco([s * 0.0155, 0.2035, s * 0.03, 0.2075 + h, s * 0.048, 0.201], 0.002, fundo, 0.85); traco([s * 0.0165, 0.203, s * 0.031, 0.2008 - h * 0.62, s * 0.047, 0.2015], 0.0014, roxo, 0.8);
-          // sobrancelha rala e triste: sobe para o meio
-          traco([s * 0.014, 0.243, s * 0.03, 0.243, s * 0.056, 0.226], 0.0042, L(0x2a2622), op.sobra); nuvem(s * 0.035, 0.247, 0.026, 0.007, L(T.pele, 1.3), 0.4);
-          traco([s * 0.0065, 0.24, s * 0.009, 0.232, s * 0.007, 0.224], 0.0016, fundo, 0.3);
-          nuvem(s * 0.0165, 0.17, 0.009, 0.018, fundo, 0.38); nuvem(s * 0.0085, 0.1565, 0.0062, 0.0042, L(0x141213), 0.95);    // lado do nariz e narina
-          [0.0085, 0.0055, 0.0028].forEach(function (e) { traco([s * 0.019, 0.166, s * 0.034, 0.146, s * 0.036, 0.112], e, fundo, 0.13); traco([s * 0.032, 0.112, s * 0.037, 0.096, s * 0.029, 0.08], e, fundo, 0.1); });   // a bochecha que pende
-          veia(s * 0.07, 0.27, s > 0 ? 3.6 : -0.5, 5, 0.0015, azul); veia(s * 0.066, 0.17, s > 0 ? 3.9 : -0.8, 5, 0.0013, azul); veia(s * 0.028, 0.32, -1.5, 4, 0.0013, azul);
+          var o = op.torto && s > 0 ? 0.55 : 1;
+          nuvem(s * 0.055, 0.138, 0.024, 0.036, fundo, 0.2 * op.magro, s * 0.25);
+          nuvem(s * 0.032, 0.206, 0.03, 0.026, roxo, 0.55 * op.roxo, s * 0.12); nuvem(s * 0.0305, 0.211, 0.021, 0.014, fundo, 0.42 * op.roxo, s * 0.15); nuvem(s * 0.0175, 0.21, 0.009, 0.012, fundo, 0.4);   // órbita
+          nuvem(s * 0.036, 0.1885, 0.021, 0.0085, L(0x9a8f98), 0.5, s * -0.1); traco([s * 0.018, 0.1935, s * 0.035, 0.1805, s * 0.053, 0.195], 0.0013, fundo, 0.42);   // bolsa embaixo do olho
+          // olho: globo leitoso, a íris apagada, a sombra da pálpebra por cima
+          var h = op.olho * o, olho = [s * 0.0165, 0.2035, s * 0.03, 0.2065 + h, s * 0.0465, 0.202, s * 0.031, 0.2015 - h * 0.62, s * 0.0165, 0.2035];
+          forma(olho, L(0xcfd2bf, 1.2), 1); g.save(); caminho(olho); g.clip();
+          nuvem(s * 0.0305, 0.2042, 0.0075, 0.007, L(op.iris || 0x8f9c98), 0.95); nuvem(s * 0.0305, 0.2042, 0.0034, 0.0032, L(0x5a625f), 0.75); nuvem(s * 0.0305, 0.2042, 0.0062, 0.0056, L(0xd6ddd2, 1.2), 0.4);
+          nuvem(s * 0.045, 0.2035, 0.0075, 0.006, L(0x86605c), 0.6); nuvem(s * 0.0175, 0.2035, 0.005, 0.005, L(0x86605c), 0.65); nuvem(s * 0.031, 0.2095 + h * 0.35, 0.021, 0.0052, fundo, 0.75); nuvem(s * 0.0325, 0.2062, 0.0013, 0.0012, L(0xffffff, 1.8), 0.9);
+          g.restore();
+          traco([s * 0.0155, 0.2035, s * 0.03, 0.2075 + h, s * 0.048, 0.201], 0.0017, fundo, 0.8); traco([s * 0.0165, 0.203, s * 0.031, 0.2008 - h * 0.62, s * 0.047, 0.2015], 0.0012, L(0x7d5a5c), 0.75);
+          traco([s * 0.0165, 0.2095, s * 0.03, 0.2165 + h * 0.5, s * 0.0495, 0.207], 0.0011, fundo, 0.5);     // dobra da pálpebra
+          // sobrancelha rala, em fios, que sobe para o meio
+          fios(Math.round(60 * op.sobra), k * 7 + s, function (a, b, c) { var x = 0.012 + a * 0.044; return [s * x, 0.2425 - a * a * 0.0155 + (b - 0.5) * 0.007, s * (0.003 + c * 0.003), 0.0015 - a * 0.0035]; }, 0.0007, L(op.pelo || 0x2a2622), 0.42);
+          traco([s * 0.0065, 0.24, s * 0.009, 0.232, s * 0.007, 0.224], 0.0013, fundo, 0.28);
+          nuvem(s * 0.0165, 0.17, 0.008, 0.017, fundo, 0.2); forma([s * 0.0045, 0.1562, s * 0.007, 0.1608, s * 0.012, 0.1575, s * 0.0095, 0.1545, s * 0.0045, 0.1562], L(0x141213), 0.92);    // narina
+          [0.0075, 0.0045, 0.002].forEach(function (e) { traco([s * 0.0175, 0.166, s * 0.031, 0.148, s * 0.0335, 0.114], e, fundo, 0.1 + v * 0.05); traco([s * 0.031, 0.112, s * 0.036, 0.096, s * 0.028, 0.08], e, fundo, 0.09); });   // a bochecha que pende
+          for (i = 0; i < 2 + v * 2; i++) traco([s * 0.05, 0.206 - i * 0.004, s * 0.057, 0.206 - i * 0.0058, s * (0.064 + i % 2 * 0.004), 0.21 - i * 0.0085], 0.0007, fundo, 0.2);   // pé de galinha
+          veia(s * 0.07, 0.27, s > 0 ? 3.6 : -0.5, 5, 0.0013, azul); veia(s * 0.066, 0.17, s > 0 ? 3.9 : -0.8, 5, 0.0011, azul); veia(s * 0.028, 0.32, -1.5, 4, 0.0011, azul);
         }
-        // boca entreaberta: lábio cinza, escuro lá dentro, a fileira de cima dos dentes
-        var b = op.boca, w = op.larga; nuvem(0, 0.113, w * 1.7, 0.034 + b, L(0x5d5560), 0.6 * (op.leve || 1));
-        forma([-w * 1.12, 0.113, 0, 0.144, w * 1.12, 0.113, 0, 0.1 - b * 1.5, -w * 1.12, 0.113], pouca, 0.9);
-        forma([-w, 0.114, 0, 0.138, w, 0.114, 0, 0.108 - b * 1.6, -w, 0.114], L(0x1a1416), 1); nuvem(0, 0.106 - b * 0.3, w * 0.7, 0.012 + b * 0.5, L(0x070506), 0.95);
-        g.save(); g.beginPath(); g.moveTo(X(-w * 0.86), Y(0.1155)); g.quadraticCurveTo(X(0), Y(0.1365), X(w * 0.86), Y(0.1155)); g.quadraticCurveTo(X(0), Y(0.1275), X(-w * 0.86), Y(0.1155)); g.fillStyle = css(L(0x8f8b74), 0.85); g.fill(); g.restore();
-        for (i = -3; i <= 3; i++) traco([i * w * 0.22, 0.1262 - Math.abs(i) * 0.0014, i * w * 0.22, 0.124 - Math.abs(i) * 0.0014, i * w * 0.22, 0.1225 - Math.abs(i) * 0.0014], 0.0009, L(0x1a1416), 0.6);
-        traco([-w * 1.1, 0.113, -w * 1.25, 0.106, -w * 1.2, 0.096], 0.002, fundo, 0.5); traco([w * 1.1, 0.113, w * 1.25, 0.106, w * 1.2, 0.096], 0.002, fundo, 0.5);
-        nuvem(0, 0.078, 0.02, 0.008, L(T.pele, 1.25), 0.35);
+        for (i = 0; i < 1 + v * 3; i++) traco([-0.042 + acaso(i + k) * 0.012, 0.262 + i * 0.0085, 0, 0.268 + i * 0.009, 0.044 - acaso(i * 2 + k) * 0.014, 0.261 + i * 0.0085], 0.001, fundo, 0.17);
+        // boca frouxa: lábio seco e rachado, o fundo escuro, os dentes de cima e os de baixo
+        var b = op.boca, w = op.larga, yb = 0.121 - b, bo = [-w, 0.1235, 0, 0.1405, w, 0.1235, w * 0.55, yb - 0.002, 0, yb - 0.003, -w * 0.55, yb - 0.002, -w, 0.1235];
+        nuvem(0, 0.119, w * 1.7, 0.026 + b, L(0x6a5c66), 0.45);
+        forma([-w * 1.14, 0.1235, -w * 0.4, 0.1465, 0, 0.143, w * 0.4, 0.1465, w * 1.14, 0.1235, w * 0.66, yb - 0.0085, 0, yb - 0.0095, -w * 0.66, yb - 0.0085, -w * 1.14, 0.1235], pouca, 0.85);
+        forma(bo, L(0x191214), 1); g.save(); caminho(bo); g.clip();
+        nuvem(0, yb + 0.004, w * 0.75, 0.007, L(0x5c4247), 0.75);                                           // língua
+        for (i = -4; i <= 4; i++) {
+          if (op.falha && (i === 1 || i === -3)) continue;
+          var xd = i * w * 0.21, yd = 0.1335 - i * i * 0.00042; g.fillStyle = css(L(i & 1 ? 0xb0a784 : 0x9d9473)); g.beginPath(); g.moveTo(X(xd - w * 0.098), Y(yd + 0.004)); g.lineTo(X(xd + w * 0.098), Y(yd + 0.004)); g.lineTo(X(xd + w * 0.088), Y(yd - 0.0052 + acaso(i + k * 5 + 9) * 0.0016)); g.lineTo(X(xd - w * 0.088), Y(yd - 0.0052 + acaso(i + k * 5 + 3) * 0.0016)); g.closePath(); g.fill();
+          if (Math.abs(i) < 4 && b > 0.008) { var yt = yb + 0.001 - i * i * 0.0002; g.fillStyle = css(L(0x958b6c)); g.fillRect(X(xd - w * 0.085), Y(yt), w * 0.17 * E, 0.006 * E); }
+        }
+        nuvem(0, 0.1375, w * 1.1, 0.0036, L(0x0c0809), 0.45); nuvem(-w, 0.124, w * 0.3, 0.006, L(0x0c0809), 0.7); nuvem(w, 0.124, w * 0.3, 0.006, L(0x0c0809), 0.7); g.restore();
+        for (i = 0; i < 9; i++) { var xl = (i / 8 - 0.5) * w * 1.5; traco([xl, yb - 0.0035 + Math.abs(xl) * 0.12, xl, yb - 0.006, xl * 0.97, yb - 0.0085 + Math.abs(xl) * 0.14], 0.0006, fundo, 0.5); }
+        for (s = -1; s <= 1; s += 2) traco([s * w * 1.1, 0.123, s * w * 1.22, 0.115, s * w * 1.17, 0.104], 0.0016, fundo, 0.45);
+        if (op.barba) fios(420, k + 40, function (a, b, c) { var x = (a - 0.5) * 0.14, y = 0.066 + b * 0.09; if (y > 0.11 && Math.abs(x) < w * 1.2 && y < 0.146) return null; return [x, y, (c - 0.5) * 0.002, -0.0035]; }, 0.0007, L(op.pelo || 0x2a2622), 0.5);
         g.restore();
       }
-      afogado(0, { olho: 0.0062, sobra: 0.55, boca: 0.012, larga: 0.0225 });
-      afogado(1, { olho: 0.0056, torto: true, sobra: 0.3, boca: 0.02, larga: 0.02 });
-      afogado(2, { olho: 0.0072, sobra: 0.35, boca: 0.026, larga: 0.0215, leve: 0.7 });
+      afogado(0, { olho: 0.0062, sobra: 1, boca: 0.006, larga: 0.0235, magro: 1, roxo: 1, barba: true });
+      afogado(1, { olho: 0.0052, torto: true, sobra: 0.5, boca: 0.013, larga: 0.021, magro: 1.5, roxo: 0.8, idade: 1, falha: true, pelo: 0x77756c });
+      afogado(2, { olho: 0.0074, sobra: 0.6, boca: 0.017, larga: 0.0205, magro: 0.8, roxo: 0.75, claro: 1.06 });
+      afogado(4, { olho: 0.0068, sobra: 0.75, boca: 0.002, larga: 0.0205, magro: 0.6, roxo: 1.15, claro: 1.04, iris: 0x7f9a94 });
+      afogado(5, { olho: 0.0045, sobra: 1.4, boca: 0.0095, larga: 0.0255, magro: 1.2, roxo: 0.65, idade: 0.6, iris: 0xa3a58c, pelo: 0x3a3029 });
       // o sobrevivente
       (function () {
-        var P = L(K.TOM.pele), s, som = L(0x5e3d2b), barba = L(0x4a372b), cab = L(K.TOM.cabelo), b; quadro(3, P);
-        nuvem(0, 0.098, 0.075, 0.042, barba, 0.55); nuvem(-0.055, 0.12, 0.03, 0.045, barba, 0.4); nuvem(0.055, 0.12, 0.03, 0.045, barba, 0.4); nuvem(0, 0.146, 0.03, 0.008, barba, 0.4);
-        for (b = 0; b < 700; b++) { var bx = (acaso(b) - 0.5) * 0.15, by = 0.062 + acaso(b + 0.5) * 0.095; if (by > 0.115 && Math.abs(bx) < 0.042 && !(by > 0.142 && by < 0.153 && Math.abs(bx) < 0.026)) continue; g.fillStyle = css(cab, 0.32); g.fillRect(X(bx), Y(by), 1.2, 2); }
+        var P = L(K.TOM.pele), s, som = L(0x5e3d2b), barba = L(0x4f3b2f), cab = L(K.TOM.cabelo), fundo = L(0x2a1a12), claro = L(0xcf9d79), verm = L(0xa8634a); quadro(3, P);
+        mancha(14, 5, claro, 0.22); mancha(12, 21, L(0x8f5f45), 0.2); nuvem(0, 0.166, 0.017, 0.012, verm, 0.22); nuvem(-0.05, 0.172, 0.024, 0.016, verm, 0.2); nuvem(0.05, 0.172, 0.024, 0.016, verm, 0.2);
+        // barba de alguns dias: um tom por baixo e os fios por cima, rala nas bochechas
+        nuvem(0, 0.09, 0.07, 0.036, barba, 0.42); nuvem(-0.056, 0.122, 0.026, 0.04, barba, 0.3); nuvem(0.056, 0.122, 0.026, 0.04, barba, 0.3); nuvem(0, 0.1475, 0.027, 0.0068, barba, 0.4);
+        fios(1500, 3, function (a, b, c) { var x = (a - 0.5) * 0.152, y = 0.058 + b * 0.112, m = Math.abs(x); if (y > 0.112 && y < 0.1435 && m < 0.029) return null; if (y > 0.155 - 0.02 * Math.max(0, 1 - m / 0.07) || (y > 0.146 && m < 0.05 && m > 0.026) || (y > 0.1535 && m < 0.05)) return null; if (m > 0.03 && m < 0.055 && y > 0.125 && c < 0.6) return null; return [x, y, x * 0.018 + (c - 0.5) * 0.0012, -0.0028]; }, 0.00065, cab, 0.42);
         for (s = -1; s <= 1; s += 2) {
-          nuvem(s * 0.05, 0.172, 0.026, 0.016, L(0xc99470), 0.5); nuvem(s * 0.06, 0.135, 0.02, 0.03, som, 0.28);
-          nuvem(s * 0.031, 0.215, 0.027, 0.019, som, 0.6, s * 0.1); nuvem(s * 0.018, 0.22, 0.01, 0.014, som, 0.5); nuvem(s * 0.034, 0.193, 0.02, 0.006, som, 0.35);
-          forma([s * 0.0175, 0.205, s * 0.031, 0.2145, s * 0.0455, 0.206, s * 0.032, 0.199, s * 0.0175, 0.205], L(0xc9c1b2), 1);
-          nuvem(s * 0.0315, 0.2065, 0.0062, 0.0068, L(0x35241a), 1); nuvem(s * 0.0315, 0.2065, 0.0045, 0.005, L(0x1c130e), 1); nuvem(s * 0.0315 + 0.0018, 0.2088, 0.0014, 0.0014, L(0xffffff), 0.9);
-          traco([s * 0.0165, 0.2045, s * 0.031, 0.2158, s * 0.047, 0.206], 0.0026, L(0x2a1a12), 0.95); traco([s * 0.0185, 0.204, s * 0.032, 0.198, s * 0.0455, 0.2055], 0.0011, som, 0.8);
-          traco([s * 0.012, 0.2265, s * 0.03, 0.2365, s * 0.056, 0.2255], 0.005, cab, 0.6); traco([s * 0.018, 0.23, s * 0.034, 0.2345, s * 0.05, 0.2285], 0.003, cab, 0.7);
-          nuvem(s * 0.0155, 0.172, 0.008, 0.018, som, 0.4); nuvem(s * 0.0085, 0.1572, 0.0055, 0.0036, L(0x2c1a13), 0.9); [0.008, 0.005, 0.0025].forEach(function (e) { traco([s * 0.0205, 0.162, s * 0.031, 0.15, s * 0.033, 0.13], e, som, 0.12); });
+          nuvem(s * 0.031, 0.2135, 0.024, 0.0155, som, 0.4, s * 0.1); nuvem(s * 0.0175, 0.2125, 0.008, 0.011, som, 0.42); nuvem(s * 0.034, 0.1935, 0.019, 0.006, L(0x7a4f45), 0.4); traco([s * 0.02, 0.195, s * 0.034, 0.1865, s * 0.049, 0.196], 0.001, som, 0.4);
+          var olho = [s * 0.017, 0.2043, s * 0.03, 0.2148, s * 0.0462, 0.2055, s * 0.032, 0.1985, s * 0.017, 0.2043];
+          forma(olho, L(0xb9afa1), 1); g.save(); caminho(olho); g.clip();
+          nuvem(s * 0.031, 0.2062, 0.0074, 0.0074, L(0x3a2618), 1); nuvem(s * 0.031, 0.2062, 0.0068, 0.0068, L(0x3f2a1a), 1); nuvem(s * 0.0302, 0.2045, 0.0042, 0.0034, L(0x7a5230), 0.75); nuvem(s * 0.031, 0.2062, 0.0032, 0.0032, L(0x080504), 1); nuvem(s * 0.031, 0.2062, 0.0028, 0.0028, L(0x080504), 1);
+          nuvem(s * 0.0178, 0.2043, 0.0042, 0.0036, L(0xa8645a), 0.75); nuvem(s * 0.0455, 0.2055, 0.006, 0.005, L(0x8a6a5c), 0.55); nuvem(s * 0.031, 0.2132, 0.02, 0.0042, fundo, 0.72); nuvem(0.0018 + s * 0.031, 0.2084, 0.0015, 0.0015, L(0xffffff, 2), 1);
+          g.restore();
+          traco([s * 0.016, 0.2038, s * 0.03, 0.2158, s * 0.0475, 0.2052], 0.0019, fundo, 0.92); traco([s * 0.018, 0.2035, s * 0.032, 0.1975, s * 0.046, 0.2048], 0.0009, L(0x6e4436), 0.85); traco([s * 0.0175, 0.2105, s * 0.031, 0.2208, s * 0.05, 0.2085], 0.0011, som, 0.75);   // dobra da pálpebra
+          // sobrancelha em fios: cheia no meio, fina na ponta
+          fios(150, 11 + s, function (a, b, c) { var x = 0.0115 + a * 0.0455; return [s * x, 0.2262 + Math.sin(Math.min(1, a * 1.5) * 1.57) * 0.0078 - Math.max(0, a - 0.6) * 0.014 + (b - 0.5) * 0.0068 * (1 - a * 0.65), s * (0.0018 + c * 0.0026), 0.0022 - a * 0.0036]; }, 0.0007, cab, 0.6);
+          nuvem(s * 0.0155, 0.172, 0.0065, 0.016, som, 0.22); forma([s * 0.0045, 0.1558, s * 0.0068, 0.1602, s * 0.0115, 0.1575, s * 0.009, 0.1542, s * 0.0045, 0.1558], L(0x24130e), 0.92);
+          [0.0065, 0.004, 0.0018].forEach(function (e) { traco([s * 0.0175, 0.164, s * 0.0285, 0.151, s * 0.031, 0.132], e, som, 0.1); });
+          for (i = 0; i < 3; i++) traco([s * 0.05, 0.2065 - i * 0.0035, s * 0.056, 0.206 - i * 0.0055, s * 0.062, 0.21 - i * 0.008], 0.0007, som, 0.4);
         }
-        nuvem(0, 0.176, 0.006, 0.02, L(0xd6a27c), 0.5); nuvem(0, 0.126, 0.026, 0.01, L(0x8d5a49), 0.55);
-        forma([-0.0245, 0.1335, -0.008, 0.1405, 0, 0.1385, 0.008, 0.1405, 0.0245, 0.1335, 0, 0.1305, -0.0245, 0.1335], L(0x87503f), 0.9); forma([-0.022, 0.1328, 0, 0.1315, 0.022, 0.1328, 0, 0.1215, -0.022, 0.1328], L(0x9d6450), 0.85);
-        traco([-0.0255, 0.1332, 0, 0.1312, 0.0255, 0.1332], 0.0017, L(0x3d2018), 0.9); nuvem(0, 0.117, 0.016, 0.005, som, 0.5);
-        traco([-0.035, 0.268, 0, 0.274, 0.035, 0.268], 0.0014, som, 0.3); traco([-0.028, 0.256, 0, 0.261, 0.028, 0.256], 0.0012, som, 0.25);
-        traco([0.052, 0.163, 0.058, 0.155, 0.055, 0.146], 0.0018, L(0xd3a588), 0.7);                       // cicatriz antiga na maçã
+        forma([-0.0235, 0.1332, -0.009, 0.142, 0, 0.1392, 0.009, 0.142, 0.0235, 0.1332, 0, 0.131, -0.0235, 0.1332], L(0x8a5545), 0.8); forma([-0.0215, 0.1326, 0, 0.1318, 0.0215, 0.1326, 0, 0.1185, -0.0215, 0.1326], L(0xa06a55), 0.75);
+        nuvem(0, 0.1262, 0.011, 0.0026, L(0xc58d74), 0.45); traco([-0.0245, 0.1334, -0.01, 0.1318, 0, 0.1332, 0.01, 0.1318, 0.0245, 0.1334], 0.0013, L(0x33180f), 0.9);
+        for (i = 0; i < 7; i++) traco([(i - 3) * 0.004, 0.1305, (i - 3) * 0.0042, 0.127, (i - 3) * 0.004, 0.1235], 0.00045, L(0x6d3d30), 0.4);
+        for (i = 0; i < 3; i++) traco([-0.04 + i * 0.004, 0.258 + i * 0.0095, 0, 0.2645 + i * 0.0095, 0.038 - i * 0.003, 0.258 + i * 0.0095], 0.0009, som, 0.3); traco([-0.005, 0.226, -0.0065, 0.233, -0.0045, 0.241], 0.001, som, 0.4); traco([0.005, 0.227, 0.006, 0.233, 0.0045, 0.239], 0.001, som, 0.3);
+        traco([0.052, 0.165, 0.058, 0.156, 0.0555, 0.146], 0.0015, L(0xdcb094), 0.75); traco([0.0535, 0.1645, 0.0592, 0.156, 0.057, 0.146], 0.0007, som, 0.5);                       // cicatriz antiga na maçã
+        nuvem(-0.03, 0.283, 0.02, 0.008, L(0x4d3b2c), 0.3); nuvem(0.045, 0.19, 0.016, 0.006, L(0x4d3b2c), 0.28);   // sujeira da estrada
         g.restore();
       })();
-      var tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.magFilter = THREE.LinearFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.anisotropy = 2;
-      return tx;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      return relevar(cv, g, W, H);
     });
+  }
+  // A luz de cima presa na forma e o relevo fino no alfa. A escultura é lisa: basta medi-la de 4 em 4 pontos.
+  function relevar(cv, g, W, H) {
+    var D = g.getImageData(0, 0, cv.width, cv.height).data, N = new Uint8Array(D.length), w = W / 4, h = H / 4, F = [null, null], k, x, y, i, q, LW = cv.width;
+    [CARA.rosto, U.CABECA_J.rosto].forEach(function (R, n) {
+      var Z = new Float32Array(w * h), B = new Float32Array(w * h), S = new Float32Array(w * h), y, x, a, b, t, m;
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) Z[y * w + x] = U.esculpir(R, ((x + 0.5) / w - 0.5) * 0.2, 0.04 + (1 - (y + 0.5) / h) * 0.32);
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) { t = m = 0; for (a = -4; a <= 4; a++) for (b = -4; b <= 4; b++) if (y + a >= 0 && y + a < h && x + b >= 0 && x + b < w) { t += Z[(y + a) * w + x + b]; m++; } B[y * w + x] = t / m; }
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        var s = (Z[Math.min(h - 1, y + 1) * w + x] - Z[Math.max(0, y - 1) * w + x]) / 0.0084, c = (Z[y * w + x] - B[y * w + x]) * 85;     // virado para cima fica claro; o que está numa cova, escuro
+        S[y * w + x] = Math.max(0.42, Math.min(1.35, 1 + Math.max(-0.42, Math.min(0.2, s * 0.3)) + Math.max(-0.4, Math.min(0.16, c))));
+      }
+      F[n] = S;
+    });
+    for (k = 0; k < ROSTOS[0] * ROSTOS[1]; k++) {
+      var S = F[k === 3 ? 1 : 0], x0 = (k % ROSTOS[0]) * W, y0 = Math.floor(k / ROSTOS[0]) * H, l = function (x, y) { var j = ((y0 + Math.max(0, Math.min(H - 1, y))) * LW + x0 + Math.max(0, Math.min(W - 1, x))) * 4; return D[j] * 0.3 + D[j + 1] * 0.6 + D[j + 2] * 0.1; };
+      for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+        i = ((y0 + y) * LW + x0 + x) * 4; q = ((cv.height - 1 - y0 - y) * LW + x0 + x) * 4;
+        var fx = Math.max(0, Math.min(w - 1.001, (x + 0.5) / 4 - 0.5)), fy = Math.max(0, Math.min(h - 1.001, (y + 0.5) / 4 - 0.5)), ix = fx | 0, iy = fy | 0, j0 = iy * w + ix; fx -= ix; fy -= iy;
+        var v = Math.sqrt((S[j0] * (1 - fx) + S[j0 + 1] * fx) * (1 - fy) + (S[j0 + w] * (1 - fx) + S[j0 + w + 1] * fx) * fy);        // a cor já está em raiz
+        N[q] = Math.min(255, D[i] * v); N[q + 1] = Math.min(255, D[i + 1] * v); N[q + 2] = Math.min(255, D[i + 2] * v);
+        N[q + 3] = Math.max(0, Math.min(255, 128 + (l(x, y) - (l(x - 4, y) + l(x + 4, y) + l(x, y - 4) + l(x, y + 4)) / 4) * 1.6));
+      }
+    }
+    var tx = new THREE.DataTexture(N, cv.width, cv.height, THREE.RGBAFormat, THREE.UnsignedByteType); tx.magFilter = THREE.LinearFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.anisotropy = 4; tx.needsUpdate = true;
+    return tx;
   }
 
   // ── o material ───────────────────────────────────────────────────────────────────────────
@@ -350,8 +407,9 @@
     // ── pele
     '  if ( pele > 0.0 ) {',
     '    if ( zn == 7.0 ) {',
-    '      vec2 uv = clamp( vec2( vFe.x * 5.0 + 0.5, ( vFe.y - 0.04 ) * 3.125 ), 0.012, 0.988 );',
-    '      vec3 r = texture2D( rostos, ( uv + vec2( mod( vM.x, 2.0 ), floor( vM.x * 0.5 ) ) ) * 0.5 ).rgb; cp = c * r * r * 2.2 * vP.rgb;',
+    '      vec2 f = vFe.xy; if ( pisca > 0.0 ) { float ab = mix( 0.2155, 0.1995, pisca ), p = smoothstep( 0.021, 0.0165, abs( abs( f.x ) - 0.0315 ) ); if ( f.y > ab && f.y < 0.226 ) f.y = mix( f.y, 0.2165 + ( f.y - ab ) * 0.0095 / ( 0.226 - ab ), p ); }',
+    '      vec2 uv = clamp( vec2( f.x * 5.0 + 0.5, ( f.y - 0.04 ) * 3.125 ), 0.012, 0.988 ), qd = vec2( mod( vM.x, 3.0 ), 1.0 - floor( vM.x / 3.0 ) );',
+    '      vec4 r = texture2D( rostos, ( uv + qd ) * vec2( 1.0 / 3.0, 0.5 ) ); cp = c * r.rgb * r.rgb * 2.2 * vP.rgb * ( 1.0 - 0.7 * pisca * smoothstep( 0.0016, 0.0006, abs( vFe.y - 0.2003 ) ) * smoothstep( 0.0165, 0.0145, abs( abs( vFe.x ) - 0.0315 ) ) ); alt += ( r.a - 0.5 ) * 0.0024;',
     '    } else if ( zn != 0.0 ) cp *= corPele;',
     '    if ( umido > 0.5 ) {',
     '      float r = smoothstep( 0.52, 0.8, la.g ), v = smoothstep( 0.55, 0.2, la.g ) * 0.55;',
@@ -379,7 +437,7 @@
     '    }',
     '  }',
     '  if ( duro > 0.0 ) { cr = c * ( zn == 8.0 ? vA.rgb : vec3( vS.x ) ) * ( 0.86 + 0.26 * la.g ) * ( 0.94 + 0.1 * fi.g ); alt += fi.g * 0.0005; brilho = 0.55; }',
-    '  if ( zn == 6.0 ) { float s = texture2D( trama, vec2( vFe.x * 16.0, vFe.y * 0.55 ) ).g, s2 = texture2D( trama, vec2( vFe.x * 41.0, vFe.y * 0.9 ) ).g; cr = c * vA.rgb * ( 0.45 + 1.1 * mix( s, s2, 0.5 ) ); alt += s * 0.004 * detalhe; brilho = mix( 0.5, 1.6, umido ); }',
+    '  if ( zn == 6.0 ) { float s = texture2D( trama, vec2( vFe.x * 16.0, vFe.y * 0.55 ) ).g, s2 = texture2D( trama, vec2( vFe.x * 41.0, vFe.y * 0.9 ) ).g; float fio = mix( s, s2, 0.5 ); cr = c * vA.rgb * ( 0.22 + 1.75 * fio * fio + 0.35 * fio ); alt += s * 0.004 * detalhe; brilho = mix( 0.5, 1.6, umido ); }',
     // ── água e lodo: encharcado embaixo, a crosta na linha d'água, escorridos, barro nos pés
     '  if ( umido > 0.5 ) {',
     '    if ( zn != 7.0 && zn != 6.0 ) {',
@@ -409,10 +467,11 @@
     '  float r = max( dot( normal, normalize( olhar + directionalLights[ 0 ].direction ) ), 0.0 ), r2 = r * r; r2 *= r2; r2 *= r2; r2 *= r2; float r3 = r2 * r2; r3 *= r3;',
     '  totalEmissiveRadiance += vec3( 1.0, 0.86, 0.66 ) * ( r2 * 0.10 + r3 * 0.22 ) * m * ( 0.25 + dot( diffuseColor.rgb, vec3( 0.7 ) ) );',
     '#endif', '}'].join('\n');
-  var DECLARA = ['uniform sampler2D trama, rostos;', 'uniform float umido, detalhe; uniform vec3 corPele;', 'varying vec3 vCorpo, vFe; flat varying vec4 vA, vB, vP, vM; flat varying vec4 vS;', 'float molhadoAqui = 0.0;', '#define ehCabeca vS.w', 'float barraPerto( float y, float b ) { return step( b, y ) * step( y, b + 0.03 ); }'].join('\n');
+  var DECLARA = ['uniform sampler2D trama, rostos;', 'uniform float umido, detalhe, pisca; uniform vec3 corPele;', 'varying vec3 vCorpo, vFe; flat varying vec4 vA, vB, vP, vM; flat varying vec4 vS;', 'float molhadoAqui = 0.0;', '#define ehCabeca vS.w', 'float barraPerto( float y, float b ) { return step( b, y ) * step( y, b + 0.03 ); }'].join('\n');
+  Malhas.pisca = { value: 0 };                            // pálpebra de quem está vivo, 0..1 (os Afogados não piscam)
   Malhas.materialDePersonagem = function (sh, umido, detalhe) {
     var p = rgb(T.pele); if (!umido) p = rgb(K.TOM.pele);
-    sh.uniforms.umido = { value: umido || 0 }; sh.uniforms.detalhe = detalhe; sh.uniforms.trama = { value: trama() }; sh.uniforms.rostos = { value: rostos() }; sh.uniforms.corPele = { value: new THREE.Vector3(p[0], p[1], p[2]) };
+    sh.uniforms.umido = { value: umido || 0 }; sh.uniforms.pisca = umido ? { value: 0 } : Malhas.pisca; sh.uniforms.detalhe = detalhe; sh.uniforms.trama = { value: trama() }; sh.uniforms.rostos = { value: rostos() }; sh.uniforms.corPele = { value: new THREE.Vector3(p[0], p[1], p[2]) };
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DECLARA)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PANO)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LUZ);

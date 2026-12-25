@@ -326,14 +326,32 @@
   }
 
   // ── cabeça ───────────────────────────────────────────────────────────────────────────────
+  // O ROSTO DE PERTO É ESCULPIDO: a cabeça básica (H) mais uma soma de montes e covas [x, y, largura, altura, quanto sai],
+  // repetidos dos dois lados quando x > 0. A mesma conta dá a malha e a sombra da pintura (38: `rostos`).
+  var ROSTO = [
+    [0.031, 0.2075, 0.0165, 0.0125, -0.0085], [0.0315, 0.2055, 0.0095, 0.0075, 0.0046], [0.03, 0.233, 0.021, 0.0075, 0.004], [0, 0.236, 0.013, 0.009, 0.002],
+    [0.05, 0.179, 0.016, 0.012, 0.0045], [0.047, 0.143, 0.015, 0.018, -0.0042], [0, 0.134, 0.026, 0.016, 0.0065], [0, 0.1398, 0.014, 0.0032, 0.0034], [0, 0.1262, 0.0135, 0.0036, 0.004],
+    [0, 0.1328, 0.021, 0.0016, -0.0036], [0, 0.1145, 0.018, 0.0045, -0.0034], [0, 0.096, 0.016, 0.011, 0.007], [0, 0.149, 0.0032, 0.006, -0.0016], [0.0118, 0.1625, 0.0042, 0.0048, 0.0062], [0, 0.29, 0.05, 0.03, 0.003]];
+  function nariz(x, y, q) {                                               // dorso que cresce até a ponta; por baixo dela, volta de uma vez
+    var t = (0.224 - y) / 0.057, h, w;
+    if (y > 0.24 || y < 0.153) return 0;
+    h = t < 0 ? 0.004 * (1 + t * 3.5) : t < 1 ? 0.004 + 0.0205 * Math.pow(t, 1.15) : 0.0245 * Math.max(0, (y - 0.153) / 0.014);
+    w = 0.0068 + 0.0042 * Math.max(0, Math.min(1, t)); return Math.max(0, h) * Math.exp(-x * x / (w * w)) * (q || 1);
+  }
+  function esculpir(E, x, y) {
+    var i, e, a, b, z = nariz(x, y, E.nariz); x = Math.abs(x);
+    for (i = 0; i < E.length; i++) { e = E[i]; a = (x - e[0]) / e[2]; b = (y - e[1]) / e[3]; a = a * a + b * b; if (a < 9) z += e[4] * Math.exp(-a); }
+    return z;
+  }
   // Anéis do pescoço ao alto da testa: [y na frente, y atrás, z do meio, meia largura, frente, costas, peso, longe?].
   // `relevo(i, graus)` devolve quanto o ponto sai (ou entra) na direção de z: nariz, órbitas, lábios, maçãs.
   var CABECA_J = {
-    H: [[-0.075, -0.075, -0.02, 0.062, 0.05, 0.05, 0, 1], [0.02, 0.0, -0.018, 0.053, 0.048, 0.056, 0.5], [0.083, 0.07, -0.004, 0.05, 0.055, 0.066, 1], [0.09, 0.105, 0.004, 0.059, 0.09, 0.08, 1, 1],
-      [0.126, 0.135, 0.002, 0.07, 0.096, 0.092, 1], [0.158, 0.16, 0, 0.0755, 0.095, 0.1, 1, 1], [0.19, 0.19, -0.002, 0.08, 0.094, 0.104, 1], [0.216, 0.216, -0.004, 0.081, 0.09, 0.106, 1, 1],
-      [0.242, 0.242, -0.006, 0.082, 0.101, 0.107, 1], [0.292, 0.29, -0.01, 0.08, 0.094, 0.1, 1, 1], [0.337, 0.333, -0.016, 0.053, 0.056, 0.066, 1, 1]],
+    H: [[-0.075, -0.075, -0.02, 0.062, 0.05, 0.05, 0, 1], [0.02, 0.0, -0.018, 0.053, 0.048, 0.056, 0.5], [0.08, 0.07, -0.004, 0.045, 0.055, 0.066, 1], [0.0845, 0.105, 0.004, 0.051, 0.085, 0.08, 1, 1],
+      [0.126, 0.135, 0.002, 0.0655, 0.092, 0.092, 1], [0.158, 0.16, 0, 0.0725, 0.0925, 0.1, 1, 1], [0.19, 0.19, -0.002, 0.077, 0.093, 0.104, 1], [0.216, 0.216, -0.004, 0.078, 0.094, 0.106, 1, 1],
+      [0.242, 0.242, -0.006, 0.0785, 0.0985, 0.107, 1], [0.292, 0.29, -0.01, 0.0755, 0.092, 0.1, 1, 1], [0.337, 0.333, -0.016, 0.053, 0.056, 0.066, 1, 1]],
     topo: [0.354, -0.018],
     relevo: { '5,0': 0.021, '6,0': 0.012, '7,0': 0.006, '7,17': -0.008, '7,34': -0.008, '4,0': 0.003, '6,34': 0.003, '3,0': 0.004, '3,17': 0.002 },
+    rosto: ROSTO,
   };
   var COLUNAS = [[0, 17, 34, 58, 92, 135, 180, 225, 268, 302, 326, 343], [0, 34, 92, 145, 180, 215, 268, 326]];
   /** Ponto da cabeça no ângulo `g` (graus, 0 = nariz, + para +X) e altura y; `sobra` = quanto sai da pele. */
@@ -345,19 +363,28 @@
     if (i === H.length - 2 && y > yde(i + 1)) { t = Math.min(1, (y - yde(i + 1)) / (M.topo[0] - yde(i + 1))); return [s * (B[3] * (1 - t) + k), NY + y + k * t, M.topo[1] * t + B[2] * (1 - t) + c * ((c > 0 ? B[4] : B[5]) * (1 - t) + k)]; }
     return [s * (m(3) + k), NY + y, m(2) + c * ((c > 0 ? m(4) : m(5)) + k)];
   }
+  // Colunas (graus) e alturas do rosto. Do lado e atrás (de `TRAS` em diante) só as alturas marcadas têm ponto novo.
+  var COLF = [0, 8, 15, 24, 36, 52, 72, 92, 135, 180, 225, 268, 288, 308, 324, 336, 345, 352], TRAS = [8, 11];
+  var ALTURAS = [[0.097], [0.1145, 1], [0.1262], [0.1328], [0.1398], [0.15], [0.158, 1], [0.1665], [0.185], [0.2055, 1], [0.221], [0.234], [0.256, 1], [0.292, 1], [0.337, 1]];
   function cabeca(C, M) {
-    var longe = C.nivel > 0, col = COLUNAS[longe ? 1 : 0], n = col.length, i, k, ant = null, A, p, ultimo;
-    for (i = 0; i < M.H.length; i++) {
+    var longe = C.nivel > 0, col = longe ? COLUNAS[1] : COLF, n = col.length, i, k, ant = null, A, p, a;
+    for (i = 0; i < (longe ? M.H.length : 4); i++) {
       var h = M.H[i]; if (longe && !h[7]) continue;
       p = [];
       for (k = 0; k < n; k++) {
-        var g = col[k], a = g * RAD, c = Math.cos(a), s = Math.sin(a), y = h[0] + (h[1] - h[0]) * (1 - c) / 2, e = M.relevo[i + ',' + (g > 180 ? 360 - g : g)] || 0;
+        var g = col[k], c = Math.cos(g * RAD), s = Math.sin(g * RAD), y = h[0] + (h[1] - h[0]) * (1 - c) / 2, e = M.relevo[i + ',' + (g > 180 ? 360 - g : g)] || 0;
         if (longe && (g === 34 || g === 326)) e = 0;
         p.push([s * h[3], NY + y, h[2] + c * (c > 0 ? h[4] : h[5]) + e]);
       }
       A = C.anel(p, CABECA, h[6], 0, M.cor);
       if (ant) C.tecer(ant, A); ant = A;
     }
+    if (!longe) ALTURAS.forEach(function (q) {
+      p = col.map(function (g) { var P = naCabeca(M, g, q[0], 0); if (P[2] > 0) P[2] += esculpir(M.rosto, P[0], q[0]) * Math.min(1, P[2] / 0.03); return P; });
+      A = C.anel(p, CABECA, 1, 0, M.cor);
+      if (!q[1]) for (k = TRAS[0]; k <= TRAS[1] - 1; k++) A[k] = ant[k];
+      C.tecer(ant, A); ant = A;
+    });
     C.ponta(ant, 0, NY + M.topo[0], M.topo[1], CABECA, 1, [0, 1, 0]);
     // rosto: as faces da frente leem a pintura do rosto, posta de frente em (x, y)
     var T = C.t, V = C.v, mapa = {};
@@ -365,7 +392,7 @@
       if (V[T[i]].b !== CABECA || V[T[i]].zona !== 0) continue;
       var f = 0; for (k = 0; k < 3; k++) { a = V[T[i + k]]; if (a.w > 0.6 && a.z > -0.012) f++; }
       if (f < 3) continue;
-      for (k = 0; k < 3; k++) { var j = T[i + k]; if (mapa[j] === undefined) { mapa[j] = C.copia(j, 7, V[j].x, V[j].y - NY); V[mapa[j]].c = BRANCO; } T[i + k] = mapa[j]; }
+      for (k = 0; k < 3; k++) { var j = T[i + k]; if (mapa[j] === undefined) { mapa[j] = C.copia(j, 7, (V[j].x < 0 ? -1 : 1) * Math.min(0.099, Math.abs(V[j].x) + Math.max(0, 0.055 - V[j].z) * 0.4), V[j].y - NY); V[mapa[j]].c = BRANCO; } T[i + k] = mapa[j]; }
     }
     if (longe) return;
     C.liso++;
@@ -380,7 +407,7 @@
   /** Calota de cabelo (ou de pano): `linha(g)` = altura da raiz em cada ângulo. Sai `sobra` da pele. */
   function calota(C, M, linha, sobra, zona, cor, corBaixo, meio) {
     var col = COLUNAS[C.nivel ? 1 : 0], A, B, D, a = [], b = [], d = [], k, g;
-    for (k = 0; k < col.length; k++) { g = col[k]; a.push(naCabeca(M, g, linha(g), sobra * 0.8)); b.push(naCabeca(M, g, meio || 0.3, sobra * 1.15)); d.push(naCabeca(M, g, 0.34, sobra)); }
+    for (k = 0; k < col.length; k++) { g = col[k]; a.push(naCabeca(M, g, linha(g), sobra * (zona === 6 ? 0.3 : 0.8))); b.push(naCabeca(M, g, meio || 0.3, sobra * 1.15)); d.push(naCabeca(M, g, 0.34, sobra)); }
     A = C.anel(a, CABECA, 1, zona, corBaixo || cor, false, 0.55); B = C.anel(b, CABECA, 1, zona, cor, false, 0.55); D = C.anel(d, CABECA, 1, zona, cor, false, 0.55);
     C.tecer(A, B); C.tecer(B, D); C.ponta(D, 0, NY + M.topo[0] + sobra, M.topo[1], CABECA, 1, [0, 1, 0]);
   }
@@ -402,7 +429,7 @@
   }
 
   // ── o sobrevivente ───────────────────────────────────────────────────────────────────────
-  var J = rgb(TOM.jaqueta), JE = rgb(TOM.jaquetaEscura), PELE = rgb(TOM.pele), ALCA = rgb(TOM.alca), LONA = rgb(TOM.lona), LONAE = rgb(TOM.lonaEscura), LUGARES_J = [90, 96, 100], CAPA = rgb(0xd2ae45);
+  var J = rgb(TOM.jaqueta), JE = rgb(TOM.jaquetaEscura), PELE = rgb(TOM.pele), ALCA = rgb(TOM.alca), LONA = rgb(TOM.lona), LONAE = rgb(TOM.lonaEscura), LUGARES_J = [176, 96, 100], CAPA = rgb(0xd2ae45);
   CABECA_J.cor = PELE;
   function deNo(C, M, pts, zona, cor, sobra, tras) {                     // face costurada no peito ou nas costas: 4 pontos [x, y]
     var I = pts.map(function (p, i) { var q = noPeito(M, p[0], p[1], p[2] === undefined ? sobra : p[2], tras); return C.ponto(q[0], q[1], q[2], TRONCO, 1, zona, p[0], p[1], cor); });
@@ -501,10 +528,15 @@
     D = C.anel(c.map(function (p) { return [p[0], Q + y1, p[2]]; }), TRONCO, 1, 4, tampa, true); A = C.anel(c.map(function (p) { return [p[0], Q + y1 + 0.02, z0 + 0.02]; }), TRONCO, 1, 4, tampa, true); C.tecer(D, A, [0, 1, -0.4]); C.liso++;
   }
   var CABECAS_J = {
-    cabelo: function (C) {
-      var M = CABECA_J, L = [[8, 0.33, 0.012, -6, 0.285], [-14, 0.335, 0.012, -28, 0.27], [32, 0.33, 0.012, 24, 0.27], [56, 0.31, 0.013, 66, 0.225], [-56, 0.31, 0.013, -66, 0.225]];
-      calota(C, M, franja, 0.015, 6, CAB, CABE);
-      L.forEach(function (m, i) { mecha(C, M, [[m[0], m[1], 0.008], [(m[0] + m[3]) / 2, (m[1] + m[4]) / 2 + 0.012, Math.abs(m[0]) > 40 ? 0.012 : 0.019], [m[3], m[4], 0.005]], 0.019, i & 1 ? CAB : [1.25, 1.2, 1.15]); });
+    cabelo: function (C) {                                               // curto, sem corte há semanas: a franja para um lado e tufos no alto
+      var M = CABECA_J, T = [1.25, 1.2, 1.15], L = [[10, 0.333, 0.013, -4, 0.279], [-12, 0.336, 0.013, -27, 0.266], [30, 0.333, 0.013, 20, 0.27], [50, 0.322, 0.012, 48, 0.244], [-46, 0.322, 0.012, -58, 0.236],
+        [84, 0.3, 0.01, 74, 0.19], [-84, 0.3, 0.01, -75, 0.188], [160, 0.27, 0.011, 152, 0.1], [-160, 0.27, 0.011, -154, 0.098], [180, 0.2, 0.011, 182, 0.075]];
+      calota(C, M, franja, 0.012, 6, CAB, CABE);
+      L.forEach(function (m, i) { mecha(C, M, [[m[0], m[1], 0.005], [(m[0] + m[3]) / 2, (m[1] + m[4]) / 2 + 0.01, i < 3 ? 0.018 : i < 5 ? 0.0075 : 0.0035], [m[3], m[4], 0.003]], i < 5 ? 0.018 : 0.021, i % 3 === 1 ? CAB : i % 3 ? CABE : T); });
+      for (var k = 0; k < 7; k++) {                                       // tufos que cruzam o cocuruto
+        var a = (-75 + k * 41) * RAD, sx = Math.sin(a), sz = Math.cos(a), b = a + 0.5, e = 0.004 * acaso(k + 4);
+        C.fita([[-sx * 0.006, NY + 0.361, -0.018 - sz * 0.006], [sx * 0.03, NY + 0.3625 + e, -0.018 + sz * 0.03], [Math.sin(b) * 0.062, NY + 0.334, -0.014 + Math.cos(b) * 0.068]], [0.011, 0.02, 0.001], [Math.cos(a), 0, -sx], CABECA, 1, 6, k & 1 ? CAB : T, [sx * 0.3, 1, sz * 0.3]);
+      }
     },
     'capacete-de-obra': function (C) { capaceteDeObra(C, CABECA_J, rgb(0xd0a53a), rgb(0xb98f30), rgb(0xd9d5c4)); },
   };
@@ -568,7 +600,7 @@
   function aparencias() { return APARENCIAS; }
 
   K.TOM = TOM;
-  K.gente = { Corpo: Corpo, ORIGEM: ORIGEM, PAI: PAI, MEDIDAS: MEDIDAS, CABECA_J: CABECA_J, COLUNAS: COLUNAS, corpo: corpo, pe: pe, casca: casca, cabeca: cabeca, naCabeca: naCabeca, noTronco: noTronco, noPeito: noPeito, deNo: deNo,
+  K.gente = { Corpo: Corpo, ORIGEM: ORIGEM, PAI: PAI, MEDIDAS: MEDIDAS, CABECA_J: CABECA_J, COLUNAS: COLUNAS, corpo: corpo, pe: pe, casca: casca, cabeca: cabeca, naCabeca: naCabeca, esculpir: esculpir, noTronco: noTronco, noPeito: noPeito, deNo: deNo,
     calota: calota, mecha: mecha, capaceteDeObra: capaceteDeObra, colete: colete, repartir: repartir, gravar: gravar, quinar: quinar };
   Malhas.BONECO = BONECO;
   Malhas.partes = partes;

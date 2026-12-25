@@ -376,7 +376,7 @@ var Vegetacao = (function () {
   var olhadas = 0, abrigado = false, nivelVisto = '';
   function cortarCapim(camera, q) {
     if (olhadas++ % 15 === 0 || nivelVisto !== q.nome) nivelVisto = q.nome, abrigado = q.nome === 'baixa' && typeof Construcoes !== 'undefined' && !!Jogador.pos && Construcoes.dentro(Jogador.pos.x, Jogador.pos.y, Jogador.pos.z);
-    var teto = q.capimTeto * (abrigado ? 0.5 : 1), raio = q.capim, cx = camera.position.x, cz = camera.position.z, i, precisa = V.versao !== V.versaoTela || V.tetoTela !== teto;
+    var teto = q.capimTeto * (abrigado ? 0.25 : 1), raio = q.capim, cx = camera.position.x, cz = camera.position.z, i, precisa = V.versao !== V.versaoTela || V.tetoTela !== teto;
     V.raio.value = raio;
     for (i = 0; i < SLOTS; i++) {
       var x = (V.cx[i] + 0.5) * CEL, z = (V.cz[i] + 0.5) * CEL, dx = x - cx, dz = z - cz, d = Math.sqrt(dx * dx + dz * dz);

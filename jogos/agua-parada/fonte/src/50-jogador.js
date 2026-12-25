@@ -136,6 +136,7 @@ var Jogador = (function () {
       if (J.abaixo > 0.5) tipo = tipo === 'parado' ? 'agachado' : 'agachado-andando';
       else if (tipo === 'parado' && gesto.vira && gesto.alto === 0 && gesto.nome !== 'porta') tipo = 'agachado';   // o que está no chão se mexe de joelhos dobrados
     }
+    var pp = J.tempo % 3.7; Malhas.pisca.value = pp < 0.16 ? Math.sin(pp / 0.16 * 3.1416) : pp > 2.1 && pp < 2.24 ? Math.sin((pp - 2.1) / 0.14 * 3.1416) : 0;   // pálpebras
     J.boneco.por(0, tipo, fase, J.pos.x, J.pos.y, J.pos.z, J.rumo, 1, ajustarPose);
     mostrarCorpo();
     var chao = Colisao.pisoEm(J.pos.x, J.pos.z, J.pos.y + 0.5);

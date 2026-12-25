@@ -43,13 +43,13 @@ var Bonecos = (function () {
   }
 
   // ── a placa: uma linha por boneco ────────────────────────────────────────────────────────
-  // 3 texels por parte (as linhas a, b, c da matriz) e mais 8: [pé E, pé D, luz, semente] [pele, rasgo]
-  // [camisa, linha d'água] [calça, magreza] [cabelo, lama] [sapato, quanto de cabelo] [manga, barra, calça, gola] [peças, rosto].
+  // 3 texels por parte (as linhas a, b, c da matriz) e mais 9: [pé E, pé D, luz, semente] [pele, rasgo]
+  // [camisa, linha d'água] [calça, magreza] [cabelo, lama] [sapato, quanto de cabelo] [manga, barra, calça, gola] [peças, rosto] [boca aberta, –, –, –].
   // Os primeiros da fila são os de perto; a malha de longe começa na linha `linha0`.
   //
   // PELE CONTÍNUA. Cada vértice (`parte` = filho, peso) mistura a matriz do filho com a do pai. A mistura de duas
   // rotações encolhe (o cotovelo afina); aqui cada coluna volta ao comprimento que tinha: o membro dobra num arco.
-  var EXTRA = 30, LARGO = 38;
+  var EXTRA = 30, LARGO = 39;
   function vetores(L) { return L.map(function (o) { return 'vec3(' + o.map(function (v) { return v.toFixed(4); }).join(', ') + ')'; }).join(', '); }
   function LER() {
     var U = Malhas.kit.gente;
@@ -68,6 +68,7 @@ var Bonecos = (function () {
       '  }',
       '  int F = int(o.x + 0.5), P = PAI[F]; float w = o.y; gFilho = F; gCorpo = p + ORIGEM[F];',
       '  if (F >= 8) { vec4 e = ler(' + EXTRA + '); float g = (F == 8 ? e.x : e.y) * (1.0 - smoothstep(-0.392, -0.345, p.y)), c = cos(g), s = sin(g), y = p.y + 0.37; p = vec3(p.x, y * c - p.z * s - 0.37, y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c); }',
+      '  if (F == 0 && peca < 0.5) { float q = ler(38).x * smoothstep(0.1345, 0.122, p.y) * smoothstep(0.035, 0.07, p.y) * smoothstep(-0.005, 0.05, p.z); p.y -= q * 0.024; p.z -= q * 0.008; }',   // o queixo desce em volta da orelha
       '  vec4 a = ler(F * 3), b = ler(F * 3 + 1), c = ler(F * 3 + 2);',
       '  vec3 X = vec3(a.x, b.x, c.x), Y = vec3(a.y, b.y, c.y), Z = vec3(a.z, b.z, c.z), J = vec3(a.w, b.w, c.w);',
       '  if (w < 0.999) {',
@@ -137,6 +138,7 @@ var Bonecos = (function () {
     var pes = new Float32Array(n * 2), some = opcoes && opcoes.some ? { value: 0 } : null;
     B.some = some; B.modo = null;       // modo = { passo, corrida, giro } da passada (Malhas.pose)
     for (k = 0; k < PARTES; k++) { B.lugares.push(new Float32Array(n * 16)); B.matrizes.push(new THREE.Matrix4()); }
+    B.boca = new Float32Array(n);       // 0..1: quanto o queixo desce (62 no ataque)
     var ossos = new Float32Array(LARGO * n * 4), textura = numerica(ossos, LARGO, n), malhas = [], pecas = [];
     function numerica(dados, w, h) { var t = new THREE.DataTexture(dados, w, h, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; return t; }
     // Um lote é uma malha por nível, com o mesmo programa e a mesma textura de ossos.
@@ -283,6 +285,7 @@ var Bonecos = (function () {
       ossos[w++] = V.manga; ossos[w++] = V.barra; ossos[w++] = V.calca; ossos[w++] = V.gola;
       if (PL) { ossos[w++] = N[V.nomeCabeca] || 0; ossos[w++] = N[V.nomeTronco] || 0; ossos[w++] = 0; } else { ossos[w++] = V.cabeca; ossos[w++] = V.tronco; ossos[w++] = V.costas; }
       ossos[w++] = V.rosto;
+      ossos[w++] = B.boca[j]; w += 3;
     }
     /** Liga ou desliga o desenho do lote inteiro. */
     B.mostrar = function (sim) {

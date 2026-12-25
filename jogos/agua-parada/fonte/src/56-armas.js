@@ -539,25 +539,55 @@ var Armas = (function () {
   // Material das mãos e da arma de perto: o Lambert de sempre mais o brilho do aço (reflete o sol, o céu e
   // o chão só onde a cor é quase cinza: pele, madeira, couro e ferrugem ficam foscos) e o clarão do tiro,
   // que ilumina de verdade a partir da boca do cano. Tudo em uniforms: nenhuma luz a mais na cena.
-  var uTiro = { value: new THREE.Vector4(0, 0, -1, 0) }, uTom = { value: 1 };
+  var uTiro = { value: new THREE.Vector4(0, 0, -1, 0) }, uTom = { value: 1 }, uFino = { value: 1 };
   function materialDePerto() {
     var m = Malhas.material('personagem').clone();
     m.name = 'arma-de-perto';
     m.onBeforeCompile = function (s) {
-      s.uniforms.uTiro = uTiro; s.uniforms.uTom = uTom;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLinha;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLinha = position;');
-      s.fragmentShader = 'varying vec3 vLinha; uniform vec4 uTiro; uniform float uTom;\n' + s.fragmentShader.replace('#include <opaque_fragment>', [
-        // pano da manga (azul desbotado): trama de sarja, mais clara na crista da prega. Só ele cai nesta faixa de cor
-        'float pano = step( diffuseColor.r * 1.35, diffuseColor.b ) * step( 0.09, diffuseColor.b );',
-        'if (pano > 0.5) { vec2 pq = vLinha.xy * 2600.0 + vLinha.z * 1500.0; float tr = 0.5 + 0.5 * sin( pq.x + pq.y ), lg = clamp( 1.0 - length( fwidth( pq ) ) * 0.22, 0.0, 1.0 );',
-        '  outgoingLight *= 0.93 + ( tr - 0.5 ) * 0.3 * lg + 0.12 * sin( vLinha.z * 61.0 + sin( vLinha.x * 90.0 ) * 2.0 ) * sin( vLinha.y * 83.0 ); }',
+      s.uniforms.uTiro = uTiro; s.uniforms.uTom = uTom; s.uniforms.uso = { value: Malhas.uso() }; s.uniforms.uFino = uFino;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLinha, vLado; flat varying float vFeito;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLinha = position; vLado = normalize(normal); vFeito = floor(length(normal) + 0.5) - 1.0;');
+      s.fragmentShader = 'varying vec3 vLinha, vLado; flat varying float vFeito; uniform sampler2D uso; uniform float uFino; uniform vec4 uTiro; uniform float uTom; float espelho = -1.0;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', [
+        '#include <normal_fragment_maps>',
+        'float alt = 0.0; vec3 an = abs(vLado), dvx = dFdx(vLinha), dvy = dFdy(vLinha); bool lado = an.x > max(an.y, an.z);',
+        'vec2 gx = lado ? dvx.zy : vec2(dvx.z - dvx.y, dvx.x), gy = lado ? dvy.zy : vec2(dvy.z - dvy.y, dvy.x);',      // dentro de um desvio a placa não garante a derivada: vai pronta
+        'if (vFeito > 0.5) {',                                             // de que é feito: 34-malhas-armas.js
+        '  float quina = step(9.5, vFeito), ft = vFeito - quina * 10.0; vec3 cor = diffuseColor.rgb;',
+        '  vec2 p = lado ? vLinha.zy : vec2(vLinha.z - vLinha.y, vLinha.x);',   // p.x corre ao longo da arma
+        '  vec4 largo = textureGrad(uso, p * 4.3 + 0.31, gx * 4.3, gy * 4.3);',
+        '  if (uFino < 0.5) {',                                             // qualidade baixa: só as manchas, o brilho de cada um e a quina clara
+        '    cor *= 0.76 + 0.44 * largo.b; cor = mix(cor, cor * 1.5 + 0.02, quina * smoothstep(0.3, 0.7, largo.b)); espelho = ft < 1.5 ? 0.6 : ft < 2.5 ? 1.0 : ft > 7.5 ? 0.34 : 0.06;',
+        '  } else if (ft < 2.5) {',                                               // aço: fio escovado, manchas do oxidado, quina comida, arranhão, ferrugem
+        '    vec4 ri = textureGrad(uso, p * vec2(3.6, 7.0), gx * vec2(3.6, 7.0), gy * vec2(3.6, 7.0)); float fio = textureGrad(uso, p * vec2(3.0, 19.0) + 0.17, gx * vec2(3.0, 19.0), gy * vec2(3.0, 19.0)).g, fe = smoothstep(0.66, 0.9, textureGrad(uso, p * 7.7 + 0.63, gx * 7.7, gy * 7.7).b) * (1.0 - quina) * step(ft, 1.5);',
+        '    float gasto = smoothstep(0.7, 0.92, largo.b * 0.62 + fio * 0.3 + quina * 0.36);',
+        '    cor *= (0.76 + 0.42 * largo.b) * (0.9 + 0.2 * fio); cor = mix(cor, vec3(0.3, 0.31, 0.31), gasto * 0.72); cor = mix(cor, vec3(0.42, 0.43, 0.42), ri.r * (0.16 + 0.4 * quina)); cor = mix(cor, vec3(0.105, 0.05, 0.026) * (0.6 + fio), fe * 0.62);',
+        '    espelho = (0.45 + 0.75 * gasto + 0.5 * (ft - 1.0)) * (0.86 + 0.2 * fio) * (1.0 - 0.85 * fe) + ri.r * 0.25; alt = fio * 0.00005 - ri.r * 0.0001 + largo.b * 0.0002 + fe * 0.0002;',
+        '  } else if (ft < 3.5) {',                                        // madeira: veio que ondula, poro, verniz que saiu nas quinas
+        '    vec2 q = p; q.y += (textureGrad(uso, p * vec2(1.1, 2.3) + 0.5, gx * vec2(1.1, 2.3), gy * vec2(1.1, 2.3)).b - 0.5) * 0.016; float v = textureGrad(uso, q * vec2(1.5, 4.6), gx * vec2(1.5, 4.6), gy * vec2(1.5, 4.6)).g, poro = textureGrad(uso, q * vec2(3.4, 13.0) + 0.4, gx * vec2(3.4, 13.0), gy * vec2(3.4, 13.0)).g, ri = textureGrad(uso, p * 2.9 + 0.2, gx * 2.9, gy * 2.9).r;',
+        '    cor *= mix(vec3(0.46, 0.38, 0.32), vec3(1.42, 1.34, 1.2), v * 0.72 + poro * 0.28); cor *= 1.0 - 0.45 * smoothstep(0.36, 0.2, poro); cor *= 0.8 + 0.4 * largo.b;',
+        '    float seca = smoothstep(0.62, 0.86, largo.b * 0.55 + poro * 0.25 + quina * 0.34); cor = mix(cor, cor * 1.35 + vec3(0.035, 0.026, 0.016), seca * 0.8); cor *= 1.0 - ri * 0.45;',
+        '    espelho = 0.2 * (1.0 - seca) * (0.6 + 0.6 * poro); alt = poro * 0.0002 + v * 0.0003 - ri * 0.0003;',
+        '  } else if (ft < 4.5) { float g = textureGrad(uso, p * 16.0, gx * 16.0, gy * 16.0).a; cor = cor * (0.8 + 0.5 * largo.b) + vec3(0.012) * quina; cor += textureGrad(uso, p * 4.7, gx * 4.7, gy * 4.7).r * 0.03; espelho = 0.05 + 0.09 * largo.b; alt = g * 0.00008;',
+        '  } else if (ft < 5.5) {',                                        // couro: grão, dobra e a ponta clareada pelo uso
+        '    float g = textureGrad(uso, p * 27.0, gx * 27.0, gy * 27.0).a, g2 = textureGrad(uso, p * vec2(2.1, 6.0) + 0.2, gx * vec2(2.1, 6.0), gy * vec2(2.1, 6.0)).b; cor *= (0.86 + 0.2 * g) * (0.62 + 0.72 * g2); cor = mix(cor, cor * 1.7 + 0.012, smoothstep(0.52, 0.8, largo.b) * 0.75); espelho = 0.05; alt = g * 0.00008 + g2 * 0.0032;',
+        '  } else if (ft < 6.5) {',                                        // pele: poro, vermelho por baixo e a sujeira do dia
+        '    float g = textureGrad(uso, p * 34.0, gx * 34.0, gy * 34.0).a, s = textureGrad(uso, p * 9.0 + 0.7, gx * 9.0, gy * 9.0).b; cor *= 0.98 + 0.08 * g; cor *= mix(vec3(1.06), vec3(1.0, 0.84, 0.78), smoothstep(0.35, 0.85, largo.b)); cor *= mix(vec3(1.0), vec3(0.6, 0.55, 0.5), smoothstep(0.66, 0.88, s) * 0.55); espelho = 0.1; alt = g * 0.00006 + s * 0.00025;',
+        '  } else if (ft < 7.5) {',                                        // manga: sarja, prega e barro
+        '    vec2 pq = vLinha.xy * 2600.0 + vLinha.z * 1500.0; float tr = 0.5 + 0.5 * sin(pq.x + pq.y), lg = clamp(1.0 - length(fwidth(pq)) * 0.22, 0.0, 1.0), pr = textureGrad(uso, vLinha.zy * vec2(2.2, 1.1) + vLinha.x * 1.7, gx * vec2(2.2, 1.1), gy * vec2(2.2, 1.1)).b;',
+        '    cor *= (0.93 + (tr - 0.5) * 0.3 * lg) * (0.68 + 0.62 * pr); cor = mix(cor, vec3(0.075, 0.056, 0.038), smoothstep(0.6, 0.9, largo.b) * 0.4); alt = pr * 0.0045 + largo.b * 0.0008; espelho = 0.03;',
+        '  } else { float ri = textureGrad(uso, p * vec2(3.6, 6.0), gx * vec2(3.6, 6.0), gy * vec2(3.6, 6.0)).r, g = smoothstep(0.66, 0.76, largo.b * 0.7 + textureGrad(uso, p * 13.0, gx * 13.0, gy * 13.0).b * 0.2 + quina * 0.22); cor *= 0.78 + 0.42 * largo.b; cor = mix(cor, vec3(0.2, 0.19, 0.18), g * 0.6); cor *= 1.0 - ri * 0.4; espelho = 0.34 + 0.4 * g; alt = -ri * 0.0002 - g * 0.0002 + largo.b * 0.0002; }',
+        '  diffuseColor.rgb = cor;', '}', 'if (uFino > 0.5) {',
+        '  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1);',
+        '  vec3 gd = sign(dt) * (dFdx(alt) * r1 + dFdy(alt) * r2); float ld = abs(dt), lg2 = length(gd); if (lg2 > ld * 0.8) gd *= ld * 0.8 / lg2; normal = normalize(ld * normal - gd + 1e-12 * normal);',
+        '}'].join('\n')).replace('#include <opaque_fragment>', [
         'float aMax = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), aMin = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));',
-        'float aco = (1.0 - smoothstep(0.34, 0.52, (aMax - aMin) / max(aMax, 0.001))) * smoothstep(0.026, 0.06, aMax);',
+        'float aco = espelho >= 0.0 ? espelho : (1.0 - smoothstep(0.34, 0.52, (aMax - aMin) / max(aMax, 0.001))) * smoothstep(0.026, 0.06, aMax);',   // sem marca (86-carga): só o cinza brilha
         'vec3 vista = normalize(vViewPosition), refl = reflect(-vista, normal);',
         'vec3 cima = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);',
         'float alto = dot(refl, cima), borda = pow(1.0 - max(dot(vista, normal), 0.0), 3.0);',
-        'vec3 ceu = mix(vec3(0.075, 0.062, 0.045), vec3(0.34, 0.4, 0.46), smoothstep(-0.25, 0.45, alto));',
-        'outgoingLight += clima[ 1 ].rgb * ceu * aco * (0.2 + 0.75 * borda) * (0.35 + aMax * 1.6);',
+        // o mundo refletido: chão escuro, a faixa clara do horizonte e o céu
+        'vec3 ceu = mix(vec3(0.055, 0.047, 0.036), vec3(0.3, 0.36, 0.42), smoothstep(-0.1, 0.3, alto)) + vec3(0.3, 0.3, 0.27) * exp(-alto * alto * 26.0);',
+        'outgoingLight += clima[ 1 ].rgb * ceu * aco * (0.2 + 0.75 * borda) * (0.42 + aMax * 1.4);',
         '#if NUM_DIR_LIGHTS > 0',
         'float raia = max(dot(refl, directionalLights[0].direction), 0.0);',
         'outgoingLight += clima[ 1 ].rgb * vec3(1.0, 0.84, 0.62) * aco * (pow(raia, 28.0) * 1.5 + pow(raia, 6.0) * 0.16);',
@@ -567,7 +597,7 @@ var Armas = (function () {
         '  outgoingLight += (diffuseColor.rgb + 0.05) * vec3(1.0, 0.62, 0.26) * uTiro.w * (0.25 + 0.75 * max(dot(normal, nl), 0.0)) / (0.03 + d2); }',
         '#include <opaque_fragment>'].join('\n'));
     };
-    m.customProgramCacheKey = function () { return 'arma-de-perto-2'; };
+    m.customProgramCacheKey = function () { return 'arma-de-perto-3'; };
     return m;
   }
 
@@ -586,7 +616,7 @@ var Armas = (function () {
   function garantirMalha() {
     if (vista.malha) return true;
     if (typeof Palco === 'undefined' || !Palco.cena) return false;
-    vista.maos = Malhas.maos(); vista.material = materialDePerto(); vista.fosco = Malhas.material('personagem').clone();
+    vista.maos = Malhas.maos(); vista.material = materialDePerto();
     ['malha', 'esquerda', 'movel', 'extra'].forEach(function (nome, i) {
       var m = vista[nome] = new THREE.Mesh(vista.maos.esquerda, vista.material);
       m.name = ['arma-na-mao', 'mao-esquerda', 'arma-movel', 'arma-pente'][i];
@@ -668,7 +698,7 @@ var Armas = (function () {
 
   function animar(dt) {
     if (!garantirMalha()) return;
-    vestir();
+    vestir(); uFino.value = Palco.q && Palco.q.nome === 'baixa' ? 0 : 1;
     var E = vista.E, I = vista.info, g = gesto(), p = vista.p, e = vista.e, o = vista.o, k, m = suaveS(A.mira), deFogo = fogo(), G2 = GESTOS[vista.id] || g;
     for (k = 0; k < 6; k++) { p[k] = misturar(E.quadril[k], E.mira[k], m); e[k] = 0; }
     if (deFogo) p[1] = misturar(E.quadril[1], -I.alca, m);          // o topo da massa fica exatamente no centro da tela
@@ -766,7 +796,7 @@ var Armas = (function () {
     // sombra do lugar e clarão nas mãos
     vista.sombraT -= dt;
     if (vista.sombraT <= 0) { vista.sombraT = 0.2; var comodo = typeof Construcoes !== 'undefined' && Construcoes.luzEm ? Construcoes.luzEm(Jogador.pos.x, Jogador.pos.y + 1.4, Jogador.pos.z) : 1; vista.sombraAlvo = comodo < 1 ? comodo : 1 - 0.4 * (typeof Pedacos !== 'undefined' && typeof Pedacos.sombraEm === 'function' ? Pedacos.sombraEm(Jogador.pos.x, Jogador.pos.z) : 0); }
-    vista.sombra = misturar(vista.sombra, vista.sombraAlvo || 1, suave(8, dt)); uTom.value = vista.sombra; if (vista.fosco) vista.fosco.color.setScalar(vista.sombra);
+    vista.sombra = misturar(vista.sombra, vista.sombraAlvo || 1, suave(8, dt)); uTom.value = vista.sombra;
     vista.luz = G2.clarao > 0 && vista.tiroT < 0.085 ? (1 - vista.tiroT / 0.085) * 0.11 * G2.clarao : 0;
     if (morto()) { vista.caiu = Math.min(1, (vista.caiu || 0) + dt / 0.25); p[1] -= 0.6 * vista.caiu * vista.caiu; p[3] -= vista.caiu * 0.5; } else vista.caiu = 0;
   }
@@ -833,13 +863,13 @@ var Armas = (function () {
       }
     } else {
       L.visible = V.visible = X.visible = false;
-      M.geometry = c.mundo || vista.maos.esquerda; M.material = vista.fosco; M.onBeforeRender = nada; M.onAfterRender = nada;
+      M.geometry = c.mundo || vista.maos.esquerda; M.material = vista.material; M.onBeforeRender = nada; M.onAfterRender = nada;
       M.visible = vista.id !== 'maos' && !!c.mundo && boneco.visivel && !(T.fase === 2 && T.saiu);
       Malhas.armaNaMao(boneco.pose, boneco.matrizes, M.matrix, vista.id);
     }
     M.matrixWorldNeedsUpdate = true;
     calcularBoca();
-    if (primeira) { _v.copy(vista.boca).applyMatrix4(cam.matrixWorldInverse); uTiro.value.set(_v.x, _v.y, _v.z, vista.luz); }
+    if (primeira) { _v.copy(vista.boca).applyMatrix4(cam.matrixWorldInverse); uTiro.value.set(_v.x, _v.y, _v.z, vista.luz); } else uTiro.value.w = 0;
     if (typeof Efeitos !== 'undefined') { cam.getWorldDirection(_v); Efeitos.seguirClarao(vista.boca.x, vista.boca.y, vista.boca.z, _v.x, _v.y, _v.z); }
   }
   /** A câmera já foi posta neste quadro (o Jogador roda antes): a arma acompanha sem atraso. */
@@ -978,7 +1008,7 @@ var Armas = (function () {
       if (!vista.malha) return;
       [vista.malha, vista.esquerda, vista.movel, vista.extra].forEach(function (m) { Palco.cena.remove(m); });
       for (var k in vista.cache) { var c = vista.cache[k]; if (c.com && c.com !== c.sem) c.com.dispose(); if (c.sem) c.sem.dispose(); if (c.vazia) c.vazia.dispose(); }
-      vista.material.dispose(); vista.material = null; vista.fosco.dispose(); vista.fosco = null;
+      vista.material.dispose(); vista.material = null;
       vista.cache = {}; vista.malha = null; vista.esquerda = null; vista.movel = null; vista.extra = null; vista.id = ''; vista.info = null; vista.maos = null;
     },
   });

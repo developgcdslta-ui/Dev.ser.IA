@@ -18,9 +18,26 @@
 (function () {
   var K = Malhas.kit, COR = Malhas.CORES, TOM = K.TOM, Obra = K.Obra, cl = K.cl, cil = K.cil, galho = K.galho, folha = K.folha;
   var ACO = 0x474d51, ACO_CLARO = 0x81898c, ACO_ESCURO = 0x2b2f32, GASTO = 0x9ba2a3, PRETO = 0x0d0e0f, PLASTICO = 0x232627;
-  var NOGUEIRA = 0x5f4e3c, NOGUEIRA_ESCURA = 0x3f3226, NOGUEIRA_CLARA = 0x7f684f, LATAO = 0xb8913f, CARTUCHO = 0x8e3a2c, FITA = 0x2b2823, LUVA = 0x34434a /* do azul da jaqueta: marrom parecia manga de outra roupa */, MANGA = 0x4d6a78 /* o azul da jaqueta sob a luz quente da mão */, COSTURA = 0x7d6c52;
+  var NOGUEIRA = 0x5f4e3c, NOGUEIRA_ESCURA = 0x3f3226, NOGUEIRA_CLARA = 0x7f684f, LATAO = 0xb8913f, CARTUCHO = 0x7a3429, FITA = 0x2b2823, LUVA = 0x34434a /* do azul da jaqueta: marrom parecia manga de outra roupa */, MANGA = 0x4d6a78 /* o azul da jaqueta sob a luz quente da mão */, COSTURA = 0x7d6c52, UNHA = 0xd2a58a;
   var D_CANTO = 63 - 8;                                 // caixa apoiada em cima de outra: sem o fundo
 
+  // DE QUE É FEITA CADA FACE: vai no comprimento da normal (1 + tipo) e o material de perto (56) desenha o veio, o fio
+  // escovado, o grão do couro. 0 sem nada · 1 aço · 2 aço nu · 3 madeira · 4 plástico, borracha e fita · 5 couro · 6 pele ·
+  // 7 pano da manga · 8 tinta e latão; + 10 = quina, onde o uso come a pintura.
+  var FEITO = {}, QUINA = 0x1000000;
+  (function (L) { for (var k in L) L[k].forEach(function (c) { FEITO[c] = +k; }); })({
+    1: [ACO, ACO_ESCURO, 0x6d7578, 0x687073, 0x737b7e, 0x7b8386], 2: [ACO_CLARO, GASTO, 0x9da4a5, 0x6d6a66], 3: [NOGUEIRA, NOGUEIRA_ESCURA, NOGUEIRA_CLARA, 0xa98660],
+    4: [PRETO, PLASTICO, FITA, 0x35312b, 0x23211e, 0x312d28, 0x3a3432, 0x4a423e], 5: [LUVA, COSTURA, 0x22292c], 6: [TOM.pele, UNHA], 7: [MANGA], 8: [LATAO, CARTUCHO, 0xd0ab58, 0x8e4a40, 0x6d5b34, 0xa58c50, 0xb89a45, 0xb9a36c, 0xc9b26a] });
+  function feitoDe(h) {
+    var q = h >= QUINA ? 10 : 0, t = FEITO[h & 0xffffff], c, a, b;
+    if (t === undefined) {                                                // cor avulsa: cinza é metal, castanho é madeira, o resto é tinta
+      c = K.rgb(h & 0xffffff); a = Math.max(c[0], c[1], c[2]); b = Math.min(c[0], c[1], c[2]);
+      t = a < 0.02 ? 4 : (a - b) / a < 0.4 ? 1 : c[0] > c[1] && c[1] > c[2] && (a - b) / a < 0.82 && c[1] / c[0] > 0.45 ? 3 : 8;
+      FEITO[h & 0xffffff] = t;
+    }
+    return t ? t + q : 0;
+  }
+  function marcar(o) { for (var i = 0; i < o.h.length; i++) { var f = 1 + feitoDe(o.h[i]); o.n[i * 3] *= f; o.n[i * 3 + 1] *= f; o.n[i * 3 + 2] *= f; } }
   // Contorno lateral convexo (z, y) com as quinas chanfradas: coronha, caixa, ferrolho, cabo.
   // `m` = meia largura; `ch` = chanfro (0 = quina viva, bem mais barato); `gasta` = cor da quina polida pelo uso.
   function talhe(o, pts, m, ch, cor, x, gasta) {
@@ -40,7 +57,9 @@
       for (i = 0; i < n; i++) {
         k = (i + 1) % n;
         var P = [x0 + l * (m - ch), pts[i * 2 + 1], pts[i * 2], x0 + l * (m - ch), pts[k * 2 + 1], pts[k * 2], x0 + l * m, L[k * 2 + 1], L[k * 2], x0 + l * m, L[i * 2 + 1], L[i * 2]];
+        var h0 = o.h ? o.h.length : 0;
         K.face(o, P, 4, gasta && (pts[i * 2 + 1] + pts[k * 2 + 1]) / 2 > cy ? gasta : cor, x0, cy, cz);   // o uso gasta em cima, onde a mão e a roupa passam
+        if (o.h) for (var hq = h0; hq < o.h.length; hq++) o.h[hq] += QUINA;
       }
       D.length = 0; for (i = 0; i < n; i++) D.push(x0 + l * m, L[i * 2 + 1], L[i * 2]);
       folha(o, D, cor, l, 0, 0);
@@ -206,6 +225,10 @@
           placa(o, -1, 0.021, -0.15, 0.009, -0.06, 0.0105, 0x6d7578); placa(o, -1, 0.021, -0.15, 0.0295, -0.06, 0.031, 0x6d7578);
           for (i = 0; i < 6; i++) cl(o, -0.003, 0.0398, -0.69 + i * 0.08, 0.003, 0.0424, -0.665 + i * 0.08, ACO_ESCURO, 1 + 2 + 4 + 16);   // fita ventilada
           cil(o, 0.012, -0.0148, -0.005, 0.0036, 0.0036, 0.0125, 6, 0x8e4a40, 'x', 2);                               // trava
+          // porta-cartuchos do lado esquerdo: a chapa, a cinta de lona e quatro à mão
+          cl(o, -0.0238, 0.004, -0.158, -0.021, 0.024, -0.052, PLASTICO, 2 + 4 + 8 + 16 + 32);
+          for (i = 0; i < 4; i++) { var zc = -0.142 + i * 0.0265; cil(o, -0.0325, -0.022, zc, 0.0092, 0.0092, 0.052, 8, CARTUCHO, 'y', 0); cil(o, -0.0325, 0.03, zc, 0.0098, 0.0098, 0.013, 8, LATAO, 'y', 2); cil(o, -0.0325, 0.0431, zc, 0.0034, 0.0034, 0.0004, 6, ACO_ESCURO, 'y', 2); }
+          cl(o, -0.0428, 0.006, -0.158, -0.0226, 0.018, -0.052, 0x3f4230, 2 + 16 + 32 + 4);
           for (i = 0; i < 2; i++) cil(o, 0, -0.002, -0.652 - i * 0.012, 0.0132, 0.0132, 0.005, 8, ACO_CLARO, 'z', 3);
           // um cartucho de 12
           cil(P, 0, -0.035, -0.128, 0.0098, 0.0098, 0.046, 8, CARTUCHO, 'z', 1, 0, 0x6c2c22); cil(P, 0, -0.035, -0.082, 0.0106, 0.0106, 0.013, 8, LATAO, 'z', 3);
@@ -573,9 +596,10 @@
   function acabada(o, A) {
     if (!o.p.length) return null;
     K.acabar(o, { tom: 0.09, escala: 0.05, oc: 0.045, forca: 0.5, ferrugem: A.desgaste || 0.16, corFerrugem: 0x6b4630 });
+    marcar(o);
     return K.geometria(o);
   }
-  function nova() { var o = new Obra(); o.variacao = 0.04; return o; }
+  function nova() { var o = new Obra(); o.variacao = 0.04; o.h = []; return o; }
   function arma(id) {
     var A = ARMAS[id];
     if (!A) return null;
@@ -611,7 +635,7 @@
     [0.012, 0, 0.0, 0.0255, 0.0195], [-0.012, -0.001, 0.0, 0.03, 0.0195], [-0.04, -0.001, 0.0005, 0.0385, 0.0185], [-0.068, 0, 0.001, 0.0425, 0.0155], [-0.09, 0, 0.0005, 0.0405, 0.0115]];
   /** D = [[a1, a2, a3] × 4 dedos], T = pontos do polegar [x, y, z, raio], M = Matrix4 do espaço da mão ao da arma. */
   function mao(o, M, D, T, leque) {
-    var i, k, A = [], pele = TOM.pele, n = 5;
+    var i, k, A = [], pele = TOM.pele, n = 6;
     o.m = M;
     for (i = 0; i < PALMA.length; i++) A.push([PALMA[i][0], PALMA[i][1], PALMA[i][2], PALMA[i][3], PALMA[i][4], LUVA, 2.7]);
     K.torno(o, 'z', 9, A, { suave: 1.1, tampas: 3 });
@@ -624,7 +648,10 @@
       anda(F[1] * 0.48, a); Q.push([x, y, z, r * 1.06]); a += D[i][1];
       anda(F[2], a); Q.push([x, y, z, r * 0.98]); a += D[i][2];
       anda(F[3] * 0.62, a); Q.push([x, y, z, r * 0.88]); anda(F[3] * 0.38, a); Q.push([x, y, z, r * 0.5]);
-      galho(o, Q, n, pele, { suave: 1.2, tampas: 2 });
+      var q3 = Q[Q.length - 2], cu = Math.cos(a), su = Math.sin(a), ux = Math.cos(f) * r * 0.62, uz = Math.sin(f) * r * 0.62, tz = -Math.cos(a) * Math.cos(f), ty = -Math.sin(a) * Math.cos(f), alto = r * 0.9, comp = r * 0.72;
+      galho(o, Q, 7, pele, { suave: 1.4, tampas: 2, giro: 0.45 });
+      function unha(e, k, w, h) { return [q3[0] + ux * w * e, q3[1] + cu * h + ty * comp * k, q3[2] - su * h + tz * comp * k + uz * w * e]; }
+      K.face(o, unha(-1, -0.9, 0.8, alto).concat(unha(1, -0.9, 0.8, alto), unha(0.9, 0.75, 0.8, alto * 0.86), unha(0, 1.05, 1, alto * 0.8), unha(-0.9, 0.75, 0.8, alto * 0.86)), 5, UNHA, q3[0], q3[1] - cu * 0.05, q3[2] + su * 0.05);
     }
     // polegar: a base ainda é luva
     galho(o, [[-0.012, -0.004, -0.012, 0.0165], T[0], T[1]], n, LUVA, { suave: 1.2 });
@@ -649,8 +676,8 @@
   function maos() {
     return K.guardar('maos', function () {
       var o, R = {}, FECHADA = [[0.55, 1.45, 0.95], [0.6, 1.45, 0.95], [0.66, 1.4, 0.95], [0.75, 1.3, 0.95]];
-      function nova1() { o = new Obra(); o.variacao = 0.012; }
-      function pronta() { K.acabar(o, { tom: 0.06, escala: 0.04, oc: 0.03, forca: 0.55 }); return K.geometria(o); }
+      function nova1() { o = new Obra(); o.variacao = 0.012; o.h = []; }
+      function pronta() { K.acabar(o, { tom: 0.06, escala: 0.04, oc: 0.03, forca: 0.55 }); marcar(o); return K.geometria(o); }
       // direita no cabo em pé: costas para a direita, dedos dando a volta pela frente, indicador no gatilho
       nova1();
       mao(o, pegar([0.0335, -0.062, 0.0925], [-0.03, 0.22, -1], [1, 0.05, 0.05], 1), [[0.2, 0.62, 0.35], [0.42, 1.5, 1.0], [0.42, 1.5, 1.0], [0.45, 1.45, 1.0]],
@@ -688,6 +715,35 @@
     });
   }
 
+  // ── a textura do uso: 256 × 256, repete ──────────────────────────────────────────────────
+  // R = arranhões finos (quase todos ao longo de u) · G = fibra esticada em u · B = manchas largas · A = grão de couro
+  function uso() {
+    return K.guardar('uso', function () {
+      var N = 256, D = new Uint8Array(N * N * 4), x, y, i, k, cv = document.createElement('canvas'), g, L, C = 20, P = [], ac = K.acaso; cv.width = cv.height = N; g = cv.getContext('2d', { willReadFrequently: true });
+      function h(i, j, p, q, s) { i = ((i % p) + p) % p; j = ((j % q) + q) % q; var v = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }
+      function r(u, v, p, q, s) { u *= p; v *= q; var i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (h(i, j, p, q, s) * (1 - a) + h(i + 1, j, p, q, s) * a) * (1 - b) + (h(i, j + 1, p, q, s) * (1 - a) + h(i + 1, j + 1, p, q, s) * a) * b; }
+      g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.lineCap = 'round';
+      for (i = 0; i < 130; i++) {
+        var a = ac(i) * N, b = ac(i + 0.3) * N, t = i % 5 ? (ac(i * 1.3) - 0.5) * 0.5 : ac(i * 1.7) * 6.28, c = 8 + ac(i * 2.1) * ac(i * 2.7) * 120, dx = Math.cos(t) * c, dy = Math.sin(t) * c, v = 70 + 185 * ac(i * 3.3) | 0;
+        g.strokeStyle = 'rgb(' + v + ',0,0)'; g.lineWidth = 0.6 + ac(i * 4.1) * 0.9;
+        for (k = 0; k < 9; k++) { var ox = (k % 3 - 1) * N, oy = ((k / 3 | 0) - 1) * N; g.beginPath(); g.moveTo(a + ox, b + oy); g.quadraticCurveTo(a + ox + dx * 0.5 + dy * 0.05, b + oy + dy * 0.5 - dx * 0.05, a + ox + dx, b + oy + dy); g.stroke(); }
+      }
+      L = g.getImageData(0, 0, N, N).data;
+      for (i = 0; i < C * C; i++) P.push(0.15 + 0.7 * ac(i * 1.1 + 5), 0.15 + 0.7 * ac(i * 1.9 + 7));
+      for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+        var u = x / N, w = y / N, o = (y * N + x) * 4, cx = u * C, cy = w * C, ix = cx | 0, iy = cy | 0, d1 = 9, d2 = 9, m, n;
+        D[o] = L[o];
+        D[o + 1] = 255 * Math.min(1, Math.max(0, (r(u, w, 2, 12, 1) * 0.3 + r(u, w, 4, 40, 2) * 0.35 + r(u, w, 8, 110, 3) * 0.35 - 0.5) * 1.7 + 0.5));
+        D[o + 2] = 255 * Math.min(1, Math.max(0, (r(u, w, 4, 4, 11) * 0.5 + r(u, w, 9, 9, 12) * 0.28 + r(u, w, 21, 21, 13) * 0.15 + r(u, w, 60, 60, 14) * 0.07 - 0.5) * 1.6 + 0.5));
+        for (m = -1; m <= 1; m++) for (n = -1; n <= 1; n++) { k = (((iy + n + C) % C) * C + (ix + m + C) % C) * 2; var ex = ix + m + P[k] - cx, ey = iy + n + P[k + 1] - cy, d = ex * ex + ey * ey; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+        D[o + 3] = 255 * Math.min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 2.2);
+      }
+      var tx = new THREE.DataTexture(D, N, N, THREE.RGBAFormat, THREE.UnsignedByteType); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.magFilter = THREE.LinearFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.anisotropy = 4; tx.needsUpdate = true;
+      return tx;
+    });
+  }
+
+  Malhas.uso = uso;
   Malhas.arma = arma;
   Malhas.armaPerto = armaPerto;
   Malhas.armas = Object.keys(ARMAS);

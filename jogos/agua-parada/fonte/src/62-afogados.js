@@ -1004,6 +1004,9 @@ var Afogados = (function () {
         if (FUNDO[i] > 0.15 && DIST[i] < 22) Efeitos.soltar('agua', 4, X[i], Mundo.aguaEm(X[i], Z[i]) + 0.03, Z[i], Math.sin(RUMO[i]) * 0.5, 0.8, Math.cos(RUMO[i]) * 0.5, 1.5, 0.8);
       }
     } else { tipo = POSES.parados[MODO[i] % POSES.parados.length]; QUIETO[i] = Math.min(1, QUIETO[i] + dt * 1.5); FASE[i] += dt * 0.3 * JEITO[i]; FASE[i] -= Math.floor(FASE[i]); fase = FASE[i]; }
+    // a boca: escancara no bote, abre no berro de quem caça, e de resto geme devagar
+    var quer = e === ATACANDO ? (TEMPO[i] < PREPARO + 0.12 ? 1 : 0.35) : e === PERSEGUINDO ? 0.42 + 0.2 * Math.sin(TEMPO[i] * 5 + i) : 0.12 + 0.12 * Math.sin(TEMPO[i] * 1.1 + i * 2.1);
+    lote.boca[i] += (quer - lote.boca[i]) * Math.min(1, dt * (e === ATACANDO ? 16 : 6));
     lote.por(i, tipo, fase, X[i], PISO[i] + ALTO[i], Z[i], RUMO[i], TAM[i], ajuste);
   }
 
