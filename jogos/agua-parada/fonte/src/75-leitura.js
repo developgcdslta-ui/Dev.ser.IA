@@ -257,7 +257,8 @@ var Papeis = (function () {
   /** Pinta `papel` no canvas `c`, para uma folha de w × h px de CSS. */
   function pintar(c, papel, n, w, h, m) {
     preparar();
-    var e = Math.min(2, window.devicePixelRatio || 1), g = c.getContext('2d');
+    // o papel é mancha e fibra: 1,25 basta (o texto é DOM, sempre nítido). No dobro, pintar custava o triplo e a folha abria engasgando
+    var e = Math.min(1.25, window.devicePixelRatio || 1), g = c.getContext('2d');
     c.width = Math.round((w + MARGEM * 2) * e); c.height = Math.round((h + MARGEM * 2) * e);
     c.style.cssText = 'left:' + -MARGEM + 'px;top:' + -MARGEM + 'px;width:' + (w + MARGEM * 2) + 'px;height:' + (h + MARGEM * 2) + 'px';
     g.setTransform(e, 0, 0, e, MARGEM * e, MARGEM * e); g.escala = e;   // a sombra do canvas não segue a escala: vai à mão
@@ -546,7 +547,7 @@ var Leitura = (function () {
   function abrir(d) {
     var t0 = agora(), mudo = d.ensaio;
     if (L.aberta) fechar();
-    montar(); Papelada.letras(); Papeis.preparar();
+    montar(); if (!mudo) veu(false); Papelada.letras(); Papeis.preparar();
     d = { n: Number.isFinite(d.n) ? d.n : 0, papel: FORMA[d.papel] ? d.papel : 'caderno', titulo: d.titulo || '', lugar: d.lugar || '', texto: String(d.texto || ''), assina: d.assina || '', fim: d.fim || null };
     L.d = d; L.aberta = true; L.abriu = t0; L.alvo = null; L.dedo = null;
     L.mao = MAO[d.assina] || MAO['']; if (FORMA[d.papel].letra !== 'mao') L.mao = [FORMA[d.papel].letra, d.papel === 'crianca' || MAO[d.assina] && d.papel === 'radio' ? L.mao[1] : d.papel === 'parede' ? '#f6f0d8' : d.papel === 'oficial' ? '#1f2623' : '#25282b'];
@@ -588,13 +589,23 @@ var Leitura = (function () {
   }
 
   // Ensaio: a primeira folha da partida custava meio segundo no aparelho (medido no S10+): letra, sombra e degradê que a placa
-  // nunca tinha feito. Uma folha e um diário de mentira se desenham na carga, quase invisíveis, e o susto acontece ali.
+  // nunca tinha feito. Uma folha e um diário de mentira se desenham na carga, quase invisíveis, e o susto acontece ali. Cada papel
+  // tem o seu jeito de pintar: os outros seis passam um por vez, com o título na tela.
+  var ENSAIOS = [['aviso', 8], ['caderno', 2], ['laudo', 13], ['livro', 7], ['crianca', 3], ['parede', 5]], fimDoEnsaio = 0;
   function ensaiar(sim) {
     if (sim) {
-      abrir({ n: 8, papel: 'caderno', titulo: 'a', lugar: 'a', texto: 'Água, pão e sombra. Volto logo.\nEspera por mim na estrada.', assina: 'Lia', ensaio: true });
+      abrir({ n: sim[1], papel: sim[0], titulo: 'Ponto de embarque', lugar: 'Vale', texto: 'Água, pão e sombra. Volto logo, antes da chuva das seis.\nEspera por mim na estrada de cima, com as garrafas cheias. Quem passar aqui pode ficar com o que sobrou na despensa.\nNão bebam do rio.', assina: 'Lia', ensaio: true });
       L.aberta = false;
     } else if (!L.aberta) { L.d = null; e.corpo.innerHTML = ''; e.fundo.width = e.fundo.height = 1; el.className = 'camada oculta'; }
-    el.style.cssText = sim ? 'opacity:.012;pointer-events:none;z-index:99' : '';
+    if (sim || !L.aberta) veu(sim);
+  }
+  function veu(sim) { ['opacity', 'pointerEvents', 'zIndex'].forEach(function (k, i) { el.style[k] = sim ? ['.012', 'none', '99'][i] : ''; }); }
+  /** Os outros papéis, depois da carga. Com o jogo andando não vale o risco de engasgar: aí só se perde o ensaio. */
+  function ensaiarResto() {
+    ENSAIOS.forEach(function (q) { Sistemas.deixar(function () {
+      if (L.aberta || Diario.aberto || Jogo.estado !== 'titulo') return;
+      ensaiar(q); clearTimeout(fimDoEnsaio); fimDoEnsaio = setTimeout(protegido(function () { ensaiar(null); }, 'ensaio'), 160);
+    }); });
   }
 
   Sistemas.registrar({ nome: 'leitura', ordem: 75, aquece: function () { return [montar, Papelada.letras, Papeis.preparar]; } });
@@ -603,7 +614,7 @@ var Leitura = (function () {
     abrir: function (d) { Leitura.abrir(d); }, fechar: function () { Leitura.fechar(); }, botao: function (b, v) { return Leitura.botao(b, v); },
     estado: function () { return { aberta: L.aberta, n: L.d ? L.d.n : 0, papel: L.d ? L.d.papel : '', f: L.f, ms: L.ms, letras: Papelada.prontas }; },
   };
-  return { ensaiar: ensaiar, abrir: abrir, fechar: fechar, botao: botao, get aberta() { return L.aberta; } };
+  return { ensaiar: ensaiar, ensaiarResto: ensaiarResto, abrir: abrir, fechar: fechar, botao: botao, get aberta() { return L.aberta; } };
 })();
 
 // ── o diário: o caderno de quem joga, aberto em duas páginas ─────────────────────────────────
@@ -682,7 +693,7 @@ var Diario = (function () {
   }
   function pintar(w, h, meio, k) {
     Papeis.preparar();
-    var c = e.fundo, a = Papeis.ajuda, E = Math.min(2, window.devicePixelRatio || 1), g = c.getContext('2d'), s = Sorte.de(75, 11, 4), M = 14, i, x, y, q;
+    var c = e.fundo, a = Papeis.ajuda, E = Math.min(1.25, window.devicePixelRatio || 1), g = c.getContext('2d'), s = Sorte.de(75, 11, 4), M = 14, i, x, y, q;
     c.width = Math.round((w + M * 2) * E); c.height = Math.round((h + M * 2) * E); c.style.cssText = 'left:' + -M + 'px;top:' + -M + 'px;width:' + (w + M * 2) + 'px;height:' + (h + M * 2) + 'px';
     g.setTransform(E, 0, 0, E, M * E, M * E); g.escala = E;
     // a capa: lona de caderneta, gasta nas pontas

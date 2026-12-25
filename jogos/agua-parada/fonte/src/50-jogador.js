@@ -109,9 +109,9 @@ var Jogador = (function () {
     // a cabeça acompanha para onde a câmera olha
     pose.cabecaY += J.olhaY * livre * 0.7; pose.troncoY += J.olhaY * livre * 0.18; pose.cabeca += J.olhaX * livre * 0.45;
     if (temArmas() && Armas.ajustar) Armas.ajustar(pose, J.pitch - J.coice);
-    if (J.segura > 0.01) Malhas.segurar(pose, armaAgora.id, J.segura);
+    if (J.segura > 0.01 && !(temArmas() && Armas.conduz > 0.6)) Malhas.segurar(pose, armaAgora.id, J.segura);
     // trocar de arma: a mão direita vai ao quadril, larga uma e volta com a outra
-    if (J.trocando < 0.42) {
+    if (J.trocando < 0.42 && !(temArmas() && Armas.conduz > 0.05)) {
       q = Math.sin(J.trocando / 0.42 * Math.PI); q = q * q * (3 - 2 * q);
       pose.bracoD = misturar(pose.bracoD, 0.5, q); pose.antebracoD = misturar(pose.antebracoD, -1.25, q); pose.bracoDz = misturar(pose.bracoDz, -0.32, q); pose.bracoDy = misturar(pose.bracoDy, -0.35, q);
       pose.troncoY -= 0.16 * q; pose.troncoZ -= 0.06 * q; pose.cabeca += 0.22 * q; pose.cabecaY -= 0.25 * q;

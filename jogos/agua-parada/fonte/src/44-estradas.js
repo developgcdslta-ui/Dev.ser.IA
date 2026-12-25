@@ -831,8 +831,10 @@ var Estradas = (function () {
   }
   // Pátio novo (tipos 4, 5 e 6 de `chao`): asfalto, concreto em placas, pedra da praça.
   function piso(o) {
-    var tipo = o.chao === 5 ? T.CONCRETO : o.chao === 6 ? T.MOSAICO : T.ASFALTO, c = Math.cos(o.rumo), s = Math.sin(o.rumo), m = T.METROS[tipo], i, j, l = [], LX = linhas(o.hx), LZ = linhas(o.hz), r = Sorte.de(Mundo.semente, Math.round(o.x * 4), Math.round(o.z * 4));
-    function linhas(h) { var b = Math.min(0.8, h * 0.4), n = Math.max(1, Math.ceil((h - b) * 2 / (h > 24 ? 7 : 4.5))), v = [-h], k; for (k = 0; k <= n; k++) v.push(-h + b + (h - b) * 2 * k / n); v.push(h); return v; }
+    var tipo = o.chao === 5 ? T.CONCRETO : o.chao === 6 ? T.MOSAICO : T.ASFALTO, c = Math.cos(o.rumo), s = Math.sin(o.rumo), m = T.METROS[tipo], i, j, l = [], reto = Math.abs(s) < 0.02 && c > 0, LX = linhas(o.hx, o.x), LZ = linhas(o.hz, o.z), r = Sorte.de(Mundo.semente, Math.round(o.x * 4), Math.round(o.z * 4));
+    function linhas(h, meio) {   // grande e reto: as linhas caem na grade de 4 m da terra, senão ela fura o piso onde o chão dobra
+      if (reto && h > 8) { var w = [-h, -h + 0.8], q; for (q = Math.ceil((meio - h + 1.8) / 4) * 4; q < meio + h - 1.8; q += 4) w.push(q - meio); w.push(h - 0.8, h); return w; }
+      var b = Math.min(0.8, h * 0.4), n = Math.max(1, Math.ceil((h - b) * 2 / (h > 24 ? 7 : 4.5))), v = [-h], k; for (k = 0; k <= n; k++) v.push(-h + b + (h - b) * 2 * k / n); v.push(h); return v; }
     function mundo(lx, lz) { UV[0] = o.x + lx * c + lz * s; UV[1] = o.z - lx * s + lz * c; }
     for (j = 0; j < LZ.length; j++) for (i = 0; i < LX.length; i++) {
       mundo(LX[i], LZ[j]); var x = UV[0], z = UV[1], b = Math.min(o.hx - Math.abs(LX[i]), o.hz - Math.abs(LZ[j]));
@@ -1009,7 +1011,7 @@ var Estradas = (function () {
    * Marca, na malha de chão do pedaço, os cantos que ficam debaixo de piso opaco (solo.w + 2): célula com os três cantos marcados
    * não gasta a conta da terra. Na praça da matriz era metade da tela pintada duas vezes. Confere de meio em meio metro.
    */
-  var TP = 128, tapado = new Uint8Array(TP * TP);
+  var TP = 128, tapado = new Uint8Array(TP * TP), altoDoPiso = new Float32Array(TP * TP), furava = 0;
   function taparChao(cx, cz, d, grupo) {
     var g = null, i, j, k, n = 0, L = Pedacos.TAM, q = TP / L, x0 = cx * L, z0 = cz * L, lim = d.cortes[2];
     for (i = 0; i < grupo.children.length; i++) if (grupo.children[i].name === 'chao') g = grupo.children[i].geometry;
@@ -1022,25 +1024,32 @@ var Estradas = (function () {
       var j1 = Math.min(TP - 1, Math.floor(Math.max(az, bz, ez))), i0 = Math.max(0, Math.ceil(Math.min(ax, bx, ex))), i1 = Math.min(TP - 1, Math.floor(Math.max(ax, bx, ex)));
       for (j = Math.max(0, Math.ceil(Math.min(az, bz, ez))); j <= j1; j++) for (k = i0; k <= i1; k++) {
         var u = ((k - ax) * (ez - az) - (j - az) * (ex - ax)) / D, v = ((bx - ax) * (j - az) - (bz - az) * (k - ax)) / D;
-        if (u >= -1e-4 && v >= -1e-4 && u + v <= 1.0001 && !tapado[j * TP + k]) { tapado[j * TP + k] = 1; n++; }
+        if (u >= -1e-4 && v >= -1e-4 && u + v <= 1.0001) { var yp = d.p[a * 3 + 1] + (d.p[b * 3 + 1] - d.p[a * 3 + 1]) * u + (d.p[c * 3 + 1] - d.p[a * 3 + 1]) * v, w = j * TP + k; if (!tapado[w]) { tapado[w] = 1; n++; altoDoPiso[w] = yp; } else if (yp > altoDoPiso[w]) altoDoPiso[w] = yp; }
       }
     }
     if (n < 200) return;
-    var ix = g.index.array, P = g.attributes.position.array, S = g.attributes.solo, nv = P.length / 3, bom = new Uint8Array(ix.length / 3), voto = new Uint8Array(nv), t;
+    var ix = g.index.array, P = g.attributes.position.array, S = g.attributes.solo, nv = P.length / 3, bom = new Uint8Array(ix.length / 3), voto = new Uint8Array(nv), desce = new Float32Array(nv), t;
     for (t = 0; t < bom.length; t++) { // a célula inteira está tapada? (triângulos retos de 4 m, alinhados com a grade)
       a = ix[t * 3]; b = ix[t * 3 + 1]; c = ix[t * 3 + 2];
       ax = (P[a * 3] - x0) * q - 0.5; az = (P[a * 3 + 2] - z0) * q - 0.5; bx = (P[b * 3] - x0) * q - 0.5; bz = (P[b * 3 + 2] - z0) * q - 0.5; ex = (P[c * 3] - x0) * q - 0.5; ez = (P[c * 3 + 2] - z0) * q - 0.5;
       D = (bx - ax) * (ez - az) - (bz - az) * (ex - ax); if (Math.abs(D) < 1e-6) continue;
-      var ok = 1, fz = Math.min(TP - 1, Math.floor(Math.max(az, bz, ez))), kx = Math.min(TP - 1, Math.floor(Math.max(ax, bx, ex)));
-      for (j = Math.max(0, Math.ceil(Math.min(az, bz, ez))); j <= fz && ok; j++) for (k = Math.max(0, Math.ceil(Math.min(ax, bx, ex))); k <= kx; k++) {
+      var ok = 1, passa = -9, fz = Math.min(TP - 1, Math.floor(Math.max(az, bz, ez))), kx = Math.min(TP - 1, Math.floor(Math.max(ax, bx, ex)));
+      for (j = Math.max(0, Math.ceil(Math.min(az, bz, ez))); j <= fz; j++) for (k = Math.max(0, Math.ceil(Math.min(ax, bx, ex))); k <= kx; k++) {
         u = ((k - ax) * (ez - az) - (j - az) * (ex - ax)) / D; v = ((bx - ax) * (j - az) - (bz - az) * (k - ax)) / D;
-        if (u >= -0.07 && v >= -0.07 && u + v <= 1.07 && !tapado[j * TP + k]) { ok = 0; break; }
+        if (u < -0.07 || v < -0.07 || u + v > 1.07) continue;
+        if (!tapado[j * TP + k]) { ok = 0; continue; }
+        var so = P[a * 3 + 1] + (P[b * 3 + 1] - P[a * 3 + 1]) * u + (P[c * 3 + 1] - P[a * 3 + 1]) * v - altoDoPiso[j * TP + k]; if (so > 0.6 || so < -0.6) ok = 0; else if (so > passa) passa = so;      // túnel e ponte: terra e piso são coisas separadas
       }
+      if (passa > -0.01) { desce[a] = Math.max(desce[a], passa + 0.012); desce[b] = Math.max(desce[b], passa + 0.012); desce[c] = Math.max(desce[c], passa + 0.012); }
       bom[t] = ok; if (ok) { voto[a]++; voto[b]++; voto[c]++; }
     }
     // célula à vista não pode ter os três cantos marcados: solta o que menos ajuda
     for (t = 0; t < bom.length; t++) { a = ix[t * 3]; b = ix[t * 3 + 1]; c = ix[t * 3 + 2]; if (!bom[t] && voto[a] && voto[b] && voto[c]) voto[voto[a] <= voto[b] && voto[a] <= voto[c] ? a : voto[b] <= voto[c] ? b : c] = 0; }
-    for (i = 0; i < nv; i++) if (voto[i]) S.array[i * 4 + 3] += 2;
+    // terra acima do piso taparia o piso: o canto que está debaixo dele desce o que for preciso (só na malha que se desenha)
+    for (i = 0; i < nv; i++) {
+      if (desce[i] > 0) { k = Math.floor((P[i * 3] - x0) * q); j = Math.floor((P[i * 3 + 2] - z0) * q); furava = Math.max(furava, desce[i]); if (voto[i] || tapado[Math.min(TP - 1, j) * TP + Math.min(TP - 1, k)]) P[i * 3 + 1] -= desce[i]; }
+      if (voto[i]) S.array[i * 4 + 3] += 2;
+    }
   }
   function aoGerar(cx, cz, grupo) {
     if (!E.pronto) preparar();
@@ -1072,6 +1081,7 @@ var Estradas = (function () {
     trechos: function () { return E.trechos.map(function (t) { return { a: [t.a.x, t.a.z], b: [t.b.x, t.b.z], L: t.L, tipo: NOMES[t.tipo], larg: t.larg }; }); },
     malhas: function () { return E.ativas.map(function (a) { return { cx: a.cx, cz: a.cz, p: Array.from(a.dados.p) }; }); },
     ocupa: ocupa, tipoEm: tipoEm, miolo: miolo, terreno: function (x, z) { return Mundo.terreno(x, z); },
+    furava: function () { var r = furava; furava = 0; return r; },
     /** Calçada em (x, z): { e: metros além do meio-fio, k: altura 0..1, w: largura } ou null. */
     calcada: function (x, z) { return passeio(x, z) ? { e: PS.e, k: PS.k, w: PS.w, urb: PS.urb } : null; },
     /** Desenha pisos de `chao` só para o teste: põe na lista do mapa. */ porChao: function (l) { var m = mapa(); m.chao = (m.chao || []).concat(l); },

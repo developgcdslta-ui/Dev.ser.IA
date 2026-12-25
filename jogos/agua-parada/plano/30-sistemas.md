@@ -161,6 +161,8 @@ Armas são itens e ocupam peso. Dano em pontos de `vida` do Afogado (tabela 4.1)
 - `pe-de-cabra` arromba portas trancadas (3 s). `machado` derruba portas de madeira (2 golpes) e corta árvores (4 golpes, 2 `lenha`).
 - Durabilidade 0: a arma quebra e vira 1 `sucata`. Conserto: `kit-de-reparo-de-arma` devolve 50%.
 
+Movimento (`14-jeito-das-armas.js`): quem bate seguido alterna três golpes, na ordem 1, 2, 3, 2; o carregado é outro. Bastão e machado se seguram com as duas mãos. O tempo e o alcance não mudam com o golpe. Parado de 6 a 22 s, sem Afogado atrás, o personagem confere a arma; qualquer comando interrompe.
+
 ### 3.2 Armas de fogo e à distância: combate
 | id | Dano | Cadência (tiros/min) | Pente | Recarga (s) | Alcance útil (m) | Dispersão mirando / sem mirar | Recuo por tiro | Barulho (m) |
 |---|---|---|---|---|---|---|---|---|

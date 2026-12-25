@@ -287,6 +287,12 @@ await pg(() => window.ir(-700, 540));
   conferir(passou.length === 0, 'o jogo inteiro cabe nos tetos de cada qualidade, no pior giro de seis lugares', passou);
 }
 
+// O piso da praça é liso e a terra tem ondas: onde ela furava o piso, a malha desenhada baixa (na 0.14.0 sobrava uma faixa de uma cor só).
+{
+  const f = await jogo.pg(() => { const t = window.__aguaParada.teste, E = window.__PULSY_TEST__.estradas; t.teleportar(-700, 560); t.avancar(1); E.furava(); t.teleportar(285, 150); t.avancar(2); return E.furava(); });
+  conferir(f > 0.05 && f <= 0.6, `na praça da matriz a terra que furava o piso baixou (até ${f.toFixed(2)} m)`, f);
+}
+
 const e = jogo.erros();
 conferir(e.length === 0, 'nenhum erro no console', e.slice(0, 5));
 conferir((await jogo.violacoes()).length === 0, 'nenhuma violação da CSP');

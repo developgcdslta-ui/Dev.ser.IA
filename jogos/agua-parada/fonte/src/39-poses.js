@@ -592,6 +592,38 @@
     }
     alcancar(s, 'E', x + BONECO.ombroX, y + BONECO.ombro, z, -0.3, k);
   }
+  var _giraY = new THREE.Matrix4().makeRotationY(Math.PI), _alvoA = new THREE.Matrix4(), _maoA = new THREE.Matrix4(), _soltaA = new THREE.Matrix4(), _viradaI = _virada.clone().invert(), _eul = new THREE.Euler(), _pt = new THREE.Vector3();
+  /**
+   * Põe a arma `id` onde o corpo a segura: `arma` é a matriz dela vista dos olhos (a mesma da 1ª pessoa: −Z para a frente), e os
+   * dois braços vão atrás. `esq` = ponto da mão esquerda no espaço da arma, ou null. `kD`, `kE` = 0..1 de cada braço.
+   * Fora do alcance, a esquerda desliza pela arma até onde chega.
+   */
+  function empunhar(s, id, arma, kD, esq, kE) {
+    var info = id ? Malhas.armaInfo(id) : null, R = (A1 + A2) * 0.98, f, x, y, z;
+    _alvoA.copy(arma); _alvoA.elements[13] += OLHOS; _alvoA.premultiply(_giraY);
+    _maoA.copy(_alvoA); if (!info || info.tipo !== 'corpo') _maoA.multiply(_soltaA.makeTranslation(0, -0.05, 0.01));
+    _maoA.multiply(_viradaI); _pt.setFromMatrixPosition(_maoA);
+    if (kD > 0) {
+      var a = s.bracoD, b = s.bracoDy, c = s.bracoDz, d = s.antebracoD;
+      alcancar(s, 'D', _pt.x, _pt.y, _pt.z, 0.32, 1);
+      parteEm(_tronco, -BONECO.ombroX, BONECO.ombro, 0, s.bracoD, s.bracoDy, s.bracoDz, _ombroD); parteEm(_ombroD, 0, -BONECO.braco, 0, s.antebracoD, 0, 0, _cotoveloD[7]);
+      _soltaA.copy(_cotoveloD[7]).invert().multiply(_maoA); _eul.setFromRotationMatrix(_soltaA, 'YZX');
+      s.punhoX = mescla(s.punhoX || 0, _eul.x, kD); s.punhoY = mescla(s.punhoY || 0, _eul.y, kD); s.punhoZ = mescla(s.punhoZ || 0, _eul.z, kD);
+      s.bracoD = mescla(a, s.bracoD, kD); s.bracoDy = mescla(b, s.bracoDy, kD); s.bracoDz = mescla(c, s.bracoDz, kD); s.antebracoD = mescla(d, s.antebracoD, kD);
+    }
+    if (!esq || !(kE > 0)) return;
+    parteEm(_tronco, -BONECO.ombroX, BONECO.ombro, 0, s.bracoD, s.bracoDy, s.bracoDz, _ombroD); parteEm(_ombroD, 0, -BONECO.braco, 0, s.antebracoD, 0, 0, _cotoveloD[7]);
+    armaNaMao(s, _cotoveloD, _cano, id);
+    for (f = 1; f > 0.4; f -= 0.12) {
+      _pt.set(esq[0], esq[1] - 0.02, esq[2] * f).applyMatrix4(_cano); x = _pt.x - BONECO.ombroX; y = _pt.y - BONECO.ombro; z = _pt.z;
+      if (x * x + y * y + z * z < R * R) break;
+    }
+    alcancar(s, 'E', _pt.x, _pt.y, _pt.z, -0.3, kE);
+  }
+  /** A mão esquerda solta num ponto visto dos olhos (o soco, o empurrão). */
+  function levarEsquerda(s, p, k) { alcancar(s, 'E', -p[0], p[1] + OLHOS, -p[2], 0.3, k); }
+  var OLHOS = 0.72;
+  Malhas.empunhar = empunhar; Malhas.levarEsquerda = levarEsquerda;
   Malhas.segurar = segurar;
   Malhas.pose = pose;
   Malhas.poseDupla = poseDupla;

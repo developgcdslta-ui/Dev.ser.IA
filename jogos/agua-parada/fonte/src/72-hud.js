@@ -14,7 +14,7 @@ var Hud = (function () {
   var oMira = new THREE.Vector3(), dMira = new THREE.Vector3();
   var saidaAlvo = { id: 0, dist: 0, parte: '', x: 0, y: 0, z: 0 }, saidaParede = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 };
   var alvo = { ligado: false, x: 0, z: 0, texto: '' };
-  var pegos = [], filaPegos = [], PEGO_DURA = 3.2;   // linhas "+3 atadura": { el, id, n, ate, lugar }; as que não cabem esperam na fila
+  var pegos = [], filaPegos = [], PEGO_DURA = 3.2, pegoEm = true;   // linhas "+3 atadura": { el, id, n, ate, lugar }; as que não cabem esperam na fila
   var importa = { fome: 0, sede: 0 }, ESTADOS = ['sangramento', 'enjoo', 'fratura', 'peso'], temAtadura = false, avisouSangue = false;
 
   function escrever(chave, el, texto) { if (visto[chave] !== texto) { visto[chave] = texto; el.textContent = texto; } }
@@ -153,14 +153,16 @@ var Hud = (function () {
     for (i = 0; i < 4; i++) { p = pegos[i]; if (p.ate > tempo && p.id === id) { p.n += n; p.ate = tempo + PEGO_DURA; p.q.textContent = '+' + p.n; return; } }
     for (i = 0; i < filaPegos.length; i++) if (filaPegos[i][0] === id) { filaPegos[i][1] += n; return; }
     for (i = 0; i < 4 && !livre; i++) if (pegos[i].ate <= tempo) livre = pegos[i];
-    if (livre) { mostrarPego(livre, id, n); return; }
     filaPegos.push([id, n]);
+    if (livre) return;                                       // uma linha por vez, um quadro depois do outro: quatro no mesmo quadro engasgam (ver `atualizar`)
     if (filaPegos.length > 12) filaPegos.shift();
     for (i = 0; i < 4; i++) pegos[i].ate = Math.min(pegos[i].ate, tempo + 1.5);   // tem gente esperando: a leva sai mais cedo
   });
   function mostrarPego(p, id, n) {
     var i, D = Dados.item(id);
-    p.id = id; p.n = n; p.ate = tempo + (filaPegos.length ? 1.5 : PEGO_DURA);
+    p.id = id; p.n = n; p.ate = 0;
+    var vagas = 0; for (i = 0; i < 4; i++) if (pegos[i] !== p && pegos[i].ate <= tempo) vagas++;
+    p.ate = tempo + (filaPegos.length > vagas ? 1.5 : PEGO_DURA);
     p.lugar = 0; for (i = 0; i < 4; i++) if (pegos[i] !== p && pegos[i].ate > tempo) p.lugar = Math.max(p.lugar, pegos[i].lugar + 1);
     p.use.setAttribute('href', Icones.ref(id)); p.q.textContent = '+' + n; p.nome.textContent = D ? D.nome : id;
     arrumarPegos();
@@ -245,7 +247,8 @@ var Hud = (function () {
       d.el.style.opacity = Math.min(1, (d.ate - tempo) * 1.8).toFixed(2);
     }
 
-    for (i = 0; i < 4; i++) if (pegos[i].ate && tempo > pegos[i].ate) { pegos[i].ate = 0; if (filaPegos.length) { var f = filaPegos.shift(); mostrarPego(pegos[i], f[0], f[1]); } else arrumarPegos(); }
+    for (i = 0; i < 4; i++) if (pegos[i].ate && tempo > pegos[i].ate) { pegos[i].ate = 0; if (!filaPegos.length) arrumarPegos(); }
+    if (filaPegos.length && (pegoEm = !pegoEm)) for (i = 0; i < 4; i++) if (pegos[i].ate <= tempo) { var f = filaPegos.shift(); mostrarPego(pegos[i], f[0], f[1]); break; }
     if (barulho > 0) barulho = Math.max(0, barulho - dt * 2.2);
     var nivel = Math.ceil(barulho - 0.05);
     if (visto.barulho !== nivel) {

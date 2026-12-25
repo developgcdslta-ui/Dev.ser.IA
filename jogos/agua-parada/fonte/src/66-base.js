@@ -968,6 +968,7 @@ var Base = (function () {
       if (Efeitos.soltar) Efeitos.soltar('poeira', 4, p.x, p.y + 0.15, p.z, 0, 0.4, 0, 1.3, 1);
     } else if (f.que === 'consertar') { if (consertar(f.p)) { som('obra-conserta', 'golpe-metal', 0.8, f.p.x, f.p.z); Eventos.emitir('barulho', f.p.x, f.p.z, 15, 'obra'); } else negar(); } else {
       p = f.p; S.marcada = null; tirar(p, 'desmontada'); som('obra-desmonta', 'impacto-madeira', 1, p.x, p.z); Eventos.emitir('barulho', p.x, p.z, 20, 'obra');
+      Tela.adiar(); return;                                  // o painel espera uns quadros: a peça some, a mochila enche e o aviso entra, e tudo junto engasga
     }
     Tela.pintar(true);
   }
@@ -1168,7 +1169,7 @@ var Base = (function () {
       if (visto.cor !== m) { visto.cor = m; b.classList.toggle('nao', m === 'nao'); b.classList.toggle('risco', m === 'risco'); }
     }
     return {
-      iniciar: iniciar, pintar: pintar, catalogo: catalogo,
+      iniciar: iniciar, pintar: pintar, adiar: function () { relogio = 0.15; }, catalogo: catalogo,
       abrir: function () { visto = {}; document.body.classList.add('em-obra'); }, fechar: function () { document.body.classList.remove('em-obra'); if (S.catalogo) catalogo(false); S.catalogo = false; },
     };
   })();

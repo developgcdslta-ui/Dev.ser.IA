@@ -48,3 +48,12 @@ As notas são de quem fez, como as de "depois" lá em cima. Falta: silhueta da c
 | O que se faz com carro | 6 | 8 | Porta-malas guarda e tira (8 a 250 kg), abastece com a gasolina de lá, mangueira tira gasolina de qualquer carro, chave inglesa desmonta |
 
 As notas são de quem fez. Falta: o carro desmontado continua com a mesma cara, as portas dos parados não abrem com o porta-malas, e medir no aparelho a praça da matriz e o painel ao apanhar.
+
+## Depois da medição: animações das armas (0.15.0)
+
+| Área | Na 0.14.0 | Na 0.15.0 | O que mudou |
+|---|---|---|---|
+| Animação em 1ª pessoa | 6 | 8 | Três golpes por arma de mão e um forte, rastro no golpe, saque e recarga próprios, peso ao virar, pisar e pular, gesto à toa depois de uns segundos parado |
+| Animação em 3ª pessoa | 5 | 7,5 | As duas mãos no bastão, no machado e nas armas longas, saque da cintura ou do ombro, recarga com a peça se mexendo, coice menor na escopeta |
+
+As notas são de quem fez. Falta: dedos que se mexem (a mão continua fechada), item na mão ao comer, e medir no aparelho.

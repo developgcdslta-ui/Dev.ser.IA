@@ -614,7 +614,7 @@ var Jogo = (function () {
     depois(function () { montarVale(mais); });
   }
 
-  function ensaio(sim) { try { Leitura.ensaiar(sim); Diario.ensaiar(sim); } catch (e) { if (window.console) console.warn('[ensaio]', e && e.message); } }
+  function ensaio(sim) { try { Leitura.ensaiar(sim ? ['oficial', 1] : null); Diario.ensaiar(sim); if (!sim) Leitura.ensaiarResto(); } catch (e) { if (window.console) console.warn('[ensaio]', e && e.message); } }
   // O resto da carga (Sistemas.deixar) anda uma tarefa por vez com o título, a mochila ou a pausa na tela; jogando, só com o jogador parado.
   var quieto = { x: 0, z: 0, n: 0 };
   function adiantar() {
