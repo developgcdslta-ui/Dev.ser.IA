@@ -492,7 +492,7 @@ var Veiculos = (function () {
     Q.arfaChao = V.arfa; Q.rolaChao = V.rola; Q.inclina = V.aInclina + (V.inclina - V.aInclina) * a; Q.corpoY = V.my; Q.corpoArfa = V.ma; Q.corpoRola = V.mr;
     if (V.tombado) Q.corpoY = Math.sin(V.inclina) * 0.05;
     Q.dir = V.dir / (1 + V.vf * V.vf / (V.carro ? 260 : 110)); Q.guidao = V.carro ? V.dir * 1.9 / (1 + V.vf * V.vf / 700) : V.dir * 0.62 / (1 + V.vf * V.vf / 40);
-    Q.porta = V.porta; Q.pedal = V.pedal;
+    Q.porta = V.porta; Q.pedal = V.pedal; Q.carga = V.itens && V.itens.length ? 1 : 0;
     // a roda acompanha o chão, a carroceria não
     s = Math.sin(Q.rumo); c = Math.cos(Q.rumo); var sa = Math.sin(V.arfa), so = Math.sin(V.rola);
     for (i = 0; i < 4; i++) { var r = n === 4 ? R[i] : R[i < 2 ? 0 : 1], y = V.noAr ? -0.07 : limitar(Colisao.pisoEm(Q.x + c * r.x + s * r.z, Q.z - s * r.x + c * r.z, Q.y + 0.5) - (Q.y + sa * r.z + so * r.x), -0.09, 0.11); Q.roda[i] = misturar(Q.roda[i], y, 0.5); }
@@ -981,7 +981,7 @@ var Veiculos = (function () {
     foto: function (a, corpo) { var c = Palco.camera; if (!corpo) Jogador.boneco.mostrar(false); c.position.set(a[0], a[1], a[2]); c.up.set(0, 1, 0); alvo.set(a[3], a[4], a[5]); c.lookAt(alvo); c.fov = a[6] || 45; c.updateProjectionMatrix(); Palco.desenhar(); },
     olhar: function (yaw, pitch) { C.yaw = yaw; C.pitch = pitch; C.solto = -1e9; }, litros: function () { return litros.slice(); }, obra: function () { return obra.que; },
     /** Os carros parados que há por perto: onde estão, quanto têm no tanque e o que já se tirou deles. */
-    parados: function () { return Cenario.recipientes.filter(function (r) { return r.carro && MEDIDA[r.carro.id]; }).map(function (r) { var o = r.carro; return { id: r.id, de: o.id, v: o.v, x: o.x, y: o.y, z: o.z, rumo: o.rumo, escala: o.escala, meia: MEDIDA[o.id], litros: litrosDo(r), t: Saque.vasculhado(r.id + ':t'), m: Saque.vasculhado(r.id + ':m') }; }); }, malas: function (i) { return frota[i].itens ? JSON.parse(JSON.stringify(frota[i].itens)) : null; },
+    parados: function () { return Cenario.recipientes.filter(function (r) { return r.carro && MEDIDA[r.carro.id]; }).map(function (r) { var o = r.carro; return { id: r.id, de: o.id, v: o.v, x: o.x, y: o.y, z: o.z, rumo: o.rumo, escala: o.escala, meia: MEDIDA[o.id], litros: litrosDo(r), t: Saque.vasculhado(r.id + ':t'), m: Saque.vasculhado(r.id + ':m') }; }); }, cargaNaTela: function () { return frota.filter(function (V) { return V.posto && V.G.carga && V.Q.carga; }).length; }, malas: function (i) { return frota[i].itens ? JSON.parse(JSON.stringify(frota[i].itens)) : null; },
     /** Alturas do veículo e do corpo, para conferir mão no volante e pé no pedal. */
     corpo: function () { var m = new THREE.Matrix4(), v = new THREE.Vector3(), r = {}, L = Jogador.boneco.lugares, B = Malhas.BONECO, inv = new THREE.Matrix4(); VeiculoVisual.matriz(0, inv); inv.invert(); [['maoE', 6, B.mao], ['maoD', 7, B.mao], ['peE', 8, 0.37], ['peD', 9, 0.37]].forEach(function (q) { m.fromArray(L[q[1]]); v.set(0, -q[2], 0).applyMatrix4(m).applyMatrix4(inv); r[q[0]] = [v.x, v.y, v.z]; }); r.alvo = JSON.parse(JSON.stringify(VeiculoVisual.alvo)); return r; },
   };

@@ -163,6 +163,7 @@ var VeiculoVisual = (function () {
     _m.makeTranslation(G.porta ? G.porta.x : 0, 0, G.porta ? G.porta.z : 0); _a.makeRotationY(-1.15 * Q.porta); _m.multiply(_a); _a.makeTranslation(G.porta ? -G.porta.x : 0, 0, G.porta ? -G.porta.z : 0); _m.multiply(_a); _m.premultiply(corpoM); pecaEm(P, 6, _m);
     if (G.pedivela) { pedalM.makeTranslation(0, G.pedivela.y, G.pedivela.z); _a.makeRotationX(Q.pedal); pedalM.multiply(_a); _a.makeTranslation(0, -G.pedivela.y, -G.pedivela.z); pedalM.multiply(_a); } else pedalM.identity();
     _m.multiplyMatrices(corpoM, pedalM); pecaEm(P, 7, _m);
+    if (G.carga) pecaEm(P, G.carga, Q.carga ? corpoM : NADA);
     for (i = 0; i < 4; i++) {
       r = G.rodas[G.duas ? (i < 2 ? 0 : 1) : i];
       if (Q.some[i]) { pecaEm(P, i + 1, NADA); continue; }

@@ -469,7 +469,7 @@ Roupa vestida pesa a metade.
 |---|---|---|
 | Contêiner do mundo (armário, geladeira, gaveta, caixa, cofre, porta-luvas) | 5 a 30 kg, conforme o tipo | Só se tira. O conteúdo nasce do sorteio (seção 7) ao abrir. O que ficar lá some quando o pedaço é descartado. No save: 1 bit por contêiner |
 | `bau` (estrutura da base) | 60 kg | Guarda e tira. Até 6 por terreno. Entra no save da base |
-| Porta-malas | `bicicleta` 8 · `moto` 15 · `sedan` 80 · `picape` 250 kg | Guarda e tira com o veículo parado. Entra no save do veículo |
+| Porta-malas | `bicicleta` 8 · `moto` 15 · `sedan` 80 · `picape` 250 kg | Guarda e tira com o veículo parado, na mesma tela do baú. Entra no save do veículo. O que se guarda na garupa e na caçamba aparece amarrado nelas (0.14.0) |
 | Mochila caída | sem limite | Nasce na morte (seção 12). Só existe uma |
 
 Fabricar com a `bancada` ou a `fogueira` usa também o que está nos baús a até 10 m.
@@ -517,7 +517,9 @@ O `blindado` caído usa `saque-militar` com 1 sorteio e 35% de chance de ter alg
 | Trava por capítulo | Arma cujo capítulo ainda não chegou (campo `cap`, seção 3) é trocada por `sucata`. A munição segue o capítulo da primeira arma que a usa |
 | Saque de Afogado | Usa `Sorte.de(Mundo.semente, dia, contador de mortes do dia)`. Não entra no bitset |
 | Itens fixos | Chaves, bilhetes e itens de história são colocados à mão (`10-historia.md`, `20-mapa.md`), fora do sorteio |
-| Combustível de carro abandonado | Cada carro tem de 0 a 6 litros no tanque (mesma semente). Tira-se com `mangueira`, 2 s por litro |
+| Combustível de carro abandonado | Cada carro tem de 0 a 6 litros no tanque (mesma semente). Tira-se com `mangueira`, 2 s por litro, do lado do carro, atrás da porta. Parar no meio guarda o que já saiu, e o resto continua no tanque. Pronto na 0.14.0: `daRua()` em `64-veiculos.js` |
+| Motor de carro abandonado | Na frente do carro, com `chave-inglesa`, 10 s: 2 a 4 `sucata`, 2 a 6 `parafuso` e, às vezes, `pneu` (20%), `bateria` (16%) ou `fio-eletrico` (30%). Uma vez por carro. Barulho de 20 m |
+| Primeira `mangueira` garantida | No chão, ao lado da moto da oficina do entroncamento |
 | Dificuldade | Multiplica a quantidade depois do sorteio (seção 12), com mínimo de 1 |
 | Sem reposição | Contêiner aberto não volta a encher. Água, `lenha`, `ervas-medicinais`, `manga` e `mandioca` de coleta no mato voltam a cada 3 dias de jogo |
 

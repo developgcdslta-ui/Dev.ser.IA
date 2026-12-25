@@ -10,10 +10,17 @@
 (function () {
   var K = Malhas.kit, COR = Malhas.CORES, cl = K.cl, cil = K.cil, barra = K.barra, galho = K.galho, folha = K.folha, torno = K.torno, perfil = K.perfil;
   var PINTURA = 0, FOSCO = 1, METAL = 2, FAROL = 3, LANTERNA = 4, VIDRO = 5, DENTRO = 6, PISCA = 7, MOSTRADOR = 8, RE = 9;
-  var CORPO = 0, VOLANTE = 5, PORTA = 6, PEDAL = 7;
+  var CORPO = 0, VOLANTE = 5, PORTA = 6, PEDAL = 7;   // a carga amarrada: peça 6 nas de duas rodas (não têm porta), 7 na picape (não tem pedal)
   var ESCURO = 0x17181a, PRETO = 0x232425, TINTA = 0xffffff, PNEU = 0x242424;
 
   function obra(n) { var o = new K.Obra(); o.variacao = 0.014; o.marcas = []; o.nv = n; return o; }
+  /** Trouxa de lona enrolada, atravessada em (y, z), com duas cintas que descem até `base`. É o que se vê do que foi guardado. */
+  function trouxa(o, y, z, r, meia, base, p, x0) {
+    var n = o.nv > 1 ? 11 : 7, s, X = x0 || 0; de(o, DENTRO, p);
+    torno(o, 'x', n, [[X - meia, z, y, r * 0.62, r * 0.6, 0x6d6040, 2], [X - meia + 0.03, z, y, r * 0.95, r * 0.9, 0x7f7049, 2], [X, z, y + r * 0.04, r, r * 0.97, 0x857650, 2], [X + meia - 0.03, z, y, r * 0.95, r * 0.9, 0x7f7049, 2], [X + meia, z, y, r * 0.62, r * 0.6, 0x6d6040, 2]], { tampas: 3, suave: 0.9 });
+    if (o.nv < 1) return;
+    de(o, FOSCO, p); for (s = -1; s <= 1; s += 2) { var q = X + s * meia * 0.52; torno(o, 'x', n, [[q - 0.013, z, y, r * 1.05, r * 1.02, 0x2b2926, 2], [q + 0.013, z, y, r * 1.05, r * 1.02, 0x2b2926, 2]], { tampas: 3, suave: 0.9 }); barra(o, q, y, z + r, q, base, z + r * 0.6, 0.022, 0.006, 0x2b2926); barra(o, q, y, z - r, q, base, z - r * 0.6, 0.022, 0.006, 0x2b2926); }
+  }
   /** Daqui em diante, o que entrar é da peça `p` e da matéria `m`. */
   function de(o, m, p) { o.marcas.push([o.p.length / 3, p || 0, m]); }
   function em(L, z) {
@@ -257,7 +264,10 @@
       if (n) { de(o, FOSCO); K.moldura(o, [-0.7, 0.7, -2.462, 0.7, 0.7, -2.462, 0.7, 1.03, -2.462, -0.7, 1.03, -2.462], [0.025, 0.08], 0x0c0c0d, 0x0c0c0d, 0.004, 0, 0, -1, true); cl(o, -0.09, 0.93, -2.475, 0.09, 0.965, -2.46, 0x1b1c1d); friso(o, L, -2.0, 1.0, 0.6, 0.045, 0.01, 0x232425, FOSCO); }
       if (n > 1) { de(o, FOSCO); for (s = -1; s <= 1; s += 2) { folha(o, [s * 0.76, 1.1, 1.3, s * 0.772, 1.1, 1.3, s * 0.72, 1.015, 2.33, s * 0.708, 1.015, 2.33], 0x0c0c0d, 0, 1, 0); barra(o, s * 0.3 - 0.1, 1.115, 1.31, s * 0.3 + 0.3, 1.145, 1.26, 0.01, 0.012, 0x111111); } de(o, METAL); cil(o, -0.62, 0.36, -2.52, 0.034, 0.034, 0.3, 8, 0x6a5445, 'z', 1, 0, 0x0a0a0a); de(o, PINTURA); K.chanfrada(o, -0.28, 1.09, 1.55, 0.28, 1.135, 2.0, 0.03, TINTA); }
       if (n >= 1) { interior(o, L, C, V, { piso: 0.44 }); banco(o, 0, 0.6, 0.14, 1.5, 0.56, 0x4d4a42); }
-      return { raio: 0.385, rodas: quatro(0.81, 0.385, 1.52, -1.48), fazRoda: function (r) { rodaDeCarro(r, 0.385, 0.235, 1); }, porta: { x: 0.93, z: 1.02 }, volante: V, quadril: [0.4, 0.655, 0.12], reclina: 0.16, volanteR: 0.195, pes: [[0.48, 0.49, 0.88], [0.28, 0.49, 0.9]],
+      // o que se guarda na caçamba: caixote, galão e lona
+      if (n) { de(o, DENTRO, PEDAL); K.chanfrada(o, 0.18, y + 0.02, -1.72, 0.52, y + 0.34, -1.2, 0.012, 0x7d6540); if (n > 1) for (i = 0; i < 3; i++) for (s = 0; s < 2; s++) cl(o, 0.17, y + 0.05 + i * 0.1, s ? -1.735 : -1.2, 0.53, y + 0.12 + i * 0.1, s ? -1.72 : -1.185, 0x8d7449); de(o, METAL, PEDAL); K.chanfrada(o, -0.5, y + 0.02, -1.62, -0.3, y + 0.42, -1.28, 0.03, 0x8c3226); de(o, FOSCO, PEDAL); cl(o, -0.415, y + 0.42, -1.55, -0.385, y + 0.47, -1.36, 0x1b1c1d); }
+      trouxa(o, y + 0.14, -2.05, 0.13, 0.5, y, PEDAL);
+      return { carga: PEDAL, raio: 0.385, rodas: quatro(0.81, 0.385, 1.52, -1.48), fazRoda: function (r) { rodaDeCarro(r, 0.385, 0.235, 1); }, porta: { x: 0.93, z: 1.02 }, volante: V, quadril: [0.4, 0.655, 0.12], reclina: 0.16, volanteR: 0.195, pes: [[0.48, 0.49, 0.88], [0.28, 0.49, 0.9]],
         olho: [0.4, 1.42, 0.1], comprimento: 4.96, largura: 1.9, altura: 1.72, malas: -2.46, capo: 2.36, teto: 1.35 };
     },
     'moto': function (o) {
@@ -274,8 +284,8 @@
       if (n) { for (s = -1; s <= 1; s += 2) { cil(o, s * 0.052, 1.02, 0.455, 0.04, 0.043, 0.05, n > 1 ? 12 : 7, 0x17181a, 'y', 0); de(o, MOSTRADOR, VOLANTE); cil(o, s * 0.052, 1.068, 0.455, 0.038, 0.038, 0.004, n > 1 ? 12 : 7, 0x0d0f10, 'y', 2); if (n > 1) { de(o, METAL, VOLANTE); for (i = 0; i < 8; i++) { var a3 = -2.1 + i * 0.6; barra(o, s * 0.052 + Math.sin(a3) * 0.026, 1.0735, 0.455 + Math.cos(a3) * 0.026, s * 0.052 + Math.sin(a3) * 0.035, 1.0735, 0.455 + Math.cos(a3) * 0.035, 0.003, 0.002, 0xd8d3bf); } } de(o, FOSCO, VOLANTE); } }
       // farol redondo com aro
       torno(o, 'z', n > 1 ? 14 : 8, [[0.44, 0, 0.915, 0.05, 0.05, 0x1f2122, 2], [0.5, 0, 0.915, 0.092, 0.092, 0x1f2122, 2], [0.565, 0, 0.915, 0.098, 0.098, 0x1f2122, 2]], { tampas: 1, suave: 0.8 }); farol(o, 0, 0.915, 0.565, 0.085, 0.085, true); o.marcas[o.marcas.length - 1][1] = VOLANTE; o.marcas[o.marcas.length - 2][1] = VOLANTE;
-      // para-lama da frente: alto, de motocicleta de terra leve
-      de(o, PINTURA, VOLANTE); q0 = o.p.length / 3; for (i = 0; i < 7; i++) { var a = 0.75 + i * 0.27, b = a + 0.27, R = 0.375; for (s = -1; s <= 1; s += 2) { K.folhaDupla(o, [0, 0.31 + Math.sin(a) * R + 0.012, 0.72 - Math.cos(a) * R, s * 0.062, 0.31 + Math.sin(a) * R - 0.012, 0.72 - Math.cos(a) * R, s * 0.062, 0.31 + Math.sin(b) * R - 0.012, 0.72 - Math.cos(b) * R, 0, 0.31 + Math.sin(b) * R + 0.012, 0.72 - Math.cos(b) * R], TINTA, s * 0.3, Math.sin(a), -Math.cos(a)); } } K.suavizar(o, q0, 0.9);
+      // para-lama da frente, rente ao pneu
+      de(o, PINTURA, VOLANTE); q0 = o.p.length / 3; for (i = 0; i < 7; i++) { var a = 0.72 + i * 0.25, b = a + 0.25, R = 0.348; for (s = -1; s <= 1; s += 2) { K.folhaDupla(o, [0, 0.31 + Math.sin(a) * R + 0.012, 0.72 - Math.cos(a) * R, s * 0.062, 0.31 + Math.sin(a) * R - 0.012, 0.72 - Math.cos(a) * R, s * 0.062, 0.31 + Math.sin(b) * R - 0.012, 0.72 - Math.cos(b) * R, 0, 0.31 + Math.sin(b) * R + 0.012, 0.72 - Math.cos(b) * R], TINTA, s * 0.3, Math.sin(a), -Math.cos(a)); } } K.suavizar(o, q0, 0.9);
       // quadro, balança, amortecedores
       tubo([[0, 0.98, 0.43, 0.026], [0, 0.86, 0.36, 0.028], [0, 0.78, -0.1, 0.024], [0, 0.74, -0.42, 0.022]], F);
       for (s = -1; s <= 1; s += 2) {
@@ -291,10 +301,11 @@
       de(o, PINTURA); torno(o, 'z', n > 1 ? 14 : 9, [[-0.14, 0, 0.79, 0.075, 0.05, TINTA, 2.4], [-0.05, 0, 0.825, 0.115, 0.095, TINTA, 2.6], [0.1, 0, 0.85, 0.145, 0.115, TINTA, 2.7], [0.26, 0, 0.86, 0.14, 0.11, TINTA, 2.6], [0.36, 0, 0.86, 0.09, 0.08, TINTA, 2.4], [0.4, 0, 0.855, 0.045, 0.045, TINTA, 2]], { suave: 0.9, giro: 0.22 }); de(o, METAL); cil(o, 0, 0.955, 0.2, 0.036, 0.033, 0.024, 10, 0xa5a8a6, 'y', 2); if (n > 1) { de(o, FOSCO); for (s = -1; s <= 1; s += 2) folha(o, [s * 0.146, 0.79, 0.0, s * 0.158, 0.8, 0.1, s * 0.157, 0.88, 0.1, s * 0.143, 0.86, 0.0], 0x1b1c1d, s, 0.1, 0), folha(o, [s * 0.158, 0.8, 0.1, s * 0.155, 0.82, 0.24, s * 0.15, 0.89, 0.23, s * 0.157, 0.88, 0.1], 0x1b1c1d, s, 0.1, 0); }
       for (s = -1; s <= 1; s += 2) { de(o, PINTURA); perfil(o, [-0.1, 0.72, -0.12, 0.56, -0.3, 0.52, -0.42, 0.66, -0.4, 0.74], s * 0.105 - 0.012, s * 0.105 + 0.012, 'x', TINTA); }
       de(o, DENTRO); q0 = o.p.length / 3; perfil(o, [-0.8, 0.83, -0.74, 0.76, -0.14, 0.75, -0.08, 0.81, -0.18, 0.845, -0.4, 0.85, -0.52, 0.885, -0.76, 0.895], -0.12, 0.12, 'x', 0x23201d); de(o, FOSCO); if (n > 1) barra(o, 0.121, 0.835, -0.18, 0.121, 0.86, -0.7, 0.004, 0.012, 0x8d8a80), barra(o, -0.121, 0.835, -0.18, -0.121, 0.86, -0.7, 0.004, 0.012, 0x8d8a80);
-      de(o, PINTURA); q0 = o.p.length / 3; for (i = 0; i < 6; i++) { a = 1.35 + i * 0.27; b = a + 0.27; R = 0.375; for (s = -1; s <= 1; s += 2) K.folhaDupla(o, [0, 0.31 + Math.sin(a) * R + 0.03, -0.68 - Math.cos(a) * R, s * 0.075, 0.31 + Math.sin(a) * R, -0.68 - Math.cos(a) * R, s * 0.075, 0.31 + Math.sin(b) * R, -0.68 - Math.cos(b) * R, 0, 0.31 + Math.sin(b) * R + 0.03, -0.68 - Math.cos(b) * R], TINTA, s * 0.3, Math.sin(a), -Math.cos(a)); } K.suavizar(o, q0, 0.9);
+      de(o, PINTURA); q0 = o.p.length / 3; for (i = 0; i < 6; i++) { a = 0.42 + i * 0.27; b = a + 0.27; R = 0.36; for (s = -1; s <= 1; s += 2) K.folhaDupla(o, [0, 0.31 + Math.sin(a) * R + 0.03, -0.68 - Math.cos(a) * R, s * 0.075, 0.31 + Math.sin(a) * R, -0.68 - Math.cos(a) * R, s * 0.075, 0.31 + Math.sin(b) * R, -0.68 - Math.cos(b) * R, 0, 0.31 + Math.sin(b) * R + 0.03, -0.68 - Math.cos(b) * R], TINTA, s * 0.3, Math.sin(a), -Math.cos(a)); } K.suavizar(o, q0, 0.9);
       de(o, FOSCO); cl(o, -0.045, 0.74, -0.93, 0.045, 0.8, -0.84, 0x1b1c1d); de(o, LANTERNA); cl(o, -0.055, 0.745, -0.955, 0.055, 0.805, -0.93, 0x8a1d16); for (s = -1; s <= 1; s += 2) { de(o, PISCA); K.bolha(o, s * 0.14, 0.77, -0.85, 0.028, 0.024, 0.028, 6, 0xa86a2c, 0, 1); tubo([[s * 0.03, 0.77, -0.85, 0.007], [s * 0.13, 0.77, -0.85, 0.007]], 0x1b1c1d, FOSCO, 0, 4); }
-      if (n) { de(o, FOSCO); folha(o, [-0.09, 0.6, -0.985, 0.09, 0.6, -0.985, 0.09, 0.71, -0.965, -0.09, 0.71, -0.965], 0xb9b8ae, 0, 0, -1); tubo([[0.1, 0.89, -0.5, 0.01], [0.12, 0.93, -0.74, 0.01], [-0.12, 0.93, -0.74, 0.01], [-0.1, 0.89, -0.5, 0.01]], 0x83807a, METAL, 0, 5); de(o, FOSCO); barra(o, 0.095, 0.4, -0.16, 0.095, 0.345, -0.66, 0.01, 0.05, 0x1b1c1d); }
-      return { raio: 0.31, rodas: [{ x: 0, y: 0.31, z: 0.72, dir: 1 }, { x: 0, y: 0.31, z: -0.68, dir: 0 }], fazRoda: function (r, k) { rodaDeRaios(r, 0.31, k ? 0.11 : 0.09, n > 1 ? 20 : 8, true); }, eixoDirecao: [0, 0.98, 0.45, 0.345], quadril: [0, 0.905, -0.3], tronco: 0.3, pes: [[0.16, 0.33, 0.02], [-0.16, 0.33, 0.02]], maos: [[0.335, 1.085, 0.272], [-0.335, 1.085, 0.272]],
+      if (n) { de(o, FOSCO); folha(o, [-0.09, 0.6, -0.985, 0.09, 0.6, -0.985, 0.09, 0.71, -0.965, -0.09, 0.71, -0.965], 0xb9b8ae, 0, 0, -1); cl(o, -0.02, 0.62, -0.955, 0.02, 0.76, -0.925, 0x1b1c1d); tubo([[0.1, 0.89, -0.5, 0.01], [0.12, 0.93, -0.74, 0.01], [-0.12, 0.93, -0.74, 0.01], [-0.1, 0.89, -0.5, 0.01]], 0x83807a, METAL, 0, 5); de(o, FOSCO); barra(o, 0.095, 0.4, -0.16, 0.095, 0.345, -0.66, 0.01, 0.05, 0x1b1c1d); }
+      trouxa(o, 1.035, -0.7, 0.115, 0.25, 0.9, PORTA); if (n > 1) { de(o, PINTURA + 1, PORTA); cl(o, 0.13, 0.62, -0.7, 0.225, 0.86, -0.42, 0x6b5f42); cl(o, 0.127, 0.78, -0.71, 0.232, 0.87, -0.41, 0x5a5038); }   // e um alforje do lado que o escapamento não queima
+      return { carga: PORTA, raio: 0.31, rodas: [{ x: 0, y: 0.31, z: 0.72, dir: 1 }, { x: 0, y: 0.31, z: -0.68, dir: 0 }], fazRoda: function (r, k) { rodaDeRaios(r, 0.31, k ? 0.11 : 0.09, n > 1 ? 20 : 8, true); }, eixoDirecao: [0, 0.98, 0.45, 0.345], quadril: [0, 0.905, -0.3], tronco: 0.3, pes: [[0.16, 0.33, 0.02], [-0.16, 0.33, 0.02]], maos: [[0.335, 1.085, 0.272], [-0.335, 1.085, 0.272]],
         olho: [0, 1.47, -0.3], comprimento: 2.05, largura: 0.78, altura: 1.3, malas: -0.85, capo: 0.95, duas: true };
     },
     'bicicleta': function (o) {
@@ -315,7 +326,8 @@
       // pedivela e coroa (peça 7, gira em (0, 0,28, −0,03))
       de(o, METAL, PEDAL); cil(o, 0.034, 0.28, -0.03, 0.085, 0.085, 0.006, n > 1 ? 14 : 8, 0x8f9291, 'x', 3); for (s = -1; s <= 1; s += 2) { barra(o, s * 0.066, 0.28, -0.03, s * 0.07, 0.28 + s * 0.16, -0.03, 0.013, 0.018, 0x7c7f7e); }
       de(o, FOSCO, PEDAL); for (s = -1; s <= 1; s += 2) cl(o, s * 0.12 - 0.045, 0.28 + s * 0.16 - 0.011, -0.065, s * 0.12 + 0.045, 0.28 + s * 0.16 + 0.011, 0.005, 0x191a1b);
-      return { raio: 0.34, rodas: [{ x: 0, y: 0.34, z: 0.55, dir: 1 }, { x: 0, y: 0.34, z: -0.52, dir: 0 }], fazRoda: function (r) { rodaDeRaios(r, 0.34, 0.038, n > 1 ? 24 : 10, false); }, eixoDirecao: [0, 0.8, 0.375, 0.32], quadril: [0, 0.985, -0.245], tronco: 0.32, pedivela: { y: 0.28, z: -0.03, r: 0.16, x: 0.115 }, maos: [[0.28, 1.01, 0.215], [-0.28, 1.01, 0.215]],
+      trouxa(o, 0.8, -0.56, 0.09, 0.2, 0.7, PORTA);
+      return { carga: PORTA, raio: 0.34, rodas: [{ x: 0, y: 0.34, z: 0.55, dir: 1 }, { x: 0, y: 0.34, z: -0.52, dir: 0 }], fazRoda: function (r) { rodaDeRaios(r, 0.34, 0.038, n > 1 ? 24 : 10, false); }, eixoDirecao: [0, 0.8, 0.375, 0.32], quadril: [0, 0.985, -0.245], tronco: 0.32, pedivela: { y: 0.28, z: -0.03, r: 0.16, x: 0.115 }, maos: [[0.28, 1.01, 0.215], [-0.28, 1.01, 0.215]],
         olho: [0, 1.45, -0.34], comprimento: 1.8, largura: 0.6, altura: 1.05, malas: -0.75, capo: 0.8, duas: true };
     },
   };

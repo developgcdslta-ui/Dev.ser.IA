@@ -24,7 +24,7 @@ Feita em 24 e 25/12/2026. A nota de **antes** é de cinco revisões independente
 
 ## O que continua fraco
 - ~~Rosto do personagem e detalhe das armas vistos de perto.~~ Feito na 0.13.0 (abaixo).
-- Carros parados lisos; o paiol da mina.
+- ~~Carros parados lisos.~~ Feito na 0.14.0 (abaixo). O paiol da mina.
 - Dirigir ainda é só transporte: não há mangueira nem porta-malas.
 - Nenhuma pessoa ouviu os sons com atenção.
 - Nada desde a 0.6.0 foi medido no aparelho. O pátio da fazenda na qualidade baixa passa em 2 do teto de 36 chamadas.
@@ -38,3 +38,13 @@ Feita em 24 e 25/12/2026. A nota de **antes** é de cinco revisões independente
 | Armas e animação | 6,5 | 7,5 | Cada face sabe de que é feita: aço escovado e gasto nas quinas, veio da madeira, couro, pele com unhas, manga com barro. Porta-cartuchos na escopeta |
 
 As notas são de quem fez, como as de "depois" lá em cima. Falta: silhueta da cabeça ainda facetada, as mesmas animações da arma, e medir no aparelho quanto pesa a textura das armas na tela cheia.
+
+## Depois da medição: carros e motos (0.14.0)
+
+| Área | Na 0.13.0 | Na 0.14.0 | O que mudou |
+|---|---|---|---|
+| Carros parados | 6 | 7,5 | Mesma forma dos que se dirigem, capô aberto, roda no chão, pneu murcho, ferrugem que escorre, vidro trincado e empoeirado, céu refletido e uma cor para cada um |
+| Moto, bicicleta e picape | 7 | 7,5 | Para-lamas rentes ao pneu, placa presa, e a carga guardada aparece amarrada na garupa ou na caçamba |
+| O que se faz com carro | 6 | 8 | Porta-malas guarda e tira (8 a 250 kg), abastece com a gasolina de lá, mangueira tira gasolina de qualquer carro, chave inglesa desmonta |
+
+As notas são de quem fez. Falta: o carro desmontado continua com a mesma cara, as portas dos parados não abrem com o porta-malas, e medir no aparelho a praça da matriz e o painel ao apanhar.
