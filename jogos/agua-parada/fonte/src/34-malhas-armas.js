@@ -12,9 +12,11 @@
 //       primeira: posição e giro sugeridos no espaço da câmera, sem mirar
 //       ejeta: por onde a cápsula sai    pente: centro do que se recarrega   segura: onde a mão puxa o `movel`
 //       movel: { curso: metros para trás, pivo: [x, y, z], eixo: 'z' | 'x', giro: radianos, miolo: eixo do tambor }
-//   Malhas.maos()         { direita, direitaCabo, direitaPega, esquerda, esquerdaCurta, esquerdaPega, manga }
+//   Malhas.maos()         { direita, direitaCabo, direitaPega, direitaPalma, esquerda, esquerdaCabo, esquerdaCurta, esquerdaPega, esquerdaCopo, esquerdaPalma, manga }
 //       direita e direitaCabo ficam na mesma transformação da arma; as da esquerda vão em `apoio`;
-//       as `Pega` fecham os dedos na origem delas (pente, cartucho, alavanca do ferrolho)
+//       as `Pega` fecham os dedos na origem delas (pente, cartucho, alavanca do ferrolho); `Copo` fecha em volta de um eixo em
+//       pé na origem (lata, garrafa) e `Palma` fica virada para cima, com a origem no meio dela
+//       Os dedos se mexem na placa: cada mão guarda a segunda posição em `mexe1`, `mexe2` e `normal2` (ver `viva`)
 (function () {
   var K = Malhas.kit, COR = Malhas.CORES, TOM = K.TOM, Obra = K.Obra, cl = K.cl, cil = K.cil, galho = K.galho, folha = K.folha;
   var ACO = 0x474d51, ACO_CLARO = 0x81898c, ACO_ESCURO = 0x2b2f32, GASTO = 0x9ba2a3, PRETO = 0x0d0e0f, PLASTICO = 0x232627;
@@ -635,10 +637,11 @@
     [0.012, 0, 0.0, 0.0255, 0.0195], [-0.012, -0.001, 0.0, 0.03, 0.0195], [-0.04, -0.001, 0.0005, 0.0385, 0.0185], [-0.068, 0, 0.001, 0.0425, 0.0155], [-0.09, 0, 0.0005, 0.0405, 0.0115]];
   /** D = [[a1, a2, a3] × 4 dedos], T = pontos do polegar [x, y, z, raio], M = Matrix4 do espaço da mão ao da arma. */
   function mao(o, M, D, T, leque) {
+    function de(id) { if (o.d) while (o.d.length < o.p.length / 3) o.d.push(id); }        // de que dedo é cada vértice
     var i, k, A = [], pele = TOM.pele, n = 6;
     o.m = M;
     for (i = 0; i < PALMA.length; i++) A.push([PALMA[i][0], PALMA[i][1], PALMA[i][2], PALMA[i][3], PALMA[i][4], LUVA, 2.7]);
-    K.torno(o, 'z', 9, A, { suave: 1.1, tampas: 3 });
+    K.torno(o, 'z', 9, A, { suave: 1.1, tampas: 3 }); de(-1);
     for (i = 0; i < 4; i++) {
       var F = DEDOS[i], r = F[4], a = D[i][0], x = F[0], y = 0.0035, z = -0.084, f = (leque || 0) * (i - 1.5), P = [[x, y + 0.001, z + 0.016, r * 0.9], [x, y + 0.0032, z, r * 1.24]], Q = [];
       function anda(L, ang) { x += Math.sin(f) * L; y -= Math.sin(ang) * L * Math.cos(f); z -= Math.cos(ang) * L * Math.cos(f); }
@@ -652,14 +655,74 @@
       galho(o, Q, 7, pele, { suave: 1.4, tampas: 2, giro: 0.45 });
       function unha(e, k, w, h) { return [q3[0] + ux * w * e, q3[1] + cu * h + ty * comp * k, q3[2] - su * h + tz * comp * k + uz * w * e]; }
       K.face(o, unha(-1, -0.9, 0.8, alto).concat(unha(1, -0.9, 0.8, alto), unha(0.9, 0.75, 0.8, alto * 0.86), unha(0, 1.05, 1, alto * 0.8), unha(-0.9, 0.75, 0.8, alto * 0.86)), 5, UNHA, q3[0], q3[1] - cu * 0.05, q3[2] + su * 0.05);
+      de(i);
     }
     // polegar: a base ainda é luva
     galho(o, [[-0.012, -0.004, -0.012, 0.0165], T[0], T[1]], n, LUVA, { suave: 1.2 });
-    k = T[1]; galho(o, [[k[0], k[1], k[2], k[3] * 0.92]].concat(T.slice(2)), n, pele, { suave: 1.2, tampas: 2 });
+    k = T[1]; galho(o, [[k[0], k[1], k[2], k[3] * 0.92]].concat(T.slice(2)), n, pele, { suave: 1.2, tampas: 2 }); de(4);
     // costura e tira do punho, do lado de cima
     folha(o, [-0.024, 0.0192, -0.04, -0.021, 0.0196, -0.04, -0.019, 0.0172, -0.072, -0.022, 0.0168, -0.072], COSTURA, 0, 1, 0); folha(o, [0.021, 0.0196, -0.04, 0.024, 0.0192, -0.04, 0.022, 0.0168, -0.072, 0.019, 0.0172, -0.072], COSTURA, 0, 1, 0);
     K.torno(o, 'z', 9, [[0.006, 0, 0, 0.0275, 0.0215, COSTURA, 2.7], [-0.006, 0, 0, 0.0295, 0.0215, COSTURA, 2.7]], { tampas: 0, suave: 1 });
     K.semTransformar(o);
+  }
+  /**
+   * A mão com os dedos soltos: a posição D, T e a outra, D2, T2. O caminho entre as duas passa pela do meio (senão o dedo encolhe ao
+   * dobrar): p(u) = p + mexe1.xyz·u + mexe2·u². `mexe1.w` = 2 + dedo (0 indicador .. 3 mínimo, 4 polegar), + 5 na mão esquerda;
+   * 1 = não se mexe. `u` de cada dedo vem de uDedos (56-armas.js). `resto(o)` acrescenta a manga.
+   */
+  function viva(lado, M, A, B, resto) {
+    var P = [A, null, B], G = [], i, k, q, n, j;
+    function meio(a, b) { return a.map(function (v, z) { return typeof v === 'number' ? (v + b[z]) / 2 : meio(v, b[z]); }); }
+    P[1] = [meio(A[0], B[0]), meio(A[1], B[1]), ((A[2] || 0) + (B[2] || 0)) / 2];
+    for (i = 0; i < 3; i++) { var o = new Obra(); o.variacao = 0.012; o.h = []; o.d = []; mao(o, M, P[i][0], P[i][1], P[i][2] || 0); G.push(o); }
+    o = G[0]; n = o.p.length / 3; if (resto) resto(o); while (o.d.length < o.p.length / 3) o.d.push(-1);
+    K.acabar(o, { tom: 0.06, escala: 0.04, oc: 0.03, forca: 0.55 }); marcar(o);
+    var g = K.geometria(o), t = o.p.length / 3, m1 = new Float32Array(t * 4), m2 = new Float32Array(t * 3), n2 = new Float32Array(t * 3);
+    for (i = 0; i < t; i++) { m1[i * 4 + 3] = o.d[i] < 0 ? 1 : 2 + o.d[i] + (lado < 0 ? 5 : 0); for (q = 0; q < 3; q++) n2[i * 3 + q] = o.n[i * 3 + q]; }
+    if (G[1].p.length === n * 3 && G[2].p.length === n * 3) for (i = 0; i < n; i += 3) {
+      if (o.d[i] < 0) continue;
+      var V = [0, 1, 2], W = [0, 1, 2], L = [V, W];
+      for (k = 0; k < 2; k++) {                                       // a face pode ter nascido virada: casa os cantos pelo caminho mais curto
+        var H = G[k + 1].p, a = 0, b = 0; for (j = 1; j < 3; j++) for (q = 0; q < 3; q++) { a += Math.abs(H[(i + j) * 3 + q] - o.p[(i + j) * 3 + q]); b += Math.abs(H[(i + 3 - j) * 3 + q] - o.p[(i + j) * 3 + q]); }
+        if (b < a) { L[k][1] = 2; L[k][2] = 1; }
+      }
+      for (j = 0; j < 3; j++) for (q = 0; q < 3; q++) {
+        var d1 = G[1].p[(i + V[j]) * 3 + q] - o.p[(i + j) * 3 + q], d2 = G[2].p[(i + W[j]) * 3 + q] - o.p[(i + j) * 3 + q];
+        m1[(i + j) * 4 + q] = 4 * d1 - d2; m2[(i + j) * 3 + q] = 2 * d2 - 4 * d1; n2[(i + j) * 3 + q] = G[2].n[(i + W[j]) * 3 + q];
+      }
+    }
+    g.setAttribute('mexe1', new THREE.BufferAttribute(m1, 4)); g.setAttribute('mexe2', new THREE.BufferAttribute(m2, 3)); g.setAttribute('normal2', new THREE.BufferAttribute(n2, 3));
+    return g;
+  }
+  /** Para fundir com uma mão: a mesma geometria com as tiras dos dedos, paradas. */
+  function semDedos(geo) {
+    var g = geo.clone(), n = g.attributes.position.count, w = new Float32Array(n * 4); for (var i = 0; i < n; i++) w[i * 4 + 3] = 1;
+    g.setAttribute('mexe1', new THREE.BufferAttribute(w, 4)); g.setAttribute('mexe2', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal2', new THREE.BufferAttribute(new Float32Array(g.attributes.normal.array), 3));
+    return g;
+  }
+  /** A outra mão: espelha também o caminho dos dedos. */
+  function outraMao(geo) {
+    var g = Malhas.espelhada(geo), i, k, q, t, L = [['mexe1', 4], ['mexe2', 3], ['normal2', 3]];
+    for (i = 0; i < 3; i++) {
+      var a = g.attributes[L[i][0]].array, s = L[i][1];
+      for (k = 0; k < a.length; k += s) { a[k] = -a[k]; if (s === 4 && a[k + 3] > 1.5) a[k + 3] += a[k + 3] > 6.5 ? -5 : 5; }
+      for (k = 0; k < a.length; k += s * 3) for (q = 0; q < s; q++) { t = a[k + s + q]; a[k + s + q] = a[k + s * 2 + q]; a[k + s * 2 + q] = t; }
+    }
+    return g;
+  }
+  // Dedos e polegar em volta de um cilindro de raio R encostado na palma (eixo em x da mão).
+  var COPO = -0.058;
+  function emVolta(R) {
+    var cy = -0.0175 - R, D = [], i, k, F, r, y, z, a, x, b, T = [[-0.0265, -0.0125, -0.03, 0.0155]], FI = [0.75, 1.35, 1.95, 2.2], RT = [0.0132, 0.0112, 0.0102, 0.006];
+    for (i = 0; i < 4; i++) {
+      F = DEDOS[i]; r = F[4]; y = 0.0035; z = -0.084; a = 0; D.push([]);
+      for (k = 0; k < 3; k++) {
+        for (x = Math.min(a + 1.5, 3.6); x > a; x -= 0.02) { b = [y - Math.sin(x) * F[k + 1], z - Math.cos(x) * F[k + 1]]; if (Math.sqrt((b[0] - cy) * (b[0] - cy) + (b[1] - COPO) * (b[1] - COPO)) >= R + r * 0.95) break; }
+        y -= Math.sin(x) * F[k + 1]; z -= Math.cos(x) * F[k + 1]; D[i].push(x - a); a = x;
+      }
+    }
+    for (i = 0; i < 4; i++) T.push([-0.033 + i * 0.002, cy + (R + RT[i]) * Math.cos(FI[i]), COPO + (R + RT[i]) * Math.sin(FI[i]), RT[i]]);
+    return [D, T, 0];
   }
   function manga(o, P, Q) {                            // punho da jaqueta em P até perto do cotovelo em Q, com as pregas
     function em(t, r) { return [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t, P[2] + (Q[2] - P[2]) * t, r]; }
@@ -679,37 +742,40 @@
       function nova1() { o = new Obra(); o.variacao = 0.012; o.h = []; }
       function pronta() { K.acabar(o, { tom: 0.06, escala: 0.04, oc: 0.03, forca: 0.55 }); marcar(o); return K.geometria(o); }
       // direita no cabo em pé: costas para a direita, dedos dando a volta pela frente, indicador no gatilho
-      nova1();
-      mao(o, pegar([0.0335, -0.062, 0.0925], [-0.03, 0.22, -1], [1, 0.05, 0.05], 1), [[0.2, 0.62, 0.35], [0.42, 1.5, 1.0], [0.42, 1.5, 1.0], [0.45, 1.45, 1.0]],
-        [[-0.0265, -0.012, -0.034, 0.0155], [-0.041, -0.03, -0.052, 0.0132], [-0.046, -0.0515, -0.078, 0.0112], [-0.044, -0.055, -0.1, 0.0102], [-0.043, -0.0555, -0.112, 0.006]]);
-      manga(o, [0.036, -0.067, 0.108], [0.115, -0.2, 0.44]);
-      R.direita = pronta();
+      // (a outra posição: indicador esticado fora do gatilho, os outros frouxos)
+      R.direita = viva(1, pegar([0.0335, -0.062, 0.0925], [-0.03, 0.22, -1], [1, 0.05, 0.05], 1), [[[0.2, 0.62, 0.35], [0.42, 1.5, 1.0], [0.42, 1.5, 1.0], [0.45, 1.45, 1.0]],
+        [[-0.0265, -0.012, -0.034, 0.0155], [-0.041, -0.03, -0.052, 0.0132], [-0.046, -0.0515, -0.078, 0.0112], [-0.044, -0.055, -0.1, 0.0102], [-0.043, -0.0555, -0.112, 0.006]]],
+        [[[0.03, 0.12, 0.08], [0.3, 1.2, 0.8], [0.3, 1.2, 0.8], [0.34, 1.15, 0.8]], [[-0.0265, -0.012, -0.034, 0.0155], [-0.045, -0.023, -0.05, 0.0132], [-0.055, -0.038, -0.075, 0.0112], [-0.055, -0.039, -0.097, 0.0102], [-0.054, -0.0385, -0.109, 0.006]]],
+        function (o) { manga(o, [0.036, -0.067, 0.108], [0.115, -0.2, 0.44]); });
       // direita num cabo deitado ao longo de Z (corpo a corpo): costas para a direita, polegar para a ponta
-      nova1();
-      mao(o, pegar([0.031, 0.079, 0.012], [-0.05, -1, -0.12], [1, -0.05, 0], 1), FECHADA,
-        [[-0.0255, -0.0135, -0.03, 0.0155], [-0.034, -0.031, -0.05, 0.013], [-0.03, -0.049, -0.068, 0.0112], [-0.02, -0.058, -0.084, 0.0102], [-0.013, -0.059, -0.093, 0.006]]);
-      R.direitaCabo = pronta();
+      // (a outra posição: mão solta, meio aberta, que é a de quem não segura nada)
+      R.direitaCabo = viva(1, pegar([0.031, 0.079, 0.012], [-0.05, -1, -0.12], [1, -0.05, 0], 1), [FECHADA,
+        [[-0.0255, -0.0135, -0.03, 0.0155], [-0.034, -0.031, -0.05, 0.013], [-0.03, -0.049, -0.068, 0.0112], [-0.02, -0.058, -0.084, 0.0102], [-0.013, -0.059, -0.093, 0.006]]],
+        [[[0.2, 0.42, 0.28], [0.26, 0.5, 0.32], [0.33, 0.56, 0.36], [0.42, 0.6, 0.4]], [[-0.0275, -0.0125, -0.03, 0.0155], [-0.044, -0.023, -0.05, 0.013], [-0.05, -0.033, -0.07, 0.0112], [-0.05, -0.039, -0.088, 0.0102], [-0.048, -0.041, -0.098, 0.006]], 0.06]);
       // o antebraço vai à parte: no golpe a mão gira muito e o braço tem de continuar vindo do ombro
       nova1(); manga(o, [0, 0, 0], [0, 0, 0.62]); R.manga = pronta();
       // esquerda na telha: palma para cima, dedos dando a volta pela direita
-      nova1();
-      mao(o, pegar([-0.062, -0.054, 0.028], [0.92, 0.3, -0.32], [0.18, -1, 0.05], -1), [[0.32, 0.85, 0.6], [0.36, 0.88, 0.6], [0.42, 0.88, 0.6], [0.5, 0.85, 0.55]],
-        [[-0.03, -0.017, -0.034, 0.0155], [-0.05, -0.034, -0.044, 0.0132], [-0.074, -0.043, -0.047, 0.0112], [-0.094, -0.045, -0.046, 0.0102], [-0.105, -0.045, -0.045, 0.006]], 0.05);
-      manga(o, [-0.074, -0.058, 0.036], [-0.2, -0.235, 0.34]);
-      R.esquerda = pronta();
+      R.esquerda = viva(-1, pegar([-0.062, -0.054, 0.028], [0.92, 0.3, -0.32], [0.18, -1, 0.05], -1), [[[0.32, 0.85, 0.6], [0.36, 0.88, 0.6], [0.42, 0.88, 0.6], [0.5, 0.85, 0.55]],
+        [[-0.03, -0.017, -0.034, 0.0155], [-0.05, -0.034, -0.044, 0.0132], [-0.074, -0.043, -0.047, 0.0112], [-0.094, -0.045, -0.046, 0.0102], [-0.105, -0.045, -0.045, 0.006]], 0.05],
+        [[[0.16, 0.5, 0.35], [0.18, 0.52, 0.36], [0.24, 0.54, 0.36], [0.32, 0.54, 0.35]], [[-0.03, -0.015, -0.034, 0.0155], [-0.052, -0.026, -0.046, 0.0132], [-0.077, -0.03, -0.052, 0.0112], [-0.098, -0.03, -0.054, 0.0102], [-0.109, -0.03, -0.054, 0.006]], 0.09],
+        function (o) { manga(o, [-0.074, -0.058, 0.036], [-0.2, -0.235, 0.34]); });
       // esquerda na arma curta: por cima dos dedos da direita, os dois polegares para a frente
-      nova1();
-      mao(o, pegar([-0.049, -0.078, 0.083], [0.12, 0.2, -1], [-1, -0.12, -0.02], -1), [[0.42, 1.12, 0.75], [0.45, 1.12, 0.75], [0.5, 1.1, 0.75], [0.55, 1.05, 0.7]],
-        [[-0.03, -0.012, -0.036, 0.0155], [-0.0475, -0.02, -0.06, 0.0132], [-0.056, -0.0245, -0.088, 0.0112], [-0.0565, -0.024, -0.112, 0.0102], [-0.0555, -0.0235, -0.124, 0.006]]);
-      manga(o, [-0.054, -0.083, 0.097], [-0.2, -0.24, 0.4]);
-      R.esquerdaCurta = pronta();
+      R.esquerdaCurta = viva(-1, pegar([-0.049, -0.078, 0.083], [0.12, 0.2, -1], [-1, -0.12, -0.02], -1), [[[0.42, 1.12, 0.75], [0.45, 1.12, 0.75], [0.5, 1.1, 0.75], [0.55, 1.05, 0.7]],
+        [[-0.03, -0.012, -0.036, 0.0155], [-0.0475, -0.02, -0.06, 0.0132], [-0.056, -0.0245, -0.088, 0.0112], [-0.0565, -0.024, -0.112, 0.0102], [-0.0555, -0.0235, -0.124, 0.006]]],
+        [[[0.32, 0.86, 0.55], [0.34, 0.86, 0.55], [0.39, 0.84, 0.55], [0.45, 0.8, 0.5]], [[-0.03, -0.01, -0.036, 0.0155], [-0.051, -0.013, -0.06, 0.0132], [-0.063, -0.013, -0.087, 0.0112], [-0.065, -0.011, -0.111, 0.0102], [-0.064, -0.01, -0.123, 0.006]], 0.04],
+        function (o) { manga(o, [-0.054, -0.083, 0.097], [-0.2, -0.24, 0.4]); });
       // pinça: a origem fica entre o polegar e os dedos. Traz o pente, o cartucho, o clipe; puxa o ferrolho
-      nova1();
-      mao(o, pegar([-0.052, -0.052, 0.062], [0.62, 0.42, -0.66], [-0.25, -0.75, -0.6], -1), [[0.5, 0.72, 0.4], [0.62, 0.82, 0.5], [0.78, 0.9, 0.55], [0.95, 0.95, 0.55]],
-        [[-0.03, -0.014, -0.034, 0.0155], [-0.043, -0.031, -0.052, 0.013], [-0.04, -0.05, -0.072, 0.0112], [-0.031, -0.059, -0.089, 0.0102], [-0.025, -0.0615, -0.099, 0.006]], 0.03);
-      manga(o, [-0.061, -0.058, 0.072], [-0.2, -0.24, 0.36]);
-      R.esquerdaPega = pronta();
-      R.direitaPega = Malhas.espelhada(R.esquerdaPega);
+      R.esquerdaPega = viva(-1, pegar([-0.052, -0.052, 0.062], [0.62, 0.42, -0.66], [-0.25, -0.75, -0.6], -1), [[[0.5, 0.72, 0.4], [0.62, 0.82, 0.5], [0.78, 0.9, 0.55], [0.95, 0.95, 0.55]],
+        [[-0.03, -0.014, -0.034, 0.0155], [-0.043, -0.031, -0.052, 0.013], [-0.04, -0.05, -0.072, 0.0112], [-0.031, -0.059, -0.089, 0.0102], [-0.025, -0.0615, -0.099, 0.006]], 0.03],
+        [[[0.25, 0.4, 0.25], [0.3, 0.44, 0.28], [0.38, 0.48, 0.3], [0.5, 0.5, 0.32]], [[-0.031, -0.013, -0.034, 0.0155], [-0.053, -0.023, -0.05, 0.013], [-0.065, -0.034, -0.068, 0.0112], [-0.067, -0.042, -0.085, 0.0102], [-0.065, -0.0455, -0.094, 0.006]], 0.08],
+        function (o) { manga(o, [-0.061, -0.058, 0.072], [-0.2, -0.24, 0.36]); });
+      R.direitaPega = outraMao(R.esquerdaPega); R.esquerdaCabo = outraMao(R.direitaCabo);
+      // em volta de uma lata ou garrafa: de 2 cm de raio (u = 0) a 5,5 cm (u = 1). O eixo anda com o raio: x = raio − 2 cm
+      R.esquerdaCopo = viva(-1, pegar([-0.0375, 0, 0.058], [0, 0, -1], [-1, 0, 0], -1), emVolta(0.02), emVolta(0.055), function (o) { manga(o, [-0.041, -0.004, 0.072], [-0.2, -0.2, 0.36]); });
+      // palma para cima, quase aberta; u = 1 fecha em concha
+      R.esquerdaPalma = viva(-1, pegar([0, -0.016, 0.075], [0.12, 0.14, -1], [0, -1, -0.14], -1), [[[0.1, 0.22, 0.16], [0.12, 0.24, 0.18], [0.16, 0.26, 0.2], [0.24, 0.3, 0.22]], [[-0.029, -0.011, -0.03, 0.0155], [-0.05, -0.02, -0.048, 0.013], [-0.061, -0.028, -0.066, 0.0112], [-0.064, -0.034, -0.083, 0.0102], [-0.063, -0.037, -0.092, 0.006]], 0.07],
+        [[[0.4, 0.62, 0.42], [0.42, 0.66, 0.44], [0.46, 0.66, 0.44], [0.54, 0.66, 0.44]], [[-0.028, -0.013, -0.03, 0.0155], [-0.043, -0.03, -0.046, 0.013], [-0.045, -0.046, -0.062, 0.0112], [-0.04, -0.056, -0.077, 0.0102], [-0.036, -0.06, -0.085, 0.006]], 0.0], function (o) { manga(o, [0, -0.02, 0.09], [-0.14, -0.2, 0.36]); });
+      R.direitaPalma = outraMao(R.esquerdaPalma);
       R.dispose = function () { for (var k in R) if (R[k].isBufferGeometry) R[k].dispose(); };
       return R;
     });
@@ -749,5 +815,5 @@
   Malhas.armas = Object.keys(ARMAS);
   Malhas.armaInfo = armaInfo;
   Malhas.maos = maos;
-  Malhas.maoSolta = { mao: mao, pegar: pegar, manga: manga };   // para quem carrega outra coisa (86-carga)
+  Malhas.maoSolta = { mao: mao, pegar: pegar, manga: manga, semDedos: semDedos };   // para quem carrega outra coisa (86-carga)
 })();

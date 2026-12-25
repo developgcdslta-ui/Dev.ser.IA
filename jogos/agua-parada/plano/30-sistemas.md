@@ -163,6 +163,8 @@ Armas são itens e ocupam peso. Dano em pontos de `vida` do Afogado (tabela 4.1)
 
 Movimento (`14-jeito-das-armas.js`): quem bate seguido alterna três golpes, na ordem 1, 2, 3, 2; o carregado é outro. Bastão e machado se seguram com as duas mãos. O tempo e o alcance não mudam com o golpe. Parado de 6 a 22 s, sem Afogado atrás, o personagem confere a arma; qualquer comando interrompe.
 
+Mãos ocupadas (`15-coisas-na-mao.js`): ao comer, beber ou se curar, a arma desce e o item aparece na mão; atirar ou mirar traz a arma de volta na hora. É só aparência: o efeito e o tempo do item não mudam. Item novo com `uso` de comer, beber ou curar precisa de uma linha na `TABELA`, senão o gesto sai de mão vazia.
+
 ### 3.2 Armas de fogo e à distância: combate
 | id | Dano | Cadência (tiros/min) | Pente | Recarga (s) | Alcance útil (m) | Dispersão mirando / sem mirar | Recuo por tiro | Barulho (m) |
 |---|---|---|---|---|---|---|---|---|

@@ -439,6 +439,14 @@
       q = 0.5 - 0.5 * Math.cos(u * Math.PI * 6);
       s.cabeca = mescla(s.cabeca, 0.24 - 0.12 * q + 0.03 * Math.sin(t * 19), k); s.tronco += k * 0.05;
       alcancar(s, 'E', 0.1 - 0.09 * q, 0.38 + 0.29 * q, 0.31 - 0.175 * q, 0.6, k);
+    } else if (nome === 'colher' || nome === 'beliscar') {   // a esquerda segura a lata; a direita vai dela à boca
+      q = nome === 'colher' ? 0.5 - 0.5 * Math.cos(u * Math.PI * 6) : 0.5 - 0.5 * Math.cos(u * Math.PI * 4); q = q * q * (3 - 2 * q);
+      s.cabeca = mescla(s.cabeca, 0.3 - 0.2 * q + 0.025 * Math.sin(t * 19) * (1 - q), k); s.tronco += k * 0.06;
+      alcancar(s, 'E', 0.07, 0.36, 0.3, 0.35, k); alcancar(s, 'D', -0.03 + 0.02 * q, 0.44 + 0.22 * q, 0.3 - 0.15 * q, 0.55, k);
+    } else if (nome === 'injetar') {     // olha, desce na coxa, segura e solta
+      q = curva(INJETA, u);
+      s.tronco = mescla(s.tronco, 0.1 + 0.26 * q, k); s.cabeca = mescla(s.cabeca, 0.3 + 0.16 * q, k);
+      alcancar(s, 'E', 0.09 + 0.06 * q, 0.38 - 0.4 * q, 0.33 - 0.1 * q, 0.35, k);
     } else if (nome === 'beber' || nome === 'engolir') {   // leva à boca, joga a cabeça para trás, limpa e abaixa
       q = curva(nome === 'beber' ? VIRA_COPO : VIRA_PILULA, u);
       s.cabeca = mescla(s.cabeca, 0.12 - 0.66 * q, k); s.tronco -= k * 0.12 * q;
@@ -469,6 +477,7 @@
       alcancar(s, 'E', 0.17, -0.06 - 0.03 * q, 0.31, 0.3, k);
     }
   }
+  var INJETA = [0, 0, 0.28, 0, 0.42, 1, 0.75, 1, 1, 0];
   var VIRA_COPO = [0, 0, 0.16, 0.1, 0.42, 1, 0.72, 1, 0.88, 0.3, 1, 0], VIRA_PILULA = [0, 0, 0.3, 0.55, 0.45, 1, 0.65, 0.9, 0.85, 0, 1, 0], PEGA = [0, 0, 0.42, 1, 0.55, 1, 0.9, 0, 1, 0];
   var EMPURRA = [0, 0, 0.25, 0.05, 0.6, 1, 0.8, 0.9, 1, 0.4], PUXA = [0, 0, 0.3, 0, 0.65, 1, 1, 0.9];
 

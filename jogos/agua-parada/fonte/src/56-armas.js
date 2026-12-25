@@ -543,14 +543,18 @@ var Armas = (function () {
   // Material das mãos e da arma de perto: o Lambert de sempre mais o brilho do aço (reflete o sol, o céu e
   // o chão só onde a cor é quase cinza: pele, madeira, couro e ferrugem ficam foscos) e o clarão do tiro,
   // que ilumina de verdade a partir da boca do cano. Tudo em uniforms: nenhuma luz a mais na cena.
-  var uTiro = { value: new THREE.Vector4(0, 0, -1, 0) }, uTom = { value: 1 }, uFino = { value: 1 };
+  var uTiro = { value: new THREE.Vector4(0, 0, -1, 0) }, uTom = { value: 1 }, uFino = { value: 1 }, uDedos = { value: new Float32Array(10) };   // dedo por dedo: 0..4 direita (4 = polegar), 5..9 esquerda
   function materialDePerto() {
     var m = Malhas.material('personagem').clone();
     m.name = 'arma-de-perto';
     m.onBeforeCompile = function (s) {
-      s.uniforms.uTiro = uTiro; s.uniforms.uTom = uTom; s.uniforms.uso = { value: Malhas.uso() }; s.uniforms.uFino = uFino;
+      s.uniforms.uTiro = uTiro; s.uniforms.uDedos = uDedos; s.uniforms.uTom = uTom; s.uniforms.uso = { value: Malhas.uso() }; s.uniforms.uFino = uFino;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLinha, vLado; flat varying float vFeito;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLinha = position; vLado = normalize(normal); vFeito = floor(length(normal) + 0.5) - 1.0;');
+        
+        // os dedos dobram aqui (malha: `viva` em 34-malhas-armas.js); o desenho da pele continua preso à posição de origem
+        .replace('#include <common>', '#include <common>\nattribute vec4 mexe1; attribute vec3 mexe2, normal2; uniform float uDedos[10];')
+        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal; float dobra = 0.0; if (mexe1.w > 1.5) { dobra = uDedos[int(mexe1.w - 1.5)]; objectNormal = normalize(mix(normalize(normal), normalize(normal2), clamp(dobra, 0.0, 1.0))); }')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += (mexe1.xyz + mexe2 * dobra) * dobra; vLinha = position; vLado = normalize(normal); vFeito = floor(length(normal) + 0.5) - 1.0;');
       s.fragmentShader = 'varying vec3 vLinha, vLado; flat varying float vFeito; uniform sampler2D uso; uniform float uFino; uniform vec4 uTiro; uniform float uTom; float espelho = -1.0;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', [
         '#include <normal_fragment_maps>',
         'float alt = 0.0; vec3 an = abs(vLado), dvx = dFdx(vLinha), dvy = dFdy(vLinha); bool lado = an.x > max(an.y, an.z);',
@@ -603,7 +607,7 @@ var Armas = (function () {
         '  outgoingLight += (diffuseColor.rgb + 0.05) * vec3(1.0, 0.62, 0.26) * uTiro.w * (0.25 + 0.75 * max(dot(normal, nl), 0.0)) / (0.03 + d2); }',
         '#include <opaque_fragment>'].join('\n'));
     };
-    m.customProgramCacheKey = function () { return 'arma-de-perto-3'; };
+    m.customProgramCacheKey = function () { return 'arma-de-perto-4'; };
     return m;
   }
 
@@ -622,7 +626,7 @@ var Armas = (function () {
   function garantirMalha() {
     if (vista.malha) return true;
     if (typeof Palco === 'undefined' || !Palco.cena) return false;
-    vista.maos = Malhas.maos(); if (!vista.maos.esquerdaCabo) vista.maos.esquerdaCabo = Malhas.espelhada(vista.maos.direitaCabo); vista.material = materialDePerto();
+    vista.maos = Malhas.maos(); vista.material = materialDePerto();
     ['malha', 'esquerda', 'movel', 'extra'].forEach(function (nome, i) {
       var m = vista[nome] = new THREE.Mesh(vista.maos.esquerda, vista.material);
       m.name = ['arma-na-mao', 'mao-esquerda', 'arma-movel', 'arma-pente'][i];
@@ -640,9 +644,10 @@ var Armas = (function () {
     c = { mundo: g, info: g ? informar(de, g) : { boca: [0, 0, -0.1], alca: 0.04, esq: [-0.27, 0.0, 0.0], maoE: null, maoD: 'direitaCabo', movel: null } };
     var mao = H[c.info.maoD] || H.direita;
     c.so = L ? L.corpo : null; c.movel = L ? L.movel : null; c.pente = L ? L.pente : null;
-    c.sem = L ? Malhas.fundir([L.corpo, mao]) : mao.clone();
+    var liso = Malhas.maoSolta.semDedos, corpo = L ? liso(L.corpo) : null, pente = L && L.pente && G2 && G2.parado ? liso(L.pente) : null;
+    c.sem = L ? Malhas.fundir([corpo, mao]) : mao.clone();
     if (c.info.tipo === 'arremesso') c.vazia = mao.clone();                          // a mão depois de soltar
-    c.com = L && L.pente && G2 && G2.parado ? Malhas.fundir([L.corpo, mao, L.pente]) : c.sem;
+    c.com = pente ? Malhas.fundir([corpo, mao, pente]) : c.sem; if (corpo) corpo.dispose(); if (pente) pente.dispose();
     c.esquerda = c.info.maoE ? H[c.info.maoE] : c.info.maoD === 'direitaCabo' ? H.esquerdaCabo : null;
     vista.cache[id] = c;
     return c;
@@ -881,6 +886,7 @@ var Armas = (function () {
     if (vista.sombraT <= 0) { vista.sombraT = 0.2; var comodo = typeof Construcoes !== 'undefined' && Construcoes.luzEm ? Construcoes.luzEm(Jogador.pos.x, Jogador.pos.y + 1.4, Jogador.pos.z) : 1; vista.sombraAlvo = comodo < 1 ? comodo : 1 - 0.4 * (typeof Pedacos !== 'undefined' && typeof Pedacos.sombraEm === 'function' ? Pedacos.sombraEm(Jogador.pos.x, Jogador.pos.z) : 0); }
     vista.sombra = misturar(vista.sombra, vista.sombraAlvo || 1, suave(8, dt)); uTom.value = vista.sombra;
     vista.luz = G2.clarao > 0 && vista.tiroT < 0.085 ? (1 - vista.tiroT / 0.085) * 0.11 * G2.clarao : 0;
+    andarMaos(dt);
     if (morto()) { vista.caiu = Math.min(1, (vista.caiu || 0) + dt / 0.25); p[1] -= 0.6 * vista.caiu * vista.caiu; p[3] -= vista.caiu * 0.5; } else vista.caiu = 0;
   }
   var ZERO3 = [0, 0, 0], PUNHO_E = [-0.03, -0.06, 0], PUNHO_D = [0.031, 0.083, 0.014], EIXO_Z = new THREE.Vector3(0, 0, 1), UM = new THREE.Vector3(1, 1, 1), _p1 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _w2 = new THREE.Matrix4();
@@ -914,6 +920,163 @@ var Armas = (function () {
     _q1.setFromUnitVectors(EIXO_Z, _v.normalize()); saida.multiplyMatrices(_m, _w2.compose(_p1, _q1, UM));
   }
 
+  // ── dedos, e o que se come, bebe e usa ───────────────────────────────────────────────────
+  // Durante o gesto a arma desce, as quatro malhas viram mãos e item (15-coisas-na-mao.js) e voltam a ser arma: nenhuma chamada a mais.
+  var dedos = new Float32Array(10), ATRASO = [0.09, 0.05, 0.02, 0, 0.12], ESTENDE = [0, 0.3, 1, 0.55, 1, 0.9, 0, 1, 0], _cam = new Float32Array(6);
+  function todos(de, v) { for (var i = 0; i < 5; i++) dedos[de + i] = v; }
+  /** Para onde cada dedo vai, e a arma que abaixa enquanto as mãos fazem outra coisa. Só em 1ª pessoa. */
+  function andarMaos(dt) {
+    var J = Jogador.cam === 1 ? Jogador.gesto : null, nome = J && J.k > 0 ? J.nome : '', C = vista.C, i, q, w, le = vista.le, p = vista.p, s = vista.entradaT, ja = false;
+    vista.coisa = 0; if (Jogador.gesto && Jogador.gesto.k > 0 && Jogador.gesto.item) Coisas.preparar(Jogador.gesto.item);
+    if (nome && Coisas.CAMINHO[nome] && !(A.troca > 0)) {
+      vista.coisa = J.k; q = suaveS(J.k * 2); p[1] -= 0.36 * q; p[2] += 0.06 * q; p[3] -= 0.55 * q; p[5] -= 0.2 * q; le[1] -= 0.36 * q;
+      if (J.k > 0.5) { dedosDaCoisa(J, nome); ja = true; }
+    } else if ((nome === 'pegar' || nome === 'porta') && G.fase === 0 && A.recarga <= 0) {            // a esquerda vai lá e volta
+      q = suaveS(J.k) * curva1(ESTENDE, J.dura > 0 ? limitar(J.t / J.dura, 0, 1) : 0); w = nome === 'porta';
+      if (!C) { vista.solta = Math.max(vista.solta, q); le[3] = misturar(le[3], w ? 0.25 : -0.25, q); le[4] = misturar(le[4], 0.1, q); le[5] = misturar(le[5], 0, q); }
+      else vista.solta = Math.max(vista.solta, q);
+      le[0] = misturar(le[0], -0.075, q); le[1] = misturar(le[1], w ? -0.075 : -0.15, q); le[2] = misturar(le[2], w ? -0.52 : -0.48, q);
+      vista.pega = w ? 1 : 1 - suaveS((J.t / J.dura - 0.45) / 0.15);
+    } else vista.pega = -1;
+    if (!ja) {
+      var foge = Math.max(0, vista.coice), arruma = vista.mania ? Math.sin(vista.mt * vista.mania.dura * 5) : 0;
+      if (C && !(C.duas) && vista.id === 'maos') {                                                    // mãos nuas: soltas; o soco fecha, o empurrão abre
+        var bate = G.fase > 0, abre = A.empurra > 0; for (i = 0; i < 10; i++) dedos[i] = bate ? -0.03 : abre ? 1.15 : misturar(0.9 + 0.1 * Math.sin(vista.ar * 1.3 + i * 0.8), 0.35, vista.corre || 0);
+      } else if (C || vista.familia === 'arremesso') {                                                   // no cabo: firme no golpe, ajeitando à toa; saca fechando do mínimo ao indicador
+        for (i = 0; i < 5; i++) { q = s < 0.6 ? 1 - suaveS((s - 0.06 - ATRASO[i]) / 0.16) : 0; dedos[i] = Math.max(q * 0.7, G.fase > 0 ? -0.02 : 0.05 + 0.05 * Math.sin(vista.ar * 0.8 + i * 0.7) + (arruma ? 0.16 * Math.max(0, Math.sin(vista.mt * 14 - i * 0.8)) : 0)); }
+        if (T.fase === 2 && T.saiu) todos(0, 0.95);
+        for (i = 0; i < 5; i++) dedos[5 + i] = C && C.duas ? dedos[i] : A.empurra > 0 ? 1.1 : 0.7;
+      } else {
+        var livre = suaveS(A.mira), atira = vista.tiroT < 0.13;
+        dedos[0] = atira ? -0.14 : (A.guarda > 0.5 || livre > 0.5) && A.recarga <= 0 ? 0.14 : 1;       // fora do gatilho até precisar dele
+        for (i = 1; i < 5; i++) { q = s < 0.6 ? 1 - suaveS((s - 0.08 - ATRASO[i]) / 0.16) : 0; dedos[i] = Math.max(q * 0.8, 0.05 + 0.04 * Math.sin(vista.ar * 0.8 + i * 0.9) + foge * 0.16 + (arruma ? 0.2 * Math.max(0, Math.sin(vista.mt * 12 - i * 0.7)) : 0)); }
+        if (A.recarga > 0) dedos[4] = 0.15 + 0.6 * Math.max(0, 1 - Math.abs(vista.rr - 0.12) / 0.09);   // o polegar aperta o retém
+        for (i = 0; i < 5; i++) dedos[5 + i] = vista.forma ? 0 : Math.max(s < 0.6 ? 0.9 * (1 - suaveS((s - 0.2 - ATRASO[i]) / 0.16)) : 0, 0.05 + 0.04 * Math.sin(vista.ar * 0.7 + i * 0.8 + 2) + foge * 0.3 + (vista.solta > 0.4 ? 0.55 : 0));
+      }
+      if (vista.forma) {                                                                             // pinça: aberta de mão vazia, fecha ao chegar na peça
+        q = vista.penteFora && vista.penteAqui || A.recarga > 0 && curva1(RECARGAS[vista.id] && RECARGAS[vista.id].movel, vista.rr) > 0.02 || A.recarga <= 0 ? 0 : 0.7; todos(5, q);
+      }
+      if (vista.puxa > 0.02) todos(0, vista.puxa > 0.6 ? 0 : 0.7);
+      if (vista.pega >= 0) todos(5, vista.pega);
+    }
+    var U = uDedos.value, k = dt > 0 ? suave(vista.tiroT < 0.13 ? 40 : 15, dt) : 1;
+    for (i = 0; i < 10; i++) U[i] = misturar(U[i], dedos[i], k);
+  }
+  /** Fração do gesto já andada; os que não têm fim (água do poço, revirar) dão voltas. */
+  function andamento(g) { return g.dura > 0 ? limitar(g.t / g.dura, 0, 1) : (g.t % 1.6) / 1.6; }
+  function passoDe(P, u) { for (var n = 0, i = 0; i < P.length; i++) if (u >= P[i]) n = i + 1; return n; }
+  /** Quanto a mão direita está do item (0) para a boca (1). */
+  function rumoABoca(nome, C, u) {
+    if (C.vezes) { var q = 0.5 - 0.5 * Math.cos(u * Math.PI * 2 * C.vezes); return q * q * (3 - 2 * q); }
+    return nome === 'engolir' ? suaveS((u - 0.32) / 0.2) : 0;
+  }
+  function dedosDaCoisa(g, nome) {
+    var I = Coisas.item(g.item), C = Coisas.CAMINHO[nome], u = andamento(g), i;
+    if (nome === 'beber-agua') { for (i = 0; i < 10; i++) dedos[i] = 0.9; return; }
+    if (nome === 'vasculhar') { for (i = 0; i < 10; i++) dedos[i] = 0.35 + 0.45 * Math.sin(g.t * 9 + i * 0.5 + (i > 4 ? 2 : 0)); return; }
+    if (nome === 'enfaixar') { todos(5, I && I.passa ? 0.35 : 0); for (i = 0; i < 5; i++) dedos[i] = I && I.passa ? 0.25 : 0.55 + 0.2 * Math.sin(g.t * 3 + i * 0.5); return; }
+    todos(5, !I ? 0.2 : I.palma ? (I.forma === 'prato' ? -0.45 : 0.15) : I.raio ? (I.raio - 0.02 + (I.raio > 0.027 ? 0.006 : 0)) / 0.035 : 0);   // com folga: o dedo não entra na lata
+    if (nome === 'comer') dedos[5] += 0.12 * Math.max(0, Math.sin(g.t * 5));
+    todos(0, nome === 'beber' && u > 0.36 || nome === 'engolir' && u > 0.55 ? 0.7 : 0);
+  }
+  // a pinça da direita com as costas da mão para quem olha: gira em volta do próprio braço
+  var VIRADA_D = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(0.42, -0.5, 0.76).normalize(), 2.6), VIRADA_E = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(-0.42, -0.5, 0.76).normalize(), -2.6);
+  var _l = new THREE.Matrix4(), _r = new THREE.Matrix4(), _a = new THREE.Matrix4(), BOCA = [0.004, -0.17, -0.27], bracoD = null, deitado = null;
+  function mostra(m, geo, matriz) {
+    m.visible = !!geo; if (!geo) return;
+    m.geometry = geo; m.matrix.multiplyMatrices(_m, matriz); m.matrixWorldNeedsUpdate = true; m.material = vista.material; m.onBeforeRender = antes; m.onAfterRender = longe;
+  }
+  /** O antebraço direito inteiro, com a mão, ao longo de +Z a partir do punho: é nele que a faixa enrola. */
+  function fazerBraco() {
+    deitado = new THREE.Matrix4().makeRotationFromQuaternion(_q1.setFromUnitVectors(_v.set(0.05, 1, 0.12).normalize(), EIXO_Z));
+    _w.makeTranslation(-PUNHO_D[0], -PUNHO_D[1], -PUNHO_D[2]); deitado.multiply(_w);
+    var mao = vista.maos.direitaCabo.clone().applyMatrix4(deitado), manga = Malhas.maoSolta.semDedos(vista.maos.manga), T1 = new THREE.Matrix3().setFromMatrix4(deitado), a = mao.attributes, i, v = new THREE.Vector3(), L = [[a.mexe1, vista.maos.direitaCabo.attributes.mexe1], [a.mexe2, vista.maos.direitaCabo.attributes.mexe2], [a.normal2, vista.maos.direitaCabo.attributes.normal2]];
+    for (var q = 0; q < 3; q++) for (i = 0; i < L[q][0].count; i++) { v.fromBufferAttribute(L[q][1], i).applyMatrix3(T1); L[q][0].setXYZ(i, v.x, v.y, v.z); }
+    var nn = vista.maos.direitaCabo.attributes.normal; for (i = 0; i < nn.count; i++) { v.fromBufferAttribute(nn, i); var tam = v.length(); v.applyMatrix3(T1).setLength(tam); a.normal.setXYZ(i, v.x, v.y, v.z); }   // o tamanho da normal diz de que é feito
+    bracoD = Malhas.fundir([mao, manga]); mao.dispose(); manga.dispose();
+  }
+  /** Mãos e item em 1ª pessoa. Usa `_m` (câmera × escala). */
+  function porCoisa() {
+    var g = Jogador.gesto, nome = g.nome, I = Coisas.item(g.item), id = g.item, C = Coisas.CAMINHO[nome], H = vista.maos, u = andamento(g), some = 1 - suaveS((g.k - 0.5) * 2), n = passoDe(C.passo, u), i;
+    var M = vista.malha, L = vista.esquerda, V = vista.movel, X = vista.extra, x = M6.x;
+    rastro.malha.visible = false; M.visible = L.visible = V.visible = X.visible = false;
+    curva(C.e, 6, u, _cam);
+    var bx = x[0] * 0.8 + Math.sin(vista.ar * 1.1) * 0.0025, by = x[1] * 0.8 + Math.sin(vista.ar * 1.6) * 0.003 - some * 0.34;
+    if (nome === 'beber-agua' || nome === 'vasculhar') {
+      var a = g.t * (nome === 'vasculhar' ? 7.4 : 4.2), sobe = nome === 'vasculhar' ? 0 : suaveS(0.5 + 0.5 * Math.sin(a - 0.9));
+      for (i = -1; i <= 1; i += 2) {
+        if (nome === 'vasculhar') _r.makeRotationFromEuler(_e.set(-0.25 + 0.14 * Math.sin(a + i), i * 0.28 + 0.14 * Math.sin(g.t * 3.1), i * 0.15, 'YXZ')).setPosition(i * 0.1 + bx + 0.05 * Math.sin(g.t * 3.1 + 1), -0.17 + by + 0.03 * Math.max(0, Math.sin(a * i)), -0.42 + i * 0.05 * Math.sin(a + 0.8));
+        else _r.makeRotationFromEuler(_e.set(-0.25 + 0.75 * sobe, i * 0.32, i * 0.32, 'YXZ')).setPosition(i * (0.052 - 0.01 * sobe) + bx, -0.29 + 0.15 * sobe + by, -0.38 + 0.13 * sobe);
+        if (nome === 'vasculhar') _r.multiply(i < 0 ? VIRADA_E : VIRADA_D);
+        mostra(i < 0 ? L : M, nome === 'vasculhar' ? i < 0 ? H.esquerdaPega : H.direitaPega : i < 0 ? H.esquerdaPalma : H.direitaPalma, _r);
+      }
+      return;
+    }
+    if (nome === 'enfaixar') {
+      if (!bracoD) fazerBraco();
+      var e = suaveS((u - 0.06) / 0.1), f = limitar((u - 0.12) / 0.7, 0, 1), volta = I && I.passa ? Math.sin(f * 22) : f * Math.PI * 9, N = Coisas.VOLTAS, dado = f * N, fim = suaveS((u - 0.86) / 0.12);
+      // deitado na frente do peito, do cotovelo (embaixo, à direita) à mão (à esquerda)
+      _q1.setFromUnitVectors(EIXO_Z, _v.set(0.86, -0.42, 0.26).normalize()); _a.compose(_p1.set(-0.085 + bx, -0.07 + by - 0.02 * fim, -0.37), _q1, UM); _w.makeRotationZ(0.5 + 0.12 * Math.sin(g.t * 2.2) - 0.5 * fim); _a.multiply(_w);
+      mostra(M, bracoD, _a);
+      var faixa = I ? Coisas.malha(id, 'voltas', 0) : null, cada = faixa ? (faixa.attributes.position.count - (I.tala ? 72 : 0)) / N : 0;
+      if (faixa) { faixa.setDrawRange(0, (I.tala ? 72 : 0) + Math.floor(dado) * cada); if (dado >= 1 || I.tala) mostra(X, faixa, _a); }
+      var zz = 0.05 + Math.min(N, dado) * 0.019, rr = 0.07; _v.set(-Math.sin(volta) * rr, Math.cos(volta) * rr, zz);
+      if (I && I.passa) _v.set(0.012, 0.05, 0.06 + 0.17 * f + 0.028 * volta);
+      _w.makeRotationZ(-0.5); _v.applyMatrix4(_w).applyMatrix4(_a);
+      _v.x -= (1 - e) * 0.1 + fim * 0.12; _v.y -= (1 - e) * 0.12 + fim * 0.16;
+      _l.makeRotationFromEuler(_e.set(-0.15 + 0.35 * Math.sin(volta) * (I && I.passa ? 0.2 : 1), -0.55, 0.15 - 0.3 * Math.cos(volta) * (I && I.passa ? 0 : 1), 'YXZ')).setPosition(_v.x, _v.y, _v.z);
+      _w.multiplyMatrices(_l, VIRADA_E); mostra(L, H.esquerdaPega, _w);
+      if (!I) return;
+      if (I.passa) { _w.makeRotationX(Math.PI / 2); _w.setPosition(0, 0, -0.02); _w.premultiply(deitado); _w.premultiply(_a); mostra(V, Coisas.malha(id, 'pote', 0), _w); }
+      else { _w.makeRotationX(volta); _w.setPosition(0, 0.004, -0.018); _r.makeTranslation(0, 0, 0.018); _w.multiply(_r); _w.premultiply(_l); mostra(V, Coisas.malha(id, 'rolo', 0), _w); }
+      return;
+    }
+    // os que cabem na mão esquerda
+    var tremor = nome === 'comer' ? Math.sin(g.t * 19) * 0.0012 : 0, xL = I && I.raio ? I.raio - 0.02 : 0;
+    _l.makeRotationFromEuler(_e.set(_cam[3] + x[3] * 0.5, _cam[4], _cam[5], 'YXZ')).setPosition(_cam[0] + bx, _cam[1] + by + tremor, _cam[2]);
+    mostra(L, !I ? H.esquerdaPega : I.palma ? H.esquerdaPalma : I.raio ? H.esquerdaCopo : H.esquerdaPega, _l);
+    if (!I) return;
+    if (I.sobe) { _w.makeTranslation(0, I.sobe, 0); _l.multiply(_w); }
+    mostra(V, Coisas.malha(id, I.forma, Math.min(n, 3)), _l);
+    if (nome === 'comer' || nome === 'injetar') return;
+    // a direita: da peça à boca
+    var q = rumoABoca(nome, C, u), larga = 0, col = nome === 'colher', px = xL, py = 0.0465, pz = 0, torce = 0;
+    if (col) { px = xL + (I.palma ? 0.008 : 0); py = (I.forma === 'lata' ? 0.036 : I.forma === 'tigela' ? 0.046 : 0.022) - 0.003 * n; pz = I.palma ? -0.012 : 0; }
+    else if (nome === 'beliscar') py = 0.062 - 0.01 * n;
+    else if (nome === 'engolir') { px = 0.012; pz = 0.004; larga = suaveS((u - 0.6) / 0.25); }
+    else { py = I.forma === 'vidro' ? 0.056 : I.forma === 'coco' ? 0.03 : 0.11; larga = I.forma === 'coco' ? 1 : suaveS((u - C.tampa) / 0.16); torce = Math.sin(limitar((u - C.abre[0]) / (C.abre[1] - C.abre[0]), 0, 1) * Math.PI * 3) * 0.5; py += 0.02 * suaveS((u - C.tampa + 0.02) / 0.05); }
+    if (larga >= 1) return;
+    _v.set(px, py, pz).applyMatrix4(_l); var ax = _v.x, ay = _v.y, az = _v.z;
+    var arco = Math.sin(q * Math.PI);
+    ax = misturar(ax, BOCA[0] + bx, q); ay = misturar(ay, BOCA[1] + by, q) + arco * 0.022; az = misturar(az, BOCA[2], q) - arco * 0.012;
+    if (col) _e.set(-0.1 + 0.2 * q, 0.35 + 0.15 * q, -0.1, 'YXZ'); else _e.set(-0.1 + 0.2 * q, 0.72 - 0.1 * q, -0.1 + torce, 'YXZ');
+    _r.makeRotationFromEuler(_e);
+    if (col) { _v.set(Coisas.COLHER[0], Coisas.COLHER[1], Coisas.COLHER[2]).applyMatrix4(_r); ax -= _v.x; ay -= _v.y; az -= _v.z; }
+    _r.setPosition(ax + larga * 0.12, ay - larga * 0.3, az + larga * 0.03);
+    _w.multiplyMatrices(_r, VIRADA_D); mostra(M, H.direitaPega, _w);
+    if (col) mostra(X, Coisas.malha(id, 'colher', q < 0.5 && Math.sin(u * Math.PI * 2 * C.vezes) < 0 ? 1 : 0), _r);
+    else if (nome === 'beber') { _w.makeRotationX(0.5); _w.setPosition(0, -0.004, -0.004); _w.premultiply(_r); mostra(X, Coisas.malha(id, 'tampinha', 0), _w); }
+    else { var tem = nome === 'engolir' ? n > 0 && u < 0.55 : Math.sin(u * Math.PI * 2 * C.vezes) >= 0 || q > 0.6 && Math.sin(u * Math.PI * 2 * C.vezes) >= -0.2; if (tem) mostra(X, Coisas.malha(id, I.pega, 0), _r); }
+  }
+  /** Em 3ª pessoa: o item na mão esquerda do boneco, inclinado como na 1ª; com colher, ela vai na direita. */
+  function coisaNoBoneco(boneco) {
+    var g = Jogador.gesto, nome = g.nome, id = g.item, I = Coisas.item(id), C = Coisas.CAMINHO[nome], u = andamento(g), n = passoDe(C.passo, u), X = vista.extra, V = vista.movel, B = boneco.matrizes;
+    if (!C || boneco.some.value > 0.55) return;
+    _m.identity(); curva(C.e, 6, u, _cam);
+    _v.set(0, -Malhas.BONECO.mao, 0.012).applyMatrix4(B[6]);
+    _l.makeRotationFromEuler(_e.set(nome === 'enfaixar' ? 0 : _cam[3], Jogador.rumo + Math.PI, 0, 'YXZ')).setPosition(_v.x, _v.y, _v.z);
+    mostra3(V, Coisas.malha(id, I.forma, Math.min(n, 3)), _l);
+    if (vista.malha.visible) return;                      // colher e faixa só entram quando a arma já saiu: no máximo uma malha a mais
+    if (nome === 'enfaixar') {
+      var faixa = Coisas.malha(id, 'voltas', 0), t0 = I.tala ? 72 : 0, dado = Math.floor(limitar((u - 0.12) / 0.7, 0, 1) * Coisas.VOLTAS);
+      faixa.setDrawRange(0, t0 + dado * (faixa.attributes.position.count - t0) / Coisas.VOLTAS);
+      _w.makeRotationX(-Math.PI / 2); _w.setPosition(0, -Malhas.BONECO.mao + 0.02, 0.006); _r.multiplyMatrices(B[7], _w); if (dado > 0 || t0) mostra3(X, faixa, _r);
+    } else if (nome === 'colher') {
+      _v.set(0, -Malhas.BONECO.mao, 0.012).applyMatrix4(B[7]); _r.makeRotationFromEuler(_e.set(0.1, Jogador.rumo + Math.PI, -0.1, 'YXZ')).setPosition(_v.x, _v.y, _v.z); mostra3(X, Coisas.malha(id, 'colher', 0), _r);
+    }
+  }
+  function mostra3(m, geo, matriz) { mostra(m, geo, matriz); m.onBeforeRender = nada; m.onAfterRender = nada; }
+
   /** Chamado pelo Jogador toda vez que a câmera muda, e daqui depois de animar: põe a arma no lugar. */
   function arrumar(cam, boneco, vitrine) {
     if (!garantirMalha() || !vista.info) { if (vista.malha) animar(0); if (!vista.info) return; }
@@ -926,6 +1089,7 @@ var Armas = (function () {
       M.visible = !some; L.visible = !some && !!c.esquerda && (!vista.C || !!vista.C.duas || vista.solta > 0.02); V.visible = !some && (!!c.movel || !!vista.C && L.visible);
       var k = Math.tan(cam.fov * GRAU / 2) / FOV_ARMA * (cam.aspect < 1.25 ? 0.8 : 1);
       _m.makeScale(k, k, 1).premultiply(cam.matrixWorld);
+      if (vista.coisa > 0.5 && !some) { porCoisa(); calcularBoca(); return; }
       _e.set(p[3], p[4], p[5], 'YXZ'); _n.makeRotationFromEuler(_e); _n.setPosition(p[0], p[1], p[2]);
       M.matrix.multiplyMatrices(_m, _n);
       if (L.visible) {
@@ -938,6 +1102,7 @@ var Armas = (function () {
           if (so > 0 && vista.C && !vista.C.duas && vista.C.esquerda === undefined) _p1.y -= (1 - suaveS(vista.solta)) * 0.35;
           _w.compose(_p1, _q1, UM);
         }
+        if (vista.pega >= 0 && !vista.C && vista.solta > 0.45) _w.multiply(VIRADA_E);             // estica a mão de costas para cima
         L.matrix.multiplyMatrices(_m, _w); L.matrixWorldNeedsUpdate = true;
         if (vista.C) { V.geometry = vista.maos.manga; antebraco(-1, _w, V.matrix); V.matrixWorldNeedsUpdate = true; }
       }
@@ -963,6 +1128,7 @@ var Armas = (function () {
       M.geometry = c.mundo || vista.maos.esquerda; M.material = vista.material; M.onBeforeRender = nada; M.onAfterRender = nada;
       M.visible = vista.id !== 'maos' && !!c.mundo && boneco.visivel && !(T.fase === 2 && T.saiu);
       Malhas.armaNaMao(boneco.pose, boneco.matrizes, M.matrix, vista.id);
+      if (Jogador.gesto && Jogador.gesto.k > 0.3 && Coisas.item(Jogador.gesto.item) && Jogador.cam === 3 && !vitrine) coisaNoBoneco(boneco);
     }
     M.matrixWorldNeedsUpdate = true;
     calcularBoca();
@@ -1134,7 +1300,7 @@ var Armas = (function () {
       if (!vista.malha) return;
       [vista.malha, vista.esquerda, vista.movel, vista.extra].forEach(function (m) { Palco.cena.remove(m); });
       for (var k in vista.cache) { var c = vista.cache[k]; if (c.com && c.com !== c.sem) c.com.dispose(); if (c.sem) c.sem.dispose(); if (c.vazia) c.vazia.dispose(); }
-      vista.material.dispose(); vista.material = null;
+      vista.material.dispose(); vista.material = null; if (bracoD) { bracoD.dispose(); bracoD = null; }
       vista.cache = {}; vista.malha = null; vista.esquerda = null; vista.movel = null; vista.extra = null; vista.id = ''; vista.info = null; vista.maos = null;
     },
   });
@@ -1154,6 +1320,15 @@ var Armas = (function () {
       return { massa: [q.x, q.y], movel: vista.mu, abre: vista.mg, coice: vista.coice, penteFora: vista.penteFora, penteVisivel: !!(vista.extra && vista.extra.visible), luneta: vista.luneta, chamadas: n, triangulos: tri, p: Array.prototype.slice.call(vista.p), mao: vista.forma, recarga: vista.rw, bala: A.vazia, classes: document.body.className };
     },
     conferir: function () { vista.quieto = 99; }, zerarVez: function () { G.n = -1; },
+    dedos: function () { return Array.prototype.slice.call(uDedos.value); }, maos: function () { return vista.maos; },
+    /** O que cada uma das quatro malhas mostra agora: nome, geometria, se cabe na tela e o centro no mundo. */
+    malhas: function () {
+      return [vista.malha, vista.esquerda, vista.movel, vista.extra].filter(function (m) { return m && m.visible; }).map(function (m) {
+        var b = new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position), c = b.getCenter(new THREE.Vector3()).applyMatrix4(m.matrix), t = c.clone().project(Palco.camera), g = '';
+        for (var k in vista.maos) if (vista.maos[k] === m.geometry) g = k; if (m.geometry === bracoD) g = 'bracoD'; if (m.geometry === vista.geo.sem || m.geometry === vista.geo.com || m.geometry === vista.geo.so || m.geometry === vista.geo.mundo) g = 'arma';
+        return { nome: m.name, forma: g || Coisas.qual(m.geometry), tela: [t.x, t.y, t.z], centro: [c.x, c.y, c.z], triangulos: Malhas.triangulos(m.geometry) };
+      });
+    },
     golpe: function () { return { qual: G.qual, fase: faseGolpe(), lado: G.lado, rebate: G.rebate, y: vista.p[1] }; },
     /** Em 3ª pessoa: a que distância (m) a palma esquerda está do ponto da arma que ela devia segurar, e quanto a coreografia conduz os braços. */
     pega: function () {
@@ -1180,6 +1355,8 @@ var Armas = (function () {
     /** Balas no pente + reserva; o que se joga, quantas há; -1 em corpo a corpo. */
     balas: function (id) { var D = Dados.arma(id); return D && D.tipo === 'fogo' ? (A.pente[id] || 0) + naReserva(D) : D && D.tipo === 'arremesso' ? Inventario.conta(id) : -1; },
     nome: function (id) { var D = dados(id); return D ? D.nome : ''; },
+    /** Para os dedos do boneco: a arma pede as duas mãos; está no meio de um golpe ou empurrão. */
+    get duasMaos() { return vista.familia === 'longa' || vista.familia === 'duas'; }, get batendo() { return G.fase !== 0; },
     get equipada() { return A.arma === MAOS ? null : A.arma.id; },
     get mirando() { return A.mirando; }, get mira() { return A.mira; }, get fovMira() { return A.arma.fovMira || 45; },
     get deFogo() { return fogo(); }, get deMao() { return !fogo() && !deJogar(); }, get empurrando() { return A.empurra > 0; }, get alcance() { return A.arma.alcance || 1; },

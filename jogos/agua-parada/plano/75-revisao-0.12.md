@@ -57,3 +57,12 @@ As notas são de quem fez. Falta: o carro desmontado continua com a mesma cara, 
 | Animação em 3ª pessoa | 5 | 7,5 | As duas mãos no bastão, no machado e nas armas longas, saque da cintura ou do ombro, recarga com a peça se mexendo, coice menor na escopeta |
 
 As notas são de quem fez. Falta: dedos que se mexem (a mão continua fechada), item na mão ao comer, e medir no aparelho.
+
+## Depois das animações: mãos e item na mão (0.16.0)
+
+| Área | Na 0.15.0 | Na 0.16.0 | O que mudou |
+|---|---|---|---|
+| Mãos em 1ª pessoa | 7 | 8,5 | Dedo por dedo: indicador fora do gatilho até atirar, pinça que abre e fecha na recarga, punho no soco, mão solta sem nada, mão que vai à porta e ao chão |
+| Comer, beber e se curar | 3 | 8 | Os 23 itens têm forma própria e aparecem na mão nas duas câmeras; diminuem a cada mordida, colherada ou gole; a faixa enrola no braço |
+
+As notas são de quem fez. Falta: medir no aparelho. Em 3ª pessoa os dedos abrem e fecham juntos, não um a um.

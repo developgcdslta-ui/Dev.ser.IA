@@ -44,7 +44,7 @@ var Bonecos = (function () {
 
   // ── a placa: uma linha por boneco ────────────────────────────────────────────────────────
   // 3 texels por parte (as linhas a, b, c da matriz) e mais 9: [pé E, pé D, luz, semente] [pele, rasgo]
-  // [camisa, linha d'água] [calça, magreza] [cabelo, lama] [sapato, quanto de cabelo] [manga, barra, calça, gola] [peças, rosto] [boca aberta, –, –, –].
+  // [camisa, linha d'água] [calça, magreza] [cabelo, lama] [sapato, quanto de cabelo] [manga, barra, calça, gola] [peças, rosto] [boca aberta, mão E, mão D, –].
   // Os primeiros da fila são os de perto; a malha de longe começa na linha `linha0`.
   //
   // PELE CONTÍNUA. Cada vértice (`parte` = filho, peso) mistura a matriz do filho com a do pai. A mistura de duas
@@ -68,6 +68,7 @@ var Bonecos = (function () {
       '  }',
       '  int F = int(o.x + 0.5), P = PAI[F]; float w = o.y; gFilho = F; gCorpo = p + ORIGEM[F];',
       '  if (F >= 8) { vec4 e = ler(' + EXTRA + '); float g = (F == 8 ? e.x : e.y) * (1.0 - smoothstep(-0.392, -0.345, p.y)), c = cos(g), s = sin(g), y = p.y + 0.37; p = vec3(p.x, y * c - p.z * s - 0.37, y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c); }',
+      '  if ((F == 6 || F == 7) && peca < 0.5) { vec4 e = ler(38); float x = F == 6 ? p.x : -p.x, g = (F == 6 ? e.y : e.z) * smoothstep(0.014, 0.0, x) * smoothstep(-0.32, -0.332, p.y), c = cos(g), s = sin(g), y = p.y + 0.352; x -= 0.011; float x1 = x * c - y * s + 0.011; p.y = x * s + y * c - 0.352; p.x = F == 6 ? x1 : -x1; }',   // os dedos abrem em volta da segunda junta (radianos)
       '  if (F == 0 && peca < 0.5) { float q = ler(38).x * smoothstep(0.1345, 0.122, p.y) * smoothstep(0.035, 0.07, p.y) * smoothstep(-0.005, 0.05, p.z); p.y -= q * 0.024; p.z -= q * 0.008; }',   // o queixo desce em volta da orelha
       '  vec4 a = ler(F * 3), b = ler(F * 3 + 1), c = ler(F * 3 + 2);',
       '  vec3 X = vec3(a.x, b.x, c.x), Y = vec3(a.y, b.y, c.y), Z = vec3(a.z, b.z, c.z), J = vec3(a.w, b.w, c.w);',
@@ -138,6 +139,7 @@ var Bonecos = (function () {
     var pes = new Float32Array(n * 2), some = opcoes && opcoes.some ? { value: 0 } : null;
     B.some = some; B.modo = null;       // modo = { passo, corrida, giro } da passada (Malhas.pose)
     for (k = 0; k < PARTES; k++) { B.lugares.push(new Float32Array(n * 16)); B.matrizes.push(new THREE.Matrix4()); }
+    B.mao = new Float32Array(n * 2);    // quanto os dedos abrem (radianos): esquerda, direita
     B.boca = new Float32Array(n);       // 0..1: quanto o queixo desce (62 no ataque)
     var ossos = new Float32Array(LARGO * n * 4), textura = numerica(ossos, LARGO, n), malhas = [], pecas = [];
     function numerica(dados, w, h) { var t = new THREE.DataTexture(dados, w, h, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; return t; }
@@ -285,7 +287,7 @@ var Bonecos = (function () {
       ossos[w++] = V.manga; ossos[w++] = V.barra; ossos[w++] = V.calca; ossos[w++] = V.gola;
       if (PL) { ossos[w++] = N[V.nomeCabeca] || 0; ossos[w++] = N[V.nomeTronco] || 0; ossos[w++] = 0; } else { ossos[w++] = V.cabeca; ossos[w++] = V.tronco; ossos[w++] = V.costas; }
       ossos[w++] = V.rosto;
-      ossos[w++] = B.boca[j]; w += 3;
+      ossos[w++] = B.boca[j]; ossos[w++] = B.mao[j * 2]; ossos[w++] = B.mao[j * 2 + 1]; w++;
     }
     /** Liga ou desliga o desenho do lote inteiro. */
     B.mostrar = function (sim) {

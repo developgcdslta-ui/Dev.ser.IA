@@ -335,7 +335,7 @@ var Inventario = (function () {
     get peso() { return I.peso; }, get limite() { return I.limite; }, get espacos() { return espacosUsados(); }, get motivo() { return I.motivo; },
     /** Acima do limite: não corre e anda a 0,7 (o Jogador lê isto em `Sobrevivencia.passo`). */
     get sobrepeso() { return I.peso > I.limite; },
-    get fatorDano() { return I.dano; }, get usando() { return U.id; },
+    get fatorDano() { return I.dano; }, get usando() { return U.id; }, get usandoDura() { return U.dura; },
     /** A mochila caída na morte, ou null: { x, y, z, dia, itens: [[id, n]] }. */
     get caida() { return I.caida; }, esquecerCaida: function () { I.caida = null; },
   };

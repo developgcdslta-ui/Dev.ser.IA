@@ -33,11 +33,11 @@ var Jogador = (function () {
     baque: 0, curva: 0, rumoAntes: RUMO_INICIAL, yawAntes: 0, xAntes: INICIO_X, zAntes: INICIO_Z, velSolta: 0, acel: 0, ofego: 0, arT: 0, manca: 0, fundo: 0, nivel: 0, frio: 0, segura: 0,
   };
   // As mãos fora da arma: vasculhar, usar item, pegar do chão, porta. `k` entra e sai sozinho; `vez` é o que toca uma vez só.
-  var gesto = { nome: '', t: 0, k: 0, alto: 1, dura: 0, vez: '', vezDura: 0, vezAlto: 1, x: 0, z: 0, vira: false };
+  var gesto = { nome: '', t: 0, k: 0, alto: 1, dura: 0, vez: '', vezDura: 0, vezAlto: 1, vezItem: '', item: '', deUso: false, x: 0, z: 0, vira: false };
   var CURTAS = { pistola: 1, revolver: 1, maos: 1 };
   var naChuva = false;   // só o teste liga; no jogo quem diz é Clima.exposto
   var ALTURA_DO_MOVEL = { armario: 2, estante: 2, geladeira: 2, mala: 0, caixote: 0, corpo: 0, saco: 0 };   // os outros ficam na cintura
-  var ENFAIXA = { atadura: 1, 'kit-medico': 1, tala: 1, 'pomada-de-ervas': 1 }, GUARDA_A_ARMA = { vasculhar: 1, enfaixar: 1, 'beber-agua': 1, carregar: 1, cortar: 1 };
+  var GUARDA_A_ARMA = { vasculhar: 1, enfaixar: 1, 'beber-agua': 1, carregar: 1, cortar: 1, colher: 1, beliscar: 1, engolir: 1 }, DE_USAR = { comer: 1, colher: 1, beliscar: 1, beber: 1, engolir: 1, enfaixar: 1, injetar: 1 };   // o que tem coisa na mão: 15-coisas-na-mao.js
   var passada = { passo: 1.6, corrida: 0, giro: 0, manca: 0, agua: 0 };       // o que Malhas.pose precisa saber desta passada
   var armaAgora = {};
   var ajuda = 'leve';
@@ -127,7 +127,7 @@ var Jogador = (function () {
   function guardaDaArma() { return temArmas() && Armas.emGuarda ? 1 : 0; }
 
   function aplicarTransformacao() {
-    if (dono) { dono.corpo(); return; }   // [VEÍCULOS]
+    if (dono) { J.boneco.mao[0] = J.boneco.mao[1] = 0; dono.corpo(); return; }   // [VEÍCULOS] no volante, fechadas
     var tipo = 'parado', fase = J.respiro;
     if (J.morteT > 0) { tipo = 'caindo'; fase = J.morteT / MORTE.queda; }
     else if (!J.noChao && (J.voo > 0.12 || J.vy > 2)) { tipo = 'pulando'; fase = limitar(0.5 - J.vy / PULO * 0.5, 0, 0.999); }
@@ -154,35 +154,43 @@ var Jogador = (function () {
 
   // ── as mãos fora da arma ─────────────────────────────────────────────────────────────────
   /** Gesto que toca uma vez, por `dura` segundos. `alto`: 0 no chão, 1 na cintura (na porta: 1 empurra, 0 puxa). */
-  function gesticular(nome, dura, alto) { gesto.vez = nome; gesto.vezDura = dura; gesto.vezAlto = alto; }
+  function gesticular(nome, dura, alto, item) { gesto.vez = nome; gesto.vezDura = dura; gesto.vezAlto = alto; gesto.vezItem = item || ''; }
   /** Escolhe o gesto pelo que está acontecendo (Saque, Inventario) e faz `k` entrar e sair. Só aparência: não trava nem solta nada. */
   function andarGesto(dt, vivo) {
-    var quer = '', alto = gesto.alto, dura = 0, fazendo = typeof Saque !== 'undefined' ? Saque.fazendo : '', usando = typeof Inventario !== 'undefined' ? Inventario.usando : '';
+    var quer = '', alto = gesto.alto, dura = 0, coisa = '', fazendo = typeof Saque !== 'undefined' ? Saque.fazendo : '', usando = typeof Inventario !== 'undefined' ? Inventario.usando : '';
     if (vivo && typeof Historia !== 'undefined' && Historia.cortando) { quer = 'cortar'; alto = limitar(Historia.corteEm ? Historia.corteEm.y - J.pos.y : 1.2, 0.5, 2); gesto.alto = alto; }
     else if (vivo && carregando()) { quer = 'carregar'; gesto.vez = ''; }   // [CARGA] o cilindro de gás
     else if (vivo && J.noChao && !guardaDaArma() && !(armaAgora.recarregando > 0)) {
       if (fazendo === 'movel') quer = 'vasculhar';
       else if (construindo() && Base.fazendo) { quer = 'vasculhar'; alto = 1; }   // [BASE] mãos na peça
       else if (fazendo === 'poco') { quer = 'beber-agua'; alto = 1; }
-      else if (usando) quer = ENFAIXA[usando] ? 'enfaixar' : 'engolir';
-      else if (gesto.vez) { quer = gesto.vez; dura = gesto.vezDura; alto = gesto.vezAlto; }
+      else if (usando) { coisa = usando; quer = Coisas.gesto(usando, 'curar').nome; dura = Inventario.usandoDura; alto = 1; }
+      else if (gesto.vez) { quer = gesto.vez; dura = gesto.vezDura; alto = gesto.vezAlto; coisa = gesto.vezItem; }
       else if (J.ofego > 0.75 && J.parado > 0.5 && J.abaixo < 0.3) quer = 'arfar';
     } else gesto.vez = '';
-    if (quer === 'engolir' && !dura) dura = 1.1;
     if (quer !== 'vasculhar' && quer !== 'cortar' && gesto.nome !== 'vasculhar' && (quer !== 'pegar') && gesto.nome !== 'porta') gesto.vira = false;
-    if (quer === gesto.nome && quer) {
+    if (quer === gesto.nome && quer && coisa === gesto.item) {
       gesto.t += dt; gesto.dura = dura; if (quer !== 'vasculhar') gesto.alto = alto;
       if (gesto.vez === quer && gesto.t > dura - 0.15) { gesto.vez = ''; }
       gesto.k = Math.min(1, gesto.k + dt / (quer === 'arfar' ? 0.45 : quer === 'vasculhar' || quer === 'porta' || quer === 'pegar' ? 0.2 : 0.3));
-    } else if (gesto.k > 0) { gesto.t += dt; gesto.k = Math.max(0, gesto.k - dt / (vivo && (gesto.nome === 'comer' || gesto.nome === 'beber' || gesto.nome === 'enfaixar' || gesto.nome === 'engolir') && !guardaDaArma() ? 0.28 : 0.18)); if (gesto.vira && quer !== 'vasculhar' && gesto.k < 0.5) gesto.vira = false; }
-    if (gesto.k <= 0 && quer !== gesto.nome) { gesto.nome = quer; gesto.t = 0; gesto.dura = dura; if (quer !== 'vasculhar') gesto.alto = alto; }
+    } else if (gesto.k > 0) { gesto.t += dt; gesto.k = Math.max(0, gesto.k - dt / (vivo && DE_USAR[gesto.nome] && !guardaDaArma() ? 0.28 : 0.18)); if (gesto.vira && quer !== 'vasculhar' && gesto.k < 0.5) gesto.vira = false; }
+    if (gesto.k <= 0 && (quer !== gesto.nome || coisa !== gesto.item)) { gesto.nome = quer; gesto.item = coisa; gesto.deUso = !!usando && coisa === usando; gesto.t = 0; gesto.dura = dura; if (quer !== 'vasculhar') gesto.alto = alto; }
+    abrirMaos(dt);
     // de frente para o que está mexendo
     if (gesto.vira && J.cam === 3 && J.forca < 0.05 && vivo) virarPara(Math.atan2(gesto.x - J.pos.x, gesto.z - J.pos.z), suave(11, dt), 8 * dt);
   }
+  /** Os dedos do boneco, em 3ª pessoa: soltos sem nada na mão, em volta do que segura, abertos para pegar. */
+  function abrirMaos(dt) {
+    var M = J.boneco.mao, g = gesto.k > 0.4 ? gesto.nome : '', I = g ? Coisas.item(gesto.item) : null, a = temArmas(), nua = !a || armaAgora.id === 'maos', bate = a && Armas.batendo, e = a && Armas.duasMaos ? 0.12 : bate && nua ? 0 : 0.8, d = nua && !bate ? 0.8 : 0;
+    if (g === 'pegar' || g === 'porta' || g === 'vasculhar' || g === 'carregar' || g === 'beber-agua') { e = 1.1; if (GUARDA_A_ARMA[g]) d = 1.1; }
+    else if (g === 'cortar') e = 0.8;
+    else if (I) { e = I.palma ? 1.1 : I.raio ? limitar((I.raio - 0.014) * 40, 0.1, 1) : 0.25; if (g === 'enfaixar') d = 0.7; else if (GUARDA_A_ARMA[g]) d = 0.1; }
+    var k = suave(13, dt); M[0] = misturar(M[0], e, k); M[1] = misturar(M[1], d, k);
+  }
   // Comeu ou bebeu com a mochila aberta (o mundo parado): o gesto vem quando ela fecha. O que levou tempo já teve o seu.
   Eventos.ouvir('item-usado', function (id, n, z, tipo) {
-    if (gesto.nome === 'enfaixar' || gesto.nome === 'engolir' || gesto.nome === 'beber-agua') return;
-    if (tipo === 'comer') gesticular('comer', 2.2, 1); else if (tipo === 'beber') gesticular('beber', 1.5, 1); else if (tipo === 'curar') gesticular(ENFAIXA[id] ? 'enfaixar' : 'engolir', ENFAIXA[id] ? 1.6 : 1.1, 1);
+    if (gesto.deUso && gesto.k > 0 || gesto.nome === 'beber-agua' || tipo !== 'comer' && tipo !== 'beber' && tipo !== 'curar') return;
+    var g = Coisas.gesto(id, tipo); gesticular(g.nome, g.dura, 1, id);
   });
 
   // ── a passada ────────────────────────────────────────────────────────────────────────────
@@ -896,6 +904,8 @@ var Jogador = (function () {
     /** Quanto o corpo já se desfez por a câmera estar colada nele (0..1). */
     get sumido() { return J.some; }, get forca() { return J.forca; },
     /** No veículo é sempre 3: quem desenha arma na mão em 1ª pessoa (56-armas) fica quieto. A de lá é `Veiculos.camera`. */
+    /** O que as mãos estão fazendo fora da arma: { nome, k (0..1, entra e sai), t, dura, alto, item }. */
+    get gesto() { return gesto; },
     get cam() { return dono || construindo() ? 3 : J.cam; }, get yaw() { return J.yaw; }, get pitch() { return J.pitch; },
     get vx() { return J.vx; }, get vz() { return J.vz; }, get noChao() { return J.noChao; }, 
     /** Fase da passada em radianos: 0 e π são os instantes em que um pé pousa (o ponto mais baixo do balanço). */
