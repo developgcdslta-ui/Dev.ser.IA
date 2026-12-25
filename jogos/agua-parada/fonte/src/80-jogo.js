@@ -109,6 +109,7 @@ var Jogo = (function () {
   function mostrarHud(v) {
     document.body.classList.toggle('com-toque', !!v);
     Hud.mostrar(v);
+    if (v && typeof EM_PE !== 'undefined' && EM_PE && EM_PE.matches) setTimeout(olharTela, 0);
     if (v) aplicarControles();  // com os botões à mostra dá para medir: o canhoto espelha pela medida
   }
   function atualizarMedidor() {

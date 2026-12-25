@@ -116,7 +116,7 @@ Toda fonte emite `Eventos.emitir('barulho', x, z, raio, origem)`. O raio da tabe
 | Explosão (`granada`, `granada-40`) | 120 | pulso |
 | `garrafa-incendiaria` (quebra e fogo) | 20 | 8 s |
 | `isca-sonora` | 50 | 20 s |
-| Arma com `silenciador-improvisado` | raio ×0,4 | 40 tiros por silenciador |
+| Arma com `silenciador-improvisado` | raio ×0,35 | 3% de chance de entupir a cada tiro |
 | `bicicleta` | 4 | contínuo andando |
 | `moto` parada ligada / andando | 25 / 55 | contínuo |
 | `sedan` parado ligado / andando | 18 / 40 | contínuo |
@@ -150,11 +150,11 @@ Armas são itens e ocupam peso. Dano em pontos de `vida` do Afogado (tabela 4.1)
 |---|---|---|---|---|---|---|---|---|---|---|
 | (mãos) | 5, empurra 1,5 m | 0,40 | 1,2 | 60° | 5 | 5 | sem fim | 0 | sempre | - |
 | `bastao` | 24 | 0,45 | 1,7 | 80° | 6 | 7 | 150 | 1,2 | cap. 1, casas da rodovia | sim (`rec-bastao`) |
-| `pe-de-cabra` | 30 | 0,60 | 1,8 | 60° | 8 | 8 | 400 | 2,0 | cap. 1, comboio | não |
+| `pe-de-cabra` | 30 | 0,60 | 1,8 | 60° | 11 | 8 | 400 | 2,0 | cap. 1, comboio | não |
 | `facao` | 40 | 0,50 | 1,6 | 70° | 7 | 5 | 250 | 0,9 | cap. 2, sítios e Vila | não |
 | `machado` | 65 | 0,90 | 1,9 | 90° | 14 | 10 | 300 | 2,8 | cap. 3, Santa Aurora | não |
 
-- O golpe acerta todos os Afogados dentro do arco e do alcance (no máximo 3).
+- O golpe acerta todos os Afogados dentro do arco e do alcance (no máximo 2; `machado`, 3).
 - **Golpe carregado:** segurar `atirar` por 0,6 s. Dano ×1,8, fôlego ×2, derruba o alvo (estado `caido` por 2,5 s).
 - **Golpe furtivo:** por trás de um Afogado que não está perseguindo. Dano ×3.
 - Mirar na cabeça: dano ×1,5.
@@ -169,9 +169,9 @@ Armas são itens e ocupam peso. Dano em pontos de `vida` do Afogado (tabela 4.1)
 | `submetralhadora` | 20 | 600, auto | 30 | 2,2 | 25 | 2,0° / 5,0° | 1,0° | 65 |
 | `escopeta` | 14 × 8 chumbos | 60, bomba | 5 | 0,6 por cartucho | 14 | 6,0° / 8,0° | 6,0° | 90 |
 | `arma-de-cano` | 12 × 8 chumbos | 25, tiro único | 1 | 2,4 | 9 | 9,0° / 11,0° | 8,0° | 85 |
-| `rifle-de-caca` | 90 | 40, ferrolho | 5 | 3,2 | 120 | 0,3° / 4,0° | 5,0° | 100 |
+| `rifle-de-caca` | 90 | 40, ferrolho | 5 | 3,2 | 120 | 0,3° / 9,0° | 5,0° | 100 |
 | `fuzil` | 38 | 540, auto | 30 | 2,4 | 70 | 0,9° / 4,0° | 1,4° | 95 |
-| `besta` | 70 | 20, tiro único | 1 | 2,6 | 35 | 0,5° / 3,0° | 0° | 6 |
+| `besta` | 70 | 20, tiro único | 1 | 2,6 | 35 | 0,5° / 7,0° | 0° | 6 |
 | `lanca-chamas` | 45/s + fogo 8/s por 4 s | contínuo, 5 cargas/s | 100 cargas | 4,0 | 9 | cone de 12° | 0° | 25 |
 | `lanca-granadas` | 220 no centro, raio 6 m | 20, tiro único | 1 | 3,0 | 60 (em arco) | 1,5° / 4,0° | 6,0° | 40 + 120 |
 
@@ -235,7 +235,7 @@ Segurar `atirar` mostra o arco; soltar arremessa. Explosão e fogo ferem o jogad
 | `corredor` | Mais rápido que o jogador correndo (6,2 contra 5,6). Corre 8 s e para 2 s para tomar ar: é a hora de bater. Cai com um golpe carregado. |
 | `inchado` | Ao cair, solta uma poça de água contaminada: raio de 3 m, 10 s, 6 de dano/s, risco de `infeccao`. `botas-de-borracha` anulam o dano. Matar de longe ou recuar. |
 | `sirene` | Ao ver o jogador, prepara por 1,5 s e grita: barulho de 80 m. Repete a cada 12 s. Não chega perto; fica a 10 m. Um golpe ou tiro durante o preparo cancela o grito. |
-| `blindado` | Colete: dano no tronco ×0,4. Capacete: anula os 2 primeiros tiros na cabeça (`rifle-de-caca` e `besta` furam na hora). Pernas, fogo e explosão passam inteiros. |
+| `blindado` | Colete: dano no tronco ×0,54. Capacete: anula os 2 primeiros tiros na cabeça (`rifle-de-caca` e `besta` furam na hora). Pernas, fogo e explosão passam inteiros. |
 
 Sem sangue: o Afogado caído escurece e afunda no chão em 15 s, deixando uma mancha de água.
 
@@ -275,6 +275,7 @@ A densidade e a mistura de tipos por zona e por período (dia, noite, chuva) sã
 | Zona limpa | Cada Afogado morto baixa em 1 o alvo daquele pedaço de 64 m por 6 min |
 | Interiores | Pontos fixos por prédio (de `20-mapa.md`), sorteados pela semente quando o pedaço é gerado |
 | Descarte | A mais de 130 m; ou a mais de 100 m e fora de vista há 10 s; ou quando o pedaço dele é descartado |
+| Jogador andando | Desde a 0.12.0 surgem à frente de quem se desloca, não atrás: a rua por onde se passou fica vazia |
 | Veículo rápido | Acima de 15 m/s, surgem só à frente, entre 70 e 90 m |
 
 ### 4.4 Noite e chuva
@@ -395,7 +396,7 @@ A densidade e a mistura de tipos por zona e por período (dia, noite, chuva) sã
 | `botijao-pequeno` | Botijão pequeno | 3,0 | 2 | `lanca-chamas` |
 | `despertador` | Despertador de corda | 0,3 | 5 | `isca-sonora` |
 | `filtro-de-carvao` | Filtro de carvão | 0,4 | 5 | `purificador` (20 garrafas por filtro) |
-| `silenciador-improvisado` | Silenciador improvisado | 0,3 | 2 | Encaixa em `pistola`, `submetralhadora` ou `rifle-de-caca`. Barulho ×0,4 por 40 tiros |
+| `silenciador-improvisado` | Silenciador improvisado | 0,3 | 2 | Encaixa em `pistola`, `submetralhadora` ou `rifle-de-caca`. Barulho ×0,35; 3% de chance de entupir a cada tiro |
 | `kit-de-reparo-de-arma` | Kit de reparo de arma | 0,8 | 2 | +50% de durabilidade numa arma. Gasta 1 |
 
 ### 5.7 Ferramenta (12)
@@ -580,30 +581,30 @@ Grade do plano mestre: 2 m na horizontal, 3 m por andar. **Célula** = quadrado 
 ### 9.1 As 24 peças
 | id | O que é | Onde encaixa | Custo | Vida |
 |---|---|---|---|---|
-| `fundacao-de-madeira` | Estrado de 0,5 m que nivela o chão | célula | 4 `madeira`, 8 `prego` | 300 |
+| `fundacao-de-madeira` | Estrado de 0,5 m que nivela o chão | célula | 4 `madeira`, 8 `prego` | 480 |
 | `fundacao-de-concreto` | Base de alvenaria de 0,5 m | célula | 6 `tijolo`, 1 `cimento` | 900 |
-| `piso-de-madeira` | Piso do andar de cima ou laje | célula | 3 `madeira`, 6 `prego` | 200 |
+| `piso-de-madeira` | Piso do andar de cima ou laje | célula | 3 `madeira`, 6 `prego` | 320 |
 | `piso-de-metal` | Piso reforçado | célula | 2 `chapa-de-metal`, 6 `parafuso` | 500 |
-| `parede-de-madeira` | Parede cheia | aresta | 4 `madeira`, 8 `prego` | 250 |
+| `parede-de-madeira` | Parede cheia | aresta | 4 `madeira`, 8 `prego` | 400 |
 | `parede-de-metal` | Parede cheia | aresta | 3 `chapa-de-metal`, 8 `parafuso` | 600 |
 | `parede-de-tijolo` | Parede cheia | aresta | 10 `tijolo`, 1 `cimento` | 900 |
-| `meia-parede-de-madeira` | Mureta de 1,5 m; atira-se por cima | aresta | 2 `madeira`, 4 `prego` | 150 |
-| `janela-de-madeira` | Parede com janela de vidro | aresta | 3 `madeira`, 8 `prego`, 1 `vidro` | 200 |
+| `meia-parede-de-madeira` | Mureta de 1,5 m; atira-se por cima | aresta | 2 `madeira`, 4 `prego` | 240 |
+| `janela-de-madeira` | Parede com janela de vidro | aresta | 3 `madeira`, 8 `prego`, 1 `vidro` | 320 |
 | `janela-de-metal` | Parede com janela gradeada; atira-se por ela | aresta | 3 `chapa-de-metal`, 8 `parafuso`, 1 `arame` | 500 |
-| `vao-de-madeira` | Parede com vão de porta | aresta | 3 `madeira`, 6 `prego` | 220 |
+| `vao-de-madeira` | Parede com vão de porta | aresta | 3 `madeira`, 6 `prego` | 350 |
 | `vao-de-metal` | Parede com vão de porta | aresta | 2 `chapa-de-metal`, 6 `parafuso` | 550 |
-| `porta-de-madeira` | Porta; abre e tranca por dentro | dentro de um vão | 3 `madeira`, 4 `prego`, 1 `sucata` | 180 |
+| `porta-de-madeira` | Porta; abre e tranca por dentro | dentro de um vão | 3 `madeira`, 4 `prego`, 1 `sucata` | 290 |
 | `porta-de-metal` | Porta reforçada | dentro de um vão | 2 `chapa-de-metal`, 2 `sucata`, 4 `parafuso` | 500 |
 | `portao-de-garagem` | Portão de 4 m; passa veículo | 2 arestas seguidas | 4 `chapa-de-metal`, 2 `engrenagem`, 2 `cano` | 600 |
-| `escada-de-madeira` | Sobe um andar (3 m) | 2 células seguidas | 6 `madeira`, 12 `prego` | 200 |
+| `escada-de-madeira` | Sobe um andar (3 m) | 2 células seguidas | 6 `madeira`, 12 `prego` | 320 |
 | `escada-de-mao` | Escada vertical. Afogados não sobem | aresta | 3 `madeira`, 6 `prego` | 100 |
-| `rampa-de-madeira` | Sobe 0,5 m; põe veículo sobre a fundação | célula | 4 `madeira`, 8 `prego` | 250 |
-| `telhado-de-madeira` | Cobertura inclinada; abriga da chuva | célula | 3 `madeira`, 6 `prego` | 180 |
+| `rampa-de-madeira` | Sobe 0,5 m; põe veículo sobre a fundação | célula | 4 `madeira`, 8 `prego` | 400 |
+| `telhado-de-madeira` | Cobertura inclinada; abriga da chuva | célula | 3 `madeira`, 6 `prego` | 290 |
 | `telhado-de-metal` | Cobertura reforçada | célula | 2 `chapa-de-metal`, 6 `parafuso` | 400 |
-| `cerca-de-madeira` | Cerca de 1,5 m | aresta | 2 `madeira`, 4 `prego` | 120 |
+| `cerca-de-madeira` | Cerca de 1,5 m | aresta | 2 `madeira`, 4 `prego` | 190 |
 | `cerca-de-arame` | Alambrado de 2 m; vê-se e atira-se através | aresta | 2 `arame`, 1 `cano` | 200 |
 | `cerca-farpada` | Fere 5/s e deixa 50% mais lento quem encosta | aresta | 2 `arame-farpado`, 1 `cano` | 220 |
-| `barricada` | Tábuas cruzadas; fecha um vão, uma janela ou uma aresta livre | aresta ou vão | 3 `madeira`, 6 `prego` | 350 |
+| `barricada` | Tábuas cruzadas; fecha um vão, uma janela ou uma aresta livre | aresta ou vão | 3 `madeira`, 6 `prego` | 560 |
 
 ### 9.2 As 10 estruturas funcionais
 Ocupam 1 célula (a `cama` e a `bancada-mecanica`, 2). Contam no teto de peças.
@@ -654,6 +655,7 @@ Ocupam 1 célula (a `cama` e a `bancada-mecanica`, 2). Contam no teto de peças.
 | Defesas | `cerca-farpada` e `armadilha-de-espinhos` ferem. `holofote` atrasa. `escada-de-mao` recolhida isola o andar de cima |
 | Acaba quando | Todos caídos; ou a chuva para; ou amanhece. Os que sobram vão embora |
 | Jogador ausente | Nada acontece. A base não é simulada com o jogador longe |
+| Espólio | Desde a 0.12.0, quem aguenta as 3 ondas acha material e munição largados junto ao terreno |
 | Se o jogador morrer | Volta na `cama`, se ela estiver inteira. O ataque termina |
 
 ## 10. Fabricação

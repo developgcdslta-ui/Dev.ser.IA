@@ -232,10 +232,27 @@ var Construcoes = (function () {
   // Porta presa nunca abre nem se oferece. Móvel novo vai sempre para o fim da lista: a ordem é chave de save.
   var CENARIOS = Object.create(null), SEM_CENA = {};
   function arrumar(id, op) { CENARIOS[id] = op; }
-  function moveisEm(p, M) { var c = CENARIOS[p.id]; return c && c.dentro ? c.dentro(M) : M; }
+  function moveisEm(p, M) { var c = CENARIOS[p.id]; if (c && c.dentro) M = c.dentro(M); return p.A.tenda || p.arq === 'paiol' ? M : M.concat(miudos(p, M)); }
+  /** Interruptor, folhinha, relógio... nas paredes cheias que sobraram, sempre as mesmas para o mesmo prédio. Vão no
+      fim da lista e não guardam nada, então não mexem na chave de nenhum recipiente. */
+  var ALTO_DO_MIUDO = [1.25, 0.32, 1.6, 1.95, 1.5, 1.6];
+  function miudos(p, M) {
+    var L = [], P = p.A.plantas, a, r, i, n = 0, teto = p.A.nx * p.A.nz > 30 ? 9 : 6, lar = p.arq === 'casa-terrea' || p.arq === 'sobrado' || p.arq === 'fazenda-casa' || !!p.A.lar;
+    if (!P) return L;
+    for (a = 0; a < P.length && a < 2; a++) { var C = []; for (r = 0; r < P[a].length; r++) for (i = 0; i < P[a][r].length; i++) {
+      if (P[a][r].charAt(i) !== '#' || (r + i) % 2 === 0) continue;
+      var deitada = r % 2 === 0, fim = deitada ? P[a].length - 1 : P[a][r].length - 1, k = deitada ? r : i, s = k === 0 ? 1 : k === fim ? -1 : acaso(p.x + i, p.z + r, 31) < 0.5 ? 1 : -1, q = acaso(p.x + i * 3, p.z + r * 7, 32 + a);
+      var x = i + (deitada ? q - 0.5 : s * 0.105), z = r + (deitada ? s * 0.105 : q - 0.5), v = Math.floor(acaso(p.x + r, p.z + i, 33) * 6) % 6, j, livre = true;
+      if (!lar && v === 5) v = 2; if (!lar && v === 4) v = 0;
+      for (j = 0; j < M.length && livre; j++) if ((M[j][4] || 0) === a && Math.abs(M[j][1] - x) < 0.85 && Math.abs(M[j][2] - z) < 0.85) livre = false;
+      if (livre) C.push([acaso(p.x + i, p.z + r * 5, 34), ['miudo-de-parede', x, z, deitada ? (s > 0 ? 0 : 2) : (s > 0 ? 1 : 3), a, { v: v, y: ALTO_DO_MIUDO[v] }]]);
+    }
+    C.sort(function (u, w) { return u[0] - w[0]; }); for (n = 0; n < C.length && n < teto; n++) L.push(C[n][1]); }
+    return L;
+  }
   // Móvel que se vasculha: [tipo do recipiente, soma na variação para a forma revirada].
   var GUARDA = { armario: ['armario', 1], geladeira: ['geladeira', 2], estante: ['estante', 1], comoda: ['comoda', 1], balcao: ['balcao', 1], caixote: ['caixote', 2], mala: ['mala', 2], 'caixa-cmc': ['caixote', 1] };
-  var SEM_CORPO = { papeis: 1, roupas: 1, quadro: 1, brinquedo: 1, louca: 1, colchao: 1, mala: 1, baldes: 1 };
+  var SEM_CORPO = { papeis: 1, roupas: 1, quadro: 1, 'miudo-de-parede': 1, brinquedo: 1, louca: 1, colchao: 1, mala: 1, baldes: 1 };
   // Categoria de saque de quem não tem a do ponto de interesse (plano/20-mapa.md §6.2).
   var PADRAO = { 'casa-terrea': 'saque-casa', sobrado: 'saque-casa', loja: 'saque-ferramenta', mercadinho: 'saque-mercado', posto: 'saque-posto', oficina: 'saque-oficina', galpao: 'saque-industrial', igreja: 'saque-casa' };
   var DA_COZINHA = { geladeira: 1, fogao: 1 };

@@ -519,6 +519,8 @@ Pasto, capoeira, eucalipto e morros baixos. É o espaço de respiro e o caminho 
 | `fazenda-do-pasto` | Fazenda do Pasto | `(-430, -150)` | `casa-terrea` + `galpao` | 1 | `saque-rural` | 2 | Parada no caminho da serra. Poço |
 | `pesqueiro` | Pesqueiro do rio | `(-160, 50)` | `casa-terrea` | 1 | `saque-rural` | 2 | Mostra o rio de perto antes da ponte. Bicicleta |
 
+**Como ficou (0.12.0).** `campo()` em `cidades.py` enche o caminho: Fazenda do Pasto (-430, -150), com casa e galpão em que se entra, Pesqueiro (-160, 50) com açude e quiosque, Ponte Caída (184, 704) e perto de 25 paradas de beira de estrada (capelinha, cruz, porteira, ponto de ônibus, carro largado). `quintais()` põe terra pisada, horta, varal e galinheiro nas casas da Vila.
+
 ### 4.8 Resumo
 | Zona | Pontos de interesse | Perigo dos pontos | Lotes sorteados |
 |---|---|---|---|

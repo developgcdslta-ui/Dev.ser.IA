@@ -638,6 +638,12 @@ Na tela cheia (828 × 411): abas de 44 px de altura; grade 6 × 5 de 56 px (12 a
 
 **Peças (só na construção).** Ⓨ troca a categoria (estrutura, aberturas, telhado, defesa, funcionais; a lista real é de `30-sistemas.md`). Grade igual à de Itens. Ⓐ escolhe a peça e volta para a obra. Mostra o custo e quantas dá para fazer com o que há na mochila.
 
+### 5.5 Como ficaram o mapa e as dicas (0.12.0)
+- **Mapa** (`95-mapa`): é a terceira aba do Diário, aberta também tocando na bússola. Desenho à mão do vale; só aparece o que já foi visitado, em casas de 64 m guardadas no save. Dois tamanhos, arrasta-se com o dedo ou o direcional. Mostra o jogador, o objetivo, o veículo e a cama. O `binoculo` na mochila revela três vezes mais longe. O minimapa redondo do plano não foi feito: a bússola faz esse papel e a tela fica limpa.
+- **Dicas** (`96-dicas`): 16 cartões, cada um na primeira vez em que a situação acontece (andar, correr, mirar, sede, noite, base...). Nunca dois seguidos, nunca com Afogado em cima, e não voltam numa partida nova.
+- **Placa de lugar:** fazenda, pesqueiro, pontes, celeiro, túnel e portão da Serra mostram o nome na chegada, como as regiões.
+- **Horizonte** (`97-horizonte`): as silhuetas dos marcos aparecem na borda da névoa para dar rumo.
+
 ## 6. Câmera
 
 | | 1ª pessoa (`1`) | 3ª pessoa (`3`) |

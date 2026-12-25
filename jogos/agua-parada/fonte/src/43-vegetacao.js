@@ -347,7 +347,7 @@ var Vegetacao = (function () {
         var y = Mundo.topo(x, z);
         Mundo.normal(x, z, nrm);
         var c = Pedacos.chaoEm(x, z, y, Math.sqrt(nrm.x * nrm.x + nrm.z * nrm.z) / Math.max(0.2, nrm.y));
-        if (c.rocha > 0.6 || Mundo.ocupado(x, z, 0.9) || r1 < Mundo.urbano(x, z) * 0.82) continue;
+        if (c.rocha > 0.6 || Mundo.ocupado(x, z, 0.35 + ((k ? 0.75 : 1.15) + r1 * 0.75) * 0.62) || r1 < Mundo.urbano(x, z) * 0.82) continue;
         var p = (base + n) * 4, tam = (k ? 0.75 : 1.15) + r1 * 0.75, seco = r2 < 0.22;
         arbPos[p] = x; arbPos[p + 1] = y - 0.03 - tam * 0.12; arbPos[p + 2] = z; arbPos[p + 3] = r3 * 6.2832;
         arbDado[p] = tam * 1.25; arbDado[p + 1] = tam * (0.8 + r2 * 0.3); arbDado[p + 2] = 0; arbDado[p + 3] = FOLHA;

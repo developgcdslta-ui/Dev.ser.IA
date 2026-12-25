@@ -22,7 +22,12 @@ window.PulsyGame = {
 Entrada.aoApertar(protegido(Jogo.aoBotao, 'botao'));
 Toque.ligar(); // os botões do jogo aparecem com a partida (veja Jogo.mostrarHud)
 
-document.addEventListener('visibilitychange', protegido(function () { Jogo.pausaDaAba(document.visibilityState === 'hidden'); }, 'visibilidade'));
+// Aparelho em pé: o aviso "vire" (casca.html, #deite) cobre a partida, e o jogo espera pausado por trás dele.
+// Na cabine não: lá a porta "Toque para jogar" tem de continuar à mão, e a tela cheia já deita o aparelho.
+var EM_PE = window.matchMedia ? window.matchMedia('(max-aspect-ratio: 3/4)') : null;
+var olharTela = protegido(function () { Jogo.pausaDaAba(document.visibilityState === 'hidden' || !!(EM_PE && EM_PE.matches && document.body.classList.contains('com-toque'))); }, 'visibilidade');
+document.addEventListener('visibilitychange', olharTela);
+if (EM_PE) { if (EM_PE.addEventListener) EM_PE.addEventListener('change', olharTela); else if (EM_PE.addListener) EM_PE.addListener(olharTela); }
 window.addEventListener('pagehide', protegido(function () { Jogo.gravarAoSair(); }, 'pagehide'));
 
 // Diagnóstico (só leitura) para quem desenvolve: no console do navegador, __aguaParada.info().
