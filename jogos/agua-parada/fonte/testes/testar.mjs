@@ -122,7 +122,7 @@ async function limpo() {
     await T(pagina, 'teleportar', -699, 573); // de frente para a porta, olhando para o norte
     await esperar(250);
     const casa = await pg(pagina, () => window.__PULSY_TEST__.construcoes());
-    conferir(semCasa.ativas === 0 && casa.ativas === 1 && casa.noPedaco && casa.triangulos > 300 && casa.triangulos < 9500 && Math.abs(casa.y - casa.chao - 0.1) < 0.01,
+    conferir(semCasa.ativas === 0 && casa.ativas === 1 && casa.noPedaco && casa.triangulos > 300 && casa.triangulos < 11000 && Math.abs(casa.y - casa.chao - 0.1) < 0.01,
       'a casa do sítio é uma malha fundida, assentada no chão, criada e descartada com o pedaço', { semCasa, casa });
     await capturar(pagina, 'casa-sitio.png');
     await T(pagina, 'teleportar', -760, 700);

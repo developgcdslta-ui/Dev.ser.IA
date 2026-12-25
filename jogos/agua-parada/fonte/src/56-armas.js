@@ -215,7 +215,7 @@ var Armas = (function () {
     vista.k0 = limitar(vista.coice, -0.3, 0.6); vista.tiroT = 0; vista.ladoTiro = sorte() * 2 - 1; vista.rw = Math.min(vista.rw, 0.3); vista.entradaT = 9;
     A.ciclo = 0; A.semCiclo = noPente() <= 0; vista.giraAlvo += Math.PI / 3;
     Jogador.tranco(D.recuo, (sorte() - 0.5) * D.recuo * 0.5, true);
-    if (D.auto && D.deck !== 'flamer') { A.seguidos = A.disparou < 0.25 ? Math.min(14, (A.seguidos || 0) + 1) : 0; if (A.seguidos > 2) Jogador.subir(0.3 * (A.mirando ? 1 : 1.35), (Math.sin(A.seguidos * 0.9) + (sorte() - 0.5)) * 0.22); }   // rajada: a mira sobe e passeia de verdade; é preciso segurar
+    if (D.auto && D.deck !== 'flamer') { A.seguidos = A.disparou < 0.25 ? Math.min(14, (A.seguidos || 0) + 1) : 0; if (A.seguidos > 2) Jogador.erguerMira(0.3 * (A.mirando ? 1 : 1.35), (Math.sin(A.seguidos * 0.9) + (sorte() - 0.5)) * 0.22); }   // rajada: a mira sobe e passeia de verdade; é preciso segurar
     animar(0.016); arrumar(Palco.camera, Jogador.boneco);
     if (D.deck === 'flamer') Efeitos.soltar('fogo', 7, vista.boca.x, vista.boca.y, vista.boca.z, _d.x, _d.y + 0.05, _d.z, 13, 0.12);
     else if (D.barulho > 10) {

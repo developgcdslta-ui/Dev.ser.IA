@@ -61,7 +61,7 @@
   // Porteira de fazenda: 0 fechada, 1 aberta contra a cerca
   reg('porteira', 2, function (o, v, L) {
     var i, s; o.variacao = 0.06; for (s = -1; s <= 1; s += 2) cil(o, s * 2.1, -0.4, 0, 0.13, 0.11, 2.3, L ? 5 : 8, MAD2, 'y', 2); cl(o, -2.5, 2.5, -0.06, 2.5, 2.72, 0.06, MAD, 63); for (s = -1; s <= 1; s += 2) cl(o, s * 2.1 - 0.07, 1.8, -0.07, s * 2.1 + 0.07, 2.5, 0.07, MAD2, 63 - 4);
-    em(o, -1.98, 0, 0, 0, v ? -1.75 : 0.04, 0, function () { for (i = 0; i < 5; i++) cl(o, 0, 0.25 + i * 0.27, -0.03, 3.9, 0.38 + i * 0.27, 0.03, i % 2 ? MAD : 0x857052, 63); for (i = 0; i < 2; i++) cl(o, 0.05 + i * 3.7, 0.2, 0.03, 0.17 + i * 3.7, 1.52, 0.07, MAD2, 63); if (!L) barra(o, 0.1, 0.3, 0.05, 3.8, 1.42, 0.05, 0.1, 0.04, MAD2); });
+    em(o, -1.98, 0, 0, 0, v ? -1.75 : 0.04, 0, function () { for (i = 0; i < 5; i += L ? 2 : 1) cl(o, 0, 0.25 + i * 0.27, -0.03, 3.9, 0.38 + i * 0.27, 0.03, i % 2 ? MAD : 0x857052, L ? 48 : 63); for (i = 0; i < (L ? 0 : 2); i++) cl(o, 0.05 + i * 3.7, 0.2, 0.03, 0.17 + i * 3.7, 1.52, 0.07, MAD2, 63); if (!L) barra(o, 0.1, 0.3, 0.05, 3.8, 1.42, 0.05, 0.1, 0.04, MAD2); });
   }, RURAL, function (v) { var r = [['o', -2.1, 0, 0.16, -0.4, 2.6, 'madeira'], ['o', 2.1, 0, 0.16, -0.4, 2.6, 'madeira']]; r.push(v ? ['c', -2.3, -1.9, 0.1, 1.9, 0, 1.6, 'madeira'] : ['c', 0, 0, 1.95, 0.1, 0, 1.6, 'madeira']); return r; }, 1);
 
   // Quiosque de palha do pesqueiro: seco, redondo, com o balcão em volta e o quadro de preços
@@ -84,7 +84,7 @@
 
   // Horta de três canteiros: couve passada, tomateiro na estaca, terra seca
   reg('horta', 1, function (o, v, L) {
-    var i, k, j; o.variacao = 0.1; for (i = 0; i < 3; i++) { K.perfil(o, [-0.45, -0.05, 0.45, -0.05, 0.3, 0.16, -0.3, 0.16], -1.9, 1.9, 'z', 0x5a4431, 0x4e3b2a, [i * 1.25 - 1.25, 0, 0]); }
+    var i, k, j; o.variacao = 0.1; for (i = 0; i < 3; i++) { k = i * 1.25 - 1.25; K.perfil(o, [k - 0.45, -0.05, k + 0.45, -0.05, k + 0.3, 0.16, k - 0.3, 0.16], -1.9, 1.9, 'z', 0x5a4431, 0x4e3b2a); }
     if (L) return; for (i = 0; i < 3; i++) for (k = 0; k < 6; k++) { var x = i * 1.25 - 1.25 + (acaso(i * 9 + k) - 0.5) * 0.2, z = -1.6 + k * 0.62;
       if (i === 1) { barra(o, x, 0.1, z, x + 0.05, 1.25, z, 0.03, 0.03, MAD); for (j = 0; j < 4; j++) folhaDupla(o, [x, 0.3 + j * 0.22, z, x + 0.2 * (j % 2 ? 1 : -1), 0.36 + j * 0.22, z + 0.12, x + 0.1 * (j % 2 ? 1 : -1), 0.44 + j * 0.22, z - 0.1], 0x6d7038, 0, 0.7, 0.7); }
       else for (j = 0; j < 5; j++) { var a = j * 1.256 + k, c = Math.cos(a), s = Math.sin(a); folhaDupla(o, [x, 0.15, z, x + c * 0.2 - s * 0.08, 0.34, z + s * 0.2 + c * 0.08, x + c * 0.34, 0.26, z + s * 0.34, x + c * 0.2 + s * 0.08, 0.34, z + s * 0.2 - c * 0.08], j % 2 ? 0x5e6e3a : 0x73793f, 0, 1, 0); } }

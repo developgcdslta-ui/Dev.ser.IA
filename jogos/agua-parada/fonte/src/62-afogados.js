@@ -10,7 +10,7 @@ var Afogados = (function () {
   // 0 ermo, 1 rodovia, 2 vila, 3 cidade, 4 distrito industrial, 5 quarentena, 6 serra.
   var DENSIDADE = [5, 5, 8, 12, 7, 10, 6];
   // de noite e na chuva saem mais (a proporção é a da tabela 4.0 do mapa); chuva de noite: a da chuva ×1,2
-  var DENSIDADE_NOITE = [8, 8, 16, 19, 10, 15, 8], DENSIDADE_CHUVA = [9, 9, 23, 25, 12, 17, 8];
+  var DENSIDADE_NOITE = [8, 8, 16, 19, 10, 15, 8], DENSIDADE_CHUVA = [9, 9, 23, 25, 12, 17, 10];
   // tons para o boneco sem roupas por parte (o antigo); com `Malhas.aparencias` cada um tem a sua roupa
   var CORES = [0x9fb89a, 0x8fa88f, 0xaab7a0, 0x86a08c, 0xb3b9a4, 0x98ad9e, 0x7f9a86, 0xa5b094];
   var LIVRE = 0, PARADO = 1, VAGANDO = 2, INVESTIGANDO = 3, PERSEGUINDO = 4, ATACANDO = 5, CAIDO = 6;
@@ -777,7 +777,6 @@ var Afogados = (function () {
   function esquecerPeca(p) { for (var j = 0; j < MAX; j++) if (PECA[j] === p) { PECA[j] = null; GOLPES[j] = 0; PRESO[j] = 0; } }
   function materialDe(p) { var m = MATERIAL[p.id], D; if (!m) { D = Dados.peca(p.id); m = MATERIAL[p.id] = (D && D.material) || 'madeira'; } return m; }
   /** A peça que barra a passagem dali para (ux, uz), na altura do corpo. */
-  function pecaEm(i, x, z, ux, uz, dist) { var p = Base.barrando(x, z, ux, uz, dist, PISO[i]); return p && p.vida > 0 ? p : null; }
   function pecaEm(i, x, z, ux, uz, dist) { var p = Base.barrando(x, z, ux, uz, dist); return p && p.vida > 0 && !(p.y > PISO[i] + 1.9 || p.y < PISO[i] - 2.6) ? p : null; }
 
   /** Perseguindo (ou em marcha na horda): o que fazer com o que está no caminho. */

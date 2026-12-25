@@ -224,7 +224,7 @@ var Jogador = (function () {
     passada.giro = J.giro;
     passada.corrida = misturar(passada.corrida, J.abaixo > 0.5 ? 0 : limitar((J.anda - 3.5) / 1.7, 0, 1), suave(12, dt));
     var ciclo = J.abaixo > 0.5 ? 0.55 + 0.37 * J.anda : Malhas.ciclo(J.anda, passada.corrida);
-    passada.passo = ciclo = ciclo * (J.sentido < 0 ? 0.85 : 1) * (1 - 0.18 * Math.abs(Math.sin(J.giro))) * (1 - 0.2 * J.fundo) * (1 - 0.16 * J.manca);
+    passada.passo = ciclo = ciclo * (J.sentido < 0 ? 0.85 : 1) * (1 - 0.24 * Math.abs(Math.sin(J.giro))) * (1 - 0.2 * J.fundo) * (1 - 0.16 * J.manca);
     J.amplo = misturar(J.amplo, J.noChao ? 1 : 0, suave(12, dt));
     if (!J.noChao) return;
     var d = J.sentido * dist / ciclo, antes = J.fase, p = Malhas.pousos('andando'), i = J.sentido > 0 ? 0 : 2;
@@ -545,7 +545,7 @@ var Jogador = (function () {
     if (ja && J.pronto) { J.coice = misturar(J.coice, J.coiceAlvo, 0.6); J.coiceLado = misturar(J.coiceLado, J.coiceLadoAlvo, 0.6); apontarCamera(false, 0); }
   }
   /** Sobe a mira de vez (graus), sem voltar sozinha: o que a rajada faz com a mão. */
-  function subir(graus, lado) { J.pitch = Math.max((J.cam === 1 ? PITCH1 : PITCH3)[0], J.pitch - graus * GRAU); J.yaw -= lado * GRAU; }
+  function erguerMira(graus, lado) { J.pitch = Math.max((J.cam === 1 ? PITCH1 : PITCH3)[0], J.pitch - graus * GRAU); J.yaw -= lado * GRAU; }
   function andarCoice(dt) {
     J.coiceEspera -= dt;
     if (J.coiceEspera <= 0) { var v = Math.exp(-dt / 0.075); J.coiceAlvo *= v; J.coiceLadoAlvo *= v; if (J.coiceAlvo < 1e-4) J.coiceAlvo = 0; if (Math.abs(J.coiceLadoAlvo) < 1e-4) J.coiceLadoAlvo = 0; }
@@ -887,7 +887,7 @@ var Jogador = (function () {
     posicionar: posicionar, teleportar: teleportar, mira: mira, cameraVitrine: cameraVitrine, definirCamera: definirCamera,
     redesenhar: function () { if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
     olharPara: function (yaw, pitch) { if (dono) return; J.yaw = yaw; J.pitch = limitarPitch(pitch); if (J.cam === 1) J.rumo = J.yaw + Math.PI; if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
-    tranco: tranco, subir: subir, encaixar: encaixar, encarar: encarar, registrarInteracao: registrarInteracao, raioDaCamera: raioDaCamera,
+    tranco: tranco, erguerMira: erguerMira, encaixar: encaixar, encarar: encarar, registrarInteracao: registrarInteracao, raioDaCamera: raioDaCamera,
     /** 'desligado' | 'leve' (padrão) | 'forte' | 'auto' (forte na cabine, leve na tela cheia). */
     ajudaDeMira: function (nome) { ajuda = AJUDAS[nome] || nome === 'auto' ? nome : 'leve'; return ajuda; },
     get boneco() { return J.boneco; }, get sombra() { return J.sombra; },

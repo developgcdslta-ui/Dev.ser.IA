@@ -65,7 +65,7 @@ const agua = await jogo.pg(() => {
   return r;
 });
 conferir(agua.pontos > 100 && agua.sobe === 0 && agua.secos === 0, `o rio do mapa só desce e tem água em todo o curso (${agua.pontos} pontos)`, agua);
-conferir(agua.lagos === 6 && agua.lagosSecos === 0, 'represa e açudes cheios', agua);
+conferir(agua.lagos === 8 && agua.lagosSecos === 0, 'represa e açudes cheios', agua);
 conferir(agua.fundo < 1.2 && agua.raso > 0.25, `dá para atravessar a pé: fundo entre ${agua.raso.toFixed(2)} e ${agua.fundo.toFixed(2)} m`, agua);
 conferir(agua.naPista === 0, 'nenhuma estrada fica debaixo do rio', agua.naPista);
 conferir(agua.seco[0] === null && agua.seco[1] === 0 && agua.poca[1] > 0 && agua.poca[1] < 0.1 && agua.poca[0] >= 0, 'Agua.nivel e Agua.fundo: seco no pasto, dedo d’água na poça do comboio', { seco: agua.seco, poca: agua.poca });

@@ -87,7 +87,7 @@ body.parado #ocupado,body.parado #pegos{visibility:hidden}
 #objetivo::before{content:"";width:7px;height:7px;transform:rotate(45deg);background:var(--placa);flex:none}
 #objetivo span{overflow:hidden;text-overflow:ellipsis}
 #objetivo.visivel{opacity:1}
-#objetivo{padding:calc(3px*var(--k)) calc(12px*var(--k));background:linear-gradient(90deg,transparent,rgba(8,14,12,.5) 14%,rgba(8,14,12,.5) 86%,transparent)}
+#objetivo::after{content:"";position:absolute;z-index:-1;inset:calc(-2px*var(--k)) calc(-14px*var(--k));background:linear-gradient(90deg,transparent,rgba(8,14,12,.5) 14%,rgba(8,14,12,.5) 86%,transparent)}
 #relogio{position:absolute;right:calc(172px*var(--k) + env(safe-area-inset-right));top:calc(12px*var(--k));height:calc(22px*var(--k));display:flex;align-items:center;gap:5px;font-size:calc(14px*var(--k));white-space:pre;font-variant-numeric:tabular-nums}
 #salvo{position:absolute;right:calc(172px*var(--k) + env(safe-area-inset-right));top:calc(36px*var(--k));font:600 max(12px,12px*var(--k))/1.2 var(--letra);color:var(--creme);opacity:0;transition:opacity .35s}#salvo.visivel{opacity:.82}body.parado #salvo{visibility:hidden}
 #relogio .ic{font-size:calc(15px*var(--k));color:var(--placa)}#relogio.perigo .ic{color:var(--perigo)}

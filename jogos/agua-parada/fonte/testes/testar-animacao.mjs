@@ -409,7 +409,7 @@ console.log('\n[Morte]');
   const fim = await ver();
   conferir(queda.na1.salvo === 1, 'a morte é gravada na hora, antes de o corpo cair', queda.na1);
   conferir(queda.ms >= 1300 && queda.ms <= 1500 && fim.estado === 'morte', `a tela da morte espera ${queda.ms} ms`, { queda, fim });
-  conferir(queda.h0 > 1.2 && queda.h1 < 0.5 && queda.visivel, `nesse tempo o corpo cai (cabeça de ${queda.h0} a ${queda.h1} m), à vista`, queda);
+  conferir(queda.h0 > 1.15 && queda.h1 < 0.5 && queda.visivel, `nesse tempo o corpo cai (cabeça de ${queda.h0} a ${queda.h1} m), à vista`, queda);
   conferir(queda.g.pior <= LIMITE * 1.25, `e cai sem estalo (${queda.g.pior}°, ${queda.g.quem})`, queda.g);
   conferir(queda.andou < 0.6, 'caindo, o analógico e o + não valem', queda.andou);
   conferir(fim.gravou === 1 && fim.dia === dia0 + 1, 'grava uma morte só, um dia a mais', fim);

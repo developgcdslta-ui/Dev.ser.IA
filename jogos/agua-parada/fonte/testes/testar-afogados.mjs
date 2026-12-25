@@ -130,7 +130,7 @@ const tipos = await pg(() => {
   R.zerar(); i = R.af.por('corredor', R.X, R.Z - 22, 0, 'perseguindo'); R.t.avancar(1); r.corredor = R.v(i).z - (R.Z - 22);
   R.zerar(); i = R.af.por('sirene', R.X, R.Z - 14, 0, 'perseguindo'); const j = R.af.por('andarilho', R.X + 10, R.Z - 50, Math.PI, 'parado'); R.t.avancar(3); r.chamado = R.v(j).estado; return r;
 });
-conferir(tipos.capacete === 0 && Math.abs(tipos.colete - 20) < 0.01 && tipos.manchas >= 1 && tipos.corredor > 3 && tipos.chamado === 'investigando', 'especiais: capacete e colete do blindado, poça do inchado, corredor rápido, grito da sirene', tipos);
+conferir(tipos.capacete === 0 && Math.abs(tipos.colete - 27) < 0.01 && tipos.manchas >= 1 && tipos.corredor > 3 && tipos.chamado === 'investigando', 'especiais: capacete e colete do blindado, poça do inchado, corredor rápido, grito da sirene', tipos);
 
 // 4b. noite e chuva (30-sistemas.md, §4.4), com um clima de mentira
 const clima = await pg(() => {

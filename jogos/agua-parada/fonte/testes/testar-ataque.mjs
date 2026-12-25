@@ -92,7 +92,7 @@ if (vale('porta')) {
     const fim = K.relogio - t0 + 0.4, so = K.feridos.every((f) => f[0] === 'porta-de-madeira'), golpes = K.feridos.length; const entrou = K.correr(12, () => K.v(i).estado === 'atacando' && K.dentro(K.v(i), ...s));
     return { t, fim, so, golpes, entrou, e: K.v(i) };
   }, [SALA, CX, CZ]);
-  conferir(um.t > 0 && um.fim > 22 && um.fim < 28 && um.so, `um andarilho derruba a porta de madeira em ${um.fim.toFixed(1)} s, com ${um.golpes} golpes`, um);
+  conferir(um.t > 0 && um.fim > 36 && um.fim < 46 && um.so, `um andarilho derruba a porta de madeira em ${um.fim.toFixed(1)} s, com ${um.golpes} golpes`, um);
   conferir(um.entrou > 0, 'com a porta no chão ele entra e ataca o jogador', um);
   const seis = await pg(([s, x, z]) => {
     const r = [];
@@ -102,7 +102,7 @@ if (vale('porta')) {
     }
     return r;
   }, [SALA, CX, CZ]);
-  conferir(seis.every((t) => t > 3.3 && t < 7), `seis juntos: ${seis.map((t) => t.toFixed(1)).join(', ')} s`, seis);
+  conferir(seis.every((t) => t > 5 && t < 9), `seis juntos: ${seis.map((t) => t.toFixed(1)).join(', ')} s`, seis);
   const fotos = await pg(([s, x, z]) => { K.limpar(x, z); K.sala(...s, 'parede-de-tijolo', 'fechada'); for (let k = 0; k < 6; k++) K.af.por('andarilho', x - 1.8 + (k % 3) * 1.8, z + 5.2 + (k > 2 ? 1.1 : 0), Math.PI, 'perseguindo', k); K.correr(2.7); K.t.teleportar(x + 5.5, z + 6); K.t.olharPara(1.05, 0.1, 1); K.af.lista().forEach((e) => K.af.mirar(e.id, x, z)); if (K.real && K.P.base && K.P.base.desenhar) K.P.base.desenhar(); K.t.avancar(0.1); return K.af.lista().map((e) => e.estado); }, [SALA, CX, CZ]);
   await capturar('ataque-porta.png'); if (!fotos.length) console.log(fotos);
   const danos = await pg(([s, x, z]) => { const r = {}; for (const tipo of ['andarilho', 'corredor', 'inchado', 'blindado']) { K.limpar(x, z); K.sala(...s, 'parede-de-tijolo', 'fechada'); K.af.por(tipo, x, z + 4.6, Math.PI, 'perseguindo'); K.correr(6, () => K.feridos.length >= 1); r[tipo] = K.feridos[0] && K.feridos[0][1]; } return r; }, [SALA, CX, CZ]);

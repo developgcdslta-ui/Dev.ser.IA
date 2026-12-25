@@ -66,10 +66,10 @@ if (parte !== 2) {
   conferir(r.every((z) => z > -150), 'picape, moto, bicicleta e sedã não sobem o morro', r);
 
   console.log('\nPor cima');
-  r = await pg(() => { irA(478, -186, 30); const R = { sobe: [-80, 10, 90, 200, 640, 900].map((x) => [x, ...anda(x, -130, -236, 0.4)]), tampa: [474, 477, 480, 483].map((x) => anda(x, -152, -165, 0.4)), norte: [476, 480, 486.5].map((x) => anda(x, -180, -215, 0.4)) }; let pior = 0, onde = null;
+  r = await pg(() => { irA(478, -186, 30); const R = { sobe: [-80, 10, 90, 200, 640, 900].map((x) => { irA(x, -170, 30); return [x, ...anda(x, -150, -236, 0.4)]; }) }; irA(478, -186, 30); Object.assign(R, { tampa: [474, 477, 480, 483].map((x) => anda(x, -152, -165, 0.4)), crista: [476, 480, 485].map((x) => anda(x, -170, -215, 0.4)), norte: [476, 480, 486.5].map((x) => anda(x, -188, -215, 0.4)) }); let pior = 0, onde = null;
     for (let z = -214; z < -150; z += 0.9) for (let x = 466; x < 494; x += 1.1) { if (Math.abs(x - 480) < 7 && z > -178 && z < -167) continue; const m = W.tunel.topo(x, z), d = Math.abs(m - W.colisao.pisoEm(x, z, m + 0.42)); if (d > pior && W.colisao.livre(x, z, 0.1, m)) { pior = d; onde = [x, z]; } } R.pior = pior; R.onde = onde;
     W.cenas.por(480, -186, 0, W.tunel.topo(480, -186)); t.avancar(1); R.eu = W.jogador && t.mundo(480, -186).altura; R.dentro = W.clima.estado().dentro; return R; });
-  conferir(r.sobe.every((q) => q[2] < -235), 'a pé se sobe e se desce do outro lado, em toda a extensão', r.sobe.filter((q) => q[2] >= -235));
+  conferir(r.sobe.every((q) => q[2] > -192 && q[2] < -176) && r.crista.every((q) => q[1] > -192), 'a cerca da crista barra quem tenta contornar o túnel a pé, em toda a extensão', [r.sobe, r.crista]);
   conferir(r.tampa.every((q) => q[1] < -164 && q[3] < 0.2) && r.norte.every((q) => q[1] < -214 && q[3] < 0.2), 'em cima da galeria se anda como no resto do morro', [r.tampa, r.norte]);
   conferir(r.pior < 0.03, `o pé pisa onde a malha desenha (diferença de até ${(r.pior * 100).toFixed(1)} cm)`, r);
   conferir(r.dentro < 0.05, 'e lá em cima não se está coberto');

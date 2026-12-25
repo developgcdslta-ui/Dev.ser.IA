@@ -37,7 +37,8 @@
   Sistemas.registrar({ nome: 'horizonte', ordem: 97, atualizar: function () {
     if (!malha) { if (!Palco.cena || !Estradas.mapa()) return; montar(); }
     var f = Palco.cena.fog; U.raioH.value = f.far * 0.97; U.forcaH.value = 1 - 0.8 * Math.min(1, Clima.chuva || 0);
-    malha.visible = f.far > 55 && !(typeof Tunel !== 'undefined' && Tunel.coberto && Tunel.coberto(Jogador.pos.x, Jogador.pos.y, Jogador.pos.z));
+    malha.visible = f.far > 55 && Palco.info().qualidade !== 'baixa' && // na baixa o desenho a mais não cabe no teto
+      !(typeof Tunel !== 'undefined' && Tunel.coberto && Tunel.coberto(Jogador.pos.x, Jogador.pos.y, Jogador.pos.z));
   } });
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.horizonte = { faces: function () { return malha ? malha.geometry.attributes.position.count / 3 : 0; }, malha: function () { return malha; } };
 })();

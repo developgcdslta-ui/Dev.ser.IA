@@ -237,7 +237,7 @@ var Construcoes = (function () {
       fim da lista e não guardam nada, então não mexem na chave de nenhum recipiente. */
   var ALTO_DO_MIUDO = [1.25, 0.32, 1.6, 1.95, 1.5, 1.6];
   function miudos(p, M) {
-    var L = [], P = p.A.plantas, a, r, i, n = 0, teto = p.A.nx * p.A.nz > 30 ? 9 : 6, lar = p.arq === 'casa-terrea' || p.arq === 'sobrado' || p.arq === 'fazenda-casa' || !!p.A.lar;
+    var L = [], P = p.A.plantas, a, r, i, n = 0, lar = p.arq === 'casa-terrea' || p.arq === 'sobrado' || p.arq === 'fazenda-casa' || !!p.A.lar, teto = lar ? 6 : p.A.nx * p.A.nz > 30 ? 0 : 3; // prédio grande já usa todo o orçamento de dentro
     if (!P) return L;
     for (a = 0; a < P.length && a < 2; a++) { var C = []; for (r = 0; r < P[a].length; r++) for (i = 0; i < P[a][r].length; i++) {
       if (P[a][r].charAt(i) !== '#' || (r + i) % 2 === 0) continue;
