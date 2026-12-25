@@ -588,6 +588,8 @@ var Armas = (function () {
         // o mundo refletido: chão escuro, a faixa clara do horizonte e o céu
         'vec3 ceu = mix(vec3(0.055, 0.047, 0.036), vec3(0.3, 0.36, 0.42), smoothstep(-0.1, 0.3, alto)) + vec3(0.3, 0.3, 0.27) * exp(-alto * alto * 26.0);',
         'outgoingLight += clima[ 1 ].rgb * ceu * aco * (0.2 + 0.75 * borda) * (0.42 + aMax * 1.4);',
+        // de noite, o facho bate no que está na frente e volta: o corpo da arma se lê, sem deixar de ser noite
+        'if (clima[ 2 ].w > 0.0 && clima[ 3 ].w > -1.0) outgoingLight += vec3(1.0, 0.93, 0.76) * clima[ 2 ].w * ((diffuseColor.rgb + 0.012) * (0.2 + 0.26 * max(normal.y, 0.0) + 0.1 * max(-normal.x, 0.0)) + 0.055 * aco * (0.25 + borda) * smoothstep(-0.2, 0.7, alto));',
         '#if NUM_DIR_LIGHTS > 0',
         'float raia = max(dot(refl, directionalLights[0].direction), 0.0);',
         'outgoingLight += clima[ 1 ].rgb * vec3(1.0, 0.84, 0.62) * aco * (pow(raia, 28.0) * 1.5 + pow(raia, 6.0) * 0.16);',

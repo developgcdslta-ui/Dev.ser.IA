@@ -599,10 +599,12 @@ var Jogo = (function () {
         if (typeof Efeitos !== 'undefined' && typeof Efeitos.preparar === 'function') Efeitos.preparar();
         andarBarra(0.95);
       } else if (passo === n + 3) {
+        ensaio(true);
         Palco.compilar(protegido(function () { montarVale(mais); }, 'compilar'));
         return;
       } else {
         Palco.aquecer();          // o que ainda está escondido compila agora, não no primeiro tiro
+        ensaio(false);
         carregado = true; setTimeout(adiantar, 400);
         $('carregando').style.display = 'none';
         if (precisaPorta()) { abrirPorta(); Jogador.cameraVitrine(0); redesenharParado(); } else atravessar();
@@ -612,6 +614,7 @@ var Jogo = (function () {
     depois(function () { montarVale(mais); });
   }
 
+  function ensaio(sim) { try { Leitura.ensaiar(sim); Diario.ensaiar(sim); } catch (e) { if (window.console) console.warn('[ensaio]', e && e.message); } }
   // O resto da carga (Sistemas.deixar) anda uma tarefa por vez com o título, a mochila ou a pausa na tela; jogando, só com o jogador parado.
   var quieto = { x: 0, z: 0, n: 0 };
   function adiantar() {

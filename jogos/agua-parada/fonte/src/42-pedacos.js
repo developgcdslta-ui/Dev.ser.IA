@@ -140,10 +140,16 @@ var Pedacos = (function () {
       sh.uniforms.texSolo = { value: Mundo.texSolo };
       sh.uniforms.texSombra = { value: S.tex }; sh.uniforms.tempo = U.tempo;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 solo;\nvarying vec4 vSolo;\nvarying vec2 vXZ;\nvarying float vAlt;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolo = solo;\nvXZ = position.xz;\nvAlt = position.y;');
+        .replace('#include <common>', '#include <common>\nattribute vec4 solo;\nvarying vec4 vSolo;\nvarying vec2 vXZ;\nvarying float vAlt;\nvarying float vTapado;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTapado = step( 1.5, solo.w );\nvSolo = vec4( solo.xyz, solo.w - 2.0 * vTapado );\nvXZ = position.xz;\nvAlt = position.y;');
       sh.fragmentShader = molhar(sh.fragmentShader, '0.12', '0.5')
-        .replace('#include <common>', '#include <common>\nuniform float tempo;\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nvarying vec4 vSolo;\nvarying vec2 vXZ;\nvarying float vAlt;')
+        .replace('#include <common>', '#include <common>\nuniform float tempo;\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nvarying vec4 vSolo;\nvarying vec2 vXZ;\nvarying float vAlt;\nvarying float vTapado;')
+        // debaixo do piso da cidade ninguém vê a terra: só a profundidade interessa (44-estradas marca os cantos)
+        .replace('void main() {', [
+          'void main() {', ' if ( vTapado > 0.999 ) {',
+          '  gl_FragColor = vec4( pow( ' + v3(LIN.batida) + ' * min( clima[ 1 ].rgb * 0.8, vec3( 1.6 ) ), vec3( 0.4545 ) ), 1.0 );', // na quina do piso, ao longe, escapa um fio de um ponto: cor média e névoa
+          '  if ( dot( vNevoa, vNevoa ) > 150.0 ) {', '#include <fog_fragment>', '  }',
+          '  return;', ' }'].join('\n'))
         .replace('#include <color_fragment>', [
           // duas escalas de detalhe (2,4 m aos pés e 10,7 m, girada) e duas de manchas (97 m e 27 m)
           'vec2 xr = vec2( 0.8 * vXZ.x + 0.6 * vXZ.y, -0.6 * vXZ.x + 0.8 * vXZ.y );',
@@ -182,7 +188,7 @@ var Pedacos = (function () {
         ].join('\n'))
         .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
     };
-    m.customProgramCacheKey = function () { return 'chao-4'; };
+    m.customProgramCacheKey = function () { return 'chao-5'; };
     return m;
   }
 

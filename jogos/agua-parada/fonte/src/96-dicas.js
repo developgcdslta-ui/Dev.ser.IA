@@ -7,10 +7,10 @@ var Dicas = (function () {
       andar: 'Dedo à esquerda anda. Dedo à direita olha em volta', correr: 'Empurre o manche até o fim para correr. O fôlego acaba', usar: 'Quando dá para mexer em algo, o botão aparece à direita', mochila: 'O que você pega vai para a mochila, no alto à direita',
       mapa: 'Toque na bússola para abrir o mapa do vale', agachar: 'Eles enxergam mal e ouvem bem. Agache e passe por trás', costas: 'Pelas costas, sem ser visto, o golpe vale por três', empurrar: 'Cercado? Mirar com arma de mão empurra quem está colado', recarregar: 'Pente vazio. Recarregue atrás de alguma coisa',
       sede: 'Com sede, o fôlego some. Água limpa mata; a do rio adoece', sangue: 'Você está sangrando. O botão claro, no alto, enfaixa', chuva: 'A chuva acorda todos eles. Entre numa casa e feche a porta', noite: 'De noite há mais deles, e mais rápidos. Uma cama leva até de manhã',
-      carro: 'Motor se ouve longe. Desligue antes de descer', obra: 'Este terreno aceita uma base. Com martelo na mochila, toque em Construir', porta: 'Porta fechada segura por um tempo. Escute as batidas',
+      carro: 'Motor se ouve longe. Desligue antes de descer', parado: 'Carro parado rende mais: gasolina do lado, com mangueira, e peças na frente, com chave inglesa', obra: 'Este terreno aceita uma base. Com martelo na mochila, toque em Construir', porta: 'Porta fechada segura por um tempo. Escute as batidas',
     },
   };
-  var ICONE = { andar: 'manche', correr: 'correr', usar: 'usar', mochila: 'mochila', mapa: 'bussola', agachar: 'agachar', costas: 'agachar', empurrar: 'empurrar', recarregar: 'recarregar', sede: 'sede', sangue: 'ferida', chuva: 'chuva', noite: 'lua', carro: 'correr', obra: 'usar', porta: 'usar' };
+  var ICONE = { andar: 'manche', correr: 'correr', usar: 'usar', mochila: 'mochila', mapa: 'bussola', agachar: 'agachar', costas: 'agachar', empurrar: 'empurrar', recarregar: 'recarregar', sede: 'sede', sangue: 'ferida', chuva: 'chuva', noite: 'lua', carro: 'correr', parado: 'usar', obra: 'usar', porta: 'usar' };
   var URGENTE = { empurrar: 1, recarregar: 1, sangue: 1 };
   var S = { vistas: Object.create(null), fila: '', no: '', ate: 0, t: 0, lento: 0, pausa: 3, x0: 0, z0: 0, andou: 0, girou: 0, yaw: 0, el: null, ico: null, txt: null, jogo: 0 };
 
@@ -60,6 +60,7 @@ var Dicas = (function () {
   Eventos.ouvir('pente-vazio', function () { if (ligadas()) pedir('recarregar'); });
   Eventos.ouvir('estado-jogador', function (a, b, c, d) { if (ligadas() && c && d === 'sangramento') pedir('sangue'); });
   Eventos.ouvir('modo', function (a, b, c, d) { if (ligadas() && d === 'veiculo') pedir('carro'); });
+  Eventos.ouvir('vasculhou', function (x, z, n, id) { if (ligadas() && /:(sedan|sucata|picape|van|viatura):/.test(String(id))) pedir('parado'); });
   function zerar() { ler(); S.fila = ''; S.andou = S.girou = S.jogo = 0; S.pausa = 3; S.lento = 0.4; if (S.no) tirar(); S.x0 = Jogador.pos.x; S.z0 = Jogador.pos.z; S.yaw = Jogador.yaw; }
   Sistemas.registrar({ nome: 'dicas', ordem: 96, novaPartida: zerar, carregar: zerar, atualizar: atualizar });
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.dica = { estado: function () { return { no: S.no, fila: S.fila, vistas: Object.keys(S.vistas), andou: S.andou }; }, pedir: pedir, textos: function () { return TEXTOS['pt-BR']; } };

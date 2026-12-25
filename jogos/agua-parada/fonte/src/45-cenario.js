@@ -448,7 +448,7 @@ var Cenario = (function () {
     var co = Math.cos(o.rumo), se = Math.sin(o.rumo);
     if (R) {
       var tz = TRASEIRA[o.id] || 0, tx = DE_LADO[o.id] || 0, zona = Mundo.zona(o.x, o.z), id = (ZONA[zona] || 'z' + zona) + ':' + o.id + ':' + Math.round(o.x) + ',' + Math.round(o.z);
-      var rec = { id: id, tipo: R[0], x: o.x + (tz * se + tx * co) * e, y: y, z: o.z + (tz * co - tx * se) * e, predio: null, zona: zona, categoria: veic ? R[1] : categoriaPerto(o.x, o.z, R[1]), raio: veic ? 0.55 : Math.min(b.max.x - b.min.x, b.max.z - b.min.z) / 2 * e };
+      var rec = { id: id, tipo: R[0], x: o.x + (tz * se + tx * co) * e, y: y, z: o.z + (tz * co - tx * se) * e, predio: null, zona: zona, categoria: veic ? R[1] : categoriaPerto(o.x, o.z, R[1]), carro: veic ? o : null, raio: veic ? 0.55 : Math.min(b.max.x - b.min.x, b.max.z - b.min.z) / 2 * e };
       if (R[3] === undefined) { porMatriz(obra, 0, g, mb, op); recipiente(obra, 0, null, R[2] ? geometria(R[2], Malhas.corpos && Malhas.corpos[o.id] ? o.v : 0) : null, mb, op, rec); } else recipiente(obra, 0, g, geometria(R[2], o.v + R[3]), mb, op, rec);
     } else if (o.id !== 'arvore') porMatriz(obra, 0, g, mb, op);   // árvore: quem desenha é Pedacos (`arvores`)
     if (SEM_CORPO[o.id]) return;

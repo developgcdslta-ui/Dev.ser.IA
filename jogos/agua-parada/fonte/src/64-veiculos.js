@@ -14,7 +14,7 @@ var Veiculos = (function () {
     ['sedan', -736, 702, 0, 'cenario', [], 0xffffff],                                    // o do comboio é cenário: nunca anda
     ['sedan', -470, 626, 0.6, 'quebrado', ['pneu'], 0xb9b196, '', [['pneu', 1], ['chave-inglesa', 1]]],
     ['bicicleta', -154, 58, 0.4, 'ok', [], 0x7d3a2c],
-    ['moto', -262, 228, 1.3, 'seco', [], 0xa8321f, '', [['gasolina', 3]]],
+    ['moto', -262, 228, 1.3, 'seco', [], 0xa8321f, '', [['gasolina', 3], ['mangueira', 1]]],
     ['moto', -440, -158, 2.4, 'quebrado', ['kit-de-reparo-de-veiculo'], 0x2f5a3c],
     ['sedan', 149, 176, 1.3, 'seco', [], 0x3e5b73, 'chave-do-sedan', [['chave-do-sedan', 1], ['gasolina', 4]]],
     ['sedan', 557, 123.6, 1.5, 'quebrado', ['bateria'], 0xc9cac4],
@@ -26,14 +26,14 @@ var Veiculos = (function () {
   var BOMBAS = [[-560, 684, 20], [544, -18, 40], [499, 716, 80], [760, -360, 40], [-694, 526, 5]];   // x, z, litros
   var CORES_TANQUE = 0.3;
   var T = {
-    'pt-BR': { entrar: 'Entrar', montar: 'Montar', levantar: 'Levantar', malas: 'Porta-malas', cacamba: 'Caçamba', abastecer: 'Abastecer', consertar: 'Consertar', pneu: 'Trocar pneu', bateria: 'Pôr bateria', bombear: 'Bombear', parar: 'Parar', defeito: 'Ver defeito',
-      semComb: 'Sem combustível. Leve um galão a uma bomba de posto.', morto: 'O motor morreu. Precisa de conserto.', semChave: 'Trancado. A chave deve estar por perto.', faltaPneu: 'Falta um pneu. Precisa de pneu e chave inglesa.', faltaBateria: 'Sem bateria. Precisa de uma bateria.', faltaKit: 'Motor aberto. Precisa de kit de reparo e chave inglesa.',
+    'pt-BR': { entrar: 'Entrar', montar: 'Montar', levantar: 'Levantar', malas: 'Porta-malas', cacamba: 'Caçamba', abastecer: 'Abastecer', consertar: 'Consertar', pneu: 'Trocar pneu', bateria: 'Pôr bateria', bombear: 'Bombear', parar: 'Parar', defeito: 'Ver defeito', bagageiro: 'Bagageiro', sifao: 'Tirar gasolina', desmonte: 'Desmontar carro', tanqueSeco: 'Tanque vazio', noChao: 'O que não coube ficou no chão',
+      semComb: 'Sem gasolina. Encha na bomba de um posto, ou tire de um carro parado com uma mangueira.', morto: 'O motor morreu. Precisa de conserto.', semChave: 'Trancado. A chave deve estar por perto.', faltaPneu: 'Falta um pneu. Precisa de pneu e chave inglesa.', faltaBateria: 'Sem bateria. Precisa de uma bateria.', faltaKit: 'Motor aberto. Precisa de kit de reparo e chave inglesa.',
       furou: 'O pneu furou', semLugar: 'Não dá para sair aqui', bombaVazia: 'A bomba está seca', nadaEncher: 'Nada para encher por aqui', reserva: 'Combustível na reserva', malasVazio: 'Nada aqui', secou: 'O tanque secou', afogou: 'A água apagou o motor', cancelado: 'Interrompido', pular: 'Pular', sair: 'Sair', cheio: 'Tanque cheio', kmh: 'km/h', comb: 'Comb.', dano: 'Estado', forte: 'Forte', maos: 'Freio' },
-    en: { entrar: 'Get in', montar: 'Ride', levantar: 'Pick up', malas: 'Trunk', cacamba: 'Bed', abastecer: 'Refuel', consertar: 'Repair', pneu: 'Change tire', bateria: 'Fit battery', bombear: 'Pump', parar: 'Stop', defeito: 'Inspect',
-      semComb: 'Out of fuel. Put gasoline in the tank.', morto: 'The engine is dead. It needs repair.', semChave: 'Locked. The key must be nearby.', faltaPneu: 'Missing a tire. Needs a tire and a wrench.', faltaBateria: 'No battery. Needs a battery.', faltaKit: 'Engine open. Needs a repair kit and a wrench.',
+    en: { entrar: 'Get in', montar: 'Ride', levantar: 'Pick up', malas: 'Trunk', cacamba: 'Bed', abastecer: 'Refuel', consertar: 'Repair', pneu: 'Change tire', bateria: 'Fit battery', bombear: 'Pump', parar: 'Stop', defeito: 'Inspect', bagageiro: 'Rack', sifao: 'Siphon gasoline', desmonte: 'Strip car', tanqueSeco: 'The tank is empty', noChao: 'What did not fit is on the ground',
+      semComb: 'Out of fuel. Use a station pump, or siphon a parked car with a hose.', morto: 'The engine is dead. It needs repair.', semChave: 'Locked. The key must be nearby.', faltaPneu: 'Missing a tire. Needs a tire and a wrench.', faltaBateria: 'No battery. Needs a battery.', faltaKit: 'Engine open. Needs a repair kit and a wrench.',
       furou: 'Flat tire', semLugar: 'No room to get out', bombaVazia: 'The pump is dry', nadaEncher: 'Nothing to fill here', reserva: 'Low fuel', malasVazio: 'Nothing here', secou: 'The tank ran dry', afogou: 'Water killed the engine', cancelado: 'Interrupted', pular: 'Jump', sair: 'Get out', cheio: 'Tank full', kmh: 'km/h', comb: 'Fuel', dano: 'State', forte: 'Hard', maos: 'Brake' },
-    es: { entrar: 'Entrar', montar: 'Montar', levantar: 'Levantar', malas: 'Maletero', cacamba: 'Caja', abastecer: 'Repostar', consertar: 'Reparar', pneu: 'Cambiar rueda', bateria: 'Poner batería', bombear: 'Bombear', parar: 'Parar', defeito: 'Ver avería',
-      semComb: 'Sin combustible. Pon gasolina en el tanque.', morto: 'El motor murió. Necesita reparación.', semChave: 'Cerrado. La llave debe estar cerca.', faltaPneu: 'Falta una rueda. Necesita rueda y llave inglesa.', faltaBateria: 'Sin batería. Necesita una batería.', faltaKit: 'Motor abierto. Necesita kit de reparación y llave inglesa.',
+    es: { entrar: 'Entrar', montar: 'Montar', levantar: 'Levantar', malas: 'Maletero', cacamba: 'Caja', abastecer: 'Repostar', consertar: 'Reparar', pneu: 'Cambiar rueda', bateria: 'Poner batería', bombear: 'Bombear', parar: 'Parar', defeito: 'Ver avería', bagageiro: 'Portaequipajes', sifao: 'Sacar gasolina', desmonte: 'Desmontar coche', tanqueSeco: 'Tanque vacío', noChao: 'Lo que no cupo quedó en el suelo',
+      semComb: 'Sin gasolina. Llena en un surtidor, o saca de un coche parado con una manguera.', morto: 'El motor murió. Necesita reparación.', semChave: 'Cerrado. La llave debe estar cerca.', faltaPneu: 'Falta una rueda. Necesita rueda y llave inglesa.', faltaBateria: 'Sin batería. Necesita una batería.', faltaKit: 'Motor abierto. Necesita kit de reparación y llave inglesa.',
       furou: 'Rueda pinchada', semLugar: 'No hay sitio para salir', bombaVazia: 'El surtidor está seco', nadaEncher: 'Nada que llenar aquí', reserva: 'Combustible en reserva', malasVazio: 'Nada aquí', secou: 'El tanque se secó', afogou: 'El agua apagó el motor', cancelado: 'Interrumpido', pular: 'Saltar', sair: 'Salir', cheio: 'Tanque lleno', kmh: 'km/h', comb: 'Comb.', dano: 'Estado', forte: 'Fuerte', maos: 'Freno' },
   };
   function t(k) { return (T[IDIOMA] || T['pt-BR'])[k]; }
@@ -690,9 +690,16 @@ var Veiculos = (function () {
   function servico(V) {
     for (var i = 0; i < V.falta.length; i++) if (pecaPronta(V.falta[i])) return 'peca';
     if (V.furado && pecaPronta('pneu')) return 'furo';
-    if (V.D.tanque && V.comb < V.D.tanque - 1 && conta('gasolina') > 0) return 'abastecer';
+    if (V.D.tanque && V.comb < V.D.tanque - 1 && gasolina(V) > 0) return 'abastecer';
     if (V.vida < V.D.vida * 0.86 && pecaPronta('kit-de-reparo-de-veiculo')) return 'consertar';
     return '';
+  }
+  /** Gasolina que há por perto: na mochila e no porta-malas dele. */
+  function gasolina(V) { var n = conta('gasolina'); if (V.itens) V.itens.forEach(function (e) { if (e[0] === 'gasolina') n += e[1]; }); return n; }
+  function gastarLitro(V) {
+    if (Inventario.remover('gasolina', 1)) return true;
+    for (var i = 0; V.itens && i < V.itens.length; i++) if (V.itens[i][0] === 'gasolina' && V.itens[i][1] > 0) { if (--V.itens[i][1] <= 0) V.itens.splice(i, 1); return true; }
+    return false;
   }
   function rotuloDo(V, q) { if (q === 'peca') { for (var i = 0; i < V.falta.length; i++) if (pecaPronta(V.falta[i])) return t(V.falta[i] === 'pneu' ? 'pneu' : V.falta[i] === 'bateria' ? 'bateria' : 'consertar'); } return t(q === 'furo' ? 'pneu' : q); }
   function oQueHa(x, y, z, fx, fz) {
@@ -707,13 +714,15 @@ var Veiculos = (function () {
       if (d > 1.5) continue;
       if (d > 0.1) { var ox = -(ex * c + ez * s) / d, oz = -(-ex * s + ez * c) / d; if (ox * fx + oz * fz < -0.1) continue; }     // de costas para ele, não
       if (d >= melhor) continue;
-      var q = servico(V), tras = lz < g.malas + 0.35 && V.carro, frente = lz > g.capo - 0.95;
+      var q = servico(V), tras = lz < g.malas + (V.carro ? 0.35 : 0.3), frente = lz > g.capo - 0.95, tanque = V.carro && lx < 0 && lz < -0.2;     // a boca do tanque fica atrás, do lado esquerdo
       melhor = d; O.v = V; O.dist = 0.4 + d * 0.5;
-      if (tras) { O.que = 'malas'; O.rotulo = t(V.id === 'picape' ? 'cacamba' : 'malas'); }
-      else if (q && (frente || !pronto(V))) { O.que = q; O.rotulo = rotuloDo(V, q); }
+      if (tras) { O.que = 'malas'; O.rotulo = t(nomeDasMalas(V)); }
+      else if (tanque && !q && V.comb >= 1 && conta('mangueira') > 0) { O.que = 'sifao'; O.rotulo = t('sifao'); O.carro = null; }
+      else if (q && (frente || (tanque && q === 'abastecer') || !pronto(V))) { O.que = q; O.rotulo = rotuloDo(V, q); }
       else if (frente && V.carro && V.falta.length) { O.que = 'defeito'; O.rotulo = t('defeito'); }
       else { O.que = 'entrar'; O.rotulo = t(V.carro ? 'entrar' : V.tombado ? 'levantar' : 'montar'); }
     }
+    if (!O.rotulo) daRua(x, y, z, fx, fz);
     for (i = 0; i < BOMBAS.length && !O.rotulo; i++) {
       var bx = x - BOMBAS[i][0], bz = z - BOMBAS[i][1], bd = Math.sqrt(bx * bx + bz * bz); if (bd > (i === 4 ? 2.6 : 4.2)) continue;
       if (i < 4 && (typeof Construcoes === 'undefined' || !Colisao.pisoEm || !temBomba(i))) continue;
@@ -721,6 +730,24 @@ var Veiculos = (function () {
     }
     return O.rotulo ? O : null;
   }
+  // Os carros que ficaram na rua: do lado, atrás da porta, está o tanque (mangueira); na frente, o motor (chave inglesa).
+  // O porta-malas deles é do Saque. Cada um só rende uma vez, e o que já foi tirado fica no save junto com os móveis.
+  var MEDIDA = { sedan: [0.88, 2.15], sucata: [0.88, 2.15], viatura: [0.88, 2.15], picape: [0.95, 2.45], van: [0.97, 2.65], ambulancia: [0.97, 2.65], caminhao: [1.15, 3.75], onibus: [1.22, 5.2] }, tirado = Object.create(null); // tirado: litros que já saíram de cada tanque começado
+  function litrosDo(r) { if ((r.carro.id === 'sucata' && r.carro.v) || Saque.vasculhado(r.id + ':t')) return 0; var k = Saque.resumo(r.id); return Math.max(0, Math.floor(Sorte.de(Mundo.semente, k | 0, 83)() * 7) - (tirado[k] || 0)); }
+  function daRua(x, y, z, fx, fz) {
+    var sifao = conta('mangueira') > 0, chaveI = conta('chave-inglesa') > 0, L = (sifao || chaveI) && typeof Cenario !== 'undefined' ? Cenario.recipientes : [], O = oferta, melhor = 1.2, i;
+    for (i = 0; i < L.length; i++) {
+      var r = L[i], o = r.carro, M = o && MEDIDA[o.id]; if (!M || Math.abs(r.y - y) > 1.6) continue;
+      var dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz > 49) continue;
+      var s = Math.sin(o.rumo), c = Math.cos(o.rumo), lx = (dx * c - dz * s) / o.escala, lz = (dx * s + dz * c) / o.escala, ex = lx - limitar(lx, -M[0], M[0]), ez = lz - limitar(lz, -M[1], M[1]), d = Math.sqrt(ex * ex + ez * ez);
+      if (d >= melhor) continue;
+      if (d > 0.1 && (-(ex * c + ez * s) * fx - (-ex * s + ez * c) * fz) / d < 0.2) continue;                // é preciso olhar para ele
+      var q = lz > M[1] - 1 ? 'desmonte' : ex && lz < 0.1 && lz > 0.7 - M[1] ? 'sifao' : '';
+      if (!q || !(q === 'sifao' ? sifao : chaveI) || Saque.vasculhado(r.id + (q === 'sifao' ? ':t' : ':m'))) continue;
+      melhor = d; O.que = q; O.v = null; O.carro = r; O.rotulo = t(q); O.dist = 0.7 + d * 0.5;
+    }
+  }
+  function nomeDasMalas(V) { return V.id === 'picape' ? 'cacamba' : V.carro ? 'malas' : 'bagageiro'; }
   // A bomba existe se há alguma coisa sólida no lugar dela (o prédio daquele posto já foi construído).
   function temBomba(i) { return !Colisao.livre(BOMBAS[i][0], BOMBAS[i][1], 3.4); }
   function usar() {
@@ -733,17 +760,21 @@ var Veiculos = (function () {
   }
   function abrirMalas(V) {
     if (!V.aberto && conta(V.chave) < 1) { aviso(t('semChave'), 3); som('macaneta', 0.9, V.x, V.z); return; }
-    if (!V.itens) V.itens = typeof Saque !== 'undefined' && Saque.conteudo ? Saque.conteudo({ id: 'veiculo-' + V.i, tipo: 'porta-malas', x: V.x, y: V.y, z: V.z, predio: null, categoria: 'saque-veiculo' }) : [];
+    if (!V.itens) V.itens = V.carro && typeof Saque !== 'undefined' && Saque.conteudo ? Saque.conteudo({ id: 'veiculo-' + V.i, tipo: 'porta-malas', x: V.x, y: V.y, z: V.z, predio: null, categoria: 'saque-veiculo' }) : [];
     V.mexido = true; som('porta-carro', 0.8, V.x, V.z); Eventos.emitir('barulho', V.x, V.z, 5, 'porta');
-    if (!V.itens.length) { aviso(t('malasVazio'), 2); return; }
-    Jogo.abrirMochila({ tipo: 'porta-malas', itens: V.itens, fim: function () {} });
+    // guarda e tira, como o baú da base; pesa no save do veículo e anda com ele
+    Jogo.abrirMochila({ bau: { titulo: t(nomeDasMalas(V)), carga: V.D.carga, itens: V.itens, mudou: function () { for (var i = V.itens.length - 1; i >= 0; i--) if (!(V.itens[i][1] > 0)) V.itens.splice(i, 1); }, fim: function () { som('porta-carro', 0.7, V.x, V.z); } } });
   }
   // Serviço leva tempo: um anel fecha; andar, apanhar ou tocar de novo interrompe.
   function comecarObra(q, V, bomba) {
-    var O = obra; O.que = q; O.v = V; O.t = 0; O.feito = 0; O.barulho = 0; O.bomba = bomba; O.x = Jogador.pos.x; O.z = Jogador.pos.z;
+    var O = obra; O.que = q; O.v = V; O.t = 0; O.feito = 0; O.barulho = 0; O.bomba = bomba; O.x = Jogador.pos.x; O.z = Jogador.pos.z; O.carro = q === 'sifao' || q === 'desmonte' ? oferta.carro : null;
+    if (q === 'sifao') {
+      O.dura = 2 * (V ? Math.min(20, Math.floor(V.comb)) : litrosDo(O.carro));
+      if (!O.dura) { Saque.marcar(O.carro.id + ':t'); O.que = ''; aviso(t('tanqueSeco'), 2.5); return; }
+    } else if (q === 'desmonte') O.dura = 10; else
     if (q === 'peca') { for (var i = 0; i < V.falta.length; i++) if (pecaPronta(V.falta[i])) O.peca = V.falta[i]; O.dura = O.peca === 'pneu' ? 8 : O.peca === 'bateria' ? 4 : 6; }
     else if (q === 'furo') O.dura = 8; else if (q === 'consertar') O.dura = 6;
-    else if (q === 'abastecer') O.dura = Math.min(conta('gasolina'), Math.floor(V.D.tanque - V.comb));
+    else if (q === 'abastecer') O.dura = Math.min(gasolina(V), Math.floor(V.D.tanque - V.comb));
     else if (q === 'bomba') {
       if (litros[bomba] < 1) { O.que = ''; aviso(t('bombaVazia'), 2.5); return; }
       O.v = perto(BOMBAS[bomba][0], BOMBAS[bomba][1], 8.5); if (O.v && O.v.comb > O.v.D.tanque - 1) O.v = null;
@@ -754,19 +785,34 @@ var Veiculos = (function () {
   function perto(x, z, r) { var m = null, d2 = r * r; frota.forEach(function (V) { if (!V.posto || V.cenario || !V.D.tanque) return; var d = (V.x - x) * (V.x - x) + (V.z - z) * (V.z - z); if (d < d2) { d2 = d; m = V; } }); return m; }
   function pararObra(avisa) { if (!obra.que) return; obra.que = ''; if (typeof Hud !== 'undefined' && Hud.progresso) Hud.progresso(-1); if (avisa) som('cancelar', 0.7); }
   function andarObra(dt) {
-    var O = obra, V = O.v, p = Jogador.pos, dx = p.x - O.x, dz = p.z - O.z, item = O.que === 'abastecer' || O.que === 'bomba' ? 'gasolina' : O.que === 'consertar' ? 'kit-de-reparo-de-veiculo' : O.que === 'furo' ? 'pneu' : O.peca;
+    var O = obra, V = O.v, p = Jogador.pos, dx = p.x - O.x, dz = p.z - O.z, item = O.que === 'desmonte' ? 'chave-inglesa' : O.que === 'abastecer' || O.que === 'bomba' || O.que === 'sifao' ? 'gasolina' : O.que === 'consertar' ? 'kit-de-reparo-de-veiculo' : O.que === 'furo' ? 'pneu' : O.peca;
     if (C.v || dx * dx + dz * dz > 0.12 || (typeof Sobrevivencia !== 'undefined' && Sobrevivencia.morto)) { pararObra(true); return; }
     O.t += dt; O.barulho -= dt;
-    if (O.barulho <= 0) { O.barulho = 0.9; var liquido = item === 'gasolina'; som(liquido ? 'despejar' : 'ferramenta', 0.9, p.x, p.z); Eventos.emitir('barulho', p.x, p.z, O.que === 'bomba' ? 10 : liquido ? 4 : 12, 'conserto'); }
-    if (typeof Hud !== 'undefined' && Hud.progresso) Hud.progresso(Math.min(1, O.t / O.dura), O.que === 'bomba' ? t('bombear') : V ? rotuloDo(V, O.que === 'peca' || O.que === 'furo' ? O.que : O.que) || t('consertar') : '', item);
-    if (O.que === 'abastecer') { while (O.feito < Math.floor(O.t + 1e-6) && O.feito < O.dura) { O.feito++; if (!Inventario.remover('gasolina', 1)) { O.t = O.dura; break; } V.comb = Math.min(V.D.tanque, V.comb + 1); V.mexido = true; } }
+    if (O.barulho <= 0) { O.barulho = 0.9; var liquido = item === 'gasolina'; som(liquido ? 'despejar' : 'ferramenta', 0.9, p.x, p.z); Eventos.emitir('barulho', p.x, p.z, O.que === 'bomba' ? 10 : O.que === 'desmonte' ? 20 : liquido ? 4 : 12, 'conserto'); }
+    if (typeof Hud !== 'undefined' && Hud.progresso) Hud.progresso(Math.min(1, O.t / O.dura), O.que === 'bomba' || O.carro || O.que === 'sifao' ? t(O.que === 'bomba' ? 'bombear' : O.que) : V ? rotuloDo(V, O.que === 'peca' || O.que === 'furo' ? O.que : O.que) || t('consertar') : '', item);
+    if (O.que === 'abastecer') { while (O.feito < Math.floor(O.t + 1e-6) && O.feito < O.dura) { O.feito++; if (!gastarLitro(V)) { O.t = O.dura; break; } V.comb = Math.min(V.D.tanque, V.comb + 1); V.mexido = true; } }
     else if (O.que === 'bomba') { while (O.feito < Math.floor(O.t / 2 + 1e-6) && O.feito < O.dura / 2) { O.feito++; if (V) { V.comb = Math.min(V.D.tanque, V.comb + 1); V.mexido = true; } else if (!Inventario.adicionar('gasolina', 1, 'bomba')) { if (typeof Saque !== 'undefined' && Saque.avisarFalta) Saque.avisarFalta(Inventario.motivo); O.t = O.dura; break; } litros[O.bomba] = Math.max(0, litros[O.bomba] - 1); } }
+    else if (O.que === 'sifao') { // um litro a cada 2 s; o que ficou no tanque continua lá
+      while (O.feito < Math.floor(O.t / 2 + 1e-6) && O.feito < O.dura / 2) {
+        if (!Inventario.adicionar('gasolina', 1, 'sifao')) { if (Saque.avisarFalta) Saque.avisarFalta(Inventario.motivo); O.t = O.dura; break; }
+        O.feito++; if (V) { V.comb = Math.max(0, V.comb - 1); V.mexido = true; } else { var kt = Saque.resumo(O.carro.id); tirado[kt] = (tirado[kt] || 0) + 1; if (!litrosDo(O.carro)) { delete tirado[kt]; Saque.marcar(O.carro.id + ':t'); } }
+      }
+    }
     if (O.t < O.dura) return;
+    if (O.que === 'desmonte') desmontar(O.carro);
     if (O.que === 'peca') { if (Inventario.remover(O.peca, 1)) { V.falta.splice(V.falta.indexOf(O.peca), 1); V.mexido = true; if (O.peca === 'kit-de-reparo-de-veiculo') V.vida = Math.min(V.D.vida, V.vida + 40); } }
     else if (O.que === 'furo') { if (Inventario.remover('pneu', 1)) { V.furado = false; V.mexido = true; } }
     else if (O.que === 'consertar') { if (Inventario.remover('kit-de-reparo-de-veiculo', 1)) { V.vida = Math.min(V.D.vida, V.vida + 40); V.mexido = true; } }
     if (V) quadro(V, 1);
     pararObra(false); som('confirmar', 0.8);
+  }
+  // Sucata sempre; pneu e bateria, às vezes: são eles que põem um veículo quebrado para andar.
+  function desmontar(r) {
+    var s = Sorte.de(Mundo.semente, Saque.resumo(r.id) | 0, 84), L = [['sucata', 2 + Math.floor(s() * 3)], ['parafuso', 2 + Math.floor(s() * 5)]], p = Jogador.pos, caiu = false;
+    if (!(r.carro.id === 'sucata' && r.carro.v)) { if (s() < 0.2) L.push(['pneu', 1]); if (s() < 0.16) L.push(['bateria', 1]); if (s() < 0.3) L.push(['fio-eletrico', 1]); }
+    Saque.marcar(r.id + ':m');
+    L.forEach(function (e) { var q = Inventario.adicionar(e[0], e[1], 'desmonte'); if (q < e[1]) { caiu = true; Saque.soltar(p.x + 0.4, p.z + 0.4, e[0], e[1] - q, 0); } });
+    if (caiu) aviso(t('noChao'), 3);
   }
   Eventos.ouvir('dano-jogador', function (q, x, z, tipo) { if (obra.que && tipo !== 'fome' && tipo !== 'sede') { pararObra(true); aviso(t('cancelado'), 1.4); } });
 
@@ -842,6 +888,7 @@ var Veiculos = (function () {
 
   // ── sistema ──────────────────────────────────────────────────────────────────────────────
   function zerar() {
+    tirado = Object.create(null);
     var i; if (C.v) { dono.largar(); }
     pararObra(false);
     for (i = 0; i < frota.length; i++) if (frota[i].caixa) Colisao.remover(frota[i].caixa);
@@ -881,6 +928,7 @@ var Veiculos = (function () {
     }
     if (L.length) d.v = L; d.b = litros.map(function (v) { return arred(v, 10); });
     if (C.v && C.fase !== 'cai') d.d = [C.v.i, C.cam];
+    var T1 = Object.keys(tirado).slice(-30).map(function (k) { return [+k, tirado[k]]; }); if (T1.length) d.t = T1;
     return d;
   }
   function n(v, p, a, b) { return Number.isFinite(v) ? limitar(v, a, b) : p; }
@@ -893,9 +941,10 @@ var Veiculos = (function () {
       if (!Number.isFinite(e[1]) || !Number.isFinite(e[3])) return;
       V.x = V.ax = n(e[1], V.x, -1010, 1010); V.y = V.ay = n(e[2], 0, -200, 500); V.z = V.az = n(e[3], V.z, -1010, 1010); V.rumo = V.ar = n(e[4], V.rumo, -10, 10); V.comb = n(e[5], V.comb, 0, V.D.tanque); V.vida = n(e[6], V.vida, 0, V.D.vida);
       var f = n(e[7], 4, 0, 255) | 0; V.furado = !!(f & 1); V.tombado = !!(f & 2); V.aberto = !!(f & 4); V.falta = FIXOS[V.i][5].filter(function (p, k) { return f & (8 << k); }); V.mexido = true;
-      if (Array.isArray(e[8])) V.itens = e[8].filter(function (q) { return Array.isArray(q) && typeof q[0] === 'string' && Number.isFinite(q[1]) && q[1] > 0; }).slice(0, 30);
+      if (Array.isArray(e[8])) V.itens = e[8].filter(function (q) { return Array.isArray(q) && typeof q[0] === 'string' && Number.isFinite(q[1]) && q[1] > 0; }).slice(0, 60);
     });
     if (Array.isArray(d.b)) for (var i = 0; i < BOMBAS.length; i++) litros[i] = n(d.b[i], litros[i], 0, 200);
+    if (Array.isArray(d.t)) d.t.slice(0, 30).forEach(function (e) { if (Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])) tirado[e[0] >>> 0] = n(e[1], 0, 0, 6); });
     if (Array.isArray(d.d) && frota[d.d[0]] && frota[d.d[0]].mexido) sentarJa(frota[d.d[0]], d.d[1]);
   }
   /** Volta ao banco sem animação (save feito dirigindo). */
@@ -931,6 +980,8 @@ var Veiculos = (function () {
     /** Câmera solta [x, y, z, alvoX, alvoY, alvoZ] e desenha: só para fotografar. */
     foto: function (a, corpo) { var c = Palco.camera; if (!corpo) Jogador.boneco.mostrar(false); c.position.set(a[0], a[1], a[2]); c.up.set(0, 1, 0); alvo.set(a[3], a[4], a[5]); c.lookAt(alvo); c.fov = a[6] || 45; c.updateProjectionMatrix(); Palco.desenhar(); },
     olhar: function (yaw, pitch) { C.yaw = yaw; C.pitch = pitch; C.solto = -1e9; }, litros: function () { return litros.slice(); }, obra: function () { return obra.que; },
+    /** Os carros parados que há por perto: onde estão, quanto têm no tanque e o que já se tirou deles. */
+    parados: function () { return Cenario.recipientes.filter(function (r) { return r.carro && MEDIDA[r.carro.id]; }).map(function (r) { var o = r.carro; return { id: r.id, de: o.id, v: o.v, x: o.x, y: o.y, z: o.z, rumo: o.rumo, escala: o.escala, meia: MEDIDA[o.id], litros: litrosDo(r), t: Saque.vasculhado(r.id + ':t'), m: Saque.vasculhado(r.id + ':m') }; }); }, malas: function (i) { return frota[i].itens ? JSON.parse(JSON.stringify(frota[i].itens)) : null; },
     /** Alturas do veículo e do corpo, para conferir mão no volante e pé no pedal. */
     corpo: function () { var m = new THREE.Matrix4(), v = new THREE.Vector3(), r = {}, L = Jogador.boneco.lugares, B = Malhas.BONECO, inv = new THREE.Matrix4(); VeiculoVisual.matriz(0, inv); inv.invert(); [['maoE', 6, B.mao], ['maoD', 7, B.mao], ['peE', 8, 0.37], ['peD', 9, 0.37]].forEach(function (q) { m.fromArray(L[q[1]]); v.set(0, -q[2], 0).applyMatrix4(m).applyMatrix4(inv); r[q[0]] = [v.x, v.y, v.z]; }); r.alvo = JSON.parse(JSON.stringify(VeiculoVisual.alvo)); return r; },
   };

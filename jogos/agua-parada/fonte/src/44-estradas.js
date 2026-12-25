@@ -1005,13 +1005,51 @@ var Estradas = (function () {
     if (typeof Pedacos.receberSombra === 'function') Pedacos.receberSombra(E.material); // árvore e casa fazem sombra na pista
     pisosNoMaterial(E.material);
   }
-  function aoGerar(cx, cz) {
+  /**
+   * Marca, na malha de chão do pedaço, os cantos que ficam debaixo de piso opaco (solo.w + 2): célula com os três cantos marcados
+   * não gasta a conta da terra. Na praça da matriz era metade da tela pintada duas vezes. Confere de meio em meio metro.
+   */
+  var TP = 128, tapado = new Uint8Array(TP * TP);
+  function taparChao(cx, cz, d, grupo) {
+    var g = null, i, j, k, n = 0, L = Pedacos.TAM, q = TP / L, x0 = cx * L, z0 = cz * L, lim = d.cortes[2];
+    for (i = 0; i < grupo.children.length; i++) if (grupo.children[i].name === 'chao') g = grupo.children[i].geometry;
+    if (!g) return;
+    tapado.fill(0);
+    for (i = 0; i < lim; i += 3) {
+      var a = d.i[i], b = d.i[i + 1], c = d.i[i + 2], pa = d.a[a * 4]; if (pa < 1 || pa > 6 || d.c[a * 4 + 3] < 254 || d.c[b * 4 + 3] < 254 || d.c[c * 4 + 3] < 254) continue;
+      var ax = (d.p[a * 3] - x0) * q - 0.5, az = (d.p[a * 3 + 2] - z0) * q - 0.5, bx = (d.p[b * 3] - x0) * q - 0.5, bz = (d.p[b * 3 + 2] - z0) * q - 0.5, ex = (d.p[c * 3] - x0) * q - 0.5, ez = (d.p[c * 3 + 2] - z0) * q - 0.5, D = (bx - ax) * (ez - az) - (bz - az) * (ex - ax);
+      if (Math.abs(D) < 1e-6) continue;
+      var j1 = Math.min(TP - 1, Math.floor(Math.max(az, bz, ez))), i0 = Math.max(0, Math.ceil(Math.min(ax, bx, ex))), i1 = Math.min(TP - 1, Math.floor(Math.max(ax, bx, ex)));
+      for (j = Math.max(0, Math.ceil(Math.min(az, bz, ez))); j <= j1; j++) for (k = i0; k <= i1; k++) {
+        var u = ((k - ax) * (ez - az) - (j - az) * (ex - ax)) / D, v = ((bx - ax) * (j - az) - (bz - az) * (k - ax)) / D;
+        if (u >= -1e-4 && v >= -1e-4 && u + v <= 1.0001 && !tapado[j * TP + k]) { tapado[j * TP + k] = 1; n++; }
+      }
+    }
+    if (n < 200) return;
+    var ix = g.index.array, P = g.attributes.position.array, S = g.attributes.solo, nv = P.length / 3, bom = new Uint8Array(ix.length / 3), voto = new Uint8Array(nv), t;
+    for (t = 0; t < bom.length; t++) { // a célula inteira está tapada? (triângulos retos de 4 m, alinhados com a grade)
+      a = ix[t * 3]; b = ix[t * 3 + 1]; c = ix[t * 3 + 2];
+      ax = (P[a * 3] - x0) * q - 0.5; az = (P[a * 3 + 2] - z0) * q - 0.5; bx = (P[b * 3] - x0) * q - 0.5; bz = (P[b * 3 + 2] - z0) * q - 0.5; ex = (P[c * 3] - x0) * q - 0.5; ez = (P[c * 3 + 2] - z0) * q - 0.5;
+      D = (bx - ax) * (ez - az) - (bz - az) * (ex - ax); if (Math.abs(D) < 1e-6) continue;
+      var ok = 1, fz = Math.min(TP - 1, Math.floor(Math.max(az, bz, ez))), kx = Math.min(TP - 1, Math.floor(Math.max(ax, bx, ex)));
+      for (j = Math.max(0, Math.ceil(Math.min(az, bz, ez))); j <= fz && ok; j++) for (k = Math.max(0, Math.ceil(Math.min(ax, bx, ex))); k <= kx; k++) {
+        u = ((k - ax) * (ez - az) - (j - az) * (ex - ax)) / D; v = ((bx - ax) * (j - az) - (bz - az) * (k - ax)) / D;
+        if (u >= -0.07 && v >= -0.07 && u + v <= 1.07 && !tapado[j * TP + k]) { ok = 0; break; }
+      }
+      bom[t] = ok; if (ok) { voto[a]++; voto[b]++; voto[c]++; }
+    }
+    // célula à vista não pode ter os três cantos marcados: solta o que menos ajuda
+    for (t = 0; t < bom.length; t++) { a = ix[t * 3]; b = ix[t * 3 + 1]; c = ix[t * 3 + 2]; if (!bom[t] && voto[a] && voto[b] && voto[c]) voto[voto[a] <= voto[b] && voto[a] <= voto[c] ? a : voto[b] <= voto[c] ? b : c] = 0; }
+    for (i = 0; i < nv; i++) if (voto[i]) S.array[i * 4 + 3] += 2;
+  }
+  function aoGerar(cx, cz, grupo) {
     if (!E.pronto) preparar();
     var l = E.fatias.get(chave(cx, cz)) || NENHUMA, sombras = typeof Cenario !== 'undefined' ? Cenario.sombras(cx, cz) : NENHUMA;
     if (!l.length && !sombras.length) return;
     if (!E.material) pintar();
     var d = malhaDoPedaco(l, sombras);
     if (!d.i.length) return;
+    if (grupo) taparChao(cx, cz, d, grupo);
     alojar({ cx: cx, cz: cz, dados: d, de: 0, n: 0, vista: false, esfera: new THREE.Box3().setFromArray(d.p).getBoundingSphere(new THREE.Sphere()) });
   }
   function aoDescartar(cx, cz) {

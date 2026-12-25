@@ -384,6 +384,8 @@ var Saque = (function () {
     /** Quantos recipientes já foram abertos nesta partida. */
     get abertos() { return S.contaAbertos; }, get fazendo() { return B.que; },
     vasculhado: function (id) { return !!S.abertos[chave(id)]; },
+    /** Guarda no save que isto já foi feito aqui (o tanque e o motor dos carros parados: 64-veiculos.js). */
+    marcar: function (id) { S.abertos[chave(id)] = 1; }, resumo: resumo,
     /** Há móveis para vasculhar no mundo de agora? (os objetivos do começo pulam o passo se não houver) */
     haRecipientes: function () { return lista().length > 0; },
   };

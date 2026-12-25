@@ -544,7 +544,7 @@ var Leitura = (function () {
   // ── abrir e fechar ───────────────────────────────────────────────────────────────────────
   /** { n, papel, titulo, lugar, texto, assina, fim() }. Quem chama já parou o jogo. */
   function abrir(d) {
-    var t0 = agora();
+    var t0 = agora(), mudo = d.ensaio;
     if (L.aberta) fechar();
     montar(); Papelada.letras(); Papeis.preparar();
     d = { n: Number.isFinite(d.n) ? d.n : 0, papel: FORMA[d.papel] ? d.papel : 'caderno', titulo: d.titulo || '', lugar: d.lugar || '', texto: String(d.texto || ''), assina: d.assina || '', fim: d.fim || null };
@@ -557,7 +557,7 @@ var Leitura = (function () {
     e.papel.className = 'l-papel t-' + d.papel; e.corpo.innerHTML = MONTAR[d.papel](d, Sorte.de(d.n, 5, 75), L.mao);
     el.className = 'camada'; ajustar();
     el.className = 'camada entra';
-    Papelada.som(d.papel === 'parede' ? 'menu' : 'papel-abre');
+    if (!mudo) Papelada.som(d.papel === 'parede' ? 'menu' : 'papel-abre');
     L.ms = agora() - t0;
   }
   function fechar() {
@@ -587,13 +587,23 @@ var Leitura = (function () {
     if (a !== 'papel' && a === q) fechar();
   }
 
+  // Ensaio: a primeira folha da partida custava meio segundo no aparelho (medido no S10+): letra, sombra e degradê que a placa
+  // nunca tinha feito. Uma folha e um diário de mentira se desenham na carga, quase invisíveis, e o susto acontece ali.
+  function ensaiar(sim) {
+    if (sim) {
+      abrir({ n: 8, papel: 'caderno', titulo: 'a', lugar: 'a', texto: 'Água, pão e sombra. Volto logo.\nEspera por mim na estrada.', assina: 'Lia', ensaio: true });
+      L.aberta = false;
+    } else if (!L.aberta) { L.d = null; e.corpo.innerHTML = ''; e.fundo.width = e.fundo.height = 1; el.className = 'camada oculta'; }
+    el.style.cssText = sim ? 'opacity:.012;pointer-events:none;z-index:99' : '';
+  }
+
   Sistemas.registrar({ nome: 'leitura', ordem: 75, aquece: function () { return [montar, Papelada.letras, Papeis.preparar]; } });
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.leitura = {
     abrir: function (d) { Leitura.abrir(d); }, fechar: function () { Leitura.fechar(); }, botao: function (b, v) { return Leitura.botao(b, v); },
     estado: function () { return { aberta: L.aberta, n: L.d ? L.d.n : 0, papel: L.d ? L.d.papel : '', f: L.f, ms: L.ms, letras: Papelada.prontas }; },
   };
-  return { abrir: abrir, fechar: fechar, botao: botao, get aberta() { return L.aberta; } };
+  return { ensaiar: ensaiar, abrir: abrir, fechar: fechar, botao: botao, get aberta() { return L.aberta; } };
 })();
 
 // ── o diário: o caderno de quem joga, aberto em duas páginas ─────────────────────────────────
@@ -761,7 +771,7 @@ var Diario = (function () {
     el.style.setProperty('--falha', Papeis.falha); el.className = 'camada';
     mostrarAba(); medir(); preencher(); if (D.aba === 2) pintarMapa(); pintarFoco();
     el.className = 'camada entra';
-    Papelada.som('papel-abre');
+    if (!D.d.ensaio) Papelada.som('papel-abre');
     D.ms = agora() - t0;
   }
   function fechar() {
@@ -816,11 +826,19 @@ var Diario = (function () {
     if (q === 'fechar') fechar(); else if (q === 'aba') trocarAba(k); else ler(k);
   }
 
+  function ensaiar(sim) { // o mesmo ensaio, para o diário (ver Leitura)
+    if (sim) {
+      abrir({ capitulo: 1, titulo: 'a', objetivos: [{ txt: 'Achar água', feito: false, atual: true }], bilhetes: [{ n: 1, papel: 'caderno', titulo: 'a', lugar: 'a', txt: 'Água', texto: 'Água' }], radios: [], ensaio: true });
+      D.aberto = false;
+    } else if (!D.aberto) { D.d = null; D.lista = [[], [], []]; el.className = 'camada oculta'; e.grade.innerHTML = e.falas.innerHTML = ''; e.fundo.width = e.fundo.height = 1; }
+    el.style.opacity = sim ? '.012' : ''; el.style.pointerEvents = sim ? 'none' : ''; el.style.zIndex = sim ? '99' : '';
+  }
+
   Sistemas.registrar({ nome: 'diario', ordem: 75, iniciar: montar });
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.diario = {
     abrir: function (d) { Diario.abrir(d); }, fechar: function () { Diario.fechar(); }, botao: function (b, v) { return Diario.botao(b, v); },
     estado: function () { return { aberto: D.aberto, aba: D.aba, foco: D.foco, achados: [D.lista[0].length, D.lista[1].length], rola: e.rolas ? [e.rolas[0].scrollTop, e.rolas[1].scrollTop] : [0, 0], ms: D.ms }; },
   };
-  return { abrir: abrir, fechar: fechar, botao: botao, get aberto() { return D.aberto; } };
+  return { ensaiar: ensaiar, abrir: abrir, fechar: fechar, botao: botao, get aberto() { return D.aberto; } };
 })();

@@ -38,7 +38,7 @@ button{font:inherit;color:inherit;margin:0}
 @keyframes subir-b{0%{box-shadow:0 0 0 0 rgba(240,233,212,.9);filter:brightness(1.7)}100%{box-shadow:0 0 0 7px rgba(240,233,212,0);filter:none}}
 .barra .ic{font-size:calc(16px*var(--k));filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
 .barra .trilho{position:relative;width:calc(92px*var(--k));height:calc(9px*var(--k));background:rgba(6,12,10,.55);border:1px solid rgba(240,233,212,.45);border-radius:2px;overflow:hidden}
-.barra .trilho i{position:absolute;inset:0;transform-origin:0 50%;background:var(--c)}
+.barra .trilho i{position:absolute;inset:0;transform-origin:0 50%;background:var(--c);will-change:transform}
 .barra .trilho::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(6,12,10,.55) calc(10% - 1px) 10%)}
 .barra b{display:none;font-size:calc(14px*var(--k));min-width:1.4em}
 .barra.critica b{display:block}
@@ -61,7 +61,7 @@ button{font:inherit;color:inherit;margin:0}
 #ocupado .dentro .ic,#ocupado .dentro .it{width:100%;height:100%}
 #ocupado b{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);font-size:max(12px,14px*var(--k));white-space:nowrap}
 #pegos{position:absolute;right:calc(12px*var(--k) + env(safe-area-inset-right));top:calc(66px*var(--k));width:calc(210px*var(--k));height:calc(124px*var(--k))}
-#pegos div{position:absolute;right:0;top:0;display:flex;align-items:center;gap:calc(7px*var(--k));height:calc(28px*var(--k));padding:0 calc(10px*var(--k)) 0 calc(4px*var(--k));background:rgba(10,17,15,.68);border-right:3px solid var(--placa);
+#pegos div{will-change:transform,opacity;position:absolute;right:0;top:0;display:flex;align-items:center;gap:calc(7px*var(--k));height:calc(28px*var(--k));padding:0 calc(10px*var(--k)) 0 calc(4px*var(--k));background:rgba(10,17,15,.68);border-right:3px solid var(--placa);
 font-size:max(12px,13px*var(--k));white-space:nowrap;opacity:0;transform:translateX(24px);transition:opacity .2s,transform .25s}
 #pegos div.visivel{opacity:1}
 #pegos span{max-width:calc(142px*var(--k));overflow:hidden;text-overflow:ellipsis}
@@ -91,7 +91,7 @@ body.parado #ocupado,body.parado #pegos{visibility:hidden}
 #relogio{position:absolute;right:calc(172px*var(--k) + env(safe-area-inset-right));top:calc(12px*var(--k));height:calc(22px*var(--k));display:flex;align-items:center;gap:5px;font-size:calc(14px*var(--k));white-space:pre;font-variant-numeric:tabular-nums}
 #salvo{position:absolute;right:calc(172px*var(--k) + env(safe-area-inset-right));top:calc(36px*var(--k));font:600 max(12px,12px*var(--k))/1.2 var(--letra);color:var(--creme);opacity:0;transition:opacity .35s}#salvo.visivel{opacity:.82}body.parado #salvo{visibility:hidden}
 #relogio .ic{font-size:calc(15px*var(--k));color:var(--placa)}#relogio.perigo .ic{color:var(--perigo)}
-#aviso{position:absolute;left:50%;top:calc(72px*var(--k));transform:translate(-50%,-6px);max-width:min(70vw,calc(330px*var(--k)));padding:calc(5px*var(--k)) calc(13px*var(--k));background:rgba(10,17,15,.72);border-left:4px solid var(--placa);
+#aviso{will-change:transform,opacity;position:absolute;left:50%;top:calc(72px*var(--k));transform:translate(-50%,-6px);max-width:min(70vw,calc(330px*var(--k)));padding:calc(5px*var(--k)) calc(13px*var(--k));background:rgba(10,17,15,.72);border-left:4px solid var(--placa);
 font-size:calc(14px*var(--k));line-height:1.2;text-align:center;opacity:0;transition:opacity .2s,transform .2s}
 #aviso.visivel{opacity:1;transform:translate(-50%,0)}
 #regiao-placa{position:absolute;left:50%;top:calc(106px*var(--k));transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .8s;white-space:nowrap}
@@ -125,7 +125,7 @@ font-size:calc(14px*var(--k));line-height:1.2;text-align:center;opacity:0;transi
 #vinheta,#golpe{position:absolute;inset:0}
 #vinheta{display:none;background:radial-gradient(ellipse at center,rgba(20,6,4,0) 45%,rgba(28,7,4,.78) 100%)}
 #vinheta.visivel{display:block}
-#golpe{opacity:0;background:radial-gradient(ellipse at center,rgba(120,24,10,0) 40%,rgba(140,28,12,.7) 100%);animation-duration:.45s;animation-timing-function:ease-out}
+#golpe{opacity:0;will-change:opacity;background:radial-gradient(ellipse at center,rgba(120,24,10,0) 40%,rgba(140,28,12,.7) 100%);animation-duration:.45s;animation-timing-function:ease-out}
 @keyframes golpe-a{0%{opacity:.95}100%{opacity:0}}
 @keyframes golpe-b{0%{opacity:.95}100%{opacity:0}}
 body.parado #danos,body.parado #mira,body.parado #barulho,body.parado #aviso,body.parado #regiao-placa{visibility:hidden}

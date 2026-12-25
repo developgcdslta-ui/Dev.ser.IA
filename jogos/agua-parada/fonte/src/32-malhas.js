@@ -83,7 +83,7 @@ var Malhas = (function () {
         '   vec3 cF = mix( vec3( 0.085, 0.034, 0.019 ), vec3( 0.26, 0.098, 0.036 ), g4.g );',
         '   float ri = texture2D( texGrao, vec2( gU.x * 2.6, gU.y * 0.16 ) ).b * gV;',
         '   diffuseColor.rgb = mix( diffuseColor.rgb, cF * 1.15, smoothstep( 0.62, 0.86, ri ) * smoothstep( li - 0.3, li, fe ) * 0.6 );',
-        '   diffuseColor.rgb *= 1.0 - smoothstep( 0.5, 0.8, ri ) * 0.24; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.25, 0.215, 0.155 ), ( 1.0 - gV ) * ( 0.12 + 0.5 * smoothstep( 0.4, 0.72, g3.a * 0.6 + g4.a * 0.4 ) ) );',
+        '   diffuseColor.rgb *= 1.0 - smoothstep( 0.5, 0.9, ri ) * 0.2 * smoothstep( 0.4, 0.68, g3.b ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.25, 0.215, 0.155 ), ( 1.0 - gV ) * ( 0.12 + 0.5 * smoothstep( 0.4, 0.72, g3.a * 0.6 + g4.a * 0.4 ) ) );',
         '   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.62 + vec3( 0.05, 0.028, 0.014 ), smoothstep( li - 0.06, li - 0.01, fe ) ); diffuseColor.rgb = mix( diffuseColor.rgb, cF, nu );',
         '   gBrilho = 0.6 * ( 1.0 - nu ) * ( 0.55 + 0.45 * g4.a ) * ( 0.55 + 0.45 * gV );',
         '  } else {', // pó grosso nos cantos, e uma pancada em cada tantos vidros
