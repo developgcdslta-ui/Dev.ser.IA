@@ -372,8 +372,11 @@ var Vegetacao = (function () {
     return Math.min(V.quantos[i], Math.ceil(V.quantos[i] * pr) + 1);
   }
 
+  // De dentro de casa, na baixa, só se vê o capim pelas janelas: metade basta e o prédio cabe no orçamento.
+  var olhadas = 0, abrigado = false;
   function cortarCapim(camera, q) {
-    var raio = q.capim, cx = camera.position.x, cz = camera.position.z, i, precisa = V.versao !== V.versaoTela || V.tetoTela !== q.capimTeto;
+    if (olhadas++ % 15 === 0) abrigado = q.nome === 'baixa' && typeof Construcoes !== 'undefined' && !!Jogador.pos && Construcoes.dentro(Jogador.pos.x, Jogador.pos.y, Jogador.pos.z);
+    var teto = q.capimTeto * (abrigado ? 0.5 : 1), raio = q.capim, cx = camera.position.x, cz = camera.position.z, i, precisa = V.versao !== V.versaoTela || V.tetoTela !== teto;
     V.raio.value = raio;
     for (i = 0; i < SLOTS; i++) {
       var x = (V.cx[i] + 0.5) * CEL, z = (V.cz[i] + 0.5) * CEL, dx = x - cx, dz = z - cz, d = Math.sqrt(dx * dx + dz * dz);
@@ -386,7 +389,7 @@ var Vegetacao = (function () {
     if (!precisa) return;
     var total = 0, soma = 0;
     for (i = 0; i < SLOTS; i++) soma += V.quer[i];
-    var corte = soma > q.capimTeto ? q.capimTeto / soma : 1; // passou do teto: todas as células rareiam juntas
+    var corte = soma > teto ? teto / soma : 1; // passou do teto: todas as células rareiam juntas
     var dp = aPos.array, dd = aDado.array, dc = aCor.array;
     for (i = 0; i < SLOTS; i++) {
       var m = Math.floor(V.quer[i] * corte);
@@ -396,7 +399,7 @@ var Vegetacao = (function () {
       }
       V.naTela[i] = corte < 1 ? V.quer[i] : m; // guarda o PEDIDO: senão, no teto, refaria todo quadro
     }
-    V.versaoTela = V.versao; V.tetoTela = q.capimTeto;
+    V.versaoTela = V.versao; V.tetoTela = teto;
     V.capim.geometry.instanceCount = total;
     V.capim.visible = total > 0;
     if (total) { Pedacos.enviar(aPos, faixas[0], total * 4); Pedacos.enviar(aDado, faixas[1], total * 4); Pedacos.enviar(aCor, faixas[2], total * 4); }

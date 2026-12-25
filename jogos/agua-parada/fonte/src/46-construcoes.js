@@ -239,7 +239,7 @@ var Construcoes = (function () {
   function miudos(p, M) {
     var L = [], P = p.A.plantas, a, r, i, n = 0, lar = p.arq === 'casa-terrea' || p.arq === 'sobrado' || p.arq === 'fazenda-casa' || !!p.A.lar, teto = lar ? 6 : p.A.nx * p.A.nz > 30 ? 0 : 3; // prédio grande já usa todo o orçamento de dentro
     if (!P) return L;
-    for (a = 0; a < P.length && a < 2; a++) { var C = []; for (r = 0; r < P[a].length; r++) for (i = 0; i < P[a][r].length; i++) {
+    for (a = 0; a < P.length && a < 2; a++) { var C = []; if (a) teto = Math.min(teto, 3); for (r = 0; r < P[a].length; r++) for (i = 0; i < P[a][r].length; i++) {
       if (P[a][r].charAt(i) !== '#' || (r + i) % 2 === 0) continue;
       var deitada = r % 2 === 0, fim = deitada ? P[a].length - 1 : P[a][r].length - 1, k = deitada ? r : i, s = k === 0 ? 1 : k === fim ? -1 : acaso(p.x + i, p.z + r, 31) < 0.5 ? 1 : -1, q = acaso(p.x + i * 3, p.z + r * 7, 32 + a);
       var x = i + (deitada ? q - 0.5 : s * 0.105), z = r + (deitada ? s * 0.105 : q - 0.5), v = Math.floor(acaso(p.x + r, p.z + i, 33) * 6) % 6, j, livre = true;

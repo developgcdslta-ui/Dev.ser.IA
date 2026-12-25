@@ -85,7 +85,7 @@
   var PEDRAS = [[[-2.9, 0.9, 0.2, 2.6, 2.7, 2.1], [0.6, 1.5, -0.5, 3.0, 3.7, 2.4], [3.6, 0.5, 0.5, 2.1, 2.0, 1.9], [-0.9, 0.2, 1.7, 1.2, 1.0, 1.0], [2.0, 0.1, 2.0, 0.8, 0.7, 0.7]], [[-0.5, 1.7, -0.2, 2.3, 3.5, 2.0], [1.9, 0.7, 0.6, 1.6, 1.9, 1.4], [-1.9, 0.1, 1.4, 0.8, 0.7, 0.7]], [[0, 0.35, 0, 1.4, 1.0, 1.15], [2.0, 0.15, 0.6, 0.85, 0.65, 0.75], [-1.5, 0.1, 0.9, 0.65, 0.5, 0.55], [0.9, 0.05, 1.7, 0.45, 0.36, 0.4], [-0.5, 0.05, 1.8, 0.32, 0.26, 0.3]]];
   reg('matacoes', 3, function (o, v, L) {
     var i, k, m = K.rgb(0x5d6538), q; o.variacao = 0.05;
-    PEDRAS[v].forEach(function (q, n) { if (L && n > (v ? 1 : 2)) return; K.bolha(o, q[0], q[1], q[2], q[3], q[4], q[5], L ? 6 : q[3] > 1.2 ? 13 : 8, [0x7d7a70, 0x86827a, 0x716e66][n % 3], 0.2, n * 7 + v * 3 + 2); }); K.suavizar(o, 0, 1.3);
+    PEDRAS[v].forEach(function (q, n) { if (L && n > (v ? 1 : 2)) return; K.bolha(o, q[0], q[1], q[2], q[3] * (L ? 0.94 : 1), q[4], q[5], L ? 6 : q[3] > 1.2 ? 13 : 8, [0x7d7a70, 0x86827a, 0x716e66][n % 3], 0.2, n * 7 + v * 3 + 2); }); K.suavizar(o, 0, 1.3);
     for (i = 0; i < o.p.length; i += 3) { q = o.p[i + 1]; k = Math.min(0.8, Math.max(0, o.n[i + 1] - 0.4) * 1.3 * K.ruido(o.p[i] * 0.9, 1, o.p[i + 2] * 0.9)); o.c[i] += (m[0] - o.c[i]) * k; o.c[i + 1] += (m[1] - o.c[i + 1]) * k; o.c[i + 2] += (m[2] - o.c[i + 2]) * k; }
   }, { tom: 0.2, escala: 0.9, umido: 0.3, corUmida: 0x4a4634, forcaUmida: 0.5, oc: 0.7, forca: 0.7, chao: true }, function (v) { return PEDRAS[v].filter(function (q) { return q[3] > 0.7; }).map(function (q) { return ['o', q[0], q[2], Math.min(q[3], q[5]) * 0.92, -2, q[1] + q[4] * 0.8, 'pedra']; }); });
   reg('turbina', 2, function (o, v, L) { // o gerador deitado da usina, 4 m de altura contando a excitatriz: 0 fechado, 1 com a tampa aberta

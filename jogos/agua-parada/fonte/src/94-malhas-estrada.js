@@ -85,7 +85,7 @@
   // Horta de três canteiros: couve passada, tomateiro na estaca, terra seca
   reg('horta', 1, function (o, v, L) {
     var i, k, j; o.variacao = 0.1; for (i = 0; i < 3; i++) { k = i * 1.25 - 1.25; K.perfil(o, [k - 0.45, -0.05, k + 0.45, -0.05, k + 0.3, 0.16, k - 0.3, 0.16], -1.9, 1.9, 'z', 0x5a4431, 0x4e3b2a); }
-    if (L) return; for (i = 0; i < 3; i++) for (k = 0; k < 6; k++) { var x = i * 1.25 - 1.25 + (acaso(i * 9 + k) - 0.5) * 0.2, z = -1.6 + k * 0.62;
+    if (L) { cl(o, -0.03, 0.35, -1.6, 0.03, 1.28, 1.5, 0x6d7038, 1 + 2); return; } for (i = 0; i < 3; i++) for (k = 0; k < 6; k++) { var x = i * 1.25 - 1.25 + (acaso(i * 9 + k) - 0.5) * 0.2, z = -1.6 + k * 0.62;
       if (i === 1) { barra(o, x, 0.1, z, x + 0.05, 1.25, z, 0.03, 0.03, MAD); for (j = 0; j < 4; j++) folhaDupla(o, [x, 0.3 + j * 0.22, z, x + 0.2 * (j % 2 ? 1 : -1), 0.36 + j * 0.22, z + 0.12, x + 0.1 * (j % 2 ? 1 : -1), 0.44 + j * 0.22, z - 0.1], 0x6d7038, 0, 0.7, 0.7); }
       else for (j = 0; j < 5; j++) { var a = j * 1.256 + k, c = Math.cos(a), s = Math.sin(a); folhaDupla(o, [x, 0.15, z, x + c * 0.2 - s * 0.08, 0.34, z + s * 0.2 + c * 0.08, x + c * 0.34, 0.26, z + s * 0.34, x + c * 0.2 + s * 0.08, 0.34, z + s * 0.2 - c * 0.08], j % 2 ? 0x5e6e3a : 0x73793f, 0, 1, 0); } }
   }, RURAL, function () { return []; }, 1);

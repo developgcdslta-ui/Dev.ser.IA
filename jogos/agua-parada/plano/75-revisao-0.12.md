@@ -1,0 +1,30 @@
+# Água Parada · Revisão do jogo inteiro (0.12.0)
+
+Feita em 24 e 25/12/2026. A nota de **antes** é de cinco revisões independentes sobre a 0.11.0. A de **depois** foi dada por quem fez as correções, olhando as mesmas perguntas, e por isso vale menos: a prova que falta é jogar no aparelho.
+
+| Área | Antes | Depois | O que pesava | O que mudou |
+|---|---|---|---|---|
+| Controle e câmera | 7,5 | 8 | De costas se andava tão rápido quanto de frente; a câmera tapava a briga | De costas e de lado mais devagar; a câmera chega e abre na luta corpo a corpo |
+| Combate | 5,5 | 7 | Martelar um botão vencia tudo; porta fechada era invencível | Atordoa só no primeiro golpe, empurrão com fôlego, porta que se arromba, armas com número de alvos |
+| Base | 5 | 6,5 | A casinha caía em 71 s e não havia prêmio | Madeira 60% mais forte, espólio depois do ataque, catálogo legível |
+| Fabricação e mochila | 5,5 | 7 | Itens sem uso | Silenciador, gazua e binóculo servem para algo; adubo e munição se acham |
+| Veículos | 6,5 | 6,5 | Combustível e porta-malas | Só a moto na boca do túnel e o aviso da bomba |
+| Mapa e caminho | 5 | 7 | Dois lugares do mapa não existiam; estrada vazia | Fazenda, pesqueiro, Ponte Caída, 25 paradas, quintais, silhuetas no horizonte |
+| Ensino | 4 | 7 | Ninguém explicava nada | 16 dicas de primeira vez, uma por situação |
+| Telas e textos | 6,5 | 7,5 | Sem mapa; português misturado com inglês e espanhol | Mapa desenhado no Diário, placa de lugar, faixa atrás do objetivo, aviso de aparelho em pé, só português |
+| Paisagem | 7 | 7,5 | Rocha esticada, capim flutuando | Corrigidos |
+| Construções por fora | 5 | 7 | Casas lisas | Rachadura, tijolo à mostra, veneziana, mancha de umidade |
+| Construções por dentro | 4 | 6 | Parede de cor chapada | Textura, objetos de parede. Ainda faltam móveis com mais detalhe |
+| Personagem e Afogados | 6 | 6,5 | Pescoço comprido, papo da Sirene de outra cor | Corrigidos. O rosto segue simples |
+| Armas e animação | 6,5 | 6,5 | — | Quase nada: fica para a próxima |
+| História (ordem dos passos) | 3,5 | 8 | Dava para pular capítulos a pé | Rio com correnteza, cerca na crista, objetivos presos ao capítulo |
+| Ritmo | 5,5 | 7 | Mundo vazio de dia, túnel e sirene injustos, nada depois do fim | Encontros à frente do jogador, pontos de retorno, trégua ao acordar, "O que faltou" depois do final |
+| Saves e memória | 8 | 8 | Já era bom | Sirene e cartão de capítulo entram no save |
+| **O jogo inteiro** | **5,9** | **7** | | |
+
+## O que continua fraco
+- Rosto do personagem e detalhe das armas vistos de perto.
+- Carros parados lisos; o paiol da mina.
+- Dirigir ainda é só transporte: não há mangueira nem porta-malas.
+- Nenhuma pessoa ouviu os sons com atenção.
+- Nada desde a 0.6.0 foi medido no aparelho. O pátio da fazenda na qualidade baixa passa um pouco do teto de chamadas.

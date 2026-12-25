@@ -72,7 +72,7 @@
   "portao-serra": {"f": "portao-serra", "e": [-340, 0, -380, 0]},
   "bando-igreja": {"e": [-466, 0, 316, 0]},
   "bando-ligacao": {"e": [350, 0, 420, 0]},
-  "bando-avenida": {"e": [470, 0, -20, 0]},
+  "bando-avenida": {"e": [472.4, 0, -16, 0]},
   "bando-tunel": {"e": [478, 0, -112, 0]},
   "bando-pasto": {"e": [-398, 0, -190, 0]},
   "bando-entrada": {"e": [518, 0, -270, 0]},
