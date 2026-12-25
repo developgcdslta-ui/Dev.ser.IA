@@ -76,6 +76,7 @@ var Cenario = (function () {
   };
   /** Geometria de um objeto de cenário: a de Malhas se existir, senão a substituta; veículos inteiros. */
   function geometria(id, v) {
+    var ab = Malhas.abandonado(id, v || 0); if (ab) return ab;
     if (Malhas.objetos.indexOf(id) >= 0) return Malhas.objeto(id, v || 0);
     var k = id + '|' + (v || 0);
     if (C.proprias[k]) return C.proprias[k];
@@ -160,7 +161,7 @@ var Cenario = (function () {
   function porMatriz(obra, camada, g, m, op) {
     var e = m.elements;
     obra.itens[camada].push({ g: g, a: e[0], b: e[4], c: e[8], x: e[12], d: e[1], e: e[5], f: e[9], y: e[13], h: e[2], i: e[6], j: e[10], z: e[14],
-      luz: op && op.luz ? op.luz : null, canto: !!(op && op.canto), teto: !!(op && op.teto), sala: op && op.sala !== undefined ? op.sala : -1, agua: op && op.agua !== undefined ? op.agua : obra.agua, tom: op && op.tom ? op.tom : 1, dx: op && op.dx ? op.dx : 0, dz: op && op.dz ? op.dz : 0, dentro: op && op.dentro ? op.dentro : 1, pe: op && Number.isFinite(op.pe) ? op.pe : null });
+      luz: op && op.luz ? op.luz : null, canto: !!(op && op.canto), teto: !!(op && op.teto), sala: op && op.sala !== undefined ? op.sala : -1, agua: op && op.agua !== undefined ? op.agua : obra.agua, tinta: op && op.tinta ? op.tinta : null, tom: op && op.tom ? op.tom : 1, dx: op && op.dx ? op.dx : 0, dz: op && op.dz ? op.dz : 0, dentro: op && op.dentro ? op.dentro : 1, pe: op && Number.isFinite(op.pe) ? op.pe : null });
     obra.conta[camada] += g.attributes.position.count;
     if (camada || obra.grupoUrbano || (op && op.longe === null)) return; // longe: null = some; geometria = usa essa; nada = faz a leve
     var l = obra.itens[0], t = Object.assign({}, l[l.length - 1]);
@@ -215,7 +216,8 @@ var Cenario = (function () {
             if (t.pe !== null) { var s2 = (P[o + 1] - t.pe) * 1.6; if (s2 < 1) tom *= 0.72 + 0.28 * (s2 < 0 ? 0 : s2); }
           } else if (fora && (ax * t.dx + az * t.dz) / l > 0.5) tom *= t.dentro;
           else if (t.pe !== null) { var s = (P[o + 1] - t.pe) * 1.6; if (s < 1) tom *= 0.72 + 0.28 * (s < 0 ? 0 : s); }
-          var sup = nx * nx + ny * ny + nz * nz, cp = sup > 2 ? 127 * (1.1 - 0.1 * Math.sqrt(sup)) : 127; // o tipo de superfície vai no comprimento (Malhas: grão)
+          var sup = nx * nx + ny * ny + nz * nz; if (t.tinta && sup > 42 && sup < 56) { cr *= t.tinta[0]; cg *= t.tinta[1]; cb *= t.tinta[2]; } // lataria: a cor é de cada carro
+          var cp = sup > 2 ? 127 * (1.1 - 0.1 * Math.sqrt(sup)) : 127; // o tipo de superfície vai no comprimento (Malhas: grão)
           N[o] = Math.round(mx * cp); N[o + 1] = Math.round(my * cp); N[o + 2] = Math.round(mz * cp);
           K[o] = meia(cr * tom); K[o + 1] = meia(cg * tom); K[o + 2] = meia(cb * tom);
         }
@@ -427,8 +429,11 @@ var Cenario = (function () {
     return c;
   }
   var ZONA = { 0: 'ermo', 1: 'rod', 2: 'vila', 3: 'cid', 4: 'ind', 5: 'quar', 6: 'serra' };
+  // Cor de fábrica dos anos 80 e 90, desbotada. O tom de cada carro sai do lugar em que ele parou.
+  var TINTAS = [0xc9c5b8, 0xc9c5b8, 0x9fa6a6, 0x6d8799, 0x3f566b, 0x8f4438, 0x7a3a30, 0x5f7a62, 0xa88f5a, 0xb59a72, 0x4a4d50, 0x7d6b52], PINTADOS = { sedan: 1, picape: 1, sucata: 1, van: 1 };
+  function tintaDe(o) { if (!PINTADOS[o.id] || (o.id === 'van' && o.v)) return null; var k = Malhas.kit, h = k.acaso(Math.round(o.x * 3) + Math.round(o.z) * 7), c = k.rgb(TINTAS[Math.floor(h * TINTAS.length)]); return [c[0] * 1.6, c[1] * 1.6, c[2] * 1.6]; }
   function porObjeto(obra, o) {
-    var g = geometria(o.id, o.v), b = g.boundingBox, em = (Malhas.aprumo && Malhas.aprumo[o.id]) || o.id === 'caixa-dagua' || o.id === 'placa' || o.id === 'poco' || o.id === 'coreto' || o.id === 'orelhao' || o.id === 'placa-vila', y = Mundo.altura(o.x, o.z), e = o.escala, R = RECIPIENTE[o.id], veic = eVeiculo(o.id), op = { leve: leveDe(o.id, o.v) };
+    var g = geometria(o.id, o.v), b = g.boundingBox, em = (Malhas.aprumo && Malhas.aprumo[o.id]) || o.id === 'caixa-dagua' || o.id === 'placa' || o.id === 'poco' || o.id === 'coreto' || o.id === 'orelhao' || o.id === 'placa-vila', y = Mundo.altura(o.x, o.z), e = o.escala, R = RECIPIENTE[o.id], veic = eVeiculo(o.id), op = { leve: leveDe(o.id, o.v), tinta: tintaDe(o) };
     if (R && R[3] !== undefined && o.v >= R[3]) R = null; // já apareceu aberto e revirado
     bloco(obra, o.x, o.z, 0, o.id);
     if (o.novo) op.agua = null; // chegou depois da cheia

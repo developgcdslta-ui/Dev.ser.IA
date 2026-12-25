@@ -62,7 +62,8 @@ var Malhas = (function () {
   // O grão do cenário: reboco, madeira e concreto deixam de ser chapa lisa sem gastar triângulo. A textura é a do chão, que
   // já está na placa, lida pela posição no mundo no plano em que a face está (a direção sai das derivadas:
   // dentro de casa a normal guardada aponta para o céu, ver 45-cenario `copiar`). O COMPRIMENTO da normal diz o que a face
-  // é, e a luz usa só a direção (na malha montada, 1 − 0,1 por tipo): 1 qualquer coisa, 2 taco, 3 ladrilho de duas cores, 4 cerâmica, 5 cimento, 6 parede pintada.
+  // é, e a luz usa só a direção (na malha montada, 1 − 0,1 por tipo): 1 qualquer coisa, 2 taco, 3 ladrilho de duas cores, 4 cerâmica, 5 cimento, 6 parede pintada,
+  // 7 lataria (ferrugem, escorrido, tinta queimada e o céu refletido), 8 vidro de carro abandonado (pó, trinca e reflexo).
   function grao(sh) {
     sh.uniforms.texGrao = { value: typeof Mundo !== 'undefined' ? Mundo.texSolo : null };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrao;\nvarying float vTipo;')
@@ -70,12 +71,28 @@ var Malhas = (function () {
         '{ vec4 gP = vec4( transformed, 1.0 ); float gN = length( normal );',
         '#ifdef USE_INSTANCING', ' gP = instanceMatrix * gP;', '#endif',
         ' vGrao = ( modelMatrix * gP ).xyz; vTipo = gN > 1.4 ? gN : 1.0 + floor( ( 1.0 - gN ) * 10.0 + 0.5 ); }'].join('\n'));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texGrao;\nvarying vec3 vGrao;\nvarying float vTipo;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texGrao;\nvarying vec3 vGrao;\nvarying float vTipo;\nfloat gBrilho = 0.0;')
       .replace('#include <color_fragment>', ['#include <color_fragment>', '{',
         ' vec3 gA = abs( cross( dFdx( vGrao ), dFdy( vGrao ) ) ); vec2 gU = gA.y > max( gA.x, gA.z ) ? vGrao.xz : gA.x > gA.z ? vGrao.zy : vGrao.xy; float gV = gA.y > max( gA.x, gA.z ) ? 0.0 : 1.0;',
         ' vec4 g1 = texture2D( texGrao, gU * 0.83 ), g2 = texture2D( texGrao, gU * vec2( 0.13, 0.13 - 0.07 * gV ) + 0.37 );',
         ' float gF = 1.0 + ( g1.g - 0.5 ) * 0.2 + ( g2.a - 0.5 ) * 0.42;',
-        ' if ( vTipo > 1.5 ) {',
+        ' if ( vTipo > 6.5 ) {',
+        '  vec4 g3 = texture2D( texGrao, gU * 0.31 + 0.13 ), g4 = texture2D( texGrao, gU * 1.7 + 0.4 ); gF = 1.0;',
+        '  if ( vTipo < 7.5 ) {', // ferrugem: chapa nua no meio, a tinta estufada em volta; em pé, a água escorre por baixo dela
+        '   float fe = g3.a * 0.72 + g3.b * 0.46 + ( g4.b - 0.5 ) * 0.36 + ( g2.a - 0.5 ) * 0.5, li = 0.87, nu = smoothstep( li, li + 0.05, fe );',
+        '   vec3 cF = mix( vec3( 0.085, 0.034, 0.019 ), vec3( 0.26, 0.098, 0.036 ), g4.g );',
+        '   float ri = texture2D( texGrao, vec2( gU.x * 2.6, gU.y * 0.16 ) ).b * gV;',
+        '   diffuseColor.rgb = mix( diffuseColor.rgb, cF * 1.15, smoothstep( 0.62, 0.86, ri ) * smoothstep( li - 0.3, li, fe ) * 0.6 );',
+        '   diffuseColor.rgb *= 1.0 - smoothstep( 0.5, 0.8, ri ) * 0.24; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.25, 0.215, 0.155 ), ( 1.0 - gV ) * ( 0.12 + 0.5 * smoothstep( 0.4, 0.72, g3.a * 0.6 + g4.a * 0.4 ) ) );',
+        '   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.62 + vec3( 0.05, 0.028, 0.014 ), smoothstep( li - 0.06, li - 0.01, fe ) ); diffuseColor.rgb = mix( diffuseColor.rgb, cF, nu );',
+        '   gBrilho = 0.6 * ( 1.0 - nu ) * ( 0.55 + 0.45 * g4.a ) * ( 0.55 + 0.45 * gV );',
+        '  } else {', // pó grosso nos cantos, e uma pancada em cada tantos vidros
+        '   float po = 0.08 + 0.85 * smoothstep( 0.42, 0.8, g3.a * 0.75 + g4.g * 0.25 ); vec2 gI = floor( gU / 1.3 ), gC = gU - ( gI + 0.5 ) * 1.3; float gT = fract( sin( gI.x * 12.98 + gI.y * 78.23 ) * 4375.5 );',
+        '   float gD = length( gC ), gG = atan( gC.y, gC.x ) + sin( gD * 13.0 + gT * 6.0 ) * 0.022, tr = ( 1.0 - smoothstep( 0.0, 0.014 + 0.007 / ( gD + 0.05 ), abs( fract( gG * 2.07 + gT ) - 0.5 ) ) ) * exp( -gD * 1.9 );',
+        '   tr = max( tr, ( 1.0 - smoothstep( 0.0, 0.035, abs( fract( gD * 6.5 + abs( fract( gG * 2.07 + gT ) - 0.5 ) * 0.5 ) - 0.5 ) ) ) * exp( -gD * 4.0 ) ) * step( 0.45, gT ) * clamp( 1.6 - fwidth( gU.x + gU.y ) * 60.0, 0.0, 1.0 );',
+        '   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.19, 0.175, 0.14 ), po * 0.5 ) + tr * vec3( 0.3, 0.34, 0.34 ); gBrilho = 1.35 * ( 1.0 - po * 0.8 );',
+        '  }',
+        ' } else if ( vTipo > 1.5 ) {',
         '  float gD = clamp( 1.0 - max( fwidth( gU.x ), fwidth( gU.y ) ) * 9.0, 0.0, 1.0 );', // longe, a junta some antes de cintilar
         '  if ( vTipo < 2.5 ) {', // taco: réguas de 14 cm, cada uma de um tom, com o veio ao comprido
         '   float gL = floor( gU.x / 0.14 ), gC = gU.y / 1.1 + fract( gL * 0.37 ) * 7.0; vec2 gQ = vec2( fract( gU.x / 0.14 ), fract( gC ) );',
@@ -88,7 +105,11 @@ var Malhas = (function () {
         '  else {', // parede pintada: mancha larga, rolo da tinta e o reboco à mostra onde a tinta soltou
         '   float gM = g2.a + ( g1.a - 0.5 ) * 0.35, gS = smoothstep( 0.745, 0.76, gM ); gF = 1.0 + ( g1.g - 0.5 ) * 0.09 + ( g2.a - 0.5 ) * 0.4;',
         '   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.36, 0.33, 0.28 ) * ( 0.8 + g1.g * 0.4 ), gS * 0.6 ); gF -= 0.22 * smoothstep( 0.72, 0.745, gM ) * ( 1.0 - gS );',
-        '  }', ' }', ' diffuseColor.rgb *= gF;', '}'].join('\n'));
+        '  }', ' }', ' diffuseColor.rgb *= gF;', '}'].join('\n'))
+      .replace('#include <opaque_fragment>', ['#ifdef USE_FOG', 'if ( gBrilho > 0.0 ) {', // o céu na lata e no vidro; abaixo do horizonte, o chão
+        ' vec3 vW = normalize( vNevoa ), nW = inverseTransformDirection( normal, viewMatrix ), rW = reflect( vW, nW ); float fr = 1.0 - max( -dot( vW, nW ), 0.0 ); fr *= fr; fr *= fr;',
+        ' vec3 cr = ceuCor( vec3( rW.x, max( rW.y, 0.02 ), rW.z ) ); cr *= cr * ( rW.y < 0.0 ? 0.28 : ( 0.45 + 0.55 * smoothstep( 0.0, 0.25, rW.y ) ) );',
+        ' outgoingLight += cr * gBrilho * ( 0.07 + 0.55 * fr );', '}', '#endif', '#include <opaque_fragment>'].join('\n'));
   }
   /** Marca as normais que entraram na obra desde `i0` com o tipo de superfície do grão. */
   function superficie(o, i0, tipo) { for (var i = i0; i < o.n.length; i++) o.n[i] *= tipo; }
@@ -536,12 +557,14 @@ var Malhas = (function () {
   //   tom: força das manchas suaves · escala: tamanho delas (m) · umido: altura (m) da base escura e
   //   esverdeada · ferrugem: 0..1 quanto da peça enferruja
   //   (menos o que é quase preto e o trecho [i0, i1] de vértices em o.semFerrugem) · oc: alcance (m) da oclusão · forca · chao
+  // `o.tipos` = { cor: tipo do grão } e `o.h` (a cor pedida de cada vértice, ver `face`): quem é lataria ou vidro.
   function acabar(o, op) {
+    var H = o.h, T = o.tipos;
     var i, n = o.p.length / 3, e = 1 / (op.escala || 0.8), um = rgb(op.corUmida || COR.limo), fe = rgb(op.corFerrugem || COR.ferrugem), tom = op.tom === undefined ? 0.1 : op.tom, d = op.semente || 0;
     for (i = 0; i < n; i++) {
       var x = o.p[i * 3], y = o.p[i * 3 + 1], z = o.p[i * 3 + 2], j = i * 3, f, k;
       var r = ruido(x * e + 7.3 + d, y * e + 3.1, z * e + 11.7);
-      if (op.ferrugem && !(o.semFerrugem && i >= o.semFerrugem[0] && i < o.semFerrugem[1]) && o.c[j] + o.c[j + 1] + o.c[j + 2] > 0.17) { // vidro e borracha não enferrujam
+      if (op.ferrugem && !(T && T[H[i]]) && !(o.semFerrugem && i >= o.semFerrugem[0] && i < o.semFerrugem[1]) && o.c[j] + o.c[j + 1] + o.c[j + 2] > 0.17) { // vidro e borracha não enferrujam
         k = (ruido(x * e * 2.3 + 31, y * e * 2.3 + d, z * e * 2.3 + 5) - (1 - op.ferrugem)) * 3.2;
         if (k > 0) { if (k > 0.9) k = 0.9; o.c[j] += (fe[0] - o.c[j]) * k; o.c[j + 1] += (fe[1] - o.c[j + 1]) * k; o.c[j + 2] += (fe[2] - o.c[j + 2]) * k; }
       }
@@ -553,6 +576,7 @@ var Malhas = (function () {
       o.c[j] *= f; o.c[j + 1] *= f; o.c[j + 2] *= f;
     }
     if (op.oc) ocluir(o.p, o.n, o.c, op.oc, op.forca === undefined ? 0.75 : op.forca, !!op.chao);
+    if (T) for (i = 0; i < n; i++) if ((k = T[H[i]])) { o.n[i * 3] *= k; o.n[i * 3 + 1] *= k; o.n[i * 3 + 2] *= k; }
   }
 
   // Oclusão numa geometria já pronta (uma casa fundida, por exemplo). Muda as cores dela e a devolve.

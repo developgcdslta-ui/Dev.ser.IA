@@ -21,6 +21,10 @@
     folha(o, P, cor, -nx, ny, nz);
   }
 
+  /** Daqui em diante, o que for destas cores é lataria (ferrugem e reflexo no material do cenário); o vidro já conta. */
+  function lata(o) { o.h = []; while (o.h.length < o.p.length / 3) o.h.push(0); o.tipos = {}; o.tipos[COR.vidro] = 8; for (var i = 1; i < arguments.length; i++) o.tipos[arguments[i]] = 7; }
+  Malhas.kit.lata = lata;
+
   // Lataria: a lateral é um corte em Z com a caixa de roda aberta de verdade; por cima, o capô e a
   // tampa com um leve abaulado. D: larg (meia), soleira, vinco, cinta [[z,y]...], planta [[z,recuo]...],
   // arcos [{z, r}], tampa [[z0,z1]...] (trechos fechados por cima), z0, z1.
@@ -140,7 +144,7 @@
   }
   function caminhao(o, op) {
     op = op || {};
-    var L = op.cor || 0x5a6650, P = 0x3e4244, s, i, hw = 1.12;
+    var L = op.cor || 0x5a6650, P = 0x3e4244, s, i, hw = 1.12; lata(o, L);
     // chassi, tanque, eixos
     for (s = -1; s <= 1; s += 2) cl(o, s * 0.42 - 0.06, 0.62, -3.9, s * 0.42 + 0.06, 0.84, 3.3, ESCURO); cil(o, 0.72, 0.62, 0.55, 0.24, 0.24, 0.9, 8, 0x5a5c5a, 'z', 3); cl(o, -1.02, 0.42, 0.55, -0.6, 0.82, 1.35, P);
     [2.35, -1.75, -2.85].forEach(function (z) { barra(o, -0.95, 0.5, z, 0.95, 0.5, z, 0.12, 0.12, ESCURO); });
@@ -151,14 +155,14 @@
       var x = s * hw; folha(o, [x, 0.75, z0, x, 0.75, 1.75, x, 1.0, 1.8, x, 1.16, 1.95, x, 1.16, z0], L, s, 0, 0); folha(o, [x, 0.6, 2.95, x, 0.6, z1, x, 1.16, z1 + 0.03, x, 1.16, 2.75, x, 1.0, 2.9], L, s, 0, 0);
       folha(o, [x, 1.0, 1.8, x, 1.16, 1.95, x - s * 0.4, 1.16, 1.95, x - s * 0.4, 1.0, 1.8], ESCURO, 0, -1, 0.5); folha(o, [x, 1.16, 1.95, x, 1.16, 2.75, x - s * 0.4, 1.16, 2.75, x - s * 0.4, 1.16, 1.95], ESCURO, 0, -1, 0); folha(o, [x, 1.0, 2.9, x, 1.16, 2.75, x - s * 0.4, 1.16, 2.75, x - s * 0.4, 1.0, 2.9], ESCURO, 0, -1, -0.5);
       folha(o, [x - s * 0.4, 0.6, 1.75, x - s * 0.4, 0.6, 2.95, x - s * 0.4, 1.16, 2.95, x - s * 0.4, 1.16, 1.75], ESCURO, s, 0, 0);
-      if (op.aberta && s > 0) cabineAberta(o, L, hw, w1, z0, z1, y1, y2); else moldura(o, [x, y1, z0, x, y1, z1, s * w1, y2, 3.22, s * w1, y2, z0], [0.11, 0.1], L, op.quebrado ? ESCURO : COR.vidro, 0.02, s, 0.1, 0);
+      if (op.aberta && s > 0) cabineAberta(o, L, hw, w1, z0, z1, y1, y2); else moldura(o, [x, y1, z0, x, y1, z1, s * w1, y2, 3.22, s * w1, y2, z0], [0.11, 0.1], L, op.quebrado && s > 0 ? ESCURO : COR.vidro, 0.02, s, 0.1, 0);
       if (!(op.aberta && s > 0)) folha(o, [x + s * 0.004, 0.8, 1.9 - 0.12, x + s * 0.004, 0.8, 1.9 - 0.105, x + s * 0.004, 1.6, 1.9 - 0.105, x + s * 0.004, 1.6, 1.9 - 0.12], ESCURO, s, 0, 0); cl(o, x + (s > 0 ? 0 : -0.03), 1.42, 1.85, x + (s > 0 ? 0.03 : 0), 1.46, 2.02, COR.metal);
       disco(o, s * 0.82, 0.98, z1 + 0.02, 0.12, op.quebrado && s > 0 ? ESCURO : COR.luz, 1); cl(o, s * 0.98 - 0.08, 1.2, z1 + 0.0, s * 0.98 + 0.08, 1.27, z1 + 0.045, 0xa8743a, 16 + 4 + 1 + 2);
       barra(o, x, 1.75, 3.35, x + s * 0.2, 1.95, 3.42, 0.03, 0.03, ESCURO); cl(o, x + s * 0.2 - 0.08, 1.75, 3.38, x + s * 0.2 + 0.08, 2.2, 3.45, ESCURO);
       cl(o, s * 0.86 - 0.18, 0.66, -4.02, s * 0.86 + 0.18, 0.8, -3.96, COR.lanterna, 63 - 16);
     }
     folha(o, [-hw, 0.6, z1, hw, 0.6, z1, hw, 1.16, z1 + 0.03, -hw, 1.16, z1 + 0.03], L, 0, 0, 1);
-    moldura(o, [-hw, y1, z1, hw, y1, z1, w1, y2, 3.22, -w1, y2, 3.22], [0.06, 0.12], L, op.quebrado ? ESCURO : COR.vidro, 0.02, 0, 0.3, 1); cl(o, -0.02, y1 + 0.1, 3.42, 0.02, y2 - 0.1, 3.44, L, 0);
+    moldura(o, [-hw, y1, z1, hw, y1, z1, w1, y2, 3.22, -w1, y2, 3.22], [0.06, 0.12], L, COR.vidro, 0.02, 0, 0.3, 1); cl(o, -0.02, y1 + 0.1, 3.42, 0.02, y2 - 0.1, 3.44, L, 0);
     folha(o, [-hw, 0.8, z0, hw, 0.8, z0, hw, y1, z0, -hw, y1, z0], L, 0, 0, -1); folha(o, [-hw, y1, z0, hw, y1, z0, w1, y2, z0, -w1, y2, z0], L, 0, 0, -1);
     K.perfil(o, [-w1, y2, w1, y2, w1 - 0.12, y2 + 0.09, -w1 + 0.12, y2 + 0.09], z0, 3.22, 'z', L, L, [false]);
     for (i = 0; i < 4; i++) cl(o, -0.6, 0.84 + i * 0.085, z1 + 0.01, 0.6, 0.89 + i * 0.085, z1 + 0.045, ESCURO, 16 + 4 + 8);
@@ -281,14 +285,14 @@
     t.variacao = 0.03; roda(t, r, l, 8, 0x7a5a48, murcho, true);
     m.makeRotationFromEuler(new THREE.Euler(0, ry || 0, rz || 0, 'YXZ')).setPosition(x, y, z); if (base) m.premultiply(base);
     n = new THREE.Matrix3().getNormalMatrix(m);
-    for (i = 0; i < t.p.length; i += 3) { v.set(t.p[i], t.p[i + 1], t.p[i + 2]).applyMatrix4(m); o.p.push(v.x, v.y, v.z); v.set(t.n[i], t.n[i + 1], t.n[i + 2]).applyMatrix3(n).normalize(); o.n.push(v.x, v.y, v.z); o.c.push(t.c[i], t.c[i + 1], t.c[i + 2]); }
+    for (i = 0; i < t.p.length; i += 3) { v.set(t.p[i], t.p[i + 1], t.p[i + 2]).applyMatrix4(m); o.p.push(v.x, v.y, v.z); if (o.h) o.h.push(BORRACHA); v.set(t.n[i], t.n[i + 1], t.n[i + 2]).applyMatrix3(n).normalize(); o.n.push(v.x, v.y, v.z); o.c.push(t.c[i], t.c[i + 1], t.c[i + 2]); }
   }
 
   // Carro abandonado: 0 enferrujado sobre pneus murchos, com mato entrando; 1 queimado, arriado no aro.
   K.registrar('sucata', 2, function (o, v) {
     o.variacao = 0.03;
     var base = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(v ? -0.02 : 0.03, 0, v ? 0.035 : -0.045, 'YXZ')).setPosition(0, v ? -0.2 : -0.1, 0);
-    o.m = base.clone();
+    o.m = base.clone(); lata(o, v ? 0x4a4440 : 0x77766c);
     if (v) sedan(o, 0x4a4440, { vidro: ESCURO, quebrado: 2, para: 0x35302d, friso: 0x2a2725, semFarol: true, semEspelho: true });
     else sedan(o, 0x77766c, { quebrado: 1, para: 0x55504a, semFarol: true });
     K.semTransformar(o);

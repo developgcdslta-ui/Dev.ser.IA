@@ -430,6 +430,7 @@
   function caixaVeiculo(hx, hz, alt, z) { return [['c', 0, z || 0, hx, hz, -1, alt, 'veiculo']]; }
   function para(o, z, n, w, y0, y1, cor) { cl(o, -w, y0, n > 0 ? z - 0.05 : z - 0.13, w, y1, n > 0 ? z + 0.13 : z + 0.05, cor, 63 - (n > 0 ? 32 : 16)); }
   function carro(o, L, C) { // sedã comum em ~330 triângulos. C: cor, vidro, teto (outra cor), aro, queimado
+    if (!o.h) K.lata(o, C.cor);
     casco(o, { soleira: 0.28, arcos: [[1.32, 0.38, 0.66], [-1.3, 0.38, 0.66]], cinta: [[-2.15, 0.86], [-1.46, 0.93], [0.94, 0.91], [2.12, 0.76]], teto: [[-1.47, 0], [-1.46, 0.93], [-0.92, 1.43], [0.28, 1.45], [0.94, 0.91], [0.95, 0]],
       larg: [[-2.15, 0.76], [-1.68, 0.86], [1.42, 0.86], [2.12, 0.74]], recuo: 0.19, vidros: L ? [[-1.3, 0.85]] : [[-1.3, -0.3], [-0.22, 0.85]], para: [[-1.45, -0.93], [0.29, 0.93]] }, C.cor, L);
     var s, P = C.para || 0x44484a;
@@ -464,6 +465,7 @@
   }, function () { return { tom: 0.16, escala: 0.5, umido: 0.5, corUmida: 0x2a2521, forcaUmida: 0.6, ferrugem: 0.5, oc: 0.5, forca: 0.8, chao: true }; }, function (v) { return v ? [['c', 0.05, 0, 0.75, 2.2, -1, 1.7, 'veiculo']] : caixaVeiculo(0.86, 2.2, 1.35); });
 
   function furgao(o, L, cor, alt, op) { // van e ambulância: a mesma lata, com teto de altura `alt`
+    K.lata(o, cor, 0xa5502f, 0x3f6276); o.tipos[0x8a9a98] = 8;
     casco(o, { soleira: 0.34, arcos: [[1.72, 0.42, 0.78], [-1.6, 0.42, 0.78]], cinta: [[-2.62, 1.18], [1.55, 1.18], [1.95, 1.1], [2.62, 0.86]], teto: [[-2.62, alt - 0.04], [-2.4, alt], [0.95, alt], [1.95, 1.1], [1.96, 0]], larg: [[-2.62, 0.95], [1.95, 0.97], [2.62, 0.84]], recuo: 0.12, alto: 1.0,
       vidros: op.vidros, para: [[0.96, 1.94]] }, cor, L);
     para(o, 2.62, 1, 0.88, 0.36, 0.56, 0x3f4345); para(o, -2.62, -1, 0.9, 0.38, 0.54, 0x3f4345); rodas4(o, 0.86, 0.33, 1.72, -1.6, 0.36, 0.22, L, 0x7a6a5a);
@@ -478,10 +480,10 @@
   }
   // Van de carga: 0 azul-clara, 1 bege com logotipo da CMC.
   reg('van', 2, function (o, v, L) {
-    furgao(o, L, v ? 0xb0aa98 : 0x7f929a, 2.05, { vidros: L ? [[0.6, 1.7]] : (v ? [[0.62, 1.7]] : [[-1.9, -0.7], [-0.55, 0.5], [0.62, 1.7]]) });
+    furgao(o, L, v ? 0xb0aa98 : 0xcfccc3, 2.05, { vidros: L ? [[0.6, 1.7]] : (v ? [[0.62, 1.7]] : [[-1.9, -0.7], [-0.55, 0.5], [0.62, 1.7]]) });
     if (v && !L) for (var s = -1; s <= 1; s += 2) folha(o, [s * 0.973, 0.86, -2.5, s * 0.973, 0.86, 1.2, s * 0.973, 0.98, 1.2, s * 0.973, 0.98, -2.5], 0x3f6276, s, 0, 0);
   }, lata(0.34), function () { return caixaVeiculo(0.96, 2.68, 2.05); });
-  reg('van-aberta', 2, function (o, v) { portasDeTras(o, 2.05, v ? 0xb0aa98 : 0x7f929a, function () { cl(o, -0.6, 0.6, -2.95, -0.1, 0.95, -2.62, 0x9a7e58, 63 - 8); cl(o, 0.1, 0.6, -2.8, 0.55, 0.85, -2.62, 0x6b7a72, 63 - 8); }); }, null);
+  reg('van-aberta', 2, function (o, v) { portasDeTras(o, 2.05, v ? 0xb0aa98 : 0xa3a49c, function () { cl(o, -0.6, 0.6, -2.95, -0.1, 0.95, -2.62, 0x9a7e58, 63 - 8); cl(o, 0.1, 0.6, -2.8, 0.55, 0.85, -2.62, 0x6b7a72, 63 - 8); }); }, null);
   // Ambulância do município: 0 fechada, 1 suja de barro até a janela.
   reg('ambulancia', 2, function (o, v, L) {
     var A = 0xc0bcb0, R = 0xa5502f, s, i;
@@ -520,7 +522,7 @@
     var A = v ? 0x5c4b41 : 0xb3a988, B = v ? 0x4a3d36 : 0x7d4438, G = v ? ESCURO : COR.vidro, W = [], i, s, z;
     for (i = 0; i < 8; i++) { z = -4.85 + i * 1.09; W.push([z, z + 0.99, v || i === 2 || i === 5 ? ESCURO : G]); }
     var D = { soleira: 0.4, arcos: [[3.42, 0.56, 1.02], [-2.9, 0.56, 1.02]], cinta: [[-5.2, 1.3], [5.2, 1.3]], teto: [[-5.2, 2.3], [5.2, 2.3]], larg: [[-5.2, 1.22], [5.2, 1.22]], recuo: 0.04, alto: 1.0, vidros: L ? [[-4.85, 3.8]] : W, vao: { lado: -1, z0: 4.12, z1: 5.02 }, semTopo: 1 };
-    casco(o, D, A, L);
+    K.lata(o, A, B); casco(o, D, A, L);
     K.perfil(o, L ? [-1.2, 2.3, 1.2, 2.3, 1.1, 2.95, -1.1, 2.95] : [-1.2, 2.3, 1.2, 2.3, 1.2, 2.68, 1.02, 2.92, 0.5, 2.99, -0.5, 2.99, -1.02, 2.92, -1.2, 2.68], -5.2, 5.2, 'z', A, A, [false]);
     for (s = -1; s <= 1; s += 2) { folha(o, [s * 1.224, 0.98, -5.15, s * 1.224, 0.98, s > 0 ? 5.15 : 4.1, s * 1.226, 1.2, s > 0 ? 5.15 : 4.1, s * 1.226, 1.2, -5.15], B, s, 0, 0); } // faixa pintada
     if (v) cilRodas(); else { roda(o, 1.08, 0.46, 3.42, 0.5, 0.28, L, 0x6e6f6b); roda(o, -1.08, 0.46, 3.42, 0.5, 0.28, L, 0x6e6f6b); roda(o, 1.08, 0.46, -2.9, 0.5, 0.28, L, 0x6e6f6b); roda(o, -1.08, 0.46, -2.9, 0.5, 0.28, L, 0x6e6f6b); }
