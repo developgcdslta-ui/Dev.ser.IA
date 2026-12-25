@@ -20,7 +20,7 @@ Feita em 24 e 25/12/2026. A nota de **antes** é de cinco revisões independente
 | História (ordem dos passos) | 3,5 | 8 | Dava para pular capítulos a pé | Rio com correnteza, cerca na crista, objetivos presos ao capítulo |
 | Ritmo | 5,5 | 7 | Mundo vazio de dia, túnel e sirene injustos, nada depois do fim | Encontros à frente do jogador, pontos de retorno, trégua ao acordar, "O que faltou" depois do final |
 | Saves e memória | 8 | 8 | Já era bom | Sirene e cartão de capítulo entram no save |
-| **O jogo inteiro** | **5,9** | **7** | | |
+| **O jogo inteiro** (média) | **5,7** | **7,1** | | |
 
 ## O que continua fraco
 - Rosto do personagem e detalhe das armas vistos de perto.
