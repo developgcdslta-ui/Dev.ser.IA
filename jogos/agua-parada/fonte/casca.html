@@ -71,7 +71,7 @@ font-size:max(12px,13px*var(--k));white-space:nowrap;opacity:0;transform:transla
 #marca-mochila .ic{font-size:max(12px,14px*var(--k));filter:drop-shadow(0 0 1px #000)}
 #marca-mochila.visivel{opacity:1}#marca-mochila.fora{opacity:.6}
 body.parado #ocupado,body.parado #pegos{visibility:hidden}
-#bussola{position:absolute;left:50%;top:calc(10px*var(--k));width:calc(220px*var(--k));height:calc(22px*var(--k));margin-left:calc(-110px*var(--k));overflow:hidden;
+#bussola{position:absolute;left:50%;top:calc(10px*var(--k));--lb:min(110px*var(--k),50vw - 290px*var(--k));width:calc(2*var(--lb));height:calc(22px*var(--k));margin-left:calc(-1*var(--lb));overflow:hidden;
 -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
 #fita{position:absolute;left:0;top:0;height:100%;will-change:transform;--g:1.8px}
 #fita span{position:absolute;top:0;width:40px;margin-left:-20px;text-align:center;font-size:12px;line-height:calc(18px*var(--k));color:var(--suave)}
@@ -443,6 +443,8 @@ padding:calc(12px*var(--k)) calc(12px*var(--k) + env(safe-area-inset-right)) cal
 <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.600"/></symbol>
 <symbol id="i-atirar" viewBox="0 0 24 24"><g transform="rotate(45 12 12)"><path class="cheio" d="M8.500 9.500C8.500 5.500 10 2.500 12 1c2 1.500 3.500 4.500 3.500 8.500z"/><path class="cheio" d="M8.500 11h7v8h-7zM7.500 20.500h9v2.200h-9z"/></g></symbol>
 <symbol id="i-lancar" viewBox="0 0 24 24"><path d="M2.500 21C4 11.500 9 6.500 16.500 7" stroke-dasharray="3 3.200"/><circle class="cheio" cx="19" cy="8.500" r="3.200"/><path d="M2 21.500h6"/></symbol>
+<symbol id="i-punho" viewBox="0 0 24 24"><path d="M5.500 12.500V8.200a1.700 1.700 0 0 1 3.400 0M8.900 9V6.700a1.700 1.700 0 0 1 3.400 0V9M12.300 9V7a1.700 1.700 0 0 1 3.400 0v2.500M15.700 9.200V8.600a1.600 1.600 0 0 1 3.200 0v5.200c0 4-2.400 6.700-6.400 6.700-3.600 0-5.600-1.700-7-4.600"/><path d="M5.500 12.500c1.600-1.300 3.600-1.300 6.300-.4 1.500.5 1.300 2.700-.4 2.700H9"/></symbol>
+<symbol id="i-empurrar" viewBox="0 0 24 24"><path d="M7 21v-4.500L4.800 12.800a1.400 1.400 0 0 1 2.300-1.500L9 13.500V5.300a1.300 1.300 0 0 1 2.600 0V11V3.800a1.300 1.300 0 0 1 2.600 0V11V5a1.300 1.300 0 0 1 2.600 0v7V8a1.300 1.300 0 0 1 2.600 0v7c0 2-.8 3.200-1.900 4.300V21"/></symbol>
 <symbol id="i-mirar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v6M12 16.500v6M1.500 12h6M16.500 12h6"/><circle class="cheio" cx="12" cy="12" r="1.400"/></symbol>
 <symbol id="i-recarregar" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20.500 2.500v4.500H16"/><path class="cheio" d="M9.800 8.500h4.400v7.500H9.800z"/></symbol>
 <symbol id="i-trocar" viewBox="0 0 24 24"><path d="M4 8h14l-4-4.500M20 16H6l4 4.500"/></symbol>

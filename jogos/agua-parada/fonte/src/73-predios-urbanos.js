@@ -372,6 +372,7 @@
   // Tudo o que é parede, piso e forro de um andar, visto de dentro, em três malhas: `vista` (cômodos abertos
   // para a rua: desenham-se com a casca, ou da calçada se veria o prédio vazado), `poco` (onde passa a
   // escada: aparece também dos andares vizinhos) e `resto`.
+  function meioTom(a, b) { return ((a >> 16 & 255) + (b >> 16 & 255) >> 1) << 16 | ((a >> 8 & 255) + (b >> 8 & 255) >> 1) << 8 | (a & 255) + (b & 255) >> 1; }
   function interno(p, A, a, L, D, cor, alto) {
     var chave = 'udentro|' + p.arq + '|' + a + '|' + cor + '|' + (D ? D.k : '');
     var P = OF.pecas(), r = {}, nomes = ['vista', 'poco', 'resto'], q;
@@ -387,7 +388,8 @@
         if (x1 - x0 < 0.02 || y1 - y0 < 0.02) return;
         var Y = [y0], b = f.barra ? f.barra[0] : 0, w;
         if (y0 < 0.11 && y1 > 0.13) Y.push(0.12); if (b > y0 + 0.13 && b < y1 - 0.02) Y.push(b); if (H > 3.1 && y0 < 2.9 && y1 > 3.2) Y.push(2.4); Y.push(y1);
-        for (w = 0; w < Y.length - 1; w++) folha(o, [x0, Y[w], ESP, x1, Y[w], ESP, x1, Y[w + 1], ESP, x0, Y[w + 1], ESP], Y[w + 1] < 0.13 ? f.rod : Y[w + 1] <= b + 0.001 ? f.barra[1] : f.parede, 0, 0, 1);
+        var n0 = o.n.length; for (w = 0; w < Y.length - 1; w++) folha(o, [x0, Y[w], ESP, x1, Y[w], ESP, x1, Y[w + 1], ESP, x0, Y[w + 1], ESP], Y[w + 1] < 0.13 ? f.rod : Y[w + 1] <= b + 0.001 ? f.barra[1] : f.parede, 0, 0, 1);
+        K.superficie(o, n0, 6);
       }
       if (!h) return faixa(0, 2, 0, H);
       faixa(0, h[0], 0, H); faixa(h[1], 2, 0, H); faixa(h[0], h[1], 0, h[2]); faixa(h[0], h[1], h[3], H);
@@ -420,10 +422,11 @@
     for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) {
       var ck = i + ',' + j, ks = sala[j * nx + i], op = O[onde[ks]], x = i * 2, z = j * 2, f2 = acab(ks).piso, i0;
       if (!furos[ck]) {
-        i0 = op.p.length;
-        if (f2[0] === 'taco') for (k = 0; k < 2; k++) folha(op, [x + k, 0, z, x + k + 1, 0, z, x + k + 1, 0, z + 2, x + k, 0, z + 2], acaso1(i * 7 + j * 13 + k) < 0.5 ? f2[1] : f2[2], 0, 1, 0);
-        else if (f2[0] === 'ladrilho') for (k = 0; k < 4; k++) folha(op, [x + (k & 1), 0, z + (k >> 1), x + (k & 1) + 1, 0, z + (k >> 1), x + (k & 1) + 1, 0, z + (k >> 1) + 1, x + (k & 1), 0, z + (k >> 1) + 1], (k & 1) ^ (k >> 1) ? f2[1] : f2[2], 0, 1, 0);
-        else folha(op, [x, 0, z, x + 2, 0, z, x + 2, 0, z + 2, x, 0, z + 2], acaso1(i * 5 + j * 11) < 0.5 ? f2[1] : f2[2], 0, 1, 0);
+        i0 = op.p.length; // a cor é uma só: régua, junta e xadrez são do material (Malhas: grão)
+        if (f2[0] === 'taco') for (k = 0; k < 2; k++) folha(op, [x + k, 0, z, x + k + 1, 0, z, x + k + 1, 0, z + 2, x + k, 0, z + 2], f2[1], 0, 1, 0);
+        else if (f2[0] === 'ladrilho') for (k = 0; k < 4; k++) folha(op, [x + (k & 1), 0, z + (k >> 1), x + (k & 1) + 1, 0, z + (k >> 1), x + (k & 1) + 1, 0, z + (k >> 1) + 1, x + (k & 1), 0, z + (k >> 1) + 1], meioTom(f2[1], f2[2]), 0, 1, 0);
+        else folha(op, [x, 0, z, x + 2, 0, z, x + 2, 0, z + 2, x, 0, z + 2], f2[1], 0, 1, 0);
+        K.superficie(op, i0, f2[0] === 'taco' ? 2 : f2[0] === 'ladrilho' ? 3 : f2[0] === 'ceramica' ? 4 : 5);
         for (k = i0; k < op.p.length; k += 3) { var vx = op.p[k] / 2, vz = op.p[k + 2] / 2, m = (vx % 1 || vz % 1 ? 0.97 : encosta(vx, vz) ? 0.72 : 1) * (0.86 + 0.28 * K.ruido(op.p[k] * 0.8, 4, op.p[k + 2] * 0.8)); op.c[k] *= m; op.c[k + 1] *= m; op.c[k + 2] *= m; }
       } else for (k = 0; k < 4; k++) { // a espessura da laje na boca da escada
         var di = [0, 1, 0, -1][k], dj = [-1, 0, 1, 0][k]; if (furos[(i + di) + ',' + (j + dj)]) continue;

@@ -244,7 +244,7 @@ var Tunel = (function () {
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.tunel = { partes: function () { return T.partes; }, dentro: dentro, coberto: coberto, topo: topo, encoberto: encoberto, ingreme: ingreme, semMorro: function (sim) { T.plano = !!sim; }, luz: function () { return Array.from(U.value); } };
   Sistemas.registrar({ nome: 'tunel', ordem: 47.5, iniciar: function () {
     K = Malhas.kit || Malhas; K.traco = Cenas.traco; K.palavra = Cenas.palavra; folha = K.folha; cl = K.cl;
-    MIRANTE.y = topo(X, MIRANTE.fundo) + 0.06; colidir(); Colisao.semRodas(ingreme); erguer(); var V = U.value; V[0] = X; V[1] = ZS - 0.92; V[2] = ZN; V[4] = 0.05; V[5] = 1; V[6] = -1.7; V[7] = 0.035;
+    MIRANTE.y = topo(X, MIRANTE.fundo) + 0.06; colidir(); Colisao.semRodas(ingreme); Colisao.semVau(Agua.correnteza); erguer(); var V = U.value; V[0] = X; V[1] = ZS - 0.92; V[2] = ZN; V[4] = 0.05; V[5] = 1; V[6] = -1.7; V[7] = 0.035;
   }, atualizar: atualizar });
 
   // Quem pergunta por galeria pergunta aqui; na serra, quem responde é a da mina (13-serra.js).

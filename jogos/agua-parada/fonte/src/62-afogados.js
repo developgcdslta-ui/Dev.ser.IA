@@ -155,7 +155,7 @@ var Afogados = (function () {
     AX[i] = x; AZ[i] = z; EX[i] = 0; EZ[i] = 0; HORDA[i] = 0; VE[i] = 0; VISTO[i] = 9; ATRASO[i] = 0;
     DOR[i] = DORS[i] = MANCO[i] = QUIETO[i] = LADEIRA[i] = TONTO[i] = IMUNE[i] = CORRIDA[i] = GRITO[i] = PRESO[i] = DESVIO[i] = DESVIOT[i] = 0; TOMBO[i] = 0;
     ATRASADO[i] = VSOLTA[i] = ACEL[i] = OLHA[i] = HESITA[i] = COMPENSA[i] = TROPECO[i] = ESBARRA[i] = RASPA[i] = ALTO[i] = CAINDO[i] = BAQUE[i] = FUNDO[i] = 0; RANTES[i] = RUMO[i];
-    PECA[i] = null; GOLPES[i] = VT[i] = SEMVAO[i] = SOFRENTE[i] = PUXX[i] = PUXZ[i] = TREPA[i] = CEGO[i] = ARAME[i] = LENTO[i] = PISOU[i] = CLARO[i] = BANDO[i] = EMBORA[i] = 0;
+    PECA[i] = null; GOLPES[i] = VT[i] = SEMVAO[i] = SOFRENTE[i] = PUXX[i] = PUXZ[i] = TREPA[i] = ROTA[i] = CEGO[i] = ARAME[i] = LENTO[i] = PISOU[i] = CLARO[i] = BANDO[i] = EMBORA[i] = 0;
     CAPA[i] = T.especial && T.especial.capacete ? T.especial.capacete : 0;
     MODO[i] = Math.floor(sorte() * 210);
     JEITO[i] = 0.88 + sorte() * 0.24; TAM[i] = 0.93 + sorte() * 0.13;
@@ -307,9 +307,14 @@ var Afogados = (function () {
     }
     if (derruba && EST[i] !== CAIDO) { derrubar(i, ex, ez); return true; }
     if (EST[i] === CAIDO) return true;
-    // golpe corpo a corpo sempre interrompe; tiro só de tempos em tempos, senão a pistola congela um para sempre
-    if (parte === 'golpe' || parte === undefined || (IMUNE[i] <= 0 && q >= 18)) {
-      TONTO[i] = parte === 'golpe' ? 0.5 : 0.32; IMUNE[i] = 1.1; GRITO[i] = Math.min(GRITO[i], 0);
+    // empurrão: abre espaço; pego no meio do bote, o leve vai ao chão
+    if (parte === 'empurrao') {
+      if (EST[i] === ATACANDO && AUX[i] === 0 && TEMPO[i] > 0.12 && massa < 1.25 && f >= 3) { derrubar(i, ex, ez); return true; }
+      TONTO[i] = massa > 1.25 ? 0.45 : 0.95; IMUNE[i] = 0.5; if (EST[i] === ATACANDO) mudar(i, PERSEGUINDO);
+    }
+    // golpe e tiro só interrompem de tempos em tempos: martelar parado não congela ninguém para sempre
+    else if (parte === undefined || (IMUNE[i] <= 0 && (parte === 'golpe' || q >= 18))) {
+      TONTO[i] = parte === 'golpe' ? 0.45 : 0.32; IMUNE[i] = 1.25; GRITO[i] = Math.min(GRITO[i], 0);
       if (EST[i] === ATACANDO && AUX[i] === 0) mudar(i, PERSEGUINDO);
     }
     if (EST[i] !== PERSEGUINDO && EST[i] !== ATACANDO) {
@@ -780,17 +785,29 @@ var Afogados = (function () {
       if (q > T.alcance + 0.45) { if (PRESO[i] > 1.6) { soltarPeca(i); SOFRENTE[i] = 6; PRESO[i] = 0.2; } return; }   // a fila está cheia: bate no que tiver à frente
       if (TONTO[i] > 0) return;
       tx = AX[i] - X[i]; tz = AZ[i] - Z[i]; d = Math.sqrt(tx * tx + tz * tz) || 1;
+      if (p.porta) { if (p.aberta) { soltarPeca(i); PRESO[i] = 0; return; } MEMO[i] = EST[i]; mudar(i, ATACANDO); if (sorte() < 0.25) voz('afogado-ataque', 0.5, i); return; }   // porta de prédio: bate até cair
       if (GOLPES[i] >= 3 || !pecaEm(i, X[i], Z[i], tx / d, tz / d, q + 0.7)) { soltarPeca(i); PRESO[i] = 0.2; if (GOLPES[i] < 3) return; }   // abriram a porta, ou é hora de olhar de novo
       else { MEMO[i] = EST[i]; mudar(i, ATACANDO); if (sorte() < 0.3) voz('afogado-ataque', 0.5, i); return; }
     }
     if (VT[i] > 0) {
       VT[i] -= dt; tx = VX[i] - X[i]; tz = VZ[i] - Z[i];
-      if (tx * tx + tz * tz < 0.1) { if (VX2[i] === VX2[i]) { VX[i] = VX2[i]; VZ[i] = VZ2[i]; VX2[i] = NaN; } else { VT[i] = 0; PRESO[i] = 0; } }
+      if (tx * tx + tz * tz < 0.1) { if (VX2[i] === VX2[i]) { VX[i] = VX2[i]; VZ[i] = VZ2[i]; VX2[i] = NaN; } else { VT[i] = 0; PRESO[i] = 0; if (ROTA[i] > 0) pelaPorta(i); } }
       if (PRESO[i] > 0.45) { VT[i] = 0; SEMVAO[i] = 5; }
       return;
     }
     if (escadas.length && Jogador.pos.y - PISO[i] > 1.6 && SEMVAO[i] <= 0 && EST[i] === PERSEGUINDO && noTerreno(X[i], Z[i], 12) && noTerreno(Jogador.pos.x, Jogador.pos.z, 1) && acharEscada(i)) return;
-    if (PRESO[i] > 0.12 && escolhas < ESCOLHAS_POR_QUADRO && noTerreno(X[i], Z[i], 2)) { escolhas++; escolher(i); }
+    if (PRESO[i] > 0.12 && escolhas < ESCOLHAS_POR_QUADRO && noTerreno(X[i], Z[i], 2)) { escolhas++; escolher(i); return; }
+    if (ROTA[i] > 0) ROTA[i] -= dt;
+    if (PRESO[i] > 0.3 && escolhas < ESCOLHAS_POR_QUADRO && ROTA[i] < 9) { escolhas++; pelaPorta(i); }
+  }
+  // Barrado pela parede de um prédio com o jogador lá dentro: dá a volta até a porta. Fechada, arromba; aberta, entra.
+  var ROTA = F(), caminho = { x: 0, z: 0, x2: NaN, z2: NaN, porta: null, junto: false };
+  function pelaPorta(i) {
+    var px = AX[i], pz = AZ[i], J = Jogador.pos;
+    if (typeof Construcoes === 'undefined' || (px - J.x) * (px - J.x) + (pz - J.z) * (pz - J.z) > 9 || !Construcoes.caminhoAte(X[i], PISO[i] + 0.4, Z[i], J.x, J.y + 0.4, J.z, caminho)) { ROTA[i] = 0; return; }
+    ROTA[i] = 10; PRESO[i] = 0; DESVIOT[i] = 0; SEMVAO[i] = 0; AUX[i] = EST[i] === PERSEGUINDO ? TEMPO[i] : AUX[i]; // sabe que ele está ali dentro
+    if (caminho.porta) { PECA[i] = caminho.porta; GOLPES[i] = 0; VT[i] = 0; BX[i] = caminho.porta.x; BZ[i] = caminho.porta.z; return; }
+    VT[i] = 8; VX[i] = caminho.x; VZ[i] = caminho.z; VX2[i] = caminho.x2; VZ2[i] = caminho.z2;
   }
   function pecaRumoA(i, x, z) { var dx = AX[i] - x, dz = AZ[i] - z, d = Math.sqrt(dx * dx + dz * dz) || 1; return pecaEm(i, x, z, dx / d, dz / d, Math.min(d, 9)); }
   /** O corpo cabe ali, da face para o outro lado? Vale se dali o caminho está livre, ou se a parede continua depois do vão (senão é só a quina da casa). */
@@ -866,7 +883,7 @@ var Afogados = (function () {
     if (TEMPO[i] >= T.intervalo * (0.92 + JEITO[i] * 0.08)) { mudar(i, MEMO[i] || PERSEGUINDO); if (EST[i] === INVESTIGANDO) AUX[i] = -1; }
   }
   function ferirPeca(i, p, T, tx, tz) {
-    var m = materialDe(p), q = Math.sqrt(tx * tx + tz * tz) || 1, resta = Base.ferir(p, T.dano * (T.danoPecas || 1), BX[i], BZ[i], IDS[TIPO[i]]);
+    var m = materialDe(p), q = Math.sqrt(tx * tx + tz * tz) || 1, resta = p.porta ? Construcoes.ferirPorta(p, T.dano * (T.danoPecas || 1)) : Base.ferir(p, T.dano * (T.danoPecas || 1), BX[i], BZ[i], IDS[TIPO[i]]);
     batidas++; tx /= q; tz /= q;
     var y = PISO[i] + 1.0 + ((GOLPES[i] * 7 + i) % 5) * 0.12, x = BX[i] - tx * 0.12, z = BZ[i] - tz * 0.12, lado = ((i * 5 + GOLPES[i] * 3) % 7 - 3) * 0.1, caiu = !(resta > 0);
     x += tz * lado; z -= tx * lado;

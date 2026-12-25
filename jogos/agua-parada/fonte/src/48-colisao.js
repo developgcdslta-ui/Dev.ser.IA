@@ -124,8 +124,17 @@ var Colisao = (function () {
 
   // Encosta que se sobe a pé, mas não sobre rodas: fn(x, z) → quanto ali é ladeira demais (0 = passa). Quem anda sobre rodas
   // se reconhece pela altura do corpo (64-veiculos usa 1,3 m para todos, e mais ninguém usa).
-  var RODAS = 1.3, ingreme = null;
+  var RODAS = 1.3, ingreme = null, corrente = null, naCorrente = false;
   function semRodas(fn) { ingreme = fn; }
+  /** O meio do rio, que ninguém atravessa a pé nem de carro: fn(x, z, y) → quanto já entrou na correnteza (0 = passa). */
+  function semVau(fn) { corrente = fn; }
+  /** Onde `fn` só cresce não se entra: desliza pela beira. De dentro, só se sai. Devolve true se barrou. */
+  function barrar(fn, corpo, ax, az) {
+    var q = fn(corpo.x, corpo.z, corpo.y), q0 = q > 0 ? fn(ax, az, corpo.y) + 1e-4 : 0;
+    if (q <= q0) return false;
+    if (fn(corpo.x, az, corpo.y) <= q0) corpo.z = az; else if (fn(ax, corpo.z, corpo.y) <= q0) corpo.x = ax; else { corpo.x = ax; corpo.z = az; }
+    return true;
+  }
   /** Anda (dx, dz) deslizando nas formas e sem sair do mapa. corpo = { x, y, z, raio, altura }. */
   function mover(corpo, dx, dz) {
     // em passos menores que meio raio: por mais rápido que vá, não pula para o outro lado da parede
@@ -134,10 +143,8 @@ var Colisao = (function () {
     for (var i = 0; i < n; i++) {
       var ax = corpo.x, az = corpo.z;
       corpo.x += dx; corpo.z += dz;
-      if (corpo.altura === RODAS && ingreme !== null) { // desliza ao pé da ladeira; de dentro dela, só desce
-        var q = ingreme(corpo.x, corpo.z), q0 = q > 0 ? ingreme(ax, az) + 1e-4 : 0;
-        if (q > q0) { if (ingreme(corpo.x, az) <= q0) corpo.z = az; else if (ingreme(ax, corpo.z) <= q0) corpo.x = ax; else { corpo.x = ax; corpo.z = az; } }
-      }
+      if (corpo.altura === RODAS && ingreme !== null) barrar(ingreme, corpo, ax, az); // desliza ao pé da ladeira
+      if (corrente !== null && (corpo.gente || corpo.altura === RODAS) && barrar(corrente, corpo, ax, az) && corpo.gente) naCorrente = true;
       if (!resolver(corpo)) {      // vão mais estreito que o corpo: fica onde estava
         corpo.x = ax; corpo.z = az;
         if (!resolver(corpo)) break;
@@ -305,7 +312,7 @@ var Colisao = (function () {
   };
 
   return {
-    semRodas: semRodas, mover: mover, raio: raio, pisoEm: pisoEm, inserirCaixa: inserirCaixa, inserirCirculo: inserirCirculo,
+    semRodas: semRodas, semVau: semVau, /** O jogador tentou entrar na correnteza desde a última pergunta? */ bateuNoRio: function () { var v = naCorrente; naCorrente = false; return v; }, mover: mover, raio: raio, pisoEm: pisoEm, inserirCaixa: inserirCaixa, inserirCirculo: inserirCirculo,
     remover: remover, esconder: esconder, livre: livre, ocupante: ocupante, DEGRAU: DEGRAU, get total() { return total; },
   };
 })();

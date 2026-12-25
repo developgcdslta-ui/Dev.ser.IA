@@ -72,11 +72,6 @@ var Cenario = (function () {
     'poste-rural': function () { return juntar([[CI(0.15, 0.1, 7.8, 6, 0x65543f), 0, 0, 0], [X(1.9, 0.13, 0.11, 0x5a4a37), 0, 7.1, 0.12], [CI(0.05, 0.03, 0.16, 5, 0x8fa39a), -0.8, 7.23, 0.12], [CI(0.05, 0.03, 0.16, 5, 0x8fa39a), 0.8, 7.23, 0.12], [CI(0.17, 0.17, 0.6, 6, 0x6e6f6b), 0.05, 5.7, 0.3]]); },
     'fita-arame': function () { return fita(0.028, 0x7d7a72); },
     'fita-cabo': function () { return fita(0.045, 0x2a2b2c); },
-    'muro': function (v) {
-      var C0 = 0xa79d88, l, i, h = v ? 0.35 : 1.1; l = [[X(4.02, h + 0.4, 0.16, C0), 0, -0.4, 0], [X(4.04, 0.05, 0.24, 0xb9b19d), 0, h, 0]];
-      if (v) { l.pop(); for (i = 0; i < 5; i++) l.push([X(0.35, 0.12 + (i * 7 % 5) * 0.05, 0.15, i % 2 ? 0x8a5a45 : 0x9a8f7b), -1.6 + i * 0.75, 0.3, 0]); for (i = 0; i < 4; i++) l.push([X(0.3, 0.12, 0.2, i % 2 ? 0x7d5341 : 0x94664f), -1.3 + i * 0.8, 0, 0.35 + (i % 3) * 0.2, 0, i * 1.3]); }
-      return juntar(l);
-    },
     'pilar-posto': function () { return juntar([[X(0.9, 0.35, 0.9, 0x8d8a80), 0, 0, 0], [CI(0.16, 0.16, 4.4, 8, 0xc4bfb0), 0, 0.35, 0]]); },
   };
   /** Geometria de um objeto de cenário: a de Malhas se existir, senão a substituta; veículos inteiros. */
@@ -220,7 +215,8 @@ var Cenario = (function () {
             if (t.pe !== null) { var s2 = (P[o + 1] - t.pe) * 1.6; if (s2 < 1) tom *= 0.72 + 0.28 * (s2 < 0 ? 0 : s2); }
           } else if (fora && (ax * t.dx + az * t.dz) / l > 0.5) tom *= t.dentro;
           else if (t.pe !== null) { var s = (P[o + 1] - t.pe) * 1.6; if (s < 1) tom *= 0.72 + 0.28 * (s < 0 ? 0 : s); }
-          N[o] = Math.round(mx * 127); N[o + 1] = Math.round(my * 127); N[o + 2] = Math.round(mz * 127);
+          var sup = nx * nx + ny * ny + nz * nz, cp = sup > 2 ? 127 * (1.1 - 0.1 * Math.sqrt(sup)) : 127; // o tipo de superfície vai no comprimento (Malhas: grão)
+          N[o] = Math.round(mx * cp); N[o + 1] = Math.round(my * cp); N[o + 2] = Math.round(mz * cp);
           K[o] = meia(cr * tom); K[o + 1] = meia(cg * tom); K[o + 2] = meia(cb * tom);
         }
         obra.vert += m / 3; obra.sub = 0; obra.item++;
@@ -485,7 +481,7 @@ var Cenario = (function () {
   function eVeiculo(id) { return id === 'sucata' || VEICULOS_DE_RUA[id] === 1 || id.indexOf('caminhao') === 0 || Malhas.veiculos.indexOf(id) >= 0; }
 
   function porCerca(obra, s) {
-    var dx = s.x2 - s.x, dz = s.z2 - s.z, L = Math.sqrt(dx * dx + dz * dz), rumo = -Math.atan2(dz, dx), y = Mundo.altura(s.x, s.z), y2 = Mundo.altura(s.x2, s.z2), my = (y + y2) / 2, mx = (s.x + s.x2) / 2, mz = (s.z + s.z2) / 2;
+    var dx = s.x2 - s.x, dz = s.z2 - s.z, L = Math.sqrt(dx * dx + dz * dz), rumo = -Math.atan2(dz, dx), chao = s.tipo === 'tela' ? Mundo.topo : Mundo.altura, y = chao(s.x, s.z), y2 = chao(s.x2, s.z2), my = (y + y2) / 2, mx = (s.x + s.x2) / 2, mz = (s.z + s.z2) / 2;
     if (!s.junto) bloco(obra, mx, mz, 0, s.tipo); // o muro do quintal é parte do bloco do quintal
     if (s.tipo === 'arame') {
       mq.setFromAxisAngle(EY, s.t * 6); mp.set(s.x, y - 0.12, s.z); me.set(1, 0.92 + s.u * 0.2, 1);
@@ -512,7 +508,7 @@ var Cenario = (function () {
     }
     if (s.tipo === 'muro') { // muro baixo de reboco, com pingadeira; um trecho ou outro caiu
       var alt = s.t < 0.1 ? 0.35 : 1.15, yb = Math.min(y, y2) - 0.5;
-      por(obra, 0, geometria('muro', s.t < 0.1 ? 1 : 0), mx, my, mz, rumo, L / 4, 1, 1, { tom: 0.92 + s.u * 0.12, pe: my - 0.15 });
+      var fm = s.t < 0.1 ? 1 : [0, 2, 0, 3][Math.floor(s.u * 3.99)]; por(obra, 0, geometria('muro', fm), mx, my, mz, rumo, L / 4, 1, 1, { tom: 0.92 + s.u * 0.12, pe: my - 0.15, leve: leveDe('muro', fm) });
       obra.ids.push(Colisao.inserirCaixa({ x: mx, z: mz, lx: L / 2, lz: 0.1, y: yb, altura: my - yb + alt, rumo: rumo, tipo: 'parede' }));
       return;
     }
@@ -696,7 +692,7 @@ var Cenario = (function () {
       C.relogio = 0.2; rondar();
       var q = Palco.info().qualidade; C.some = SOME[q] || SOME.baixa; C.detalhe = (DETALHE[q] || 12) * C.aperto; C.verDentro = (VE_DENTRO[q] || 5) * C.aperto;
       var J = Jogador.pos;
-      if (typeof Construcoes !== 'undefined' && Construcoes.dentro(J.x, J.y, J.z)) C.detalhe *= 0.55; // de dentro de casa, só se vê a vizinhança pelas janelas
+      if (typeof Construcoes !== 'undefined' && Construcoes.dentro(J.x, J.y, J.z)) C.detalhe *= q === 'baixa' ? 0.2 : 0.55; // de dentro de casa, só se vê a vizinhança pelas janelas
       var tt = (TETO[q] || 17000) * (C.tardias.length ? 1.2 : 1); // na cidade há prédio e carro para todo lado, e a câmera só vê um quarto disso // a conta é feita antes de mexer em qualquer índice
       if (quanto(1) > tt) { while (C.aperto > 0.4 && quanto(1) > tt) { C.aperto *= 0.88; C.detalhe *= 0.88; C.verDentro *= 0.88; } }
       else if (C.aperto < 1 && quanto(1.06) < tt * 0.85) { C.aperto = Math.min(1, C.aperto * 1.06); }
@@ -710,7 +706,7 @@ var Cenario = (function () {
   });
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.cenario = {
-    resumo: function () { var r = { obras: C.obras.length, fila: C.fila.length, formas: 0, malhas: 0, fora: 0, dentro: 0, pesos: {} }; C.obras.forEach(function (o) { o.blocos.forEach(function (b) { var k = b.r ? 'predio' : b.que || '?', w = r.pesos[k] || (r.pesos[k] = [0, 0, 0]); w[0]++; w[1] += (b.fim[0] - b.ini[0]) / 3; w[2] += (b.fim[2] - b.ini[2]) / 3; }); }); C.obras.forEach(function (o) { r.formas += o.ids.length; [o.fora, o.dentro].forEach(function (m, i) { if (!m) return; r.malhas++; r[i ? 'dentro' : 'fora'] += m.geometry.drawRange.count / 3; }); }); return r; },
+    resumo: function () { var r = { obras: C.obras.length, fila: C.fila.length, formas: 0, malhas: 0, fora: 0, dentro: 0, pesos: {} }; C.obras.forEach(function (o) { o.blocos.forEach(function (b) { if (!b.ini || !b.fim) return; var k = b.r ? 'predio' : b.que || '?', w = r.pesos[k] || (r.pesos[k] = [0, 0, 0]); w[0]++; w[1] += (b.fim[0] - b.ini[0]) / 3; w[2] += (b.fim[2] - b.ini[2]) / 3; }); }); C.obras.forEach(function (o) { r.formas += o.ids.length; [o.fora, o.dentro].forEach(function (m, i) { if (!m) return; r.malhas++; r[i ? 'dentro' : 'fora'] += m.geometry.drawRange.count / 3; }); }); return r; },
     // liga e desliga tudo o que é deste conjunto, para medir quanto custa
     mostrar: function (v) { Palco.cena.traverse(function (o) { if (o.name === 'cenario' || o.name === 'interior' || o.name === 'estrada' || o.name === 'portas') o.scale.setScalar(v ? 1 : 0), o.layers.set(v ? 0 : 5); }); },
     pesos: function () { var r = {}, i, l = Malhas.objetos; for (i = 0; i < l.length; i++) r[l[i]] = [Malhas.triangulos(Malhas.objeto(l[i], 0)), Malhas.triangulos(leve(Malhas.objeto(l[i], 0)))]; l = Malhas.pecas; for (i = 0; i < l.length; i++) r['p:' + l[i]] = [Malhas.triangulos(Malhas.peca(l[i], 'alvenaria')), Malhas.triangulos(leve(Malhas.peca(l[i], 'alvenaria')))]; l = Malhas.veiculos; for (i = 0; i < l.length; i++) r['v:' + l[i]] = [Malhas.triangulos(geometria(l[i], 0)), Malhas.triangulos(leve(geometria(l[i], 0)))]; return r; },

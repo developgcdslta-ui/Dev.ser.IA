@@ -312,7 +312,7 @@ var Toque = (function () {
   // outro dedo ou levar até ele o dedo que segura e soltar ali.
   var lance = -1, botaoA = null, botaoRec = null;
   function lancando(q) {
-    if (q === lance) return; lance = q;
+    if (q === lance) return; lance = q; naMao = -1;
     botaoA = botaoA || $('toque').querySelector('.botao.a'); botaoRec = botaoRec || $('toque').querySelector('.botao.rec'); if (!botaoA || !botaoRec) return;
     botaoA.querySelector('use').setAttribute('href', q ? '#i-lancar' : '#i-atirar'); botaoA.setAttribute('aria-label', q ? t('lancar') : 'Atirar');
     botaoRec.querySelector('use').setAttribute('href', q === 2 ? '#i-fechar' : '#i-recarregar'); botaoRec.setAttribute('aria-label', q === 2 ? t('cancelar') : 'Recarregar');
@@ -455,6 +455,15 @@ var Toque = (function () {
   Eventos.ouvir('modo', function (a, b, c, m) { trocar(m); });
   // Mirar e Agachar ficam acesos enquanto valem (correr e pular desligam sozinhos). Só mexe no DOM ao mudar.
   var luzes = { mirar: false, agachar: false }, elLuz = {};
+  // O conjunto a pé conforme o que está na mão: com arma de mão, o botão grande bate e o Mirar empurra; Recarregar some.
+  var naMao = -1;
+  function pelaMao() {
+    var q = typeof Armas === 'undefined' ? 0 : Armas.deFogo ? 0 : Armas.deMao ? 1 : 2; if (q === naMao) return; naMao = q;
+    var c = $('toque'), a = c.querySelector('.botao.a:not([data-acao])'), m = c.querySelector('[data-acao="mirar"]'), r = c.querySelector('.botao.rec'); c.classList.toggle('de-mao', q === 1);
+    if (a) a.setAttribute('aria-label', q === 1 ? t('bater') : t('atirar')); if (a && q < 2) a.querySelector('use').setAttribute('href', q ? '#i-punho' : '#i-atirar');
+    if (m) { m.setAttribute('aria-label', q === 1 ? t('empurrar') : t('mirar')); m.querySelector('use').setAttribute('href', q === 1 ? '#i-empurrar' : '#i-mirar'); }
+    if (r) r.hidden = q === 1;
+  }
   function acender(nome, v) {
     if (luzes[nome] === v) return;
     luzes[nome] = v;
@@ -467,7 +476,7 @@ var Toque = (function () {
       // O tempo no anel conta aqui, não no movimento: dedo parado no fim do curso também corre.
       if (pau.id !== null && pau.fora && pau.armado) { pau.tempo += dt; if (pau.tempo >= 0.12) { pau.armado = false; correr(true); } }
       if (pau.correndo && !Entrada.acao('correr')) correr(false); // o jogo tirou da corrida (mirou, sem fôlego)
-      acender('mirar', Entrada.acao('mirar')); acender('agachar', Jogador.agachado);
+      pelaMao(); acender('mirar', Entrada.acao('mirar')); acender('agachar', Jogador.agachado);
       atualizarBarra(dt);
     },
     aoPausar: function (p) { if (p) { soltarDedos(); soltarPonteiro(); } },

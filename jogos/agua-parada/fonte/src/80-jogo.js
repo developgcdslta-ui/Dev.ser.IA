@@ -288,6 +288,10 @@ var Jogo = (function () {
   }
   function camaDeVoltar() { return typeof Estruturas !== 'undefined' ? Estruturas.cama : null; }
   /** Acorda na cama da base, se houver uma de pé; senão, onde o jogo começou. */
+  function ondeAcorda() {
+    if (camaDeVoltar()) return t('ondeCama');
+    var R = typeof Historia !== 'undefined' && Historia.retorno; return R ? t('ondeZona').replace('{zona}', Mundo.nomeZona(Mundo.zona(R[0], R[1]))) : t('ondeComboio');
+  }
   function porNoRetorno() {
     var c = camaDeVoltar();
     if (c) { Jogador.teleportar(c.x, c.z); Jogador.posicionar(c.x, c.z, c.rumo, c.y); return; }
@@ -325,7 +329,7 @@ var Jogo = (function () {
     Telas.mostrar({
       tipo: 'morte', titulo: t('morteTitulo'), trava: 500, sub: causas[fim.causa] || causas.desconhecida,
       corpo: '<dl>' + linha(t('dia'), fim.dia) + linha(t('diasVivos'), fim.dias, fim.novo ? t('novoRecorde') : '') + linha(t('recorde'), fim.recorde) + '</dl>'
-        + '<p>' + Telas.escapar(tn('morteAcorda', fim.dia + 1) + ' ' + t(Inventario.caida ? 'perdeuMochila' : 'nadaPerdido')) + '</p>',
+        + '<p>' + Telas.escapar(tn('morteAcorda', fim.dia + 1).replace('{onde}', ondeAcorda()) + ' ' + t(Inventario.caida ? 'perdeuMochila' : 'nadaPerdido')) + '</p>',
       itens: [{ rotulo: t('acordar'), acao: acordar }, { rotulo: t('menu'), confirmar: true, acao: function () { irTitulo(); } }],
       aoMais: acordar,
     });
@@ -467,8 +471,8 @@ var Jogo = (function () {
       { rotulo: t('continuar'), acao: fecharPausa },
       { rotulo: t('opcoes'), acao: function () { opcoes(function () { abrirPausa(1); }); } },
       { rotulo: t('comoJogar'), acao: function () { ajuda(function () { abrirPausa(2); }); } },
-      { rotulo: t('recomecar'), confirmar: true, acao: novoJogo },
       { rotulo: t('menu'), confirmar: true, acao: function () { gravarPartidaAgora(); irTitulo(); } },
+      { rotulo: t('recomecar'), confirmar: true, confirmarRotulo: 'novoConfirmar', acao: novoJogo },
     ];
     var dicas = t('dicas'), obj = Hud.objetivoAtual, dica = dicas[partida.dia % dicas.length];
     Telas.mostrar({
@@ -525,6 +529,8 @@ var Jogo = (function () {
       garantirLaco();
     }
   }
+  /** A placa de vídeo sumiu com o jogo andando: para tudo, senão os Afogados mordem no escuro. Volta em "Toque para seguir". */
+  function semVideo() { if (estado === 'jogando' && !fim) { Entrada.soltarTudo(); gravarPartidaAgora(); aguardar(); } }
   function pausaExterna(p) { pausaConsole = !!p; aplicarPausaExterna(); }
   function pausaDaAba(oculta) { pausaOculta = !!oculta; aplicarPausaExterna(); }
 
@@ -622,7 +628,7 @@ var Jogo = (function () {
   }
 
   return {
-    iniciar: iniciar, aoBotao: aoBotao, mudouTela: mudouTela, pausaExterna: pausaExterna, pausaDaAba: pausaDaAba,
+    iniciar: iniciar, aoBotao: aoBotao, mudouTela: mudouTela, pausaExterna: pausaExterna, semVideo: semVideo, pausaDaAba: pausaDaAba,
     salvarSessao: salvarSessao, /** Pede a mochila (fonte vazia) ou a lista de um recipiente; abre no fim do passo. */
     /** Abre outra folha { abre(fim), botao(b), some() }: já, se a mochila está aberta; senão, no fim do passo. */
     abrirFolha: function (f) { if (estado === 'mochila') mostrarFolha(f); else pedeFolha = f; },

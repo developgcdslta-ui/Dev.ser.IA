@@ -228,7 +228,7 @@ var Palco = (function () {
     // Ao voltar, o three reenvia geometrias, texturas e programas a partir das cópias na memória (as
     // nossas texturas são todas geradas por código e ficam guardadas); redesenhar já, porque na pausa
     // o laço está parado e a tela ficaria preta.
-    canvas.addEventListener('webglcontextlost', protegido(function (ev) { ev.preventDefault(); P.perdido = true; }, 'contexto'), false);
+    canvas.addEventListener('webglcontextlost', protegido(function (ev) { ev.preventDefault(); P.perdido = true; if (typeof Jogo !== 'undefined' && Jogo.semVideo) Jogo.semVideo(); }, 'contexto'), false);
     canvas.addEventListener('webglcontextrestored', protegido(function () { P.perdido = false; redimensionar(); desenhar(); }, 'contexto'), false);
     window.addEventListener('resize', protegido(redimensionar, 'resize'));
     redimensionar();

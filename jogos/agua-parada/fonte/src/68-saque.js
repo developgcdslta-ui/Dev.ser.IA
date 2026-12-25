@@ -132,12 +132,16 @@ var Saque = (function () {
   // ── o chão: sacos largados, o que o Afogado deixa, achados e a mochila caída ─────────────
   function perto2(o, x, z) { var dx = o.x - x, dz = o.z - z; return dx * dx + dz * dz; }
   /** Põe no chão, junto do saco que já houver a 1,6 m. `ate` = último dia em que ele existe (0 = fica). */
+  function precioso(e) { var D = Dados.item(e[0]); return !!D && (D.cat === 'chave' || D.cat === 'ferramenta' || Inventario.ehArma(e[0]) || e[0] === 'bateria' || e[0] === 'pneu'); }
   function soltar(x, z, id, n, ate) {
     for (var i = 0; i < S.sacos.length; i++) if (!S.sacos[i].ate === !ate && perto2(S.sacos[i], x, z) < 2.6 && S.sacos[i].itens.length < 20) { somar(S.sacos[i].itens, id, n); return S.sacos[i]; }
     var s = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, y: 0, ate: ate || 0, itens: [[id, n]] };
     s.y = Math.round(Colisao.pisoEm(x, z, (typeof Jogador !== 'undefined' && Jogador.pos ? Jogador.pos.y : Mundo.altura(x, z)) + 0.6) * 100) / 100;
     S.sacos.push(s);
-    if (S.sacos.length > MAX_SACOS) S.sacos.shift();
+    if (S.sacos.length > MAX_SACOS) { // o mais velho some, menos o que tem coisa da história, arma ou bateria de carro
+      for (i = 0; i < S.sacos.length - 1; i++) if (!S.sacos[i].itens.some(precioso)) break;
+      S.sacos.splice(i, 1);
+    }
     S.relogio = 0;
     return s;
   }

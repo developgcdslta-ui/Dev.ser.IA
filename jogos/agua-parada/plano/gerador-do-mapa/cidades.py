@@ -370,10 +370,59 @@ def serra():
     C.chao += [[-619, -642, 9, 12, 0, 5], [-384, -526, 5, 7, 0, 5], [-261, -884, 5, 8, 0, 5], [-121, -829.6, 14, 4, 0, 5]]
     return C
 
+def campo():
+    """A beira da estrada e o campo (versão 0.12): a Fazenda do Pasto, o Pesqueiro, a Ponte Caída e uma parada a cada 60 m, mais
+    ou menos. Os prédios entram no FIM de `campanha` e os objetos no fim da lista: nenhum id de save muda."""
+    C = Cidade('campo', 907); o = C.obj
+    def via(a, b, t, d, itens):
+        """`t` metros depois do nó a, a caminho de b; `d` para a direita de quem segue. itens: (id, ao longo, para fora, giro, variação)."""
+        (ax, az), (bx, bz) = P[a], P[b]; L = math.hypot(bx - ax, bz - az); ux, uz = (bx - ax) / L, (bz - az) / L; g = math.degrees(math.atan2(ux, uz)); s = 1 if d > 0 else -1
+        for (oid, l, f, giro, var) in itens: tt = t + l; dd = d + s * f; o(oid, ax + ux * tt - uz * dd, az + uz * tt + ux * dd, g + giro, 1, var)
+    # ── a Fazenda do Pasto ──
+    C.predio('casa-terrea', -424, -146, 1, 3, '', pid='fazenda-casa', fixo=True); C.predio('galpao', -446, -162, 2, 6, '', pid='fazenda-galpao', fixo=True)
+    for (i, x, z, r, v) in (('porteira', -408.5, -150, 90, 1), ('poco', -412, -138, 0, 0), ('caixa-dagua', -433, -140, 0, 0), ('galinheiro', -430, -130, 200, 0), ('horta', -418, -131, 0, 0), ('varal', -416, -156, 0, 0), ('carrinho', -431, -157, 70, 0), ('cocho', -428, -178, 90, 0), ('cocho', -441, -184, 0, 0),
+        ('silo', -464, -152, 0, 0), ('tambores', -434, -152.4, 20, 0), ('pneus', -459, -168, 0, 0), ('cadeira', -418.2, -143.6, 80, 0), ('palete', -458, -158, 10, 0), ('cupinzeiro', -386, -128, 0, 0), ('cupinzeiro', -389, -172, 60, 0), ('arvore', -412, -164, 40, 1), ('arvore', -440, -132, 200, 0), ('arvore', -424, -164, 100, 0),
+        ('sucata', -414, -170, 30, 0), ('caixote', -432.4, -149.4, 12, 0), ('baldes', -412.6, -135.6, 0, 0), ('madeirame', -466, -166, 80, 0), ('vasilhas-viradas', -419, -141, 30, 1)): o(i, x, z, r, 1, v)
+    C.cercas += [['madeira', [-444, -176, -424, -176, -424, -196, -444, -196, -444, -182]], ['arame', [-408, -146.6, -408, -120, -470, -116]], ['arame', [-408, -153.4, -408, -200, -470, -204]]]
+    # ── o Pesqueiro: dois tanques, o quiosque seco e a casa de quem cuidava ──
+    C.predio('casa-terrea', -166, 60, 1, 4, '', pid='pesqueiro-casa', fixo=True)
+    for (i, x, z, r, v) in (('quiosque', -144, 42, 20, 0), ('mesa-bar', -138.6, 45.6, 30, 0), ('cadeira', -137.4, 46.4, 200, 0), ('mesa-bar', -149.8, 45.8, 110, 0), ('banco-concreto', -150, 33.5, 90, 0), ('banco-concreto', -158, 42.6, 0, 0), ('banco-concreto', -134.6, 30, 90, 0), ('caixa-dagua', -174, 50, 0, 0),
+        ('horta', -173, 70, 90, 0), ('varal', -158, 68, 0, 0), ('picape', -156, 74, 200, 0), ('sucata', -139, 66, 100, 0), ('barraca-feira', -134, 57, 270, 0), ('caixote', -131.6, 55, 20, 0), ('placa', -160, 84, 340, 1), ('baldes', -151.4, 30.8, 0, 0), ('barril', -148.4, 40.2, 0, 0), ('galoes', -161, 54, 0, 0),
+        ('arvore', -176, 36, 0, 1), ('arvore', -128, 38, 90, 0), ('arvore', -150, 18, 30, 1), ('matacoes', -126, 24, 40, 1)): o(i, x, z, r, 1, v)
+    # ── a Ponte Caída ──
+    o('ponte-caida', 203.4, 703.1, 96.1, 1, 0); o('ponte-caida', 217.4, 701.1, 96.1, 1, 1); o('ponte-caida', 233.6, 699.3, 276.1, 1, 2)
+    via('n-rod-meio', 'n-ponte-caida-o', 316, 2.4, (('barreira', 0, 0, 4, 0), ('barreira', 0.6, -2.6, 0, 0), ('barreira', 0.2, 2.4, -6, 1), ('cone', -3, -4, 0, 0), ('cone', -5, 1, 0, 1), ('placa-cmc', -8, 6.4, 0, 0), ('viatura', -14, -3.6, 16, 0), ('mala', -16, 1.6, 40, 1), ('sedan', -27, 0.6, 3, 0), ('van', -40, -0.4, -4, 0), ('roupas', -33, 3, 0, 0), ('brinquedo', -21, 4.4, 50, 1)))
+    # ── paradas da rodovia: do trevo até a ponte ──
+    T, M, O = 'n-trevo', 'n-rod-meio', 'n-ponte-caida-o'
+    via(T, M, 118, 9.4, (('ponto-onibus', 0, 0, 90, 0), ('mala', 2.4, -1, 30, 1), ('mala', -2.6, -0.6, 80, 2), ('lixeira', 4, 0, 0, 0), ('papeis', 1, -3, 0, 1), ('placa-pare', -12, 0, 180, 0)))
+    via(T, M, 178, -10.5, (('cruz-estrada', 0, 0, 90, 0), ('cruz-estrada', 1.4, 0.4, 84, 1), ('carro-queimado', -8, 3.6, 140, 0), ('cupinzeiro', 12, 6, 0, 0), ('pneus', -3.4, 4.6, 0, 0)))
+    via(T, M, 240, 10.4, (('barraca-feira', 0, 0, -90, 0), ('barraca-feira', 5.4, 0.8, -84, 0), ('caixote', 2.8, 1.6, 20, 0), ('caixote', -2.8, 0.6, 50, 0), ('cadeira', 1.4, 2.6, 10, 0), ('picape', -9, 2.4, 14, 0), ('placa', 12, -1.4, 180, 0), ('barril', 8.6, 1.4, 0, 0)))
+    via(T, M, 312, -9.6, (('outdoor', 0, 6, -90, 0), ('arvore', -14, 9, 0, 0), ('sedan', 9, 1, 176, 0), ('galoes', 6.2, 2.6, 0, 1)))
+    via(M, O, 14, 1.2, (('onibus', 0, 0, 58, 0), ('malas-fila', -7, 4.6, 80, 0), ('roupas', 4, 7, 0, 0), ('cadeira', -3, 7.4, 40, 0), ('colchao', 0.6, 9.6, 30, 0), ('lixo-ensacado', 7, 6, 0, 0)))
+    via(M, O, 84, -11, (('capelinha', 0, 0, 90, 0), ('banco-praca', 3.4, -0.6, 90, 0), ('arvore', -4, 3.4, 0, 1), ('van', 12, 1, 188, 0)))
+    via(M, O, 146, 12, (('lona-branca', 0, 1.6, 0, 0), ('colchao', 1.6, -1, 10, 0), ('colchao', -1.4, -1.2, 80, 0), ('cadeira', 3.4, -1.6, 200, 0), ('galoes', -3.4, 0, 0, 0), ('varal', 5, 3, 90, 0), ('sedan', -7, -1.6, 170, 0), ('vasilhas-viradas', 0.4, -3, 0, 0)))
+    via(M, O, 208, -4.6, (('caminhao', 0, 0, 196, 1), ('caixote', -6, 2, 30, 0), ('caixote', -7.4, 0.4, 70, 0), ('caixote', -8, 3.4, 10, 0), ('palete', -5, 4.4, 40, 0), ('cone', 7, 1.4, 0, 0), ('cone', 8.4, -1, 0, 1)))
+    # ── do outro lado da ponte, a caminho do Distrito ──
+    L, D = 'n-ponte-caida-l', 'n-trevo-distrito'
+    via(L, D, 24, 2.6, (('sedan', 0, 0, 184, 0), ('picape', 9, 0.4, 176, 0), ('malas-fila', 5, 5, 10, 0), ('barreira', -9, 0, 0, 0), ('barreira', -9.4, -3, 5, 1)))
+    # ── Trevo a Vila ──
+    via(T, 'n-vila-sul', 74, 8.6, (('capelinha', 0, 0, -90, 0), ('arvore', 4, 3, 0, 0), ('banco-praca', -3.2, 0, -90, 0))); via(T, 'n-vila-sul', 150, -7.4, (('van', 0, 0, 12, 0), ('mala', -4, 1, 30, 1), ('roupas', 3.6, 1.4, 0, 0), ('brinquedo', 5, 0, 20, 0)))
+    # ── Vila a Ponte Velha, e a trilha do Pesqueiro ──
+    via('n-vila-leste', 'n-ponte-velha', 34, 8.4, (('cruz-estrada', 0, 0, -90, 0), ('cupinzeiro', 7, 4, 0, 0), ('sedan', -12, 0.4, 8, 0))); via('n-vila-leste', 'n-ponte-velha', 84, -8.6, (('picape', 0, 0, 170, 0), ('caixote', 4.6, 1, 20, 0), ('sacos-areia', -6, 0, 90, 0), ('papeis', 3, -3, 0, 0)))
+    via('n-vila-leste', 'n-pesqueiro', 90, 6.4, (('porteira', 0, 0, 90, 1), ('cocho', 5, 3, 0, 0), ('arvore', -5, 4, 0, 1)))
+    # ── o caminho do Pasto até o Portão da Serra ──
+    N, Q, S = 'n-vila-norte', 'n-pasto', 'n-portao-da-serra'
+    via(N, Q, 56, -7.4, (('cruz-estrada', 0, 0, 90, 1), ('cupinzeiro', 5, 6, 0, 0))); via(N, Q, 118, 7.8, (('van', 0, 0, 6, 0), ('colchao', 4.4, 2, 40, 0), ('galoes', -3.8, 0.6, 0, 0), ('cadeira', 5.2, 0, 160, 0))); via(N, Q, 176, -8, (('outdoor', 0, 5, 90, 0), ('pneus', 6, 0, 0, 0)))
+    via(Q, S, 64, 7.4, (('sucata', 0, 0, 20, 0), ('mala', 3.4, 1.4, 0, 2), ('roupas', 5, 0, 0, 0))); via(Q, S, 128, -7.8, (('caminhao', 0, 0, 4, 2), ('caixa-cmc', 6, 0.6, 20, 0), ('caixa-cmc', 7.4, 1.8, 60, 0), ('placa-cmc', -8, 0, 0, 0))); via(Q, S, 186, 7.6, (('placa-quarentena', 0, 0, 180, 0), ('cone', 3, -2, 0, 0), ('barreira', 5, 0, 0, 1)))
+    # ── o caminho do gás (capítulo 4): da ligação até a cidade ──
+    via('n-dist-norte', 'n-ligacao', 62, 1.6, (('onibus', 0, 0, 24, 0), ('lixo-ensacado', 6, 4, 0, 0), ('malas-fila', -6, 5, 90, 0))); via('n-ligacao', 'n-cid-sul', 58, 7.8, (('ambulancia', 0, 0, 170, 0), ('barraca-feira', 9, 1, -90, 0), ('caixote', 6, 2, 0, 0), ('papeis', 3, -2, 0, 0)))
+    C.chao += [[-424, -151, 5, 9, 0, 5], [-166, 52.6, 5, 8, 0, 5]][:0]
+    return C
+
 def tudo():
-    a, ma = santa_aurora(); b, mb = distrito(); ma.update(mb); c5 = quarentena(); c6 = serra()
+    a, ma = santa_aurora(); b, mb = distrito(); ma.update(mb); c5 = quarentena(); c6 = serra(); c7 = campo()
     for c in (a, b):                                       # metade das cores 0 a 5 vira caiação de cidade (12 a 17)
         for l, i in [(p, 5) for p in c.predios] + [(q, 6) for q in c.cascas]:
             x, z = (l[2], l[3]) if i == 5 else (l[0], l[1])
             if l[i] < 6 and int(x * 3 + z * 5) % 2: l[i] += 12
-    return a, b, c5, c6, ma
+    return a, b, c5, c6, c7, ma

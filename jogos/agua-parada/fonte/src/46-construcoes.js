@@ -433,10 +433,10 @@ var Construcoes = (function () {
   }
   // Quina de longe: as duas faces de fora do pilar, do piso ao teto. É o que fecha a fresta entre as
   // chapas de duas paredes. `qual`: bit 0 = lado +X, bit 1 = lado +Z.
-  function pilarLonge(pal, qual, h) {
-    var k = 'longe|pilar|' + pal + '|' + qual + '|' + h;
+  function pilarLonge(pal, nome, qual) {
+    var k = 'longe|pilar|' + (nome || pal) + '|' + qual;
     if (B.pecas[k]) return B.pecas[k];
-    var c = tomDe(peca('pilar', pal), 0, 0.5, 2.5), c2 = [c[0] * 0.62, c[1] * 0.62, c[2] * 0.6], sx = qual & 1 ? 1 : -1, sz = qual & 2 ? 1 : -1, e = 0.15, p = [], n = [], cc = [], i, lados = [];
+    var c = tomDe(peca('pilar', pal, nome), 0, 0.5, 2.5), c2 = [c[0] * 0.62, c[1] * 0.62, c[2] * 0.6], sx = qual & 1 ? 1 : -1, sz = qual & 2 ? 1 : -1, e = 0.15, p = [], n = [], cc = [], i, lados = [];
     function quad(x0, z0, x1, z1, y0, y1, nx, nz, ca, cb) { // de baixo para cima, virado para (nx, nz)
       var V = [[x0, y0, z0, ca], [x1, y0, z1, ca], [x1, y1, z1, cb], [x0, y0, z0, ca], [x1, y1, z1, cb], [x0, y1, z0, cb]], cr = (z1 - z0) * nx - (x1 - x0) * nz; // produto com o vertical
       if (cr > 0) V = [V[0], V[2], V[1], V[3], V[5], V[4]];
@@ -464,7 +464,7 @@ var Construcoes = (function () {
       var d = s ? 1 : -1, det = lin(pal.detalhe);
       for (i = 0; i < n; i++) {
         for (var me2 = 0; me2 < 2; me2++) {
-        var q = [1.08, 0.98, 0.86, 0.66][Math.floor(acaso(i, s + me2 * 5, LX) * 3.99)] * 0.94, xm = LX * (0.25 + 0.5 * acaso(i, s + 9, LX)), ca = [c[0] * 1.16 * q, c[1] * 1.16 * q, c[2] * 1.16 * q], cb = [c[0] * 0.72 * q, c[1] * 0.72 * q, c[2] * 0.72 * q], xa0 = me2 ? xm : x0, xa1 = me2 ? x1 : xm, A = pt(s, xa0, i / n, ga + 0.03), D = pt(s, xa1, i / n, ga + 0.03), T = pt(s, xa0, (i + 1) / n, ga + 0.03), U = pt(s, xa1, (i + 1) / n, ga + 0.03);
+        var q = [1.06, 0.98, 0.92, 0.84][Math.floor(acaso(i, s + me2 * 5, LX) * 3.99)] * 0.94, xm = LX * (0.25 + 0.5 * acaso(i, s + 9, LX)), ca = [c[0] * 1.16 * q, c[1] * 1.16 * q, c[2] * 1.16 * q], cb = [c[0] * 0.72 * q, c[1] * 0.72 * q, c[2] * 0.72 * q], xa0 = me2 ? xm : x0, xa1 = me2 ? x1 : xm, A = pt(s, xa0, i / n, ga + 0.03), D = pt(s, xa1, i / n, ga + 0.03), T = pt(s, xa0, (i + 1) / n, ga + 0.03), U = pt(s, xa1, (i + 1) / n, ga + 0.03);
         tri(A, D, U, 0, ny, d * nz, ca, ca, cb); tri(A, U, T, 0, ny, d * nz, ca, cb, cb);
         }
       }
@@ -492,12 +492,12 @@ var Construcoes = (function () {
     // madeira: tábua de 0,5 m por fiada, cortada a cada metro para a luz da janela ter onde pousar
     var fx = tipo === 'madeira' ? 0.5 : 1, n = Math.round(LZ / fx), ni = Math.round(LX), p = [], nn = [], c = [], cor = new THREE.Color(), barro = new THREE.Color(0x7a6549), i, j, q;
     for (j = 0; j < n; j++) for (i = 0; i < ni; i++) {
-      cor.set(TOM_PISO[tipo][tipo === 'madeira' ? (j * 7 + Math.floor((i + j * 3) / 4)) % 4 : (Math.floor(j / 2) * 7 + Math.floor(i / 2) * 3) % 4]);
+      cor.set(TOM_PISO[tipo][tipo === 'madeira' ? 3 : (Math.floor(j / 2) * 7 + Math.floor(i / 2) * 3) % 4]);
       var z0 = j * fx, z1 = z0 + fx, V = [i, z0, i, z1, i + 1, z1, i, z0, i + 1, z1, i + 1, z0];
       for (q = 0; q < 12; q += 2) {
         var x = V[q], z = V[q + 1], m = Math.min(x, LX - x, z, LZ - z), t = 0.7 + 0.3 * Math.min(1, m / 0.6), r = cor.r, v = cor.g, b = cor.b;
         if (lama) { var f = limitar(Malhas.kit.ruido(x * 0.55 + 4, 2, z * 0.55) * 1.9 - 0.35 + (m < 0.7 ? 0.3 : 0), 0.12, 0.92), g2 = 0.85 + 0.35 * Malhas.kit.ruido(x * 1.7, 5, z * 1.7); r += (barro.r * g2 - r) * f; v += (barro.g * g2 - v) * f; b += (barro.b * g2 - b) * f; } // barro seco, mais grosso nos cantos
-        p.push(x, 0, z); nn.push(0, 1, 0); c.push(r * t, v * t, b * t);
+        p.push(x, 0, z); nn.push(0, tipo === 'madeira' ? 2 : 5, 0); c.push(r * t, v * t, b * t);
       }
     }
     var g = new THREE.BufferGeometry();
@@ -745,8 +745,8 @@ var Construcoes = (function () {
       var pl = planta(p, a), y = (a * pe + n) * ANDAR, i, j;
       if (!n) { for (j = 0; j <= nz; j++) corrida(pl, false, 0, j, nx, y); for (i = 0; i <= nx; i++) corrida(pl, true, i, 0, nz, y); }
       // cantos: de longe, o pilar vira as duas faces de fora, que fecham a quina entre as paredes
-      var mad = p.arq === 'galpao', hP = Math.round(limitar(H - y, 0, 3) * 100) / 100;
-      for (i = 0; i < 4; i++) por(0, peca('pilar', mad ? 'madeira' : 'concreto'), i & 1 ? LX : 0, y, i & 2 ? LZ : 0, 0, { tom: 0.92, luz: L, canto: 1, dentro: 0.6, dx: ((i & 1 ? -1 : 1) * p.c + (i & 2 ? -1 : 1) * p.s) * 0.7071, dz: (-(i & 1 ? -1 : 1) * p.s + (i & 2 ? -1 : 1) * p.c) * 0.7071, pe: y ? null : y0, longe: pilarLonge(mad ? 'madeira' : 'concreto', i, hP) });
+      var mad = p.arq === 'galpao', pp = mad ? 'madeira' : F.barrado && !y ? Object.assign({}, pal, { escuro: F.barrado }) : pal, np = mad ? '' : base + (F.barrado && !y ? 'b' + F.barrado : '');
+      for (i = 0; i < 4; i++) por(0, peca('pilar', pp, np), i & 1 ? LX : 0, y, i & 2 ? LZ : 0, 0, { tom: 0.92, luz: L, canto: 1, dentro: 0.6, dx: ((i & 1 ? -1 : 1) * p.c + (i & 2 ? -1 : 1) * p.s) * 0.7071, dz: (-(i & 1 ? -1 : 1) * p.s + (i & 2 ? -1 : 1) * p.c) * 0.7071, pe: y ? null : y0, longe: pilarLonge(pp, np, i) });
       if (n) return;
       if (!a) por(1, assoalho(LX, LZ, A.piso, H > 0.1), 0, 0, 0, 0, { luz: L, agua: null });
       else for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) if (!escadaEm(A, a, i, j)) por(1, peca('piso', A.piso), i * CEL, y, j * CEL, 0, opPiso);
@@ -869,6 +869,15 @@ var Construcoes = (function () {
     function etapaMoveis(M, i) { mais(function () { mobiliar(M, i, i + 6); }); }
     for (var a = 0; a < andares; a++) for (var n = 0; n < pe; n++) (function (a2, n2) { mais(function () { paredes(a2, n2, false); }); mais(function () { paredes(a2, n2, true); }); mais(function () { miolo(a2, n2); }); })(a, n);
     mais(cobrir); mais(fachada);
+    // o que o tempo e quem morou deixaram na parede de fora: 93-pele-antiga.js
+    var CP = { p: p, pal: pal, F: F, LX: LX, LZ: LZ, topo: topo, andares: andares * pe, telhado: A.teto === 'telhado', varanda: A.varanda, tabua: pal.tipo === 'tabua', molhado: H > 0.1, agua: H > 0.1 ? H : -1,
+      chao: function (lx, lz) { return Mundo.altura(mx(lx, lz), mz(lx, lz)) - y0; }, corpo: function (lx, lz, hx, hz, y, alt) { caixa(lx, lz, hx, hz, y, alt, 'madeira'); },
+      arestas: function (a2, s) {
+        var R = [], n2 = s < 2 ? nx : nz, k, j, t, pl = planta(p, Math.floor(a2 / pe));
+        for (k = 0; k < n2; k++) { j = s === 1 || s === 2 ? n2 - 1 - k : k; t = a2 % pe ? '#' : s < 2 ? arestaX(pl, j, s ? nz : 0) : arestaZ(pl, s === 2 ? 0 : nx, j); R.push([t, t === 'J' && tampada(p, a2, s < 2 ? j * CEL : s === 2 ? 0 : LX, s < 2 ? (s ? LZ : 0) : j * CEL, s > 1)]); }
+        return R;
+      } };
+    [0, 1, 2, 3].forEach(function (s) { mais(function () { var g = Pele.lado(CP, s); if (g) por(0, g, 0, 0, 0, 0, SO_PERTO); }); });
     var M = (F.mobilia && MOBILIA[F.mobilia]) || A.moveis, C = CENAS[p.id] || CENAS[p.arq];
     if (C) M = M.concat(C[(p.cena || 0) % C.length]);
     M = moveisEm(p, M);
@@ -948,7 +957,8 @@ var Construcoes = (function () {
     // aberta de saída: a primeira casa convida a entrar; nas outras, uma parte ficou aberta na fuga
     var ab = p.id === 'casa-do-sitio' && id === 'casa-do-sitio:0' ? 1 : (s < (fora ? 0.22 : 0.45) ? 1 : 0), de = B.trocadas[id];
     var q = { id: id, x: x + Math.cos(rumo) * w / 2, y: y, z: z - Math.sin(rumo) * w / 2, hx: x, hz: z, rumo: rumo, larg: w, aberta: false, padrao: !!ab, sentido: s * 97 % 1 < 0.5 ? 1 : -1, ang: 0, alvo: 0, forma: 0, tom: (p.A.hall ? 0.12 : fora ? 0.75 : 0.3) + (s * 31 % 1) * (fora ? 0.35 : 0.1), fria: fora ? 1 : 1.35, d2: 0, viva: true, vez: n, casa: p, fora: fora };
-    if (de !== undefined) { ab = de ? 1 : 0; if (de) q.sentido = de; }
+    if (de !== undefined) { ab = de ? 1 : 0; if (de) q.sentido = de === 2 ? 1 : de; }
+    q.vida = fora ? 180 : 110; q.porta = true; q.treme = 0; q.quebrada = de === 2;
     q.presa = presa; if (presa || B.trancas[id]) ab = 0;
     q.aberta = !!ab; q.ang = q.alvo = ab ? ABRE * q.sentido : 0;
     if (!ab) fechar(q);
@@ -964,13 +974,13 @@ var Construcoes = (function () {
     var m = alcance * alcance, r = null;
     for (var i = 0; i < B.portas.length; i++) {
       var q = B.portas[i], dx = q.x - x, dz = q.z - z, d = dx * dx + dz * dz;
-      if (d < m && !q.presa && Math.abs(q.y - y) < 1.6) { m = d; r = q; }
+      if (d < m && !q.presa && !q.quebrada && Math.abs(q.y - y) < 1.6) { m = d; r = q; }
     }
     return r;
   }
   /** Abre ou fecha. Abre para longe de quem usa; não fecha em cima de quem está no vão (false). */
   function usarPorta(q) {
-    if (!q || !q.viva) return false;
+    if (!q || !q.viva || q.quebrada) return false;
     if (!q.aberta && B.trancas[q.id] && !B.trancas[q.id](q)) return false;     // quem trancou diz se passa (e avisa por quê)
     var p = Jogador.pos, nx = Math.sin(q.rumo), nz = Math.cos(q.rumo), lado = (p.x - q.x) * nx + (p.z - q.z) * nz;
     if (q.aberta) {
@@ -985,6 +995,74 @@ var Construcoes = (function () {
     B.mexendo = true;
     if (typeof Som !== 'undefined') { if (Som.porta) Som.porta(q.aberta, q.x, q.z); else if (Som.tocar) Som.tocar('porta', 0.6, q.x, q.z); else if (Som.pouso) Som.pouso(); }
     Eventos.emitir('barulho', q.x, q.z, q.aberta ? 7 : 9, 'porta');
+    return true;
+  }
+  // ── porta arrombada ──
+  /** Pancada na porta fechada. Devolve o que resta de vida; em 0 ela cai para dentro e não fecha mais até ser consertada. */
+  function ferirPorta(q, dano) {
+    if (!q.viva || q.aberta || q.presa) return 0;
+    q.vida -= dano; q.treme = 0.28; B.mexendo = true;
+    if (q.vida > 0) return q.vida;
+    q.vida = 0; q.quebrada = q.aberta = true; q.treme = 0; if (q.forma) { Colisao.remover(q.forma); q.forma = 0; }
+    B.trocadas[q.id] = 2; B.relogio = 0;
+    return 0;
+  }
+  var REFORMA = 3; // tábuas para pôr a porta de volta
+  function consertarPorta(q) {
+    var p = Jogador.pos; if (!q.quebrada || (p.x - q.x) * (p.x - q.x) + (p.z - q.z) * (p.z - q.z) < 0.5) return false;
+    q.quebrada = q.aberta = false; q.ang = q.alvo = 0; q.vida = q.fora ? 180 : 110; fechar(q); if (q.padrao) B.trocadas[q.id] = 0; else delete B.trocadas[q.id];
+    B.relogio = 0; return true;
+  }
+  var ofertaPorta = { rotulo: '', dist: 0, usar: function () {
+    var q = ofertaPorta.alvo, tem = Inventario.conta('madeira');
+    if (tem < REFORMA) { Hud.aviso(PORTA_TX[0].replace('{n}', REFORMA), 3); return; }
+    if (consertarPorta(q)) { Inventario.remover('madeira', REFORMA); Som.tocar('obra-conserta', 1, q.x, q.z); Eventos.emitir('barulho', q.x, q.z, 18, 'porta'); } else Hud.aviso(PORTA_TX[2], 2.5);
+  }, alvo: null };
+  var PORTA_TX = { en: ['Needs {n} planks to fix the door', 'Fix door', 'Step out of the doorway'], es: ['Faltan tablas: la puerta pide {n}', 'Arreglar puerta', 'Sal del vano de la puerta'] }[IDIOMA] || ['Faltam tábuas: a porta pede {n}', 'Consertar porta', 'Saia do vão da porta'];
+  function portaCaida(x, y, z) {
+    for (var i = 0; i < B.portas.length; i++) { var q = B.portas[i], dx = q.x - x, dz = q.z - z; if (q.quebrada && Math.abs(q.y - y) < 1.6 && dx * dx + dz * dz < 2.6) { ofertaPorta.alvo = q; ofertaPorta.rotulo = PORTA_TX[1]; ofertaPorta.dist = 1.6; return ofertaPorta; } }
+    return null;
+  }
+
+  // ── por onde se chega a quem está dentro de um prédio ──
+  /** O segmento (ax, az)→(bx, bz) corta o retângulo [0..LX, 0..LZ] alargado de `m`? */
+  function corta(ax, az, bx, bz, LX, LZ, m) {
+    var t0 = 0, t1 = 1, dx = bx - ax, dz = bz - az, k, p, q, r;
+    for (k = 0; k < 4; k++) { p = k === 0 ? -dx : k === 1 ? dx : k === 2 ? -dz : dz; q = k === 0 ? ax + m : k === 1 ? LX + m - ax : k === 2 ? az + m : LZ + m - az; if (Math.abs(p) < 1e-6) { if (q <= 0) return false; continue; } r = q / p; if (p < 0) { if (r > t0) t0 = r; } else if (r < t1) t1 = r; }
+    return t1 - t0 > 0.001;
+  }
+  var CANTO = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  /**
+   * Alguém em (x, y, z) quer chegar a (px, py, pz), que está dentro de um prédio. Preenche r = { x, z: aonde ir agora; porta: a porta
+   * fechada que barra, se já está diante dela; x2, z2: o ponto do outro lado, se está aberta }. false: não é caso de porta.
+   */
+  function caminhoAte(x, y, z, px, py, pz, r) {
+    var E = predioEm(px, py, pz); if (!E || E.debaixo) return false;
+    var p = E.p, A = p.A, eu = predioEm(x, y, z), igual = eu && !eu.debaixo && eu.p === p, i, q, melhor = 1e9, alvo = null, LX = A.nx * CEL, LZ = A.nz * CEL, ox = (A.ox || 0) - p.hx, oz = (A.oz || 0) - p.hz;
+    function lx(X, Z) { return (X - p.x) * p.c - (Z - p.z) * p.s - ox; } function lz(X, Z) { return (X - p.x) * p.s + (Z - p.z) * p.c - oz; }
+    var ax = lx(x, z), az = lz(x, z), bx = lx(px, pz), bz = lz(px, pz), ux = 0, uz = 0, cx, cz, d, k, n, passo2;
+    r.porta = null; r.x2 = r.z2 = NaN;
+    if (igual) { // já entrou: a porta de dentro mais perto, entre ele e quem ele procura
+      d = Math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)) || 1;
+      for (i = 0; i < B.portas.length; i++) { q = B.portas[i]; if (q.casa !== p || q.fora || q.presa || q.aberta || B.trancas[q.id] || Math.abs(q.y - y) > 1.6) continue; cx = lx(q.x, q.z) - ax; cz = lz(q.x, q.z) - az; k = Math.sqrt(cx * cx + cz * cz); n = k + Math.sqrt((q.x - px) * (q.x - px) + (q.z - pz) * (q.z - pz)); if (k < 7 && n < d + 6 && n < melhor) { melhor = n; alvo = q; } }
+      if (!alvo) return false;
+      r.x = alvo.x; r.z = alvo.z; r.porta = alvo; return true;
+    }
+    for (i = 0; i < B.portas.length; i++) {
+      q = B.portas[i]; if (q.casa !== p || !q.fora || q.presa || (B.trancas[q.id] && !q.aberta) || Math.abs(q.y - y) > 2.6) continue;
+      cx = lx(q.x, q.z); cz = lz(q.x, q.z);
+      var sx = cx < 0.3 ? -1 : cx > LX - 0.3 ? 1 : 0, sz = sx ? 0 : cz < LZ / 2 ? -1 : 1, fx = cx + sx * 0.95, fz = cz + sz * 0.95, t, melhorT = 1e9, tx = 0, tz = 0;
+      if (!corta(ax, az, fx, fz, LX, LZ, 0.25)) { melhorT = Math.sqrt((fx - ax) * (fx - ax) + (fz - az) * (fz - az)); tx = fx; tz = fz; }
+      else for (k = 0; k < 4; k++) { // pelos cantos do prédio, para um lado ou para o outro
+        var kx = CANTO[k][0] ? LX + 0.8 : -0.8, kz = CANTO[k][1] ? LZ + 0.8 : -0.8; d = Math.sqrt((kx - ax) * (kx - ax) + (kz - az) * (kz - az)); if (d < 0.5 || corta(ax, az, kx, kz, LX, LZ, 0.25)) continue;
+        for (n = -1; n <= 1; n += 2) { t = d; var mxx = kx, mzz = kz, kk = k; for (passo2 = 0; passo2 < 3; passo2++) { if (!corta(mxx, mzz, fx, fz, LX, LZ, 0.25)) break; kk = (kk + n + 4) % 4; cx = CANTO[kk][0] ? LX + 0.8 : -0.8; cz = CANTO[kk][1] ? LZ + 0.8 : -0.8; t += Math.sqrt((cx - mxx) * (cx - mxx) + (cz - mzz) * (cz - mzz)); mxx = cx; mzz = cz; } t += Math.sqrt((fx - mxx) * (fx - mxx) + (fz - mzz) * (fz - mzz)); if (t < melhorT) { melhorT = t; tx = kx; tz = kz; } }
+      }
+      if (melhorT + (q.aberta ? 0 : 6) < melhor) { melhor = melhorT + (q.aberta ? 0 : 6); alvo = q; ux = tx; uz = tz; r.junto = melhorT < 0.7; }
+    }
+    if (!alvo) return false;
+    if (r.junto && !alvo.aberta) { r.porta = alvo; r.x = alvo.x; r.z = alvo.z; return true; }
+    r.x = p.x + (ux + ox) * p.c + (uz + oz) * p.s; r.z = p.z - (ux + ox) * p.s + (uz + oz) * p.c;
+    if (alvo.aberta && !corta(ax, az, ux, uz, LX, LZ, 0.25) && Math.abs(r.x - alvo.x) + Math.abs(r.z - alvo.z) < 1.5) { r.x2 = 2 * alvo.x - r.x; r.z2 = 2 * alvo.z - r.z; }
     return true;
   }
   /** Tranca a porta `id`: enquanto `podeAbrir(porta)` devolver falso, ela não abre. null destranca. */
@@ -1010,7 +1088,8 @@ var Construcoes = (function () {
       var q = B.portas[i];
       if (q.d2 > PERTO * PERTO) break; // a lista está em ordem de distância
       if (q.casa.urbano && (q.fora ? q.casa.fx && !q.casa.fx.some : q.d2 > PERTO_DENTRO * PERTO_DENTRO)) continue; // na cidade, enquanto se vê a fachada pintada, a porta é a dela
-      mt.makeRotationY(q.rumo + q.ang); mt.setPosition(q.hx, q.y, q.hz);
+      if (q.quebrada) { mt.makeRotationY(q.rumo + 0.22); mb.makeRotationX(-Math.PI / 2 * 0.985); mt.multiply(mb); mt.setPosition(q.hx + Math.sin(q.rumo) * 0.25, q.y + 0.07, q.hz + Math.cos(q.rumo) * 0.25); } // no chão, para dentro do cômodo
+      else { mt.makeRotationY(q.rumo + q.ang + (q.treme > 0 ? Math.sin(q.treme * 70) * q.treme * 0.22 : 0)); mt.setPosition(q.hx, q.y, q.hz); }
       m.setMatrixAt(n, mt); corI.setRGB(q.tom, q.tom * q.fria, q.tom * q.fria * q.fria); m.setColorAt(n, corI); n++;
     }
     m.count = n; m.visible = n > 0;
@@ -1073,7 +1152,7 @@ var Construcoes = (function () {
       var p = Jogador.pos, i, q;
       if (B.mexendo) {
         B.mexendo = false;
-        for (i = 0; i < B.portas.length; i++) { q = B.portas[i]; if (q.ang === q.alvo) continue; var d = q.alvo - q.ang, v = 6.5 * dt; if (Math.abs(d) <= v) q.ang = q.alvo; else { q.ang += d > 0 ? v : -v; B.mexendo = true; } }
+        for (i = 0; i < B.portas.length; i++) { q = B.portas[i]; if (q.treme > 0) { q.treme -= dt; B.mexendo = true; } if (q.ang === q.alvo) continue; var d = q.alvo - q.ang, v = 6.5 * dt; if (Math.abs(d) <= v) q.ang = q.alvo; else { q.ang += d > 0 ? v : -v; B.mexendo = true; } }
         desenharPortas();
       }
       B.relogio -= dt;
@@ -1094,10 +1173,10 @@ var Construcoes = (function () {
   // Troca o estado de todas as portas, inclusive as que já estão de pé (retomar com o mundo carregado).
   function aplicar(t) {
     B.trocadas = Object.create(null);
-    if (t) for (var k in t) if (t[k] === 0 || t[k] === 1 || t[k] === -1) B.trocadas[k] = t[k];
+    if (t) for (var k in t) if (t[k] === 0 || t[k] === 1 || t[k] === -1 || t[k] === 2) B.trocadas[k] = t[k];
     for (var i = 0; i < B.portas.length; i++) {
       var q = B.portas[i], de = B.trocadas[q.id], ab = de === undefined ? q.padrao : de !== 0;
-      if (de) q.sentido = de;
+      q.quebrada = de === 2; q.vida = q.fora ? 180 : 110; q.treme = 0; if (de) q.sentido = de === 2 ? 1 : de;
       q.aberta = ab; q.ang = q.alvo = ab ? ABRE * q.sentido : 0;
       if (ab) { if (q.forma) Colisao.remover(q.forma); q.forma = 0; } else fechar(q);
     }
@@ -1191,7 +1270,8 @@ var Construcoes = (function () {
     window.__PULSY_TEST__.construcoes = diagnostico;
     window.__PULSY_TEST__.predios = {
       lista: function () { listar(Estradas.mapa()); return B.lista.filter(function (p) { return !p.casca; }).map(function (p) { return { id: p.id, arq: p.arq, x: p.x, z: p.z, hx: p.hx, hz: p.hz, rumo: p.rumo, y: p.y, piso: piso(p) }; }); },
-      portas: function () { return B.portas.map(function (q) { return { id: q.id, x: q.x, y: q.y, z: q.z, rumo: q.rumo, aberta: q.aberta, padrao: q.padrao }; }); },
+      portas: function () { return B.portas.map(function (q) { return { id: q.id, x: q.x, y: q.y, z: q.z, rumo: q.rumo, aberta: q.aberta, padrao: q.padrao, vida: q.vida, quebrada: q.quebrada, fora: q.fora, casa: q.casa.id }; }); },
+      caminho: caminhoAte, ferir: function (id, n) { for (var i = 0; i < B.portas.length; i++) if (B.portas[i].id === id) return ferirPorta(B.portas[i], n); return null; },
       usar: function (id) { for (var i = 0; i < B.portas.length; i++) if (B.portas[i].id === id) return usarPorta(B.portas[i]); return null; },
       perto: function (x, y, z, a) { var q = portaPerto(x, y, z, a); return q ? q.id : null; },
       ocupa: ocupa, dentro: dentro, trocadas: function () { return JSON.parse(JSON.stringify(B.trocadas)); },
@@ -1204,7 +1284,7 @@ var Construcoes = (function () {
     // para 73-predios-urbanos.js: as mesmas ferramentas da montagem da Vila
     oficina: { arestaX: arestaX, arestaZ: arestaZ, acaso: acaso, tampada: tampada, rolo: rolo, manchas: manchasDeSol, bloco: bloco, toldo: toldo, tanque: tanque, pecas: function () { return B.pecas; }, tons: REBOCO, inclinado: inclinado, letreiroDe: letreiroDe, espalhar: espalhar, arquetipo: function (id) { return ARQ[id]; } },
     recipientePerto: recipientePerto, recipientes: function () { return Cenario.recipientes; }, marcarVasculhado: Cenario.marcar, luzEm: luzEm, escuridao: escuridao, predios: function () { if (!B.lista) listar(Estradas.mapa()); return B.lista; }, letreiroDe: letreiroDe, piso: piso,
-    aquecer: aquecer, vultos: vultos, patamares: patamares, sombras: sombras, ocupa: ocupa, dentro: dentro, portaPerto: portaPerto, usarPorta: usarPorta, trancar: trancar, diagnostico: diagnostico,
+    aquecer: aquecer, vultos: vultos, patamares: patamares, sombras: sombras, ocupa: ocupa, dentro: dentro, portaPerto: portaPerto, usarPorta: usarPorta, ferirPorta: ferirPorta, portaCaida: portaCaida, caminhoAte: caminhoAte, trancar: trancar, diagnostico: diagnostico,
     get portas() { return B.portas.length; },
   };
 })();

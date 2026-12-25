@@ -192,7 +192,7 @@ var Mochila = (function () {
       fabricar: 'Fabricar', abas: ['Comida', 'Remédio', 'Material', 'Equipamento', 'Armas', 'Munição'], inteiro: ['Água e comida', 'Remédio', 'Material', 'Equipamento', 'Arma', 'Munição'],
       soDa: 'Só o que dá para fazer', nada: 'Nada daqui dá para fazer agora', nadaTexto: 'Desmarque o filtro para ver o que falta em cada receita.',
       obra: 'Modo construção', obraTexto: 'Parede, porta, telhado, baú', obraMartelo: 'Precisa de martelo na mochila',
-      da: 'Dá para fazer', falta: 'Falta', faltaN: 'falta {n}', rende: 'Rende {n}', tenho: 'você tem {n}', leva: 'Leva {n} min', sao: 'são {n}',
+      da: 'Dá para fazer', falta: 'Falta', faltaN: 'falta {n}', rende: 'Rende {n}', tenho: 'você tem {n}', leva: 'Leva {n} min', sao: 'agora: {n}',
       postos: { maos: 'Mãos', fogueira: 'Fogueira', bancada: 'Bancada', 'bancada-mecanica': 'Bancada mecânica' }, perto: 'aqui perto', longe: 'longe daqui', acesa: 'acesa, aqui perto', apagada: 'nenhuma acesa aqui', qualquer: 'em qualquer lugar', gerador: 'com gerador: metade do tempo',
       temF: 'não se gasta', faltaF: 'falta', pede: 'Pede {n}', com: 'Com {n}', feito: 'Feito: {n}', segure: 'Segure para fazer mais', baus: 'Os baús do terreno entram na conta',
       motivos: { perigo: 'Tem Afogado atrás de você', bancada: 'Precisa de {n} por perto', ferramenta: 'Falta a ferramenta: {n}', vestido: 'Está no seu corpo: tire para usar', itens: 'Falta {n}', 'ja-tem': 'Só se leva uma arma de cada', peso: 'Não cabe: peso demais', espaco: 'Não cabe: mochila cheia', desconhecida: 'Ainda não' },

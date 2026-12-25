@@ -16,7 +16,7 @@ var Base = (function () {
 
   var T = {
     'pt-BR': {
-      construir: 'Construir', obra: 'Obra · {l} · {n} / {m} peças', abrir: 'ABRIR', fechar: 'FECHAR', subir: 'SUBIR', descer: 'DESCER', sair: 'Sair', melhorar: 'Melhorar',
+      construir: 'Construir', obra: 'Obra · {l} · {n} / {m} peças', abrir: 'Abrir porta', fechar: 'Fechar porta', subir: 'Subir', descer: 'Descer', sair: 'Sair', melhorar: 'Melhorar',
       ferr: { colocar: 'Colocar', consertar: 'Consertar', desmontar: 'Desmontar' }, girar: 'Girar', fazendo: { colocar: 'Construindo', consertar: 'Consertando', desmontar: 'Desmontando' },
       lotes: { 'lote-sitio': 'Sítio', 'lote-campo': 'Campo da Vila', 'lote-estacionamento': 'Estacionamento', 'lote-patio': 'Pátio de cargas' },
       grupos: { estrutura: 'Estrutura', aberturas: 'Aberturas', telhado: 'Telhado', defesa: 'Defesa', funcional: 'Funcional' }, da: 'dá para {n}', naoDa: 'falta material', vida: 'vida {a} de {b}', volta: 'Volta: {x}', nada: 'Mire numa peça', inteira: 'Peça inteira',
@@ -25,7 +25,7 @@ var Base = (function () {
         telhado: 'Precisa de telhado em cima', 'ceu-aberto': 'Precisa de céu aberto', bancada: 'Precisa de uma bancada', jogador: 'Você está no caminho', afogado: 'Há alguém aí', cenario: 'Há algo no caminho', perseguido: 'Eles estão perto demais', material: 'Falta material', martelo: 'Precisa do martelo' },
     },
     en: {
-      construir: 'Build', obra: 'Building · {l} · {n} / {m} pieces', abrir: 'OPEN', fechar: 'CLOSE', subir: 'CLIMB', descer: 'GO DOWN', sair: 'Leave', melhorar: 'Upgrade',
+      construir: 'Build', obra: 'Building · {l} · {n} / {m} pieces', abrir: 'Open door', fechar: 'Close door', subir: 'Climb', descer: 'Go down', sair: 'Leave', melhorar: 'Upgrade',
       ferr: { colocar: 'Place', consertar: 'Repair', desmontar: 'Take down' }, girar: 'Turn', fazendo: { colocar: 'Building', consertar: 'Repairing', desmontar: 'Taking down' },
       lotes: { 'lote-sitio': 'Farm', 'lote-campo': 'Vila field', 'lote-estacionamento': 'Parking lot', 'lote-patio': 'Cargo yard' },
       grupos: { estrutura: 'Structure', aberturas: 'Openings', telhado: 'Roof', defesa: 'Defense', funcional: 'Functional' }, da: 'enough for {n}', naoDa: 'not enough', vida: '{a} of {b} life', volta: 'You get: {x}', nada: 'Aim at a piece', inteira: 'Nothing to repair',
@@ -34,7 +34,7 @@ var Base = (function () {
         telhado: 'Needs a roof above', 'ceu-aberto': 'Needs open sky', bancada: 'Needs a workbench', jogador: 'You are in the way', afogado: 'Someone is there', cenario: 'Something is in the way', perseguido: 'They are too close', material: 'Not enough material', martelo: 'Needs the hammer' },
     },
     es: {
-      construir: 'Construir', obra: 'Obra · {l} · {n} / {m} piezas', abrir: 'ABRIR', fechar: 'CERRAR', subir: 'SUBIR', descer: 'BAJAR', sair: 'Salir', melhorar: 'Mejorar',
+      construir: 'Construir', obra: 'Obra · {l} · {n} / {m} piezas', abrir: 'Abrir puerta', fechar: 'Cerrar puerta', subir: 'Subir', descer: 'Bajar', sair: 'Salir', melhorar: 'Mejorar',
       ferr: { colocar: 'Colocar', consertar: 'Reparar', desmontar: 'Desmontar' }, girar: 'Girar', fazendo: { colocar: 'Construyendo', consertar: 'Reparando', desmontar: 'Desmontando' },
       lotes: { 'lote-sitio': 'Finca', 'lote-campo': 'Campo de la Vila', 'lote-estacionamento': 'Aparcamiento', 'lote-patio': 'Patio de cargas' },
       grupos: { estrutura: 'Estructura', aberturas: 'Aberturas', telhado: 'Techo', defesa: 'Defensa', funcional: 'Funcional' }, da: 'alcanza para {n}', naoDa: 'falta material', vida: 'vida {a} de {b}', volta: 'Vuelve: {x}', nada: 'Apunta a una pieza', inteira: 'Pieza entera',

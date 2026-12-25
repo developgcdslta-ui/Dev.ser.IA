@@ -41,7 +41,7 @@ var Hud = (function () {
     e.enfaixar = $('toque').querySelector('[data-acao="enfaixar"]');
     if (e.enfaixar) {
       e.enfaixar.querySelector('span').textContent = t('enfaixar'); e.enfaixar.setAttribute('aria-label', t('enfaixar'));
-      e.enfaixar.addEventListener('pointerdown', protegido(function (ev) { ev.preventDefault(); ev.stopPropagation(); e.enfaixar.classList.add('apertado'); if (Jogo.estado === 'jogando') { Inventario.usar('atadura'); lento = 0; } }, 'enfaixar'));
+      e.enfaixar.addEventListener('pointerdown', protegido(function (ev) { ev.preventDefault(); ev.stopPropagation(); e.enfaixar.classList.add('apertado'); if (Jogo.estado === 'jogando' && socorro.id) { if (Inventario.usar(socorro.id) === 'feito') Som.tocar('curativo', 0.7); lento = 0; } }, 'enfaixar'));
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { e.enfaixar.addEventListener(n, protegido(function (ev) { ev.stopPropagation(); e.enfaixar.classList.remove('apertado'); }, 'enfaixar')); });
     }
     // a fita da bússola: de -180° a 540°, para nunca faltar rosa dos ventos na borda
@@ -75,8 +75,9 @@ var Hud = (function () {
 
   // ── avisos, região e objetivo ───────────────────────────────────────────────────────────────
   /** Aviso curto, um por vez, em fila de até 3. Repetido não entra duas vezes. */
-  function aviso(texto, segundos) {
+  function aviso(texto, segundos, urgente) {
     var s = String(texto || '');
+    if (urgente && s && H.ligado) { filaAvisos.length = 0; achar(); escrever('aviso', H.e.aviso, s); avisoAte = tempo + (segundos || 3); classe('avisoV', H.e.aviso, 'visivel', true); return; }   // vida em risco não espera na fila
     if (!s || (visto.aviso === s && tempo < avisoAte)) return;
     for (var i = 0; i < filaAvisos.length; i++) if (filaAvisos[i].texto === s) return;
     if (filaAvisos.length >= 3) filaAvisos.shift();
@@ -297,14 +298,30 @@ var Hud = (function () {
   }
 
   // Ferimentos, peso, o botão de enfaixar e a marca da mochila que ficou para trás.
+  // O botão claro do alto: o socorro que cabe agora, num toque só. Sangrou, enfaixa; vida baixa, cura; sede e fome, o melhor que houver.
+  var socorro = { id: '', que: '' }, candidatos = null;
+  function acharSocorro(sangra) {
+    var S = Sobrevivencia, k, D, u, v, melhor = -1e9, id = '', que = '', precisa;
+    if (S.morto || Inventario.usando) { socorro.id = ''; return; }
+    if (sangra && temAtadura) { socorro.id = 'atadura'; socorro.que = 'enfaixar'; return; }
+    if (!candidatos) candidatos = Dados.lista('itens').filter(function (d) { return d.uso && (d.uso.tipo === 'comer' || d.uso.tipo === 'beber' || d.uso.tipo === 'curar'); });
+    que = S.vida < 45 ? 'curar' : S.sede < 30 ? 'beber' : S.fome < 30 ? 'comer' : ''; if (!que) { socorro.id = ''; return; }
+    var campo = que === 'curar' ? 'vida' : que === 'beber' ? 'sede' : 'fome'; precisa = 100 - S[campo];
+    for (k = 0; k < candidatos.length; k++) { // o que mais aproveita sem desperdiçar, e nunca o que faz mal
+      D = candidatos[k]; u = D.uso; if (!(u[campo] > 0) || u.da || u.tipo !== que || !(Inventario.conta(D.id) > 0)) continue;
+      v = Math.min(u[campo], precisa) - Math.max(0, u[campo] - precisa) * 0.6; if (v > melhor) { melhor = v; id = D.id; }
+    }
+    socorro.id = id; socorro.que = que;
+  }
   function verEstados() {
     var e = H.e, S = Sobrevivencia, sangra = S.tem('sangramento') > 0 && !S.morto, c = Inventario.caida, i, tem;
     temAtadura = Inventario.conta('atadura') > 0;
-    var botao = sangra && temAtadura && !Inventario.usando;
-    for (i = 0; i < 4; i++) { tem = ESTADOS[i] === 'peso' ? Inventario.sobrepeso : S.tem(ESTADOS[i]) > 0; classe('est' + i, e.chips[i], 'visivel', tem && !(i === 0 && botao)); }   // o botão já diz que sangra
+    acharSocorro(sangra); var botao = !!socorro.id;
+    if (e.enfaixar && botao && visto.socorro !== socorro.id + socorro.que) { visto.socorro = socorro.id + socorro.que; var nomeS = socorro.que === 'enfaixar' || socorro.que === 'curar' ? t(socorro.que) : t('mUsar')[socorro.que]; e.enfaixar.querySelector('span').textContent = nomeS; e.enfaixar.setAttribute('aria-label', nomeS); e.enfaixar.querySelector('use').setAttribute('href', Icones.ref(socorro.id)); }
+    for (i = 0; i < 4; i++) { tem = ESTADOS[i] === 'peso' ? Inventario.sobrepeso : S.tem(ESTADOS[i]) > 0; classe('est' + i, e.chips[i], 'visivel', tem && !(i === 0 && botao && socorro.que === 'enfaixar')); }   // o botão já diz que sangra
     classe('comBotao', e.estados, 'com-botao', botao);
     if (e.enfaixar) classe('enfaixar', e.enfaixar, 'visivel', botao);
-    if (sangra && !temAtadura && !avisouSangue) aviso(t('semAtadura'), 3.5);
+    if (sangra && !temAtadura && !avisouSangue) aviso(t('semAtadura'), 3.5, true);
     avisouSangue = sangra && (avisouSangue || !temAtadura);
     classe('caida', e['marca-mochila'], 'visivel', !!c);
     if (c) {
@@ -340,7 +357,7 @@ var Hud = (function () {
     if (typeof Sobrevivencia !== 'undefined') {
       var mal = Sobrevivencia.vida < 25 && !Sobrevivencia.morto;
       classe('mal', e.vinheta, 'visivel', mal);
-      if (mal && !avisouMal) aviso(t('vidaBaixa'), 3);
+      if (mal && !avisouMal) aviso(t('vidaBaixa'), 3, true);
       avisouMal = mal;
     }
     // estado do botão Agachar e do ícone de silêncio, se o Jogador contar

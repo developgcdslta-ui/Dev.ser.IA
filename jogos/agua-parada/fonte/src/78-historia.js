@@ -220,9 +220,9 @@ var Historia = (function () {
     var i, n;
     if (D.da) {
       for (i = 0; i < D.da.length; i++) { // o que não couber cai no chão: item da história nunca se perde
-        if (D.pesa) { Inventario.devolver(D.da[i][0], D.da[i][1]); Eventos.emitir('item-pego', D.da[i][0], D.da[i][1], 0, 'historia'); continue; }   // cabe sempre: pesa, mas não fica para trás
+        if (D.pesa || Inventario.ehArma(D.da[i][0])) { if (Inventario.ehArma(D.da[i][0]) && Inventario.conta(D.da[i][0]) > 0) continue; Inventario.devolver(D.da[i][0], D.da[i][1]); Eventos.emitir('item-pego', D.da[i][0], D.da[i][1], 0, 'historia'); continue; }   // cabe sempre: pesa, mas não fica para trás
         n = Inventario.adicionar(D.da[i][0], D.da[i][1], 'historia');
-        if (n < D.da[i][1] && !Inventario.ehArma(D.da[i][0]) && typeof Saque !== 'undefined' && Saque.soltar) Saque.soltar(Jogador.pos.x, Jogador.pos.z, D.da[i][0], D.da[i][1] - n, 0);
+        if (n < D.da[i][1] && typeof Saque !== 'undefined' && Saque.soltar) Saque.soltar(Jogador.pos.x, Jogador.pos.z, D.da[i][0], D.da[i][1] - n, 0);
       }
       som('pegar', 1);
     }
@@ -273,7 +273,7 @@ var Historia = (function () {
     if (!K.avisou) { K.avisou = true; if (v - piso > 2 && perto(lugar('portao-tunel').x, lugar('portao-tunel').z, 60)) Hud.aviso(tx('esfria'), 3); }
     v = Math.max(piso, v - dt * 1.5); H.volta['portao-tunel'] = v; if (typeof Cenas !== 'undefined') Cenas.estado('portao-tunel', 0.9 * v / COISAS['portao-tunel'].dura);
   }
-  function abrirTunel(id) { delete H.volta[id]; H.f['f-tunel-aberto'] = 1; H.tunel = 0.001; apagar(); som('tunel-cai', 1, Jogador.pos.x, Jogador.pos.z); Eventos.emitir('barulho', Jogador.pos.x, Jogador.pos.z, 80, 'macarico'); Hud.aviso(tx('tunel'), 4); }
+  function abrirTunel(id) { delete H.volta[id]; H.f['f-tunel-aberto'] = 1; if (Inventario.conta('macarico') > 0) Inventario.remover('macarico', 1); H.tunel = 0.001; apagar(); som('tunel-cai', 1, Jogador.pos.x, Jogador.pos.z); Eventos.emitir('barulho', Jogador.pos.x, Jogador.pos.z, 80, 'macarico'); Hud.aviso(tx('tunel'), 4); }
   function oficina() { Jogo.abrirMochila({ fabricar: 'bancada-mecanica' }); return false; }
   function deitar() {
     var L = lugar('cama-sitio'); if (!L || typeof Estruturas === 'undefined') return false;
@@ -527,7 +527,7 @@ var Historia = (function () {
       if (H.ligada) { Armas.desarmar(); H.abre = 1; }
     },
     atualizar: atualizar,
-    salvar: function () { return H.ligada ? { c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), q: H.fila.slice(0, 6), a: H.caixa, t: Math.floor((H.volta['portao-tunel'] || 0) / TERCO) } : undefined; },
+    salvar: function () { return H.ligada ? { c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), q: H.fila.slice(0, 6), a: H.caixa, t: Math.floor((H.volta['portao-tunel'] || 0) / TERCO), k: H.cartao || undefined, s: typeof Capitulo6 !== 'undefined' ? Capitulo6.guardar() : undefined } : undefined; },
     carregar: function (d) {
       if (!H.ligada) return;
       H.abre = 0;
@@ -540,6 +540,9 @@ var Historia = (function () {
       lista(d.b).forEach(function (n) { if (Number.isInteger(n) && n >= 1 && n <= 33) H.b[n] = 1; });
       H.fila = lista(d.q).filter(function (k) { return typeof k === 'string' && /^radio-\d\d$/.test(k); }); H.caixa = Number.isFinite(d.a) ? limitar(d.a, 0, 12) : 12;
       if (d.t === 1 || d.t === 2) { H.volta['portao-tunel'] = d.t * TERCO; H.corte.leva = d.t; } H.tunel = tem('f-tunel-aberto') ? 1 : 0;
+      H.cartao = Number.isInteger(d.k) && d.k >= 1 && d.k <= ULTIMO && d.k === H.c - 1 ? d.k : 0;
+      if (typeof Capitulo6 !== 'undefined') Capitulo6.voltar(d.s);
+      if (tem('f-tunel-aberto') && Inventario.conta('macarico') > 0) Inventario.remover('macarico', 1);
       if (tem('c4-chegou')) delete H.f['c4-chegou'];                            // marcas das versões em que a história parava antes
       delete H.f['fim-por-ora'];
       H.portao = tem('f-ponte-aberta') ? 1 : 0; H.serra = tem('f-portao-aberto') ? 1 : 0; H.seca = tem('f-registro-fechado') ? 1 : 0; arrumarCenas(); if (typeof Cenas !== 'undefined') Cenas.estado('portao-ponte', H.portao);

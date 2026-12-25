@@ -59,11 +59,45 @@ var Malhas = (function () {
   // a própria normal (fica facetada) e `suavizar` funde as normais só onde a forma é orgânica.
   // `personagem` e `veiculo` são separados do `cenario` só para o jogo poder mexer num deles
   // (ex.: escurecer os Afogados) sem tocar no resto.
+  // O grão do cenário: reboco, madeira e concreto deixam de ser chapa lisa sem gastar triângulo. A textura é a do chão, que
+  // já está na placa, lida pela posição no mundo no plano em que a face está (a direção sai das derivadas:
+  // dentro de casa a normal guardada aponta para o céu, ver 45-cenario `copiar`). O COMPRIMENTO da normal diz o que a face
+  // é, e a luz usa só a direção (na malha montada, 1 − 0,1 por tipo): 1 qualquer coisa, 2 taco, 3 ladrilho de duas cores, 4 cerâmica, 5 cimento, 6 parede pintada.
+  function grao(sh) {
+    sh.uniforms.texGrao = { value: typeof Mundo !== 'undefined' ? Mundo.texSolo : null };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrao;\nvarying float vTipo;')
+      .replace('#include <project_vertex>', ['#include <project_vertex>',
+        '{ vec4 gP = vec4( transformed, 1.0 ); float gN = length( normal );',
+        '#ifdef USE_INSTANCING', ' gP = instanceMatrix * gP;', '#endif',
+        ' vGrao = ( modelMatrix * gP ).xyz; vTipo = gN > 1.4 ? gN : 1.0 + floor( ( 1.0 - gN ) * 10.0 + 0.5 ); }'].join('\n'));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texGrao;\nvarying vec3 vGrao;\nvarying float vTipo;')
+      .replace('#include <color_fragment>', ['#include <color_fragment>', '{',
+        ' vec3 gA = abs( cross( dFdx( vGrao ), dFdy( vGrao ) ) ); vec2 gU = gA.y > max( gA.x, gA.z ) ? vGrao.xz : gA.x > gA.z ? vGrao.zy : vGrao.xy; float gV = gA.y > max( gA.x, gA.z ) ? 0.0 : 1.0;',
+        ' vec4 g1 = texture2D( texGrao, gU * 0.83 ), g2 = texture2D( texGrao, gU * vec2( 0.13, 0.13 - 0.07 * gV ) + 0.37 );',
+        ' float gF = 1.0 + ( g1.g - 0.5 ) * 0.2 + ( g2.a - 0.5 ) * 0.42;',
+        ' if ( vTipo > 1.5 ) {',
+        '  float gD = clamp( 1.0 - max( fwidth( gU.x ), fwidth( gU.y ) ) * 9.0, 0.0, 1.0 );', // longe, a junta some antes de cintilar
+        '  if ( vTipo < 2.5 ) {', // taco: réguas de 14 cm, cada uma de um tom, com o veio ao comprido
+        '   float gL = floor( gU.x / 0.14 ), gC = gU.y / 1.1 + fract( gL * 0.37 ) * 7.0; vec2 gQ = vec2( fract( gU.x / 0.14 ), fract( gC ) );',
+        '   float gT = fract( sin( gL * 12.98 + floor( gC ) * 78.23 ) * 4375.5 ), gW = texture2D( texGrao, vec2( gU.x * 2.9 + gT, gU.y * 0.17 ) ).a;',
+        '   gF = 1.0 + ( g2.a - 0.5 ) * 0.5 + ( ( gT - 0.5 ) * 0.3 + ( gW - 0.5 ) * 0.5 - 0.42 * max( 1.0 - smoothstep( 0.0, 0.09, min( gQ.x, 1.0 - gQ.x ) ), 1.0 - smoothstep( 0.0, 0.012, min( gQ.y, 1.0 - gQ.y ) ) ) ) * gD;',
+        '  } else if ( vTipo < 4.5 ) {', // ladrilho de 50 cm: junta escura, um ou outro mais gasto
+        '   vec2 gI = floor( gU * 2.0 ), gQ = abs( fract( gU * 2.0 ) - 0.5 ); float gT = fract( sin( gI.x * 12.98 + gI.y * 78.23 ) * 4375.5 ), gX = mod( gI.x + gI.y, 2.0 );',
+        '   gF = 1.0 + ( g2.a - 0.5 ) * 0.5 + ( g1.g - 0.5 ) * 0.1 + ( ( gT - 0.5 ) * 0.13 + ( vTipo < 3.5 ? gX * 0.34 - 0.17 : 0.0 ) - 0.34 * smoothstep( 0.478, 0.492, max( gQ.x, gQ.y ) ) ) * mix( 0.35, 1.0, gD );',
+        '  } else if ( vTipo < 5.5 ) gF = 1.0 + ( g1.g - 0.5 ) * 0.34 + ( g2.a - 0.5 ) * 0.8 - 0.3 * smoothstep( 0.62, 0.7, g2.b );', // cimento manchado
+        '  else {', // parede pintada: mancha larga, rolo da tinta e o reboco à mostra onde a tinta soltou
+        '   float gM = g2.a + ( g1.a - 0.5 ) * 0.35, gS = smoothstep( 0.745, 0.76, gM ); gF = 1.0 + ( g1.g - 0.5 ) * 0.09 + ( g2.a - 0.5 ) * 0.4;',
+        '   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.36, 0.33, 0.28 ) * ( 0.8 + g1.g * 0.4 ), gS * 0.6 ); gF -= 0.22 * smoothstep( 0.72, 0.745, gM ) * ( 1.0 - gS );',
+        '  }', ' }', ' diffuseColor.rgb *= gF;', '}'].join('\n'));
+  }
+  /** Marca as normais que entraram na obra desde `i0` com o tipo de superfície do grão. */
+  function superficie(o, i0, tipo) { for (var i = i0; i < o.n.length; i++) o.n[i] *= tipo; }
   function material(familia) {
     var m = materiais[familia];
     if (!m) {
       m = new THREE.MeshLambertMaterial({ vertexColors: true });
       m.name = 'malhas-' + familia;
+      if (familia === 'cenario') m.onBeforeCompile = grao;
       materiais[familia] = m;
     }
     return m;
@@ -824,10 +858,11 @@ var Malhas = (function () {
         quad(s, 0, 2, 0, 1, 0, 0, p.escuro, -ny, -d * nz);                    // forro do beiral
         folha(o, pt(s, 0, 0, 0).concat(pt(s, 2, 0, 0), pt(s, 2, 0, g + 0.02), pt(s, 0, 0, g + 0.02)), p.detalhe, 0, 0, d);
         for (r = 0; r < n; r++) {
-          var t0 = r / n, t1 = (r + 1) / n, X = r % 2 ? [0, 0.4, 1.1, 1.75, 2] : [0, 0.7, 1.4, 2];
+          var t0 = r / n, t1 = (r + 1) / n, X = [0, 0.5, 1, 1.5, 2]; // quatro canais por célula: a cor de cada um vai do sulco ao lombo da telha
           for (c = 0; c < X.length - 1; c++) {
-            var q = acaso(++k * 7 + s), falta = op.variacao === 1 && acaso(k * 13 + s) > 0.93;
-            quad(s, X[c], X[c + 1], t0, t1, falta ? g * 0.5 : g + 0.045, falta ? g * 0.5 : g, falta ? COR.preto : (q < 0.16 ? COR.sujeira : p.telhado), ny, d * nz);
+            var q = acaso(++k * 7 + s), falta = op.variacao === 1 && acaso(k * 13 + s) > 0.93, i0 = o.p.length, fq = 0.8 + 0.3 * acaso(k * 3 + 1);
+            quad(s, X[c], X[c + 1], t0, t1, falta ? g * 0.5 : g + 0.045, falta ? g * 0.5 : g, falta ? COR.preto : (q < 0.05 ? COR.sujeira : p.telhado), ny, d * nz);
+            for (var iv = i0; iv < o.p.length; iv += 3) { var fv = fq * (o.p[iv] < X[c] + 0.25 ? 0.7 : 1.16); o.c[iv] *= fv; o.c[iv + 1] *= fv; o.c[iv + 2] *= fv; }
           }
           if (r) quad(s, 0, 2, t0, t0 + 0.001, g, g + 0.045, p.detalhe, 0.2, d);  // sombra da fiada
         }
@@ -962,6 +997,6 @@ var Malhas = (function () {
     // ferramentas para os outros arquivos da fábrica (não são para os sistemas do jogo)
     kit: { Obra: Obra, transformar: transformar, semTransformar: semTransformar, face: face, cx: cx, cl: cl, perfil: perfil, cil: cil, barra: barra,
       bolha: bolha, torno: torno, galho: galho, chanfrada: chanfrada, moldura: moldura, folha: folha, folhaDupla: folhaDupla, suavizar: suavizar,
-      acabar: acabar, geometria: geometria, acaso: acaso, ruido: ruido, rgb: rgb, guardar: guardar },
+      acabar: acabar, superficie: superficie, geometria: geometria, acaso: acaso, ruido: ruido, rgb: rgb, guardar: guardar },
   };
 })();

@@ -127,12 +127,13 @@ var Telas = (function () {
     if (!d || !d.itens || !d.itens.length || travada()) return;
     var it = d.itens[T.foco];
     if (it.apagado) return;
+    if (it.confirmar && T.confirmando === T.foco && agora() < T.confirmandoDe + 500) return;   // toque duplo sem querer não vale por confirmação
     if (it.confirmar && !(T.confirmando === T.foco && agora() < T.confirmandoAte)) {
       T.confirmando = T.foco;
-      T.confirmandoAte = agora() + 2000;
+      T.confirmandoDe = agora(); T.confirmandoAte = agora() + 2600;
       Som.menu();
       desenhar();
-      setTimeout(protegido(function () { if (T.confirmando >= 0 && agora() >= T.confirmandoAte) { T.confirmando = -1; desenhar(); } }, 'tela'), 2050);
+      setTimeout(protegido(function () { if (T.confirmando >= 0 && agora() >= T.confirmandoAte) { T.confirmando = -1; desenhar(); } }, 'tela'), 2650);
       return;
     }
     T.confirmando = -1;

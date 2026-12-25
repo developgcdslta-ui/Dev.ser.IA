@@ -19,7 +19,7 @@ NUMERO = {'ermo': 0, 'rodovia': 1, 'vila': 2, 'cidade': 3, 'industrial': 4, 'qua
 MEDIDA = {'casa-terrea': (10, 8), 'sobrado': (8, 10), 'loja': (8, 12), 'mercadinho': (16, 12),
           'posto': (16, 18), 'oficina': (12, 10), 'galpao': (20, 16), 'igreja': (16, 12.8)}
 MEDIDA.update(cidades.MEDIDA)
-SANTA_AURORA, DISTRITO, QUARENTENA, SERRA, MARCOS = cidades.tudo()
+SANTA_AURORA, DISTRITO, QUARENTENA, SERRA, CAMPO, MARCOS = cidades.tudo()
 
 # id do ponto: rumo da frente (0 norte, 1 leste, 2 sul, 3 oeste), e, quando preciso, a posição
 # assentada e o giro fino em graus (o posto acompanha a rodovia, que ali não é paralela à grade).
@@ -171,6 +171,15 @@ TUNEL = carro(482.95, -132.6, 181, 0) + carro(482.8, -125.8, 178, None, 'van') +
  ('caixa-cmc', 475.6, -254.2, 15, 1, 0), ('cone', 477.0, -241.2, 0, 1, 0), ('cone', 482.4, -240.8, 0, 1, 1), ('cone', 484.0, -242.0, 0, 1, 0), ('grade-isolamento', 470.6, -246.6, 90, 1, 0),
 ]
 CERCAS_DO_TUNEL = [('tela', [470.2, -244.6, 452, -244.6, 440, -240]), ('tela', [490.4, -244.4, 508, -244.4, 520, -240])]
+# O perímetro da CMC: a crista do Morro do Mirante e o pé da Serra. Sem ele os portões do capítulo 4 e do 5 se contornavam a pé.
+# A oeste e a leste a cerca acaba no rio, que ninguém atravessa fora da ponte (47-agua `correnteza`).
+PERIMETRO = [
+ ('tela', [c for x in range(-92, 477, 71) for c in (x, round(-187 + 3 * math.sin(x * 0.03), 1))] + [474, -186]),
+ ('tela', [474, -186, 486, -186]),
+ ('tela', [486, -186] + [c for x in range(556, 1021, 66) for c in (x, round(-187 + 3 * math.sin(x * 0.03), 1))] + [1021, -186]),
+ ('tela', [-1021, -381] + [c for x in range(-956, -430, 62) for c in (x, round(-381 + 4 * math.sin(x * 0.021), 1))] + [-406, -380]),
+ ('tela', [-274, -380, -212, -383, -150, -379, -100, -381, -52, -380]),
+]
 CERCAS_DA_HISTORIA = [
  ('tela', [-386, 310.6, -364, 310.6]), ('tela', [-356, 310.6, -334, 310.6]),
 ] + [('tela', [c for p in ((-19, l * 5.2), (-19, l * 21), (-7, l * 24)) for c in na_ponte(*p)]) for l in (-1, 1)]
@@ -273,8 +282,8 @@ def main():
         pois=pois, casas=[list(c) for c in CASAS],
         lotes=[dict(id=l, tipo='base', ret=[x - w // 2, x + w // 2, z - h // 2, z + h // 2]) for (l, x, z, w, h) in LOTES],
         predios=SANTA_AURORA.predios + DISTRITO.predios, cascas=SANTA_AURORA.cascas + DISTRITO.cascas,
-        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA] + [list(o) for o in HISTORIA_DO_DISTRITO + TUNEL] + QUARENTENA.objetos + SERRA.objetos, cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA + CERCAS_DO_TUNEL] + QUARENTENA.cercas + SERRA.cercas,
-        batido=cidades.BATIDO, campanha=QUARENTENA.predios + SERRA.predios,   # depois das cascas: a ordem dos prédios das cidades não muda (dela saem mobília e cor)
+        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA] + [list(o) for o in HISTORIA_DO_DISTRITO + TUNEL] + QUARENTENA.objetos + SERRA.objetos + CAMPO.objetos, cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA + CERCAS_DO_TUNEL] + QUARENTENA.cercas + SERRA.cercas + [list(c) for c in PERIMETRO] + CAMPO.cercas,
+        batido=cidades.BATIDO, campanha=QUARENTENA.predios + SERRA.predios + CAMPO.predios,   # depois das cascas: a ordem dos prédios das cidades não muda (dela saem mobília e cor)
         postes=[list(p) for p in POSTES] + SANTA_AURORA.postes + DISTRITO.postes + QUARENTENA.postes + SERRA.postes, chao=[list(c) for c in CHAO] + SANTA_AURORA.chao + DISTRITO.chao + [list(c) for c in CHAO_DA_HISTORIA] + QUARENTENA.chao + SERRA.chao)
     assert all(a in idx and b in idx for a, b, _, _ in TRECHOS)
     txt = json.dumps(mapa, ensure_ascii=False, separators=(',', ':'))

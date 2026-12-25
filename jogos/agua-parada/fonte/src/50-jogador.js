@@ -16,7 +16,7 @@ var Jogador = (function () {
     leve: { freio: 0.7, cone: 4 * GRAU, arrasto: 0.3, encaixe: 6 * GRAU, encaixeTiro: 0 },
     forte: { freio: 0.5, cone: 6 * GRAU, arrasto: 0.6, encaixe: 12 * GRAU, encaixeTiro: 8 * GRAU },
   };
-  var ROTULOS = { 'pt-BR': ['ABRIR', 'FECHAR'], en: ['OPEN', 'CLOSE'], es: ['ABRIR', 'CERRAR'] };
+  var ROTULOS = { 'pt-BR': ['Abrir porta', 'Fechar porta'], en: ['Open door', 'Close door'], es: ['Abrir puerta', 'Cerrar puerta'] };
   var J = {
     boneco: null, sombra: null, respiro: 0,
     pos: new THREE.Vector3(INICIO_X, 0, INICIO_Z), vx: 0, vz: 0, vy: 0, noChao: true, rumo: RUMO_INICIAL,
@@ -42,7 +42,7 @@ var Jogador = (function () {
   var armaAgora = {};
   var ajuda = 'leve';
   var alvoId = -1, alvoYaw = 0, alvoRelogio = 0, freioAgora = 1, ima = { t: 0, yaw: 0, pitch: 0 };
-  var corpo = { x: 0, y: 0, z: 0, raio: 0.4, altura: 1.8 }, corpo0 = { x: 0, z: 0 };
+  var corpo = { x: 0, y: 0, z: 0, raio: 0.4, altura: 1.8, gente: true }, corpo0 = { x: 0, z: 0 };
   var mov = { x: 0, y: 0 };
   var giro = { yaw: 0, pitch: 0 };
   var alvo = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
@@ -381,8 +381,9 @@ var Jogador = (function () {
     var melhor = 1e9, fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw), rotulo = '', i;
     contato = null; contatoPorta = null;
     if (!construindo() && typeof Construcoes !== 'undefined' && typeof Construcoes.portaPerto === 'function') {
-      var porta = Construcoes.portaPerto(J.pos.x + fx * 0.6, J.pos.y + 1, J.pos.z + fz * 0.6, 1.5);
-      if (porta) { contatoPorta = porta; rotulo = (ROTULOS[IDIOMA] || ROTULOS['pt-BR'])[porta.aberta ? 1 : 0]; melhor = 1.5; }
+      var pressa = typeof Afogados !== 'undefined' && Afogados.perseguindo > 0 && Afogados.perto(J.pos.x, J.pos.z, 16) > 0; // com alguém no encalço, a porta vem antes de qualquer gaveta
+      var porta = Construcoes.portaPerto(J.pos.x + fx * 0.6, J.pos.y + 1, J.pos.z + fz * 0.6, pressa ? 2 : 1.5);
+      if (porta) { contatoPorta = porta; rotulo = (ROTULOS[IDIOMA] || ROTULOS['pt-BR'])[porta.aberta ? 1 : 0]; melhor = pressa ? 0.3 : 1.5; }
     }
     for (i = 0; i < interacoes.length; i++) {
       var c = null;
@@ -452,6 +453,8 @@ var Jogador = (function () {
     J.nivel = typeof Mundo.aguaEm === 'function' ? Mundo.aguaEm(J.pos.x, J.pos.z) : -1e9;
     J.fundo = misturar(J.fundo, J.noChao ? limitar((J.nivel - J.pos.y - 0.25) / 0.55, 0, 1) : 0, suave(8, dt)); if (J.fundo < 0.002) J.fundo = 0;
     var vmax = J.correndo ? CORRER : mirando ? MIRANDO : J.agachado ? AGACHADO : ANDAR;
+    if (!J.correndo && mov.y > 0) vmax *= 1 - 0.3 * mov.y;             // de costas ninguém anda depressa
+    else if (!J.correndo) vmax *= 1 - 0.12 * Math.abs(mov.x);
     if (typeof Sobrevivencia !== 'undefined' && Sobrevivencia.passo < 1) vmax *= Sobrevivencia.passo;   // peso demais ou perna machucada
     if (typeof Afogados !== 'undefined' && Afogados.lentoJogador < 1) vmax *= Afogados.lentoJogador;   // enroscado no arame farpado
     if (carregando()) vmax = Math.min(vmax, 1.5);                      // 70 kg nos braços
@@ -473,6 +476,7 @@ var Jogador = (function () {
     Colisao.mover(corpo, J.vx * dt, J.vz * dt);
     if (typeof Afogados !== 'undefined' && Afogados.afastar && vivo && Afogados.afastar(corpo, dt)) Colisao.mover(corpo, 0, 0); // não atravessa quem está na frente
     J.pos.x = corpo.x; J.pos.z = corpo.z;
+    if (Colisao.bateuNoRio() && vivo && J.forca > 0.3 && !(agora() < J.avisouRio)) { J.avisouRio = agora() + 8000; Hud.aviso(t('correnteza'), 4); }
     }
 
     var chao = Colisao.pisoEm(J.pos.x, J.pos.z, J.pos.y + 0.5);
@@ -539,6 +543,8 @@ var Jogador = (function () {
     J.coiceEspera = 0.05;
     if (ja && J.pronto) { J.coice = misturar(J.coice, J.coiceAlvo, 0.6); J.coiceLado = misturar(J.coiceLado, J.coiceLadoAlvo, 0.6); apontarCamera(false, 0); }
   }
+  /** Sobe a mira de vez (graus), sem voltar sozinha: o que a rajada faz com a mão. */
+  function subir(graus, lado) { J.pitch = Math.max((J.cam === 1 ? PITCH1 : PITCH3)[0], J.pitch - graus * GRAU); J.yaw -= lado * GRAU; }
   function andarCoice(dt) {
     J.coiceEspera -= dt;
     if (J.coiceEspera <= 0) { var v = Math.exp(-dt / 0.075); J.coiceAlvo *= v; J.coiceLadoAlvo *= v; if (J.coiceAlvo < 1e-4) J.coiceAlvo = 0; if (Math.abs(J.coiceLadoAlvo) < 1e-4) J.coiceLadoAlvo = 0; }
@@ -685,12 +691,16 @@ var Jogador = (function () {
       var longe = construindo() ? CAM_OBRA : dentro ? CAM.distDentro : CAM.dist;
       J.quer = imediato ? longe : misturar(J.quer, longe, suave(5, dt));
       var querD = misturar(J.quer, CAM.distMira, m), lado = misturar(CAM.lado, CAM.ladoMira, m), mk = 0;
+      // de perto, com arma de mão: a câmera chega, sai mais para o lado e sobe, para se ver quem apanha
+      var briga = !dentro && temArmas() && Armas.deMao && typeof Afogados !== 'undefined' && Afogados.perseguindo > 0 && Afogados.perto(J.pos.x, J.pos.z, 3.4) > 0 ? 1 : 0;
+      J.briga = imediato ? 0 : misturar(J.briga || 0, briga, suave(4, dt)); if (J.briga < 0.002) J.briga = 0;
+      querD = misturar(querD, Math.min(querD, 2.7), J.briga); lado = misturar(lado, 1.15, J.briga);
       if (J.morteT > 0) { // afasta e sobe, para se ver a queda inteira
         mk = limitar(J.morteT / MORTE.tempo, 0, 1); mk = 1 - (1 - mk) * (1 - mk) * (1 - mk);
         querD = misturar(querD, dentro ? 2.6 : MORTE.dist, mk); lado *= 1 - mk;
         if (pitch < MORTE.pitch) { pitch = misturar(pitch, MORTE.pitch, mk); cp = Math.cos(pitch); sp = Math.sin(pitch); ox = -Math.sin(yaw) * cp; oy = -sp; oz = -Math.cos(yaw) * cp; }
       }
-      alvo.set(J.pos.x, J.piso + CAM.alto - baixou * 0.8, J.pos.z);
+      alvo.set(J.pos.x, J.piso + CAM.alto + 0.22 * J.briga - baixou * 0.8, J.pos.z);
       if (mk) alvo.set(alvo.x + Math.sin(J.quedaRumo) * 0.55 * mk, misturar(alvo.y, J.piso + 0.5, mk), alvo.z + Math.cos(J.quedaRumo) * 0.55 * mk);   // no meio da tela, o corpo caído
       medirPasso(yaw, imediato, dt);
       escolherOmbro(rx, rz, ox, oy, oz, querD, lado, m > 0.05, imediato, dt);
@@ -876,7 +886,7 @@ var Jogador = (function () {
     posicionar: posicionar, teleportar: teleportar, mira: mira, cameraVitrine: cameraVitrine, definirCamera: definirCamera,
     redesenhar: function () { if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
     olharPara: function (yaw, pitch) { if (dono) return; J.yaw = yaw; J.pitch = limitarPitch(pitch); if (J.cam === 1) J.rumo = J.yaw + Math.PI; if (J.pronto) { aplicarTransformacao(); apontarCamera(true, 0); } },
-    tranco: tranco, encaixar: encaixar, encarar: encarar, registrarInteracao: registrarInteracao, raioDaCamera: raioDaCamera,
+    tranco: tranco, subir: subir, encaixar: encaixar, encarar: encarar, registrarInteracao: registrarInteracao, raioDaCamera: raioDaCamera,
     /** 'desligado' | 'leve' (padrão) | 'forte' | 'auto' (forte na cabine, leve na tela cheia). */
     ajudaDeMira: function (nome) { ajuda = AJUDAS[nome] || nome === 'auto' ? nome : 'leve'; return ajuda; },
     get boneco() { return J.boneco; }, get sombra() { return J.sombra; },

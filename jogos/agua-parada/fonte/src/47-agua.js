@@ -14,13 +14,13 @@ var Agua = (function () {
   var CEL = 32, LADO = 64, METADE = 1024, TAM = 64, ALCANCE = 46, FUNDO = 1.05, PASSO = 9;
   var MAX_TRI = 1700, N_POCA = 11;
   // [x, z, meio-eixo em x, meio-eixo em z, giro]
-  var ACUDES = [[-757, 588, 19, 12, 0.35], [-300, 352, 21, 13, -0.4], [-610, 560, 13, 9, 0.9], [-880, 470, 24, 15, 0.2], [-560, 452, 15, 10, -0.7]];
+  var ACUDES = [[-757, 588, 19, 12, 0.35], [-300, 352, 21, 13, -0.4], [-610, 560, 13, 9, 0.9], [-880, 470, 24, 15, 0.2], [-560, 452, 15, 10, -0.7], [-166, 33, 9.5, 6, 0.15], [-142, 24, 8, 5.4, -0.3]];   // os dois últimos são os tanques do Pesqueiro
   // Poças postas à mão: no comboio, na valeta da rodovia, no pátio do posto e no quintal do sítio.
   // [x, z, comprimento, largura, rumo em graus (0 = ao longo de x)]
   var FIXAS = [[-758.6, 697.6, 1.9, 1.0, 4], [-753.4, 704.6, 1.5, 0.9, 30], [-764.8, 709.6, 5.5, 1.1, 4], [-742, 708.8, 7, 1.2, 4], [-775, 691.2, 5, 1.0, 4], [-728.5, 695.6, 1.7, 1.1, 12], [-717.4, 704.2, 1.3, 0.9, 80], [-748, 690.2, 6, 1.15, 4], [-711.5, 707.2, 9.5, 1.35, 4],
     [-693, 541.5, 2.2, 1.3, 20], [-708.4, 532.4, 1.5, 1.0, 60], [-683, 600, 1.3, 0.8, 90], [-551, 682, 2.3, 1.4, 15], [-566, 683.5, 1.6, 1.0, 70], [-424, 266, 2.4, 1.5, 30], [-415, 254, 1.5, 1.1, 100], [-430.5, 251, 1.7, 1.1, 10]];
   var A = { pronto: false, fazendo: false, rio: [], lagos: [], indice: null, pocas: new Map(), malha: null, cx: 1e9, cz: 1e9, corpos: 0, total: 0, mudou: 0 };
-  var o = { s: 1e9, nivel: 0, ret: false };                                       // resposta de `beira`, reaproveitada
+  var o = { s: 1e9, nivel: 0, ret: false, rio: false };                                       // resposta de `beira`, reaproveitada
 
   function degrau(a, b, v) { v = limitar((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
 
@@ -89,7 +89,7 @@ var Agua = (function () {
         var a = c.a, b = c.b, ex = b.x - a.x, ez = b.z - a.z, t = limitar(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez), 0, 1), px = x - a.x - ex * t, pz = z - a.z - ez * t;
         s = Math.sqrt(px * px + pz * pz) - (a.w + (b.w - a.w) * t); y = a.y + (b.y - a.y) * t;
       }
-      if (s < o.s) { o.s = s; o.nivel = y; o.ret = !!(g && g.ret); }
+      if (s < o.s) { o.s = s; o.nivel = y; o.ret = !!(g && g.ret); o.rio = !g; }
     }
     return o;
   }
@@ -158,6 +158,8 @@ var Agua = (function () {
     return pocaEm(x, z, 0) ? 0.05 : 0;
   }
   function margem(x, z) { return beira(x, z).s; }
+  /** O meio do rio arrasta: quanto (x, z) passou dos 3,5 m de beira. Quem está numa ponte (acima da água) não conta, nem o pé da represa. */
+  function correnteza(x, z, y) { if (z < -800) return 0; beira(x, z); return o.s < -3.5 && o.rio && !(y > o.nivel + 0.3) ? -3.5 - o.s : 0; }
   /** Nada nasce dentro d'água nem dentro de poça (para Mundo.ocupado). */
   function ocupa(x, z, folga) { var f = Number.isFinite(folga) ? folga : 0; return beira(x, z).s < 0.3 + f * 0.6 || !!pocaEm(x, z, Math.min(f, 0.5) * 0.5); }
   /** Quanto o chão é lama em (x, z), pela água por perto: 0..1. */
@@ -351,7 +353,7 @@ var Agua = (function () {
     rio: function () { beira(0, 0); return A.rio.map(function (p) { return [p.x, p.z, p.w, p.y]; }); }, lagos: function () { beira(0, 0); return A.lagos.map(function (l) { return { x: l.x, z: l.z, y: l.y, hx: l.hx, hz: l.hz }; }); },
     malha: function () { return { triangulos: A.total / 3, corpos: A.corpos / 3, desenha: A.malha.geometry.drawRange.count / 3, cheia: cheio, vezes: A.mudou }; },
   };
-  return { nivel: nivel, fundo: fundo, margem: margem, escavar: escavar, ocupa: ocupa, lama: lama, perto: perto, get corpos() { beira(0, 0); return A.lagos; }, get rio() { beira(0, 0); return A.rio; }, get mudou() { return A.mudou; },
+  return { nivel: nivel, fundo: fundo, margem: margem, correnteza: correnteza, escavar: escavar, ocupa: ocupa, lama: lama, perto: perto, get corpos() { beira(0, 0); return A.lagos; }, get rio() { beira(0, 0); return A.rio; }, get mudou() { return A.mudou; },
     /** Depois do final das comportas, a represa é só o leito. */
     get vazio() { return !!A.vazio; }, set vazio(sim) { if (!!A.vazio !== !!sim) { A.vazio = !!sim; A.cx = 1e9; } } };
 })();

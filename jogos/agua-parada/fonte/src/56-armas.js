@@ -13,7 +13,7 @@ var Armas = (function () {
 
   var A = {
     atalhos: [null, null, null, null], vaga: 0, arma: MAOS, pente: {}, reserva: {},
-    troca: 0, trocaVaga: -1, trocou: true, espera: 0, fila: 0, disparou: 9, rajada: 0,
+    empurra: 0, troca: 0, trocaVaga: -1, trocou: true, espera: 0, fila: 0, disparou: 9, rajada: 0,
     recarga: 0, recargaDe: 0, vazia: false, entrou: false, ciclo: 9, semCiclo: false, bombear: 0, mirando: false, mira: 0, guarda: 0, vazioDito: 0,
   };
   var G = { fase: 0, t: 0, dura: 0.4, carregado: false, bateu: false, trava: 0, lento: 1, lado: 1, mistura: 0, rebate: false };  // golpe: 0 nada, 1 preparo, 2 descida e volta
@@ -213,6 +213,7 @@ var Armas = (function () {
     vista.k0 = limitar(vista.coice, -0.3, 0.6); vista.tiroT = 0; vista.ladoTiro = sorte() * 2 - 1; vista.rw = Math.min(vista.rw, 0.3); vista.entradaT = 9;
     A.ciclo = 0; A.semCiclo = noPente() <= 0; vista.giraAlvo += Math.PI / 3;
     Jogador.tranco(D.recuo, (sorte() - 0.5) * D.recuo * 0.5, true);
+    if (D.auto && D.deck !== 'flamer') { A.seguidos = A.disparou < 0.25 ? Math.min(14, (A.seguidos || 0) + 1) : 0; if (A.seguidos > 2) Jogador.subir(0.3 * (A.mirando ? 1 : 1.35), (Math.sin(A.seguidos * 0.9) + (sorte() - 0.5)) * 0.22); }   // rajada: a mira sobe e passeia de verdade; é preciso segurar
     animar(0.016); arrumar(Palco.camera, Jogador.boneco);
     if (D.deck === 'flamer') Efeitos.soltar('fogo', 7, vista.boca.x, vista.boca.y, vista.boca.z, _d.x, _d.y + 0.05, _d.z, 13, 0.12);
     else if (D.barulho > 10) {
@@ -305,7 +306,19 @@ var Armas = (function () {
     }
     Eventos.emitir('barulho', p.x, p.z, D.barulho, D.id);
   }
+  // Empurrão (Mirar com arma de mão): gasta fôlego, não fere, afasta quem está colado e derruba quem já armou o bote.
+  var EMPURRAO = 0.42;
+  function empurrar() {
+    if (A.empurra > 0 || A.troca > 0 || (G.fase === 2 && !G.bateu)) return;
+    var forte = typeof Sobrevivencia === 'undefined' || Sobrevivencia.gastarFolego(14) !== false, p = Jogador.pos, fx = -Math.sin(Jogador.yaw), fz = -Math.cos(Jogador.yaw), k, n;
+    A.empurra = forte ? EMPURRAO : EMPURRAO * 1.7; G.fase = 0; A.fila = 0; Jogador.encarar();
+    n = Afogados.noArco(p.x, p.y, p.z, fx, fz, 1.75, Math.cos(62 * GRAU), noArco);
+    for (k = 0; k < n && k < (forte ? 3 : 1); k++) { if (!Afogados.lugar(noArco[k], _q)) continue; Afogados.ferirEm(noArco[k], 0, _q.x - p.x, _q.z - p.z, 'empurrao', false, forte ? 3.6 : 2); }
+    som('golpe-ar', 0.6, p.x, p.z); if (n) { som('ombrada', 0.8, p.x, p.z) || som('golpe-carne', 0.4, p.x, p.z); Jogador.tranco(-1.6, 0); }
+    Eventos.emitir('barulho', p.x, p.z, 6, 'empurrao');
+  }
   function andarGolpe(dt, segurando, apertou) {
+    if (A.empurra > 0) { A.empurra -= dt; if (apertou) A.fila = 0.3; return; }
     if (apertou) A.fila = 0.25; else if (A.fila > 0) A.fila -= dt;
     if (G.fase === 0) { if (A.fila > 0 && A.troca <= 0) { A.fila = 0; comecarGolpe(); } else return; }
     if (G.trava > 0) { G.trava -= dt; return; }
@@ -372,7 +385,7 @@ var Armas = (function () {
 
     var queria = A.mirando;
     if (T.fase === 1 && Entrada.acao('mirar')) cancelarArremesso();
-    if (!fogo() && A.troca <= 0 && Entrada.acao('mirar')) Entrada.desligar('mirar'); // corpo a corpo não mira
+    if (!fogo() && A.troca <= 0 && Entrada.acao('mirar')) { Entrada.desligar('mirar'); if (!deJogar() && Jogador.modo === 'ape') empurrar(); } // com arma de mão, Mirar empurra
     A.mirando = Entrada.acao('mirar') && fogo() && Jogador.noChao;
     if (A.mirando && !queria) Jogador.encaixar(false);
     A.mira = A.mirando && A.troca <= 0 ? Math.min(1, A.mira + dt / 0.15) : Math.max(0, A.mira - dt / 0.15);
@@ -529,7 +542,12 @@ var Armas = (function () {
     m.name = 'arma-de-perto';
     m.onBeforeCompile = function (s) {
       s.uniforms.uTiro = uTiro; s.uniforms.uTom = uTom;
-      s.fragmentShader = 'uniform vec4 uTiro; uniform float uTom;\n' + s.fragmentShader.replace('#include <opaque_fragment>', [
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLinha;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLinha = position;');
+      s.fragmentShader = 'varying vec3 vLinha; uniform vec4 uTiro; uniform float uTom;\n' + s.fragmentShader.replace('#include <opaque_fragment>', [
+        // pano da manga (azul desbotado): trama de sarja, mais clara na crista da prega. Só ele cai nesta faixa de cor
+        'float pano = step( diffuseColor.r * 1.35, diffuseColor.b ) * step( 0.09, diffuseColor.b );',
+        'if (pano > 0.5) { vec2 pq = vLinha.xy * 2600.0 + vLinha.z * 1500.0; float tr = 0.5 + 0.5 * sin( pq.x + pq.y ), lg = clamp( 1.0 - length( fwidth( pq ) ) * 0.22, 0.0, 1.0 );',
+        '  outgoingLight *= 0.93 + ( tr - 0.5 ) * 0.3 * lg + 0.12 * sin( vLinha.z * 61.0 + sin( vLinha.x * 90.0 ) * 2.0 ) * sin( vLinha.y * 83.0 ); }',
         'float aMax = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), aMin = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));',
         'float aco = (1.0 - smoothstep(0.34, 0.52, (aMax - aMin) / max(aMax, 0.001))) * smoothstep(0.026, 0.06, aMax);',
         'vec3 vista = normalize(vViewPosition), refl = reflect(-vista, normal);',
@@ -626,6 +644,7 @@ var Armas = (function () {
   }
   var _c = new Float32Array(6), _c2 = new Float32Array(6), _c3 = new Float32Array(6);
   function somarGolpe(p, dt) {
+    if (A.empurra > 0) { var ue = Math.sin(Math.PI * Math.pow(limitar(1 - A.empurra / EMPURRAO, 0, 1), 0.6)); p[0] -= 0.12 * ue; p[1] += 0.11 * ue; p[2] -= 0.24 * ue; p[3] -= 0.55 * ue; p[5] += 0.75 * ue; }
     if (G.fase === 0) return;
     var f = faseGolpe(), l = G.fase === 1 ? suaveS((G.t - PREPARO) / (CARREGA_EM - PREPARO)) : G.mistura, k, volta = 0;
     if (G.rebate && f > 0.5) { volta = suaveS((f - 0.62) / 0.38); f = 0.5 - 0.17 * suaveS((f - 0.5) / 0.1); }   // bateu na parede: volta por onde veio
@@ -862,7 +881,7 @@ var Armas = (function () {
   }
   /** Mexe na pose do boneco do jogador (3ª pessoa): mira, golpe, recarga, arma baixa. A mão da troca é do Jogador. Não aloca. */
   function ajustar(pose, pitch) {
-    if (vista.E === null || !vista.info || A.arma === MAOS && G.fase === 0 || pose.tombo) return;
+    if (vista.E === null || !vista.info || A.arma === MAOS && G.fase === 0 && !(A.empurra > 0) || pose.tombo) return;
     var g = suaveS(A.guarda), rc = A.recarga > 0 && A.recargaDe > 0, r = rc ? 1 - A.recarga / A.recargaDe : 0, rec = rc ? (A.arma.recargaPorTiro ? 0.8 : suaveS(r / 0.15) * suaveS((1 - r) / 0.18)) : 0;
     var longaArma = vista.E === ENCAIXES.longa, coice = limitar(vista.coice, -0.3, 1) * Math.min(1.6, gesto().giro / 9);
     pitch = limitar(pitch, -0.8, 0.8);
@@ -873,6 +892,7 @@ var Armas = (function () {
       return;
     }
     if (vista.E === ENCAIXES.corpo) {
+      if (A.empurra > 0) { var up = Math.sin(Math.PI * Math.pow(limitar(1 - A.empurra / EMPURRAO, 0, 1), 0.6)); pose.bracoD -= 1.45 * up; pose.bracoE -= 1.45 * up; pose.tronco += 0.28 * up; }
       if (G.fase === 0) return;
       // o corpo inteiro bate: parado, as pernas dão o passo; no fim (150 ms) tudo desce para o repouso
       var f = faseGolpe(), resta = G.fase === 2 ? (G.dura - G.t) / 0.15 : 1, w1 = suaveS(resta) * (G.fase === 1 ? suaveS(G.t / 0.07) : 1), v = Math.sqrt(Jogador.vx * Jogador.vx + Jogador.vz * Jogador.vz);
@@ -915,7 +935,7 @@ var Armas = (function () {
     A.ciclo = 9; A.semCiclo = false; A.bombear = 0; A.vazia = false; vista.tiroT = 9; vista.k0 = 0; vista.rw = 0; vista.seco = 0; vista.entradaT = 9; G.rebate = false;
     A.troca = 0; A.trocou = true; A.espera = 0; A.fila = 0; A.disparou = 9; A.rajada = 0; A.autoRecarga = 0;
     T.fase = 0; T.acabou = false; T.espera = false; deAntes = -1;
-    cancelarRecarga(); A.mirando = false; A.mira = 0; A.guarda = 0; G.fase = 0; G.trava = 0; mostrarMira();
+    cancelarRecarga(); A.mirando = false; A.mira = 0; A.guarda = 0; G.fase = 0; G.trava = 0; A.empurra = 0; mostrarMira();
     for (var i = 0; i < MAX_ALVOS; i++) somaDano[i] = 0;
   }
   /** Mãos vazias: na história, as primeiras armas se acham. */
@@ -992,7 +1012,7 @@ var Armas = (function () {
     nome: function (id) { var D = dados(id); return D ? D.nome : ''; },
     get equipada() { return A.arma === MAOS ? null : A.arma.id; },
     get mirando() { return A.mirando; }, get mira() { return A.mira; }, get fovMira() { return A.arma.fovMira || 45; },
-    get deFogo() { return fogo(); }, get alcance() { return A.arma.alcance || 1; },
-    get emGuarda() { return A.mirando || A.disparou < 0.9 || G.fase !== 0 || T.fase !== 0; }, get disparando() { return A.disparou < 0.3 || G.fase === 1 || T.fase === 1; },
+    get deFogo() { return fogo(); }, get deMao() { return !fogo() && !deJogar(); }, get empurrando() { return A.empurra > 0; }, get alcance() { return A.arma.alcance || 1; },
+    get emGuarda() { return A.mirando || A.empurra > 0 || A.disparou < 0.9 || G.fase !== 0 || T.fase !== 0; }, get disparando() { return A.disparou < 0.3 || G.fase === 1 || T.fase === 1; },
   };
 })();

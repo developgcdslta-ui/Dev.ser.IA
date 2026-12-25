@@ -5,10 +5,9 @@ var JOGO_ID = 'agua-parada';               // prefixo das chaves de save
 var NO_CONSOLE = !!window.__pulsyConsole;  // dentro do Console Pulsy (a ponte é injetada antes deste script)
 
 var IDIOMA = (function () {
-  var l = String(navigator.language || 'pt-BR').toLowerCase();
-  if (l.indexOf('pt') === 0) return 'pt-BR';
-  if (l.indexOf('es') === 0) return 'es';
-  return 'en';
+  // A história, os itens e o rádio só existem em português: menu em inglês com conversa em português confundia mais que
+  // ajudava. As tabelas en/es ficam prontas para o dia em que tudo estiver traduzido.
+  return 'pt-BR';
 })();
 
 // Textos da interface (pt-BR completo; en e es caem no pt-BR quando falta a chave).
@@ -39,7 +38,7 @@ var TXT = {
     objSitio: 'Encontre a casa do sítio', objVasculhar: 'Vasculhe os móveis da casa', objComer: 'Abra a mochila: coma e beba', objFerramenta: 'Pegue as ferramentas ao lado do material', objFezFerramenta: 'Martelo e serrote na mochila', objObra: 'Construa no terreno: 6 peças', objFezObra: 'A base começou', objCama: 'Faça uma cama debaixo de um telhado', objFezCama: 'Agora você acorda aqui', objVila: 'Siga até a Vila do Entroncamento', objFeito: 'Você chegou',
     objFezVasculhar: 'Tudo aqui era de alguém. Agora serve', objFezComer: 'Melhor assim. Agora, a Vila', perdeuMochila: 'Sua mochila ficou onde você caiu.',
     morteTitulo: 'Você afundou', causa: 'Causa', diasVivos: 'Dias vivos', recorde: 'Recorde', novoRecorde: 'novo recorde',
-    morteAcorda: 'Você acorda no dia {n}, junto ao comboio.', nadaPerdido: 'Nada se perdeu.', acordar: 'Acordar',
+    morteAcorda: 'Você acorda no dia {n}, {onde}.', ondeComboio: 'junto ao comboio', ondeCama: 'na cama da sua base', ondeZona: 'num lugar seguro: {zona}', nadaPerdido: 'Nada se perdeu.', acordar: 'Acordar',
     causas: {
       andarilho: 'Pego por um andarilho', corredor: 'Alcançado por um corredor', inchado: 'Sufocado por um inchado', blindado: 'Derrubado por um blindado',
       sirene: 'Cercado', queda: 'Queda', fome: 'Fome', sede: 'Sede', chuva: 'Chuva contaminada', sangramento: 'Um ferimento sem atadura', arame: 'Preso no arame farpado', espinhos: 'A própria armadilha', enjoo: 'Água suja', explosao: 'Perto demais da explosão', fogo: 'Queimaduras', desconhecida: 'O vale',
@@ -48,10 +47,14 @@ var TXT = {
     dicas: ['Agachado você faz menos barulho.', 'Tiro chama quem está longe.', 'Sem fôlego não dá para fugir. Guarde um pouco.', 'Eles perdem o rastro se você sumir de vista.', 'Água suja mata a sede. Depois cobra.', 'Vasculhar faz barulho. Olhe em volta antes.', 'Abaixo da metade de fome ou sede, a vida não volta.'],
     ajudaPaginas: [
       { titulo: 'Andar e olhar', acoes: [['andar', 'Andar'], ['olhar', 'Olhar'], ['correr', 'Correr'], ['agachar', 'Agachar'], ['pular', 'Pular'], ['camera', 'Trocar a câmera']] },
-      { titulo: 'Lutar e barulho', acoes: [['atirar', 'Bater ou atirar'], ['mirar', 'Mirar'], ['recarregar', 'Recarregar'], ['trocar-arma', 'Trocar de arma'], ['interagir', 'Usar, abrir']],
+      { titulo: 'Lutar e barulho', acoes: [['atirar', 'Bater ou atirar'], ['mirar', 'Mirar ou empurrar'], ['recarregar', 'Recarregar'], ['trocar-arma', 'Trocar de arma'], ['interagir', 'Usar, abrir']],
         texto: 'Todo barulho chama os Afogados. A escala sob a mira mostra o quanto você acabou de se expor.' },
-      { titulo: 'Ficar vivo', linhas: [['vida', 'Curativo cura. De barriga cheia e sem sede, a vida também volta, devagar.'], ['mochila', 'Vasculhe armários e geladeiras. Na mochila você come, bebe e se cura; peso demais não deixa correr.'], ['folego', 'Correr, pular e bater gastam fôlego. Zerado, você só anda.'],
-        ['bussola', 'A marca na bússola aponta o objetivo.'], ['onda', 'Se a água te levar, você acorda no dia seguinte, junto ao comboio.']] },
+      { titulo: 'Ficar vivo', linhas: [['vida', 'Atadura e remédio curam. De barriga cheia e sem sede, a vida também volta, devagar.'], ['mochila', 'Vasculhe armários e geladeiras. Na mochila você come, bebe e se cura; no aperto, o botão claro no alto, à esquerda, faz isso num toque.'], ['folego', 'Correr, pular e bater gastam fôlego. Zerado, você só anda.'],
+        ['bussola', 'A marca na bússola aponta o objetivo.'], ['onda', 'Se a água te levar, você acorda no dia seguinte: na cama da sua base ou no último lugar seguro da história.']] },
+      { titulo: 'Construir e fabricar', linhas: [['usar', 'Com martelo na mochila e o pé num terreno de base aparece o botão Construir. Peça vermelha não cabe ali; verde, cabe.'], ['mochila', 'A aba Fabricar mostra o que falta em cada receita. Fogueira e bancada abrem as outras.'],
+        ['vida', 'Parede e porta seguram os Afogados por um tempo, não para sempre. Porta caída volta com 3 tábuas.'], ['sol', 'A cama da base passa a noite e vira o lugar onde você acorda.']] },
+      { titulo: 'Carro, diário e salvamento', linhas: [['correr', 'Chegue perto da porta do carro para entrar. Sem combustível ele não anda: bomba de posto e galão resolvem; peça que falta aparece no painel.'], ['mochila', 'O porta-malas guarda o que não cabe em você.'],
+        ['bussola', 'O diário fica na mochila: bilhetes, rádio e o mapa do vale.'], ['pausa', 'A partida se salva sozinha: ao pausar, ao dormir e a cada passo da história.']] },
     ],
     // como se faz com o polegar o que não é um botão desenhado na tela
     comoFaz: { andar: 'polegar esquerdo', olhar: 'arraste o lado direito', correr: 'empurre até o fim', 'trocar-arma': 'toque na arma, embaixo', interagir: 'aparece perto do que dá para usar' },
@@ -59,18 +62,18 @@ var TXT = {
     // mochila, saque e estados
     vasculhar: 'Vasculhar', parar: 'Parar', vazio: 'Vazio', abrir: 'Abrir', pegar: 'Pegar', beber: 'Beber', vasculhando: 'Vasculhando', bebendo: 'Bebendo do poço', usandoItem: 'Usando',
     pegarTudo: 'Pegar tudo', deixar: 'Deixar', nadaAqui: 'Não sobrou nada', minhaMochila: 'Minha mochila', pegouMochila: 'Você recuperou a mochila',
-    mochilaCheia: 'Mochila cheia', pesoDemais: 'Peso demais', jaTem: 'Você já tem uma', jaTemBalas: 'Você já tem uma: ficou com as balas', cancelado: 'Interrompido', lancar: 'Lançar', cancelar: 'Cancelar', pocoFundo: 'Água do fundo, de antes. Garrafas cheias', pocoBebeu: 'Água do fundo, de antes',
+    mochilaCheia: 'Mochila cheia', pesoDemais: 'Peso demais', jaTem: 'Você já tem uma', jaTemBalas: 'Você já tem uma: ficou com as balas', cancelado: 'Interrompido', lancar: 'Lançar', bater: 'Bater', atirar: 'Atirar', mirar: 'Mirar', empurrar: 'Empurrar', curar: 'Curar', salvo: 'Partida salva', correnteza: 'A correnteza é forte demais. Só por uma ponte', cancelar: 'Cancelar', pocoFundo: 'Água do fundo, de antes. Garrafas cheias', pocoBebeu: 'Água do fundo, de antes',
     comFome: 'Fome: coma alguma coisa', comSede: 'Sede: beba alguma coisa', muitaFome: 'Você está fraco de fome', muitaSede: 'A sede está te derrubando', pesado: 'Peso demais: assim não dá para correr',
     estados: { sangramento: 'Sangrando', enjoo: 'Enjoado', fratura: 'Perna machucada', peso: 'Pesado', fome: 'Com fome', sede: 'Com sede', bem: 'Inteiro' }, enfaixar: 'Enfaixar', semAtadura: 'Sangrando: ache uma atadura', ganhouEnjoo: 'O estômago reclamou', ganhouFratura: 'Você torceu a perna na queda',
     mAbas: ['Tudo', 'Comer', 'Curar', 'Armas', 'Coisas'], mFechar: 'Fechar', mVazia: 'Nada aqui', mVaziaTexto: 'Armário, geladeira, porta-malas: alguém sempre deixou alguma coisa.', mPeso: 'Peso', mAMao: 'À mão', mPorAqui: 'Toque num atalho para pôr aqui',
     mUsar: { comer: 'Comer', beber: 'Beber', curar: 'Usar', vestir: 'Vestir', juntar: 'Purificar' }, mTirar: 'Tirar', mEquipar: 'Equipar', mGuardar: 'Guardar', mLargar: 'Largar', mQuanto: 'Largar quanto?', mUm: 'Um', mMetade: 'Metade', mTudo: 'Tudo', mConfirma: 'Largar mesmo?', mFixo: 'Não se larga', mVestido: 'vestido', mNaMao: 'na mão', mNoAtalho: 'atalho {n}',
     mNaoPrecisa: 'Agora não precisa', mFaltaSuja: 'Falta água suja', mPerigo: 'Tem Afogado perto: leva {n} s',
-    ef: { deRaio: 'de raio', deTempo: 'de duração', deSom: 'de alcance do som', fome: 'fome', sede: 'sede', vida: 'vida', folego: 'fôlego', carga: 'kg de carga', dano: 'dano', enjoo: 'pode enjoar', enjoo1: 'dá enjoo', aosPoucos: 'aos poucos', dorme: 'segura a dor da perna', livre: 'fôlego livre por 30 s', recupera: 'fôlego volta mais rápido', chuva: 'segura a chuva', passo: 'passo mais quieto', tira: { sangramento: 'estanca', enjoo: 'tira o enjoo', fratura: 'firma a perna', infeccao: 'corta a infecção' } },
+    ef: { deRaio: 'de raio', deTempo: 'de duração', deSom: 'de alcance do som', fome: 'comida', sede: 'água', vida: 'vida', folego: 'fôlego', carga: 'kg de carga', dano: 'dano', enjoo: 'pode enjoar', enjoo1: 'dá enjoo', aosPoucos: 'aos poucos', dorme: 'segura a dor da perna', livre: 'fôlego livre por 30 s', recupera: 'fôlego volta mais rápido', chuva: 'segura a chuva', passo: 'passo mais quieto', tira: { sangramento: 'estanca', enjoo: 'tira o enjoo', fratura: 'firma a perna', infeccao: 'corta a infecção' } },
     cats: { comida: 'Comida', agua: 'Bebida', remedio: 'Remédio', municao: 'Munição', material: 'Material', peca: 'Peça', ferramenta: 'Ferramenta', chave: 'Chave', roupa: 'Roupa', arma: 'Arma' },
     moveis: { armario: 'Armário', geladeira: 'Geladeira', estante: 'Estante', fogao: 'Fogão', comoda: 'Cômoda', caixote: 'Caixote', mala: 'Mala', 'porta-malas': 'Porta-malas', balcao: 'Balcão', gaveta: 'Gaveta', corpo: 'Corpo', saco: 'No chão' },
     semWebgl: 'Este aparelho não roda 3D (falta WebGL2). Atualize o Android System WebView.',
     erro: 'Algo deu errado ao carregar o jogo.', voltar: 'Voltar', proxima: 'Próxima',
-    zonas: ['Ermo', 'Rodovia', 'Vila do Entroncamento', 'Santa Aurora', 'Distrito Industrial', 'Zona de Quarentena', 'Serra do Corisco'],
+    zonas: ['Campo aberto', 'Rodovia', 'Vila do Entroncamento', 'Santa Aurora', 'Distrito Industrial', 'Zona de Quarentena', 'Serra do Corisco'],
   },
   en: {
     carregando: 'Loading…', subtitulo: 'Corisco Valley',

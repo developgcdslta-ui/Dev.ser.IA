@@ -11,8 +11,8 @@ var Capitulo6 = (function () {
       entregar: 'Dar a água', ligar: 'Ligar', desligar: 'Desligar', colocar: 'Pôr a carga', acionar: 'Acionar', segredo: 'Abrir',
       ligando: 'Ligando', colocando: 'Prendendo a carga', desligando: 'Desligando', passando: 'Passando as garrafas',
       semAgua: 'Marta precisa de 3 garrafas de água limpa', semSegredo: 'Fechado com segredo. São quatro números', semChaveiro: 'Trancada. É das chaves da Marta', semChavePaiol: 'Trancado. A chave não está aqui fora', martaTranca: 'Trancada por dentro. Tem uma portinhola do lado',
-      semForca: 'Sem força. Ligue o painel da casa de força, lá embaixo', vejaMina: 'Marta pediu: veja a mina antes de escolher', semCarga: 'Falta a carga. O Ivo deixou três no paiol', doFora: 'Daqui você fica soterrado. Saia da mina', painelLigado: 'Força nos três volantes da crista', faltaVolante: 'Faltam {n} comportas', sirene: 'A sirene da barragem. Eles vêm pela crista', aguente: 'Aguente na crista: {n}', volte: 'Volte para a crista da represa',
-      chegouFonte: 'A água sobe pela fenda, e eles bebem de pé', cargas: 'Faltam {n} cargas', prontas: 'As três cargas estão postas. Saia da mina', bomba: 'Uma bomba parou. Falta a outra', perto: 'Comportas: casa de força', perto2: 'Lacre: paiol da mina',
+      semForca: 'Sem força. Ligue o painel da casa de força, lá embaixo', vejaMina: 'Marta pediu: veja a mina antes de escolher', semCarga: 'Falta a carga. O Ivo deixou três no paiol', doFora: 'Daqui você fica soterrado. Saia da mina', painelLigado: 'Força nos três volantes da crista', faltaVolante: 'Comportas por abrir: {n}', sirene: 'A sirene da barragem. Eles vêm pela crista', aguente: 'Aguente na crista: {n}', volte: 'Volte para a crista da represa',
+      chegouFonte: 'A água sobe pela fenda, e eles bebem de pé', cargas: 'Cargas por colocar: {n}', prontas: 'As três cargas estão postas. Saia da mina', bomba: 'Uma bomba parou. Falta a outra', perto: 'Comportas: casa de força', perto2: 'Lacre: paiol da mina',
       semVolta: 'Passo sem volta', ainda: 'Ainda não', deNovo: 'Apertar de novo',
       vA: ['Abrir as comportas?', 'O reservatório desce para o rio, e eles descem atrás da água. O vale fica limpo. Quem vive rio abaixo, não. Quando a primeira abrir, a sirene toca e todos vêm.', 'Abrir'],
       vB: ['Fechar a Galeria 9?', 'As cargas derrubam a galeria sobre a fonte. A água para, a represa fica como está, e eles ficam no vale. Rio abaixo ninguém vai saber.', 'Acionar'],
@@ -120,7 +120,7 @@ var Capitulo6 = (function () {
   function abrirVaos() { if (typeof Represa !== 'undefined') VOLANTES.forEach(function (k, i) { Represa.comporta(i, X.tem('f-fim-comportas') || X.feita(k) ? 1 : (X.h.volta[k] || 0) / 20); }); }
   function volante() { return { rot: 'girar', faz: 'girando', dura: 20, guarda: true, usar: girou, ouve: 26, somVai: 'registro-gira', alcance: 2.2, quando: function () { return livre('a'); },
     pode: function () { if (X.feita('painel-comportas')) return true; aviso('semForca', 4); return false; },
-    confirma: function (id, segue) { if (semVolta('a')) return false; perguntar(T('vA'), function () { X.tirar('f-via-b'); X.por('f-via-a'); X.por('f-sem-volta-a'); X.concluir('c6-o3'); S.sirene = 0; S.t = 0; aviso('sirene', 5); segue(); }); return true; },
+    confirma: function (id, segue) { if (semVolta('a')) return false; perguntar(T('vA'), function () { X.tirar('f-via-b'); X.por('f-via-a'); X.por('f-sem-volta-a'); X.concluir('c6-o3'); esvaziar(); S.sirene = 0; S.t = 0; aviso('sirene', 5); segue(); }); return true; },
     anda: function (id, q) { if (typeof Represa !== 'undefined') Represa.comporta(VOLANTES.indexOf(id), Math.min(1, q)); } }; }
   function T(k) { return X.tx(k); }
   function dentroDaMina() { return Serra.noVao(Jogador.pos.x, Jogador.pos.z, 0.4) || Jogador.pos.z < Serra.mina.ZB + 1.5; }
@@ -136,6 +136,12 @@ var Capitulo6 = (function () {
   VOLANTES.forEach(function (k) { COISAS[k] = volante(); });
   CARGAS.forEach(function (k) { COISAS[k] = { rot: 'colocar', faz: 'colocando', dura: 5, pede: 'carga-de-demolicao', sem: 'semCarga', usar: pos, ouve: 6, som: 'obra-coloca', alcance: 1.7, quando: function () { return livre('b'); } }; });
   BOMBAS.forEach(function (k) { COISAS[k] = { rot: 'desligar', faz: 'desligando', dura: 1.6, usar: parouBomba, ouve: 10, som: 'porta-metal', quando: function () { return semVolta('b') && X.tem('f-mina-lacrada'); } }; });
+
+  // Quem deu a volta pelo mato e chegou antes da hora encontra tudo no lugar, mas nada responde: o vale só se decide no capítulo 6.
+  ['portinhola', 'armario-da-torre', 'chave-do-paiol', 'cargas-do-ivo', 'painel-comportas', 'ponto-do-detonador'].concat(VOLANTES, CARGAS, BOMBAS).forEach(function (k) {
+    var antes = COISAS[k].quando; COISAS[k].quando = function () { return X.h.c >= 6 && (!antes || antes()); };
+  });
+  function esvaziar() { ['carga-de-demolicao', 'detonador'].forEach(function (id) { var n = Inventario.conta(id); if (n > 0) Inventario.remover(id, n); }); }   // escolhidas as comportas, 25 kg de carga não servem para mais nada
 
   // ── o caminho no HUD e no diário ──────────────────────────────────────────────────────────────
   /** Este passo está valendo agora? Sem caminho, quem fala é a escolha (c6-o3); com caminho, só os passos dele. */
@@ -267,5 +273,8 @@ var Capitulo6 = (function () {
     ],
   });
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.capitulo6 = { estado: function () { return { via: via(), t: S.t, leva: S.leva, sirene: S.sirene, pergunta: !!D.fim, vezes: D.vezes, final: F.fim ? F.passo : -1, fotos: Object.keys(S.fotos) }; }, responder: responder, avancar: avancar, segundos: function (n) { S.t = n; }, foto: foto, acabar: acabar };
-  return { get esperando() { return semVolta('a') && X.h.c === 6; } };
+  /** O cerco no save: [segundos, próxima leva]. */
+  function guardar() { return S.t > 0 ? [Math.floor(S.t), S.leva] : undefined; }
+  function voltar(d) { if (Array.isArray(d) && Number.isFinite(d[0]) && Number.isFinite(d[1])) { S.t = limitar(d[0], 0, ESPERA - 1); S.leva = limitar(Math.floor(d[1]), 0, LEVAS.length); } if (semVolta('a')) esvaziar(); }
+  return { guardar: guardar, voltar: voltar, get esperando() { return semVolta('a') && X.h.c === 6; } };
 })();

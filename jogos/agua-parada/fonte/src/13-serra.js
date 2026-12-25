@@ -28,7 +28,7 @@ var Serra = (function () {
     }
     if (z > -886 && z < -700 && x > -200 && x < 30) { // o vale: fundo chato com o pátio a oeste, paredes de pedra, saída aos poucos para o sul
       var f = linha(PISO, z), o = linha(OESTE, z), l = linha(LESTE, z), d = Math.max(o - x, 0) * 0.95 + Math.max(x - l, 0) * 0.72;
-      if (x < -96 && z < -824) f = Math.max(f, PE);
+      f += Math.max(0, PE - f) * (1 - passa(-98, -91, x)) * (1 - passa(-826, -819, z)); // em rampa: degrau seco não cabe na malha de 4 m, e o capim ficava no ar
       d += d > 1 ? Math.sin(x * 0.31 + z * 0.17) * 0.9 + Math.sin(z * 0.23 - x * 0.11) * 0.8 : 0;
       f += d + (1 - passa(-884, -876, z)) * 60 + passa(-770, -716, z) * 40;
       if (f < y) y = f;

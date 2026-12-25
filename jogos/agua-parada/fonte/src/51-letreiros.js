@@ -375,7 +375,7 @@ var Letreiros = (function () {
     // ── alambrados e muros altos ──
     var B = (typeof Cenario !== 'undefined' && Cenario.urbanas) || [], v = [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector3(); });
     for (i = 0; i < B.length; i++) {
-      var q = B[i], ya = Mundo.altura(q.x, q.z), yb = Mundo.altura(q.x2, q.z2), dx = q.x2 - q.x, dz = q.z2 - q.z, Lg = Math.sqrt(dx * dx + dz * dz) || 1, ru = -Math.atan2(dz, dx);
+      var q = B[i], alt = q.tipo === 'tela' ? Mundo.topo : Mundo.altura, ya = alt(q.x, q.z), yb = alt(q.x2, q.z2), dx = q.x2 - q.x, dz = q.z2 - q.z, Lg = Math.sqrt(dx * dx + dz * dz) || 1, ru = -Math.atan2(dz, dx);
       if (q.tipo === 'tela') {
         var ex = -Math.sin(ru) * 0.4, ez = -Math.cos(ru) * 0.4;
         v[0].set(q.x, ya + 0.04, q.z); v[1].set(q.x2, yb + 0.04, q.z2); v[2].set(q.x2, yb + 2.42, q.z2); v[3].set(q.x, ya + 2.42, q.z); v[4].set(q.x2 + ex, yb + 2.9, q.z2 + ez); v[5].set(q.x + ex, ya + 2.9, q.z + ez);

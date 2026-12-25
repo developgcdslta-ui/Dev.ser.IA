@@ -100,8 +100,8 @@ var Ar = (function () {
         '  } else if ( aTipo.x < 6.5 ) {', // fumaça: fica na direção certa do mapa, desenhada à beira da névoa
         '    vec2 h = mix( vec2( 330.0, 60.0 ), vec2( 660.0, -430.0 ), aDado.x ) - cameraPosition.xz; float D = length( h ), perto = min( D, fogFar * 0.82 ), k = max( perto / D, 0.17 ); h /= D;',
         '    float u = fract( aDado.y + tempo * 0.011 ), alto = u * mix( 105.0, 78.0, aDado.x ), larg = 6.0 + u * 34.0;',
-        '    vec3 c = vec3( cameraPosition.x + h.x * perto, cameraPosition.y - 2.0 + alto * k * 1.7, cameraPosition.z + h.y * perto ); c.xz += vec2( 0.89, 0.45 ) * u * u * 60.0 * k;',
-        '    m = c + ( dir * q.x + cima * q.y ) * larg * k * 1.5; a = smoothstep( 130.0, 210.0, D ) * smoothstep( 0.0, 0.08, u ) * ( 1.0 - u ) * ( 1.0 - u ) * 0.62; vL = vec3( aDado.zw + tempo * 0.012, u );',
+        '    vec3 c = vec3( cameraPosition.x + h.x * perto, cameraPosition.y + min( -2.0, ( 20.0 - cameraPosition.y ) * k ) + alto * k * 1.7, cameraPosition.z + h.y * perto ); c.xz += vec2( 0.89, 0.45 ) * u * u * 60.0 * k;',
+        '    m = c + ( dir * q.x + cima * q.y ) * larg * k * 1.5; a = smoothstep( 130.0, 210.0, D ) * smoothstep( 0.0, 0.16, u ) * ( 1.0 - u ) * ( 1.0 - u ) * 0.62; vL = vec3( aDado.zw + tempo * 0.012, u );',
         '  } else if ( aTipo.x < 7.5 ) {', // moscas em volta do lixo
         '    float t = tempo * ( 2.4 + aDado.x * 2.0 ) + aDado.y * 50.0;',
         '    vec3 c = lixo.xyz + vec3( sin( t ) + 0.6 * sin( t * 2.7 + 1.0 ), 0.8 + 0.7 * sin( t * 1.7 + aDado.z * 9.0 ), cos( t * 1.2 ) + 0.6 * cos( t * 3.1 ) ) * ( 0.22 + aDado.w * 0.3 );',

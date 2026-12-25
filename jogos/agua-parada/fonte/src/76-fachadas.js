@@ -8,7 +8,7 @@
 // a cor do prédio (cor do vértice) tinge aquele ponto. Reboco tinge; vidro, madeira e ferro, não.
 var Fachadas = (function () {
   var TL = 2048, TA = 768, W = 128, H = 192, COLS = 16; // 64 px por metro
-  var CEL = 2, ANDAR = 3, FORA = 0.1;
+  var CEL = 2, ANDAR = 3, FORA = 0.1, LADO = 0.1; // LADO: quanto a lateral sai do prumo; encostado no vizinho, nada (senão ela aparece dentro da sala dele)
   var PERTO = { alta: 62, media: 46, baixa: 26 };          // até onde o relevo dos fechados aparece (m)
   var F = { malha: null, tex: null, dados: null, lista: [], grupos: new Map(), semente: null, marca: -1, tris: 0, relogio: 0, perto: 46 };
 
@@ -232,7 +232,7 @@ var Fachadas = (function () {
   // direita de quem olha; `s` sai da parede.
   function ponto(f, t, y, s, LX, LZ) { return f === 0 ? [LX - t, y, -s] : f === 2 ? [t, y, LZ + s] : f === 1 ? [LX + s, y, LZ - t] : [-s, y, t]; }
   var NF = [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0]];
-  function pano(f, t0, t1, y0, y1, nome, LX, LZ, v0, v1, u0, u1) { normal(NF[f][0], 0, NF[f][2]); quadro(ponto(f, t0, y0, FORA, LX, LZ), ponto(f, t1, y0, FORA, LX, LZ), ponto(f, t1, y1, FORA, LX, LZ), ponto(f, t0, y1, FORA, LX, LZ), nome, u0, v0, u1, v1); }
+  function pano(f, t0, t1, y0, y1, nome, LX, LZ, v0, v1, u0, u1) { var s = f % 2 ? LADO : FORA; normal(NF[f][0], 0, NF[f][2]); quadro(ponto(f, t0, y0, s, LX, LZ), ponto(f, t1, y0, s, LX, LZ), ponto(f, t1, y1, s, LX, LZ), ponto(f, t0, y1, s, LX, LZ), nome, u0, v0, u1, v1); }
   /** Caixa encostada numa face: t0..t1, y0..y1, de `s0` a `s1` para fora. Só as faces que se veem da rua. */
   function saliencia(f, t0, t1, y0, y1, s0, s1, nome, LX, LZ, semBaixo) {
     var a = ponto(f, t0, y0, s1, LX, LZ), b = ponto(f, t1, y0, s1, LX, LZ), c = ponto(f, t1, y1, s1, LX, LZ), d = ponto(f, t0, y1, s1, LX, LZ), a2 = ponto(f, t0, y0, s0, LX, LZ), b2 = ponto(f, t1, y0, s0, LX, LZ), c2 = ponto(f, t1, y1, s0, LX, LZ), d2 = ponto(f, t0, y1, s0, LX, LZ), n = NF[f], q = NF[(f + 1) % 4], w = Math.min(1, (t1 - t0) / 2), h = Math.min(1, (y1 - y0) / 3);
@@ -289,6 +289,7 @@ var Fachadas = (function () {
     var A = p.A, LX = A.nx * CEL, LZ = A.nz * CEL, pe = A.pe || 1, andares = A.plantas.length, topo = andares * pe * ANDAR, a, n, f, t, pal = p.pal, telhado = p.telhado, faixas = Math.max(1, Math.ceil(pe - 0.01));
     // o retângulo do prédio pode ser maior que o corpo (cobertura de posto, adro): o corpo é deslocado
     base.p = { x: p.x + ((A.ox || 0) + LX / 2 - p.hx) * p.c + ((A.oz || 0) + LZ / 2 - p.hz) * p.s, z: p.z - ((A.ox || 0) + LX / 2 - p.hx) * p.s + ((A.oz || 0) + LZ / 2 - p.hz) * p.c, c: p.c, s: p.s, hx: LX / 2, hz: LZ / 2 };
+    LADO = p.colado ? 0 : FORA;
     if (A.tenda) { barraca(p, LX, LZ, topo, A.queda, pal); return; }
     for (a = 0; a < andares; a++) for (n = 0; n < faixas; n++) for (f = 0; f < 4; f++) {
       var L = n && A.cima ? deCima(p, f) : fileira(p, a, f), y0 = (a * pe + n) * ANDAR, y1 = Math.min(y0 + ANDAR, (a + 1) * pe * ANDAR), terreo = !a && !n, i = 0;
@@ -297,7 +298,7 @@ var Fachadas = (function () {
       while (i < L.length) { // panos cegos seguidos viram um quadro só
         var l = n ? (!A.cima || n + 1 < faixas && L.charAt(i) !== '-' ? '#' : L.charAt(i)) : L.charAt(i), cel = celula(p, l, terreo, f, i, a * pe + n), k = i + 1;
         if (l === '#') { while (k < L.length && (n && !A.cima || L.charAt(k) === '#') && k - i < (f % 2 ? 9 : 2)) k++; if (f % 2 && k - i > 2) cel = p.estilo === 'metal' || p.estilo === 'tabua' ? cel : terreo ? 't_liso' : cel; }
-        pano(f, i * CEL - (i ? 0 : FORA), k * CEL + (k === L.length ? FORA : 0), y0, y1, cel, LX, LZ, n && y1 - y0 < 2.9 ? 0.75 - (y1 - y0) / 4 : 0, n && y1 - y0 < 2.9 ? 0.75 + (y1 - y0) / 12 : 1);
+        pano(f, i * CEL - (i ? 0 : f % 2 ? FORA : LADO), k * CEL + (k === L.length ? f % 2 ? FORA : LADO : 0), y0, y1, cel, LX, LZ, n && y1 - y0 < 2.9 ? 0.75 - (y1 - y0) / 4 : 0, n && y1 - y0 < 2.9 ? 0.75 + (y1 - y0) / 12 : 1);
         i = k;
       }
     }
@@ -323,7 +324,7 @@ var Fachadas = (function () {
     }
     tingir(p.pal.base, 0.9);
     for (i = 0; i < 2; i++) { // empenas
-      var x = i ? LX + FORA : -FORA; normal(i ? 1 : -1, 0, 0); uvs(p.estilo === 'metal' ? 'zinco' : 'cimento', 0, 0, 1, 0.6);
+      var x = i ? LX + LADO : -LADO; normal(i ? 1 : -1, 0, 0); uvs(p.estilo === 'metal' ? 'zinco' : 'cimento', 0, 0, 1, 0.6);
       var a = vert(x, topo, i ? LZ : 0, base.u0, base.v0); vert(x, topo, i ? 0 : LZ, base.u1, base.v0); vert(x, topo + h, LZ / 2, (base.u0 + base.u1) / 2, base.v1); I.push(a, a + 1, a + 2);
     }
     tingir(p.pal.escuro, 0.6); normal(0, -1, 0); quadro([-b, topo - 0.12, -bz], [LX + b, topo - 0.12, -bz], [LX + b, topo - 0.02, 0], [-b, topo - 0.02, 0], 'cor');
@@ -333,7 +334,7 @@ var Fachadas = (function () {
     tingir(0xffffff); normal(0, 1, 0); quadro([LX, topo + 0.05, 0], [0, topo + 0.05, 0], [0, topo + 0.05, LZ], [LX, topo + 0.05, LZ], 'laje');
     for (f = 0; f < 4; f++) {
       h = f === 0 ? p.alta : 0.55; L = f % 2 ? LZ : LX; tingir(p.pal.base, 0.97);
-      pano(f, -FORA, L + FORA, topo, topo + h, 'platibanda', LX, LZ, 0.55, 1);
+      pano(f, -(f % 2 ? FORA : LADO), L + (f % 2 ? FORA : LADO), topo, topo + h, 'platibanda', LX, LZ, 0.55, 1);
       normal(-NF[f][0], 0, -NF[f][2]); tingir(p.pal.base, 0.7); // por dentro, para quem olha de cima ou de um prédio mais alto
       quadro(ponto(f, L, topo, -0.12, LX, LZ), ponto(f, 0, topo, -0.12, LX, LZ), ponto(f, 0, topo + h, -0.12, LX, LZ), ponto(f, L, topo + h, -0.12, LX, LZ), 'cor');
     }
