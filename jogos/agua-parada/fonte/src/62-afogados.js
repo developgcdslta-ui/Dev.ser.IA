@@ -8,9 +8,9 @@ var Afogados = (function () {
   var IDS = ['andarilho', 'corredor', 'inchado', 'sirene', 'blindado'], CHANCES = [10, 3, 2, 1, 1.5];
   // Alvo de ativos em volta do jogador, pelo número da zona (ordem de `Mundo.zona`):
   // 0 ermo, 1 rodovia, 2 vila, 3 cidade, 4 distrito industrial, 5 quarentena, 6 serra.
-  var DENSIDADE = [2, 2, 8, 12, 6, 10, 4];
+  var DENSIDADE = [5, 5, 8, 12, 7, 10, 6];
   // de noite e na chuva saem mais (a proporção é a da tabela 4.0 do mapa); chuva de noite: a da chuva ×1,2
-  var DENSIDADE_NOITE = [5, 5, 16, 19, 9, 15, 6], DENSIDADE_CHUVA = [7, 7, 23, 25, 12, 17, 8];
+  var DENSIDADE_NOITE = [8, 8, 16, 19, 10, 15, 8], DENSIDADE_CHUVA = [9, 9, 23, 25, 12, 17, 8];
   // tons para o boneco sem roupas por parte (o antigo); com `Malhas.aparencias` cada um tem a sua roupa
   var CORES = [0x9fb89a, 0x8fa88f, 0xaab7a0, 0x86a08c, 0xb3b9a4, 0x98ad9e, 0x7f9a86, 0xa5b094];
   var LIVRE = 0, PARADO = 1, VAGANDO = 2, INVESTIGANDO = 3, PERSEGUINDO = 4, ATACANDO = 5, CAIDO = 6;
@@ -369,6 +369,7 @@ var Afogados = (function () {
   }
   /** Quem viu o jogador geme e puxa os vizinhos: eles vêm olhar, não sabem ainda onde ele está. */
   function chamarVizinhos(i, raio) {
+    if (IDS[TIPO[i]] === 'corredor' && DIST[i] > 8) voz('afogado-ataque', 1, i);   // o que corre se anuncia de longe: dá tempo de virar
     if (alertaDito <= 0) { alertaDito = 0.7; voz('afogado-alerta', 0.8, i); }
     for (var j = 0; j < MAX; j++) {
       if (j === i || !calmo(EST[j]) || ATRASO[j] > 0) continue;
@@ -463,13 +464,17 @@ var Afogados = (function () {
   }
 
   // Mantém a população em volta do jogador: nasce longe e fora da vista, no máximo 2 por segundo.
+  var rastro = { x: 0, z: 0 };                            // onde ele estava meio segundo atrás
   function povoar(dt, px, pz) {
     relogio += dt;
     if (relogio < 0.5) return;
     relogio = 0;
     var alvo = densidadeEm(px, pz);
-    if (nAtivos >= alvo || nAtivos >= ambienteAte) return;
+    if (nAtivos >= alvo || nAtivos >= ambienteAte) { rastro.x = px; rastro.z = pz; return; }
     var rumo = Jogador.yaw + Math.PI, a = rumo + Math.PI + (sorte() - 0.5) * 3.6, r = SURGE_DE + sorte() * (SURGE_ATE - SURGE_DE);
+    // Quem anda (a pé ou ao volante) deixava todos para trás: agora 6 em 10 surgem no rumo da marcha, além do alcance da vista.
+    var mx = (px - rastro.x) / 0.5, mz = (pz - rastro.z) / 0.5, vel = Math.sqrt(mx * mx + mz * mz); rastro.x = px; rastro.z = pz;
+    if (vel > 2 && vel < 45 && sorte() < 0.6) { a = Math.atan2(mx, mz) + (sorte() - 0.5) * 2; r = 64 + sorte() * 26 + Math.min(20, vel); }
     var x = px + Math.sin(a) * r, z = pz + Math.cos(a) * r;
     // nunca perto nem no cone de visão próximo do jogador
     var dx = x - px, dz = z - pz, d = Math.sqrt(dx * dx + dz * dz);
@@ -1196,6 +1201,7 @@ var Afogados = (function () {
     limitarAmbiente: function (n) { ambienteAte = Number.isFinite(n) ? limitar(n, 0, MAX) : MAX; },
     /** 0,5 com o jogador agarrado no arame farpado, senão 1: o Jogador multiplica a velocidade. */
     get lentoJogador() { return jogadorLento; }, /** golpes em peças nesta partida */ get batidas() { return batidas; },
+    porPerto: function (r) { for (var i = 0, p = Jogador.pos; i < MAX; i++) if (EST[i] !== LIVRE && VIDA[i] > 0 && (X[i] - p.x) * (X[i] - p.x) + (Z[i] - p.z) * (Z[i] - p.z) < r * r) return true; return false; },
     get ativos() { return nAtivos; }, get perseguindo() { return cacando; },
   };
 })();

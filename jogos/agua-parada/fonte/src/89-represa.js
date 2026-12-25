@@ -232,8 +232,10 @@ var Represa = (function () {
       R.chapas = new THREE.InstancedMesh(chapa(), Malhas.material('cenario'), 3); R.chapas.name = 'comportas'; R.chapas.frustumCulled = false; R.chapas.userData.semSombra = true; R.chapas.visible = false; Palco.cena.add(R.chapas);
       R.agua = lencol(); R.gente = multidao();
     },
-    novaPartida: limpar,
-    atualizar: function (dt) {
+    novaPartida: limpar, atualizar: passo,
+  });
+  /** Põe tudo no lugar para a câmera de agora (a foto do final não espera o quadro seguinte). */
+  function passo(dt) {
       var c = Palco.camera.position, q = Palco.info().qualidade, d = vista(c, -80, -870, 360), i, soma = 0;
       if (!R.obra) return; iluminar(vista(c, M.X, -690, 60) && !R.lacre); R.obra.visible = d; R.mina.visible = vista(c, M.X, -680, 170); if (R.entulho) R.entulho.visible = R.lacre && R.mina.visible;
       R.chapas.visible = d; R.gente.visible = !R.vazia && c.z < -800 && c.y > 45 && vista(c, -80, -900, 230); if (q !== R.q) { R.q = q; R.gente.geometry.setDrawRange(0, (QUANTOS[q] || 70) * R.porVulto); }
@@ -241,8 +243,7 @@ var Represa = (function () {
       R.descarga = R.vazia ? 0 : soma; R.agua.visible = d && R.descarga > 0.004; if (!R.agua.visible) return;
       R.uV.value.set(R.aberta[0], R.aberta[1], R.aberta[2]); R.nevoa -= dt;
       if (R.nevoa <= 0 && vista(c, -80, -860, 90)) { R.nevoa = 0.16; for (i = 0; i < 3; i++) if (R.aberta[i] > 0.3 && Math.random() < 0.6) Efeitos.soltar('nevoa', 2, VAOS[i] + (Math.random() - 0.5) * 6, 25, -856 + Math.random() * 3, 0, 1.4, 0.5, 2.2, 1.4); }
-    },
-  });
+  }
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.represa = { partes: function () { return R.partes; }, estado: function () { return { aberta: R.aberta.slice(), vazia: R.vazia, lacre: R.lacre, descarga: R.descarga || 0 }; }, comporta: comporta, vazia: vazia, lacrar: lacrar, pilares: PILARES };
-  return { comporta: comporta, vazia: vazia, lacrar: lacrar, get descarga() { return R.descarga || 0; }, VAOS: VAOS, PILARES: PILARES };
+  return { comporta: comporta, vazia: vazia, lacrar: lacrar, assentar: function () { passo(0); }, get descarga() { return R.descarga || 0; }, VAOS: VAOS, PILARES: PILARES };
 })();

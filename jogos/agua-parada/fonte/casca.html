@@ -67,6 +67,8 @@ font-size:max(12px,13px*var(--k));white-space:nowrap;opacity:0;transform:transla
 #pegos span{max-width:calc(142px*var(--k));overflow:hidden;text-overflow:ellipsis}
 #pegos .it{width:calc(24px*var(--k));height:calc(24px*var(--k));filter:drop-shadow(0 0 1px rgba(240,233,212,.9))}
 #pegos b{color:var(--placa);font-variant-numeric:tabular-nums}
+#toque .t-mapa{position:absolute;left:50%;top:0;--lb:min(110px*var(--k),50vw - 290px*var(--k));width:calc(1.7*var(--lb));margin-left:calc(-.85*var(--lb));height:max(44px,46px*var(--k));padding:0;border:0;background:none;pointer-events:auto;touch-action:none}
+.t-mapa i{position:absolute;left:50%;bottom:0;width:calc(26px*var(--k));height:3px;margin-left:calc(-13px*var(--k));border-radius:2px;background:rgba(240,233,212,.34)}
 #marca-mochila{position:absolute;left:50%;top:calc(3px*var(--k));margin-left:calc(-7px*var(--k));opacity:0;color:var(--placa)}
 #marca-mochila .ic{font-size:max(12px,14px*var(--k));filter:drop-shadow(0 0 1px #000)}
 #marca-mochila.visivel{opacity:1}#marca-mochila.fora{opacity:.6}
@@ -85,7 +87,9 @@ body.parado #ocupado,body.parado #pegos{visibility:hidden}
 #objetivo::before{content:"";width:7px;height:7px;transform:rotate(45deg);background:var(--placa);flex:none}
 #objetivo span{overflow:hidden;text-overflow:ellipsis}
 #objetivo.visivel{opacity:1}
+#objetivo{padding:calc(3px*var(--k)) calc(12px*var(--k));background:linear-gradient(90deg,transparent,rgba(8,14,12,.5) 14%,rgba(8,14,12,.5) 86%,transparent)}
 #relogio{position:absolute;right:calc(172px*var(--k) + env(safe-area-inset-right));top:calc(12px*var(--k));height:calc(22px*var(--k));display:flex;align-items:center;gap:5px;font-size:calc(14px*var(--k));white-space:pre;font-variant-numeric:tabular-nums}
+#salvo{position:absolute;right:calc(172px*var(--k) + env(safe-area-inset-right));top:calc(36px*var(--k));font:600 max(12px,12px*var(--k))/1.2 var(--letra);color:var(--creme);opacity:0;transition:opacity .35s}#salvo.visivel{opacity:.82}body.parado #salvo{visibility:hidden}
 #relogio .ic{font-size:calc(15px*var(--k));color:var(--placa)}#relogio.perigo .ic{color:var(--perigo)}
 #aviso{position:absolute;left:50%;top:calc(72px*var(--k));transform:translate(-50%,-6px);max-width:min(70vw,calc(330px*var(--k)));padding:calc(5px*var(--k)) calc(13px*var(--k));background:rgba(10,17,15,.72);border-left:4px solid var(--placa);
 font-size:calc(14px*var(--k));line-height:1.2;text-align:center;opacity:0;transition:opacity .2s,transform .2s}
@@ -151,7 +155,7 @@ background:rgba(8,14,12,.36);color:var(--creme);font-family:var(--letra);font-we
 #toque .anel circle{stroke-dasharray:151;stroke-dashoffset:151}
 #toque .botao.b{right:calc(156px*var(--k) + env(safe-area-inset-right));bottom:calc(97px*var(--k) + env(safe-area-inset-bottom));width:calc(48px*var(--k));height:calc(48px*var(--k))}
 #toque .botao.y{right:calc(146px*var(--k) + env(safe-area-inset-right));bottom:calc(29px*var(--k) + env(safe-area-inset-bottom));width:calc(52px*var(--k));height:calc(52px*var(--k))}
-#toque .botao.x{right:calc(188px*var(--k) + env(safe-area-inset-right));bottom:calc(167px*var(--k) + env(safe-area-inset-bottom));width:auto;min-width:calc(120px*var(--k));max-width:calc(196px*var(--k));height:calc(48px*var(--k));border-radius:6px;font-size:calc(16px*var(--k));
+#toque .botao.x{right:calc(188px*var(--k) + env(safe-area-inset-right));bottom:calc(167px*var(--k) + env(safe-area-inset-bottom));width:auto;min-width:calc(120px*var(--k));max-width:calc(212px*var(--k));padding-right:calc(13px*var(--k));height:calc(48px*var(--k));border-radius:6px;font-size:calc(16px*var(--k));
 background:var(--placa);border-color:var(--tinta);color:var(--tinta)}
 #toque .botao.x .ic{font-size:calc(22px*var(--k));filter:none}
 #toque .botao.r{right:calc(317px*var(--k) + env(safe-area-inset-right));bottom:calc(var(--m) + env(safe-area-inset-bottom));width:calc(44px*var(--k));height:calc(44px*var(--k));min-width:44px;min-height:44px;border-radius:6px}
@@ -174,7 +178,7 @@ background:var(--placa);border-color:var(--tinta);color:var(--tinta)}
 #toque .t-atalho.apertado{background:var(--creme);color:var(--tinta)}
 #toque .t-atalho.sem-bala .q,#toque .t-municao.pouca .pen{color:var(--perigo)}
 #toque .t-municao{font-family:var(--letra);font-weight:800;color:var(--creme);font-size:calc(18px*var(--k))}
-#toque .t-municao .nome{font-size:calc(13px*var(--k));opacity:.9}
+#toque .t-municao .nome{font-size:max(12px,13px*var(--k));opacity:.9}
 #toque .t-municao .res{font-size:calc(14px*var(--k));opacity:.8}
 #toque .t-municao .anel i{background:var(--placa)}
 
@@ -408,7 +412,7 @@ padding:calc(12px*var(--k)) calc(12px*var(--k) + env(safe-area-inset-right)) cal
 /* tela baixa (740 × 360) e a reserva na cabine (420 × 370) */
 @media (max-height:380px){#tela .pausa h2{font-size:44px}.tipo-papel .caixa{padding-top:19px;padding-bottom:12px}.opcoes .itens li{min-height:48px}.tipo-titulo .itens li{min-height:46px}#tela.tipo-titulo .sub{margin-bottom:8px}#tela.tipo-morte .itens{margin-top:14px}.tipo-morte dl{margin:12px 0}.acoes{gap:5px 26px}}
 @media (max-width:640px){
-#bussola{width:calc(110px*var(--k));margin-left:0;left:calc(148px*var(--k))}#agulha{left:calc(203px*var(--k))}#relogio{display:none}#objetivo{top:calc(64px*var(--k))}#aviso{top:calc(88px*var(--k))}#regiao-placa{top:calc(122px*var(--k))}#regiao{font-size:19px}
+#toque .t-mapa{width:calc(110px*var(--k));margin-left:0;left:calc(148px*var(--k))}#bussola{width:calc(110px*var(--k));margin-left:0;left:calc(148px*var(--k))}#agulha{left:calc(203px*var(--k))}#relogio{display:none}#objetivo{top:calc(64px*var(--k))}#aviso{top:calc(88px*var(--k))}#regiao-placa{top:calc(122px*var(--k))}#regiao{font-size:19px}
 .pausa{display:block}#tela .pausa h2{font-size:30px;margin-top:4px}.notas{display:none}.pausa header{padding-bottom:6px}
 .opcoes,.ajuda{display:flex;flex-direction:column}.opcoes .itens,.acoes{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}
 .opcoes header{padding:0 0 48px}.abas{left:8px;top:58px}.abas button{padding:0 8px;font-size:14px}
@@ -473,6 +477,7 @@ padding:calc(12px*var(--k)) calc(12px*var(--k) + env(safe-area-inset-right)) cal
   <div id="relogio"><svg class="ic" aria-hidden="true"><use href="#i-sol"/></svg><span id="relogio-texto"></span></div>
   <div id="objetivo"><span id="objetivo-texto"></span></div>
   <div id="aviso" role="status"></div>
+  <div id="salvo"></div>
   <div id="regiao-placa"><span id="regiao"></span></div>
   <div id="mira" class="so-ponto"><i class="traco"></i><i class="traco"></i><i class="traco"></i><i class="traco"></i><i class="ponto-mira"></i>
     <svg id="anel-carga" viewBox="0 0 40 40"><circle id="carga" cx="20" cy="20" r="15.915"/></svg>
@@ -494,6 +499,7 @@ padding:calc(12px*var(--k)) calc(12px*var(--k) + env(safe-area-inset-right)) cal
   <button class="botao y" data-pulsy-button="y" data-acao="pular" aria-label="Pular"><svg class="ic"><use href="#i-pular"/></svg></button>
   <button class="botao x" data-pulsy-button="x" data-acao="interagir" aria-label="Interagir" hidden><svg class="ic"><use href="#i-usar"/></svg><span data-rotulo>Usar</span></button>
   <button class="botao r" data-pulsy-button="r" data-acao="trocar-arma" aria-label="Trocar de arma"><svg class="ic"><use href="#i-trocar"/></svg></button>
+  <button class="t-mapa" aria-label="Mapa"><i></i></button>
   <button class="t-enfaixar" data-acao="enfaixar" aria-label="Enfaixar"><svg class="it" aria-hidden="true"><use href="#it-atadura"/></svg><span></span></button>
   <button class="botao topo cam" data-acao="camera" aria-label="Câmera"><svg class="ic"><use href="#i-camera"/></svg></button>
   <button class="botao topo moch" data-pulsy-button="select" data-acao="mochila" aria-label="Mochila"><svg class="ic"><use href="#i-mochila"/></svg></button>

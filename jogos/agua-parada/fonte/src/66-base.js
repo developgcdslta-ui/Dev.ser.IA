@@ -582,10 +582,15 @@ var Base = (function () {
       for (i = 0; i < ordem.length; i++) soma += ordem[i].M.ind[ordem[i].nivel].length / 3;
       if (soma * 3 > capI) { capI = Math.ceil(soma * 3.6); geo.setIndex(aI = atributo(new Uint32Array(capI), 1)); }
       I = aI.array;
-      for (i = 0; i < ordem.length; i++) { o = ordem[i]; v = o.M.ind[o.nivel]; if (anda && o === anda.p.o) { for (k = 0; k < v.length; k++) if (!o.M.mov[v[k]]) I[n++] = v[k] + o.ini; } else for (k = 0; k < v.length; k++) I[n++] = v[k] + o.ini; }
+      for (i = 0; i < ordem.length; i++) { o = ordem[i]; v = o.M.ind[o.nivel]; o.i0 = n; if (anda && o === anda.p.o) { for (k = 0; k < v.length; k++) if (!o.M.mov[v[k]]) I[n++] = v[k] + o.ini; } else for (k = 0; k < v.length; k++) I[n++] = v[k] + o.ini; o.i1 = n; }
       tri = n / 3; geo.setDrawRange(0, n);
       aI.clearUpdateRanges(); aI.addUpdateRange(0, n); aI.needsUpdate = true; indiceSujo = false;
       malha.visible = n > 0;
+    }
+    /** Tirar uma peça não refaz o índice de todas: os triângulos dela viram nada, e só esse pedaço vai para a placa. */
+    function apagar(p) {
+      var o = p.o; if (indiceSujo || !(o.i1 > o.i0) || !aI) { indiceSujo = true; return; }
+      aI.array.fill(0, o.i0, o.i1); aI.addUpdateRange(o.i0, o.i1 - o.i0); aI.needsUpdate = true; o.i0 = o.i1 = 0;
     }
     function assumir(l) {
       var i, L;
@@ -609,7 +614,7 @@ var Base = (function () {
       if (nome !== qual) { qual = nome; indiceSujo = true; }
       if (dono >= 0) {
         // a primeira leva de peças do terreno entra de uma vez se ele está ali; de longe, em fatias
-        while (fila.length) { p = fila.pop(); if (!p.o.ok) continue; if (p.o.ini < 0) alojar(p); else escrever(p, true); indiceSujo = true; if (agora() - t0 > 3 && usados > 0) break; }
+        while (fila.length) { p = fila.pop(); if (!p.o.ok) continue; if (p.o.ini < 0) { alojar(p); indiceSujo = true; } else escrever(p, true); if (agora() - t0 > 3 && usados > 0) break; }
         dx = Jogador.pos.x - px; dz = Jogador.pos.z - pz;
         if (indiceSujo || dx * dx + dz * dz > 5) refazerIndice();
       }
@@ -627,7 +632,7 @@ var Base = (function () {
     return {
       iniciar: iniciar, passo: passo, assumir: assumir, tudo: function () { while (fila.length) { var p = fila.pop(); if (!p.o.ok) continue; if (p.o.ini < 0) alojar(p); else escrever(p, true); indiceSujo = true; } },
       pos: function (p) { if (!malha || p.lote !== dono) return; alojar(p); reacender(p); indiceSujo = true; },
-      tirou: function (p) { if (!malha || p.lote !== dono) return; if (anda && anda.p === p) { anda = null; movel.visible = false; } desalojar(p); reacender(p); indiceSujo = true; },
+      tirou: function (p) { if (!malha || p.lote !== dono) return; if (anda && anda.p === p) { anda = null; movel.visible = false; } desalojar(p); apagar(p); reacender(p); },
       gastar: function (p) { var g = p.vida / p.o.F.vida; if (p.lote !== dono || p.o.ini < 0 || Math.floor(g * 8) === Math.floor(p.o.gasta * 8) && g > 0.02) return; p.o.gasta = g; escrever(p, true); },
       refazer: function (p) { if (p.lote === dono && p.o.ini >= 0) { desalojar(p); alojar(p); indiceSujo = true; } },
       cair: cair, abrir: abrir, get dono() { return dono; }, get triangulos() { return tri; }, get vertices() { return usados; }, get pendentes() { return fila.length; },
@@ -1067,8 +1072,9 @@ var Base = (function () {
       + '.ob-topo{top:calc(40px*var(--k) + env(safe-area-inset-top));font-size:max(12px,14px*var(--k));padding:calc(4px*var(--k)) calc(12px*var(--k));background:rgba(10,17,15,.6);border-left:4px solid var(--placa)}'
       + '.ob-custo{bottom:calc(60px*var(--k) + env(safe-area-inset-bottom));font-size:max(12px,13px*var(--k));display:none;gap:calc(10px*var(--k))}.ob-custo span{display:inline-flex;align-items:center;gap:3px}.ob-custo .it{width:calc(18px*var(--k));height:calc(18px*var(--k))}.ob-custo .falta{color:var(--perigo)}'
       + '.ob-por{bottom:calc(84px*var(--k) + env(safe-area-inset-bottom));font-size:max(12px,14px*var(--k));padding:calc(3px*var(--k)) calc(10px*var(--k));background:rgba(10,17,15,.66);border-left:3px solid var(--perigo)}.ob-por.bom{border-color:var(--placa)}.ob-por:empty{visibility:hidden}'
-      + 'body.em-obra .ob-topo,body.em-obra .ob-por{display:block}body.em-obra .ob-custo{display:flex}body.em-obra #objetivo,body.em-obra #mira .traco,body.em-obra #barulho,body.em-obra #marca-objetivo{visibility:hidden}'
-      + '.ob-cat{position:absolute;left:50%;top:calc(34px*var(--k));transform:translateX(-50%);width:min(96vw,calc(690px*var(--k)));height:calc(312px*var(--k));display:none;z-index:3;background:rgba(14,22,19,.95);border:2px solid rgba(240,233,212,.35);border-radius:6px;font-family:var(--letra);color:var(--creme)}'
+      + 'body.em-obra .ob-topo,body.em-obra .ob-por{display:block}body.em-obra .ob-custo{display:flex}body.em-obra #objetivo,body.em-obra #regiao-placa,body.em-obra #dica,body.em-obra #mira .traco,body.em-obra #barulho,body.em-obra #marca-objetivo{visibility:hidden}'
+      + '.ob-cat{position:absolute;left:50%;top:calc(34px*var(--k));transform:translateX(-50%);width:min(96vw,calc(690px*var(--k)));height:calc(312px*var(--k));display:none;z-index:3;background:#0e1613;border:2px solid rgba(240,233,212,.35);border-radius:6px;font-family:var(--letra);color:var(--creme)}'
+      + '#toque .ob-girar::after,#toque .ob-ferramenta::after{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font:700 max(12px,12px*var(--k))/1 var(--letra);color:var(--creme);text-shadow:0 1px 2px #000,0 0 4px #000}#toque .ob-girar::after{content:"Girar"}#toque .ob-ferramenta::after{content:"Modo"}body.no-catalogo #aviso,body.no-catalogo #estados,body.no-catalogo #pegos,body.no-catalogo .ob-topo,body.no-catalogo .ob-custo,body.no-catalogo .ob-por,body.no-catalogo #toque>.botao.ob-girar,body.no-catalogo #toque>.botao.ob-ferramenta,body.no-catalogo #toque>.botao.ob-colocar,body.no-catalogo #toque>.botao.cam{visibility:hidden!important}'
       + '.ob-cat.aberto{display:flex}.ob-cat button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;touch-action:none}'
       + '.ob-abas{width:calc(112px*var(--k));display:flex;flex-direction:column;padding:calc(6px*var(--k)) 0;border-right:1px solid rgba(240,233,212,.2)}.ob-abas button{flex:1;text-align:left;padding-left:calc(12px*var(--k))!important;font-weight:800;font-size:calc(15px*var(--k));border-left:4px solid transparent!important}.ob-abas .atual{background:rgba(228,177,48,.16);border-left-color:var(--placa)!important;color:var(--placa)}'
       + '.ob-grade{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:calc(5px*var(--k));padding:calc(7px*var(--k)) calc(54px*var(--k)) calc(7px*var(--k)) calc(7px*var(--k))}'
@@ -1137,7 +1143,7 @@ var Base = (function () {
       L.forEach(function (F, k) { copia(F, E.grade.children[k].firstChild); });
     }
     function catalogo(v) {
-      S.catalogo = v; E.cat.classList.toggle('aberto', v); som(v ? 'mochila-abre' : 'mochila-fecha', 'menu', 0.6);
+      S.catalogo = v; E.cat.classList.toggle('aberto', v); document.body.classList.toggle('no-catalogo', !!v); som(v ? 'mochila-abre' : 'mochila-fecha', 'menu', 0.6);
       if (v) { aba = LISTA[S.peca].D.grupo; encher(); }
     }
     function pares(L, gasta) { return L.map(function (c) { var n = conta(c[0]); return '<span' + (gasta && n < c[1] ? ' class="falta"' : '') + '>' + icone(c[0]) + nomeItem(c[0]) + ' ' + (gasta ? n + '/' : '') + c[1] + '</span>'; }).join(''); }

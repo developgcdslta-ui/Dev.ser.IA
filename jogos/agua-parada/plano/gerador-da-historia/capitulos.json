@@ -24,7 +24,7 @@
   ]},
   {"n": 4, "id": "ferro-e-fumaca", "titulo": "Ferro e Fumaça", "fim": "A picape, o maçarico e o gás do Tião abriram o Túnel do Mirante. Do outro lado, a única voz é uma gravação.", "passos": [
     {"id": "c4-o1", "txt": "Procure a garagem do Tião, ao sul", "e": [566, 802], "faz": ["bilhete-21", "caixa-vermelha"]},
-    {"id": "c4-o2", "txt": "Peças da picape: armazém da CMC", "depois": "Conserte a picape na garagem", "e": [484, 600], "faz": ["peca-bateria", "peca-pneu", "bilhete-22"]},
+    {"id": "c4-o2", "txt": "Pegue as peças no armazém da CMC", "depois": "Conserte a picape na garagem", "e": [484, 600], "faz": ["peca-bateria", "peca-pneu", "bilhete-22"]},
     {"id": "c4-o3", "txt": "Busque o maçarico na usina", "e": [680, 588], "faz": ["macarico"]},
     {"id": "c4-o4", "txt": "Siga o rádio do Tião no ferro-velho", "e": [764, 850], "faz": ["bilhete-24", "cilindro-de-gas"]},
     {"id": "c4-o5", "txt": "Veja o laboratório da CMC", "opc": 1, "e": [748, 700], "faz": ["bilhete-33"]},
@@ -32,7 +32,7 @@
   ]},
   {"n": 5, "id": "quarentena", "titulo": "Quarentena", "fim": "O capitão deixou o cartão e a escolha para quem viesse depois. O Portão da Serra está aberto, e lá em cima alguém ainda responde.", "passos": [
     {"id": "c5-o1", "txt": "Atravesse o túnel até o posto", "e": [503, -276], "faz": ["bilhete-25"]},
-    {"id": "c5-o2", "txt": "Laboratório do hospital de campanha", "e": [590, -380], "faz": ["bilhete-26"]},
+    {"id": "c5-o2", "txt": "Ache o laboratório do hospital", "e": [590, -380], "faz": ["bilhete-26"]},
     {"id": "c5-o3", "txt": "Entre no Centro de comando", "e": [660, -440], "faz": ["bilhete-27", "gaveta-do-renan", "bilhete-28", "cartao-da-quarentena"]},
     {"id": "c5-o4", "txt": "Veja a lista de voo no heliponto", "opc": 1, "e": [755, -376], "faz": ["bilhete-29"]},
     {"id": "c5-o5", "txt": "Volte e abra o Portão da Serra", "e": [-340, -376], "faz": ["portao-serra"]}
@@ -40,7 +40,7 @@
   {"n": 6, "id": "agua-parada", "titulo": "Água Parada", "fim": "", "passos": [
     {"id": "c6-o1", "txt": "Suba até a torre de rádio", "depois": "Passe 3 águas limpas à Marta", "e": [-380, -520], "faz": ["portinhola"]},
     {"id": "c6-o2", "txt": "Vá à mina, até a Galeria 9", "depois": "Vá até a fonte, no fundo", "e": [-618, -650], "faz": ["bilhete-30", "chave-do-paiol"]},
-    {"id": "c6-o3", "txt": "Escolha: comportas ou lacre", "e": [-122, -836]},
+    {"id": "c6-o3", "txt": "Decida: abrir comportas ou lacrar", "e": [-122, -836]},
     {"id": "c6-o4", "txt": "Leia o diário da captação", "opc": 1, "e": [-268, -880], "faz": ["bilhete-31"]},
     {"id": "c6-a1", "via": "a", "txt": "Ligue o painel da casa de força", "e": [-122, -836], "faz": ["painel-comportas"]},
     {"id": "c6-a2", "via": "a", "txt": "Gire os 3 volantes na crista", "e": [-80, -879], "faz": ["volante-c1", "volante-c2", "volante-c3"]},

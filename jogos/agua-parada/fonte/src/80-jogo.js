@@ -206,7 +206,7 @@ var Jogo = (function () {
   }
   // Morto não grava: o save certo (já acordado no dia seguinte) foi escrito no instante da morte.
   function gravarPartidaAgora() {
-    if (viva && !fim) { desdeSave = 0; Saves.gravarPartida(fotografia()); }
+    if (viva && !fim) { desdeSave = 0; if (Saves.gravarPartida(fotografia()) !== false && estado === 'jogando') Hud.salvou(); }
   }
   function resumoDe(dia, x, z) { return t('dia') + ' ' + dia + ' · ' + Mundo.nomeZona(Mundo.zona(x, z)); }
   /** Onde acorda quem não tem cama: o ponto seguro do capítulo (plano 30 §12.1). */
@@ -286,7 +286,7 @@ var Jogo = (function () {
     }
     return [x, z];
   }
-  function camaDeVoltar() { return typeof Estruturas !== 'undefined' ? Estruturas.cama : null; }
+  function camaDeVoltar() { return typeof Historia !== 'undefined' && Historia.cerco ? null : typeof Estruturas !== 'undefined' ? Estruturas.cama : null; }
   /** Acorda na cama da base, se houver uma de pé; senão, onde o jogo começou. */
   function ondeAcorda() {
     if (camaDeVoltar()) return t('ondeCama');
@@ -639,7 +639,7 @@ var Jogo = (function () {
     gravarAoSair: function () { gravarPartidaAgora(); if (prefs) { lembrarCamera(); Saves.gravarPrefs(prefs); } },
     /** { dia, hora }: só leitura. */
     get relogio() { return partida; },
-    get estado() { return estado; },
+    get estado() { return estado; }, get prefs() { return prefs; },
     // Só para testes automáticos (window.__PULSY_TEST__ definido antes da página carregar).
     teste: {
       teleportar: function (x, z) { Jogador.teleportar(x, z); Hud.refazer(); atualizarMedidor(); Palco.desenhar(); },

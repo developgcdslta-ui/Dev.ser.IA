@@ -44,6 +44,8 @@ var Hud = (function () {
       e.enfaixar.addEventListener('pointerdown', protegido(function (ev) { ev.preventDefault(); ev.stopPropagation(); e.enfaixar.classList.add('apertado'); if (Jogo.estado === 'jogando' && socorro.id) { if (Inventario.usar(socorro.id) === 'feito') Som.tocar('curativo', 0.7); lento = 0; } }, 'enfaixar'));
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { e.enfaixar.addEventListener(n, protegido(function (ev) { ev.stopPropagation(); e.enfaixar.classList.remove('apertado'); }, 'enfaixar')); });
     }
+    var bm = $('toque').querySelector('.t-mapa'); // tocar na bússola abre o mapa
+    if (bm) { bm.setAttribute('aria-label', t('mapa')); bm.addEventListener('pointerdown', protegido(function (ev) { ev.preventDefault(); ev.stopPropagation(); }, 'mapa')); bm.addEventListener('pointerup', protegido(function (ev) { ev.stopPropagation(); if (Jogo.estado === 'jogando') Mapa.abrir(); }, 'mapa')); }
     // a fita da bússola: de -180° a 540°, para nunca faltar rosa dos ventos na borda
     var nomes = t('norte');
     h = '';
@@ -90,8 +92,11 @@ var Hud = (function () {
     if (a) { escrever('aviso', H.e.aviso, a.texto); avisoAte = tempo + a.dur; }
     classe('avisoV', H.e.aviso, 'visivel', !!a);
   }
+  var salvouEm = 0, placaEspera = -1;
   function mostrarRegiao(id) {
     achar(); regiaoVista = id;
+    if (document.querySelector('#abertura.on,#virada.on')) { placaEspera = id; return; }   // primeiro o nome do capítulo, depois o do lugar
+    placaEspera = -1;
     escrever('regiao', H.e.regiao, Mundo.nomeZona(id));
     regiaoAte = tempo + 4;
     classe('regiaoV', H.e['regiao-placa'], 'visivel', true);
@@ -249,6 +254,7 @@ var Hud = (function () {
       e.barulho.style.opacity = nivel > 0 ? '1' : '0';
     }
     if (tempo >= avisoAte && (filaAvisos.length || visto.avisoV)) andarAvisos();
+    if (placaEspera >= 0) mostrarRegiao(placaEspera);
     if (regiaoAte && tempo > regiaoAte) { regiaoAte = 0; classe('regiaoV', e['regiao-placa'], 'visivel', false); }
 
     lento -= dt;
@@ -395,6 +401,10 @@ var Hud = (function () {
     aviso: aviso, objetivo: objetivo, progresso: progresso, mostrar: mostrar, medir: medir, limparDanos: limparDanos,
     /** Refaz tudo já (ao começar, ao voltar de uma tela, ao teleportar). */
     refazer: function () { if (H.ligado) { lento = 0; atualizar(0); } },
-    get objetivoAtual() { return alvo.texto; },
+    /** O nome de um lugar que não é região: a fazenda, a ponte. */
+    lugar: function (nome) { if (regiaoAte) return false; achar(); escrever('regiao', H.e.regiao, nome); regiaoAte = tempo + 3.4; classe('regiaoV', H.e['regiao-placa'], 'visivel', true); return true; },
+    /** Um sinal pequeno embaixo do relógio: a partida acabou de ser guardada. */
+    salvou: function () { var el = $('salvo'); if (!el) return; el.textContent = t('salvo'); el.classList.add('visivel'); clearTimeout(salvouEm); salvouEm = setTimeout(function () { el.classList.remove('visivel'); }, 1900); },
+    get objetivoAtual() { return alvo.texto; }, get alvo() { return alvo.ligado ? { x: alvo.x, z: alvo.z } : null; },
   };
 })();

@@ -17,7 +17,7 @@ var Historia = (function () {
       semPe: 'Emperrada. Um pé de cabra abre', trancada: 'Trancada', semChaveIgreja: 'Trancada. A Zilda deve ter a chave', semCracha: 'Só abre com crachá da CMC', frente: 'Trancada. Tem uma porta nos fundos', semChavePonte: 'Trancado. O posto policial fechou a ponte',
       cheia: 'Garrafas cheias: +{n}', bebeu: 'Água de antes. Você bebeu até passar', vaziaAcabou: 'A caixa secou', registro: 'Um registro fechado. Falta o outro', registros: 'A água parou. A praça está secando', portao: 'O portão da Ponte Velha está aberto',
       alarme: 'O alarme!', solte: 'Precisa ficar girando', feito: 'Feito', cabe: 'Sua mochila está cheia', semCartao: 'Só abre com o cartão da Quarentena', serra: 'O Portão da Serra está aberto',
-      fundos: 'Trancada por dentro. Entre pelo outro lado', cortar: 'Cortar', cortando: 'Cortando', fabricar: 'Oficina', semMacarico: 'Aço soldado. Só um maçarico corta', semGas: 'Falta o cilindro de gás aqui perto', ouviram: 'O corte ecoa no vale. Eles ouviram', esfria: 'O aço está esfriando. Volte ao corte', tunel: 'O Túnel do Mirante está aberto', oficina: 'A oficina do Tião funciona: munição e peças',
+      falta: ['Leia os 33 bilhetes ({n} lidos)', 'Entre no laboratório da CMC', 'Ache a lista de voo, no heliponto', 'Abra o armário da torre de rádio', 'Aguente um ataque inteiro na sua base', 'Novo jogo: e se você abrisse as comportas?', 'Novo jogo: e se você lacrasse a galeria?', 'O que faltou'], fundos: 'Trancada por dentro. Entre pelo outro lado', cortar: 'Cortar', cortando: 'Cortando', fabricar: 'Oficina', semMacarico: 'Aço soldado. Só um maçarico corta', semGas: 'Falta o cilindro de gás aqui perto', ouviram: 'O corte ecoa no vale. Eles ouviram', esfria: 'O aço está esfriando. Volte ao corte', tunel: 'O Túnel do Mirante está aberto', oficina: 'A oficina do Tião funciona: munição e peças',
       obra: 'construa no terreno (6 peças)', cama: 'faça uma cama debaixo de um telhado', quando: 'Quando der: ',
     },
     en: {
@@ -70,10 +70,11 @@ var Historia = (function () {
   };
   var NA_GAVETA = ['bilhete-28', 'cartao-da-quarentena'];
   // O corte do portão do túnel: as levas de Afogados que o barulho chama, e quanto ele aguenta parado antes de esfriar até o último terço.
-  var LEVAS = [15, 45, 75], LEVA = [6, 7, 7], ESPERA_CORTE = 8, TERCO = 30, GAS_PERTO = 7;
+  var LEVAS = [15, 45, 75], LEVA = [8, 9, 9], ESPERA_CORTE = 15, TERCO = 30, GAS_PERTO = 7;
   // Quem espera em cada cena, até o objetivo `ate` fechar. As posições vêm de cenas.json (`bando-…`) ou daqui.
   var BANDOS = [
     { id: 'bando-vala', ate: 'c1-o4', de: 1 }, { id: 'bando-cela', ate: 'c2-o7', de: 1 }, { id: 'bando-isolamento', ate: 'c3-o2', de: 3 }, { id: 'bando-corredor', ate: 'c3-o3', de: 3 }, { id: 'bando-chafariz', ate: 'c3-o4', de: 3 },
+    { id: 'bando-igreja', chao: 1, ate: 'c2-o4', de: 2 }, { id: 'bando-ligacao', chao: 1, ate: 'c4-o6', de: 4 }, { id: 'bando-avenida', chao: 1, ate: 'c4-o6', de: 4 }, { id: 'bando-tunel', chao: 1, ate: 'c4-o6', de: 4 }, { id: 'bando-pasto', chao: 1, ate: 'c5-o5', de: 5 },
     { id: 'bando-tanque', ate: 'c4-o3', de: 3 }, { id: 'bando-tiao', ate: 'c4-o4', de: 3 },
     { id: 'bando-entrada', chao: 1, ate: 'c5-o1', de: 5 }, { id: 'bando-hospital', chao: 1, ate: 'c5-o2', de: 5 }, { id: 'bando-comando', chao: 1, ate: 'c5-o3', de: 5 }, { id: 'bando-triagem', chao: 1, ate: 'c5-o5', de: 5 }, { id: 'bando-heliponto', chao: 1, ate: 'c5-o4', de: 5 }, { id: 'bando-paiol', chao: 1, ate: 'x-paiol', de: 5 },
   ];
@@ -136,7 +137,7 @@ var Historia = (function () {
   function concluir(id) {
     if (tem(id)) return;
     H.f[id] = 1; H.mostrado = '';
-    if (id === 'c1-o2') radio('radio-02'); else if (id === 'c2-o4') { Clima.marcar(2, 2.5, false); radio('radio-05'); }
+    if (id === 'c1-o2') radio('radio-02'); else if (id === 'c2-o4') { Clima.marcar(0.85, 1.7, false); radio('radio-05'); }
     else if (id === 'c2-o5') radio('radio-06'); else if (id === 'c2-o6') radio('radio-07'); else if (id === 'c3-o4') radio('radio-11'); else if (id === 'c3-o5') radio('radio-12');
     if (id === 'c4-o1') Hud.aviso(tx('oficina'), 5);
     if (id === 'c1-o4') { H.alarme = 0; acender(0); }
@@ -302,10 +303,15 @@ var Historia = (function () {
     else Hud.aviso(bilhete(n).txt, 8);
     if (novo) { if (LEU[n]) radio(LEU[n]); if (n === 24) H.f['f-tiao-calou'] = 1; if (n === 29) H.f['f-nilo-achado'] = 1; Eventos.emitir('bilhete', n, 0, 0, ''); conferir(); }
   }
-  function abrirDiario() {
+  /** `aba`: 0 bilhetes, 1 rádio, 2 mapa (é onde a bússola leva). */
+  function abrirDiario(aba) {
     if (!H.ligada || typeof Diario === 'undefined' || !H.dados) return false;
     var C = cap(H.c) || cap(H.dados.capitulos.length), a = atual(), objs = [], bils = [], rads = [], k;
     C.passos.forEach(function (o) { if (o.via && CAP6 && CAP6.fechado(o)) return; objs.push({ txt: (o.opc ? tx('quando') + o.txt.charAt(0).toLowerCase() + o.txt.slice(1) : o.txt), feito: tem(o.id), atual: !!a && a.id === o.id }); });
+    if (H.c > ULTIMO) { // depois do fim: o que o vale ainda tem para mostrar
+      objs = []; var falta = tx('falta'), lidos = Object.keys(H.b).length;
+      objs.push({ txt: falta[0].replace('{n}', lidos), feito: lidos >= 33, atual: lidos < 33 }, { txt: falta[1], feito: tem('c4-o5'), atual: false }, { txt: falta[2], feito: tem('f-nilo-achado'), atual: false }, { txt: falta[3], feito: tem('x-armario-da-torre'), atual: false }, { txt: falta[4], feito: tem('x-aguentou'), atual: false }, { txt: tem('f-fim-comportas') ? falta[6] : falta[5], feito: false, atual: false });
+    }
     if (typeof Base !== 'undefined' && H.c > 1) { // a base não segura a história, mas o diário lembra dela
       var n = 0; for (k = 0; k < Base.lotes.length; k++) n += Base.pecas(k).length;
       objs.push({ txt: tx('quando') + T.obra, feito: n >= 6, atual: false }, { txt: tx('quando') + T.cama, feito: !!(typeof Estruturas !== 'undefined' && Estruturas.cama), atual: false });
@@ -313,7 +319,7 @@ var Historia = (function () {
     H.dados.bilhetes.forEach(function (B) { if (B.cap > ULTIMO && !H.b[B.n]) return; bils.push(H.b[B.n] ? { n: B.n, titulo: B.titulo, lugar: B.lugar, papel: B.papel, texto: B.txt, assina: B.assina } : null); });
     for (k = 1; k <= 23; k++) { var id = 'radio-' + (k < 10 ? '0' : '') + k, r = H.dados.radios[id]; if (k !== 22 && (tem(id) || k <= 21 || k === 23)) rads.push(tem(id) ? { quem: r.quem, texto: r.txt } : null); }
     Jogo.abrirFolha({
-      abre: function (fim) { Diario.abrir({ capitulo: C.n, titulo: C.titulo, objetivos: objs, bilhetes: bils, radios: rads, fim: fim }); },
+      abre: function (fim) { Diario.abrir({ capitulo: H.c > ULTIMO ? undefined : C.n, titulo: H.c > ULTIMO ? tx('falta')[7] : C.titulo, objetivos: objs, bilhetes: bils, radios: rads, aba: aba === 2 ? 2 : 0, fim: fim }); },
       botao: function (b) { if (typeof Leitura !== 'undefined' && Leitura.aberta) Leitura.botao(b, true); else Diario.botao(b, true); }, some: function () { if (typeof Leitura !== 'undefined' && Leitura.aberta) Leitura.fechar(); Diario.fechar(); },
     });
     return true;
@@ -500,8 +506,14 @@ var Historia = (function () {
     if (H.c >= 4 && !tem('f-picape') && picape() && picapeAnda()) { H.f['f-picape'] = 1; if (!tem('f-tiao-calou')) radio('radio-23'); }
     if (CAP6 && H.c >= 6) CAP6.olhar();
     if (tem('c2-o4') && !tem('f-primeira-chuva')) { // a chuva da história: vale também para quem dormiu por cima dela; quem morreu antes ganha outra
-      var ch = Clima.marcada; if (!ch) Clima.marcar(2, 2.5, false); else if (Jogo.relogio.dia * 24 + Jogo.relogio.hora > ch.ate + 0.1) H.f['f-primeira-chuva'] = 1;
+      var ch = Clima.marcada; if (!ch) Clima.marcar(0.85, 1.7, false); else if (Jogo.relogio.dia * 24 + Jogo.relogio.hora > ch.ate + 0.1) H.f['f-primeira-chuva'] = 1;
     }
+    if (tem('c2-o4') && !tem('f-primeira-chuva') && !tem('x-bateram') && Clima.chuva > 0.3 && !Clima.exposto && typeof Afogados !== 'undefined') { // dentro de casa na primeira chuva: quatro vêm bater na porta
+      H.f['x-bateram'] = 1; Afogados.abrirVagas(4); Afogados.levar(Jogador.pos.x, Jogador.pos.z, 4, Jogador.yaw + Math.PI, 46, 1); som('horda-longe', 0.8, Jogador.pos.x - Math.sin(Jogador.yaw) * 40, Jogador.pos.z - Math.cos(Jogador.yaw) * 40);
+    }
+    if (H.c === 4 && !tem('x-mala-do-tunel') && perto(478, -128, 26) && typeof Saque !== 'undefined') { H.f['x-mala-do-tunel'] = 1; Saque.soltar(476, -134, 'municao-9mm', 30, 0); Saque.soltar(476, -134, 'kit-medico', 1, 0); }   // o que o Tião deixou perto do portão
+    if (H.c > ULTIMO && !tem('f-fim-comportas') && Jogo.relogio.dia % 5 === 0 && Jogo.relogio.hora >= 16 && H.chuvaGrande !== Jogo.relogio.dia) { H.chuvaGrande = Jogo.relogio.dia; Clima.marcar(2, 5, true); }   // de cinco em cinco dias, a chuva grande
+    if (H.c === 5 && tem('c5-o3') && !tem('x-na-volta') && perto(-414, -148, 60)) H.f['x-na-volta'] = 1;
     Clima.segurar(!tem('f-primeira-chuva') && Jogo.relogio.dia < 6);     // antes da primeira chuva da história, nenhuma sorteada (mas não para sempre)
     conferir(); andarBandos();
     if (H.cartao) { H.calmo = calmo() && !M.id && Jogador.modo === 'ape' ? H.calmo + 0.4 : 0; if (H.calmo > 1.2) { var n = H.cartao; H.cartao = 0; gravar(); virada(n); } }
@@ -549,7 +561,8 @@ var Historia = (function () {
     },
   });
 
-  var RETORNOS = { 2: [-700, 526], 3: [24, 200], 4: [121, 180], 5: [470, -100], 6: [-346, -366] }, GARAGEM = [560, 816], POSTO = [488, -256];
+  var RETORNOS = { 2: [-700, 526], 3: [24, 200], 4: [121, 180], 5: [470, -100], 6: [-346, -366] }, GARAGEM = [560, 816], POSTO = [488, -256], FAZENDA = [-414, -148];
+  Eventos.ouvir('espolio', function () { if (H.ligada) H.f['x-aguentou'] = 1; });
   Eventos.ouvir('carga', function (x, z, n, que) { if (H.ligada && que === 'pegou' && !feita('cilindro-de-gas')) { H.f['x-cilindro-de-gas'] = 1; H.relogio = 0; } });
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.historia = {
     estado: function () { var a = atual(); return { ligada: H.ligada, c: H.c, f: Object.keys(H.f), b: Object.keys(H.b).map(Number), fila: H.fila.slice(), toca: F.id, passo: a ? a.id : '', mostrado: H.mostrado, mao: M.id, cartao: H.cartao, alarme: H.alarme, caixa: H.caixa, corte: H.volta['portao-tunel'] || 0 }; },
@@ -558,7 +571,9 @@ var Historia = (function () {
   };
   return {
     get capitulo() { return H.ligada ? Math.min(6, H.c) : 6; }, get acabou() { return H.ligada && H.c > ULTIMO; }, estender: estender, get mexendo() { return M.id; }, get ligada() { return H.ligada; }, tem: tem, abrirDiario: abrirDiario,
-    get retorno() { return !H.ligada ? null : H.c === 4 && tem('c4-o1') ? GARAGEM : H.c === 5 && tem('c5-o1') ? POSTO : H.c === 6 && CAP6 && CAP6.retorno() ? CAP6.retorno() : RETORNOS[Math.min(6, H.c)] || null; },
+    get retorno() { return !H.ligada ? null : H.c === 4 && tem('c4-o1') ? GARAGEM : H.c === 5 && tem('x-na-volta') ? FAZENDA : H.c === 5 && tem('c5-o1') ? POSTO : H.c === 6 && CAP6 && CAP6.retorno() ? CAP6.retorno() : RETORNOS[Math.min(6, H.c)] || null; },
+    /** No cerco da crista, quem cai volta para a barragem, não para a cama do outro lado do vale. */
+    get cerco() { return !!(H.ligada && H.c === 6 && CAP6 && CAP6.cerco && CAP6.cerco()); },
     /** Maçarico na mão: o Jogador faz o gesto e a arma some. */
     get cortando() { return M.id === 'portao-tunel'; }, get corteEm() { return H.corte.em || null; },
     /** A oficina do Tião vale como bancada mecânica (com gerador) para quem está nela. */

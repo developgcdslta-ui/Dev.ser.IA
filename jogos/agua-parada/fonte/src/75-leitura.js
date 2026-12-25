@@ -629,6 +629,7 @@ var Diario = (function () {
     + '.d-falta{box-shadow:inset 0 0 0 1.5px rgba(74,56,24,.2);background:rgba(74,56,24,.05);transform:rotate(var(--g));border-radius:1px 9px 1px 1px}.d-grade .d-vazio{grid-column:1/4;grid-row:span 2}'
     // rádio
     + '.d-falas{display:flex;flex-direction:column;gap:7k;padding:11px 5px 26px}#diario .d-fala{flex:none;display:grid;grid-template-columns:30k minmax(0,1fr);gap:0 8k;align-items:center;min-height:max(58px,64k);padding:5k 8k;border-bottom:1.5px dotted rgba(27,33,28,.42)}.d-fala .ic{font-size:27k;color:#a8301f}#diario .d-fala.apertado .ic{color:inherit}.d-fala b{display:block;font-size:max(14px,16k);line-height:1.1;font-weight:800}.d-fala span span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:1px;padding-bottom:2px;font-size:max(16px,17k);line-height:1.17;color:#28324a}#diario .d-fala.apertado span{color:inherit}.d-resto{padding:6k 8k;font:700 max(12px,14k)/1.2 var(--letra);color:#5d5a45}'
+    + '#diario .d-mapa{overflow:hidden;-webkit-mask-image:none;mask-image:none;margin:2k 4k 4k 0}.d-mapa canvas{display:block;width:100%;height:100%;touch-action:none}#diario .d-aba[data-k="2"] small{font-weight:600}'
     + '.d-vazio{align-self:center;display:flex;align-items:center;gap:15k;padding:4k 8k}.d-vazio svg{flex:none;width:92k;height:92k;fill:none;stroke:#28324a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.86}#diario .d-vazio h3{font-size:max(24px,29k);line-height:1;color:#1f3158}#diario .d-vazio p{margin-top:5k;font:500 max(14px,15k)/1.32 system-ui,Roboto,sans-serif;color:#3f3d30}.d-falas .d-vazio{margin-top:34k}'
     + '@media (prefers-reduced-motion:reduce){#diario.entra .d-livro{animation:none}}';
   // riscos à caneta, 24 × 24
@@ -637,7 +638,7 @@ var Diario = (function () {
   var VAZIO_PAPEL = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M20 26l42-9 13 62-42 9z"/><path d="M31 38l25-5.400M33 48l25-5.400M35 58l16-3.500"/><path d="M62 17l5 23" stroke-dasharray="1 7"/><path d="M38 14c5-7 15-8 17-2s-6 9-9 5"/><path d="M92 40L69 74l-3 11 9-6L98 45zM69 74l6 5"/></svg>';
   var VAZIO_RADIO = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M17 41c22-2 44-2 66 0c1 14 1 28 0 42c-22 2-44 2-66 0c-1-14-1-28 0-42z"/><circle cx="37" cy="62" r="13"/><path d="M29 57h16M27 62h20M29 67h16M60 53h15M60 60h15M61 74v.5M73 74v.5M30 40L68 12"/><path d="M75 8c4 3 5 8 3 12M83 3c7 6 8 15 4 22" opacity=".55"/></svg>';
   var CLIPE = '<svg viewBox="0 0 13 28" aria-hidden="true"><path d="M9.500 8v13a3.300 3.300 0 0 1-6.500 0V5a2.300 2.300 0 0 1 4.500 0v13"/></svg>';
-  var el = null, e = {}, D = { aberto: false, d: null, aba: 0, foco: 0, teclas: false, abriu: 0, ms: 0, lista: [[], []] }, dedo = { id: null, x: 0, y: 0, alvo: null };
+  var el = null, e = {}, D = { aberto: false, d: null, aba: 0, foco: 0, teclas: false, abriu: 0, ms: 0, lista: [[], [], []] }, dedo = { id: null, x: 0, y: 0, alvo: null };
 
   function rot(c, n, m) { var s = (ROT[IDIOMA] || ROT['pt-BR'])[c]; return n === undefined ? s : s.replace('{n}', n).replace('{m}', m); }
   function esc(s) { return Telas.escapar(s); }
@@ -648,10 +649,11 @@ var Diario = (function () {
     var leitura = $('leitura'); if (leitura) el.parentNode.insertBefore(leitura, el.nextSibling);    // a leitura abre por cima
     el.setAttribute('aria-label', rot('diario'));
     el.innerHTML = '<div class="d-livro"><canvas class="l-fundo"></canvas><section class="d-pag d-esq"><div class="d-cap"></div><h2 class="d-tit mao"></h2><ul class="d-rola d-obj forma"></ul></section>'
-      + '<section class="d-pag d-dir"><div class="d-topo"><button class="d-aba" data-d="aba" data-k="0"><span>' + esc(rot('bilhetes')) + '</span><small></small></button><button class="d-aba" data-d="aba" data-k="1"><span>' + esc(rot('radio')) + '</span><small></small></button><button class="d-fechar" data-d="fechar">' + Telas.icone('fechar') + '<span>' + esc(rot('fechar')) + '</span></button></div>'
-      + '<div class="d-rola" data-k="0"><div class="d-grade"></div></div><div class="d-rola" data-k="1"><div class="d-falas"></div></div></section></div>';
+      + '<section class="d-pag d-dir"><div class="d-topo"><button class="d-aba" data-d="aba" data-k="0"><span>' + esc(rot('bilhetes')) + '</span><small></small></button><button class="d-aba" data-d="aba" data-k="1"><span>' + esc(rot('radio')) + '</span><small></small></button><button class="d-aba" data-d="aba" data-k="2"><span>' + esc(t('mapa')) + '</span><small></small></button><button class="d-fechar" data-d="fechar">' + Telas.icone('fechar') + '<span>' + esc(rot('fechar')) + '</span></button></div>'
+      + '<div class="d-rola" data-k="0"><div class="d-grade"></div></div><div class="d-rola" data-k="1"><div class="d-falas"></div></div><div class="d-rola d-mapa" data-k="2"><canvas></canvas></div></section></div>';
     e.livro = el.querySelector('.d-livro'); e.fundo = el.querySelector('.l-fundo'); e.esq = el.querySelector('.d-esq'); e.dir = el.querySelector('.d-dir'); e.cap = el.querySelector('.d-cap'); e.tit = el.querySelector('.d-tit'); e.obj = el.querySelector('.d-obj');
-    e.abas = el.querySelectorAll('.d-aba'); e.rolas = e.dir.querySelectorAll('.d-rola'); e.grade = el.querySelector('.d-grade'); e.falas = el.querySelector('.d-falas');
+    e.abas = el.querySelectorAll('.d-aba'); e.rolas = e.dir.querySelectorAll('.d-rola'); e.grade = el.querySelector('.d-grade'); e.falas = el.querySelector('.d-falas'); e.mapa = el.querySelector('.d-mapa canvas');
+    e.mapa.addEventListener('pointerdown', protegido(mapaEncosta, 'mapa')); e.mapa.addEventListener('pointermove', protegido(mapaMexe, 'mapa')); e.mapa.addEventListener('pointerup', protegido(mapaSolta, 'mapa')); e.mapa.addEventListener('pointercancel', protegido(mapaSolta, 'mapa'));
     el.addEventListener('pointerdown', protegido(encostar, 'diario')); el.addEventListener('pointermove', protegido(mexer, 'diario')); el.addEventListener('pointerup', protegido(soltar, 'diario'));
     el.addEventListener('pointercancel', protegido(largar, 'diario')); el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     window.addEventListener('resize', protegido(medir, 'diario'));
@@ -666,7 +668,7 @@ var Diario = (function () {
     w = e.livro.offsetWidth; h = e.livro.offsetHeight; meio = Math.round(w * 0.42);
     e.esq.style.cssText = 'left:' + 26 * k + 'px;width:' + (meio - 26 * k - 24 * k) + 'px;padding:' + 17 * k + 'px 0 ' + 8 * k + 'px';
     e.dir.style.cssText = 'left:' + (meio + 25 * k) + 'px;width:' + (w - meio - 25 * k - 15 * k) + 'px;padding:' + 11 * k + 'px 0 ' + 6 * k + 'px';
-    pintar(w, h, meio, k);
+    pintar(w, h, meio, k); if (D.aba === 2) pintarMapa();
   }
   function pintar(w, h, meio, k) {
     Papeis.preparar();
@@ -704,7 +706,7 @@ var Diario = (function () {
   function vazio(svg, titulo, texto) { return '<div class="d-vazio">' + svg + '<div><h3 class="mao">' + esc(titulo) + '</h3><p>' + esc(texto) + '</p></div></div>'; }
   function preencher() {
     var d = D.d, B = (d.bilhetes || []), R = (d.radios || []), h = '', i, falta;
-    D.lista = [B.filter(Boolean), R.filter(Boolean)];
+    D.lista = [B.filter(Boolean), R.filter(Boolean), []];
     e.cap.textContent = Number.isFinite(d.capitulo) ? rot('capitulo', d.capitulo) : ''; e.tit.textContent = d.titulo || rot('diario');
     (d.objetivos || []).forEach(function (o) { var q = o.feito ? 'feito' : o.atual ? 'atual' : 'outro'; h += '<li class="' + q + '"><svg viewBox="0 0 24 24" role="img" aria-label="' + (q === 'outro' ? '' : esc(rot(q === 'feito' ? 'feito' : 'agora'))) + '">' + RISCO[q] + '</svg><span><b>' + esc(o.txt) + '</b></span></li>'; });
     e.obj.innerHTML = h || '<li class="nada">' + esc(rot('semObjetivo')) + '</li>';
@@ -719,13 +721,14 @@ var Diario = (function () {
     e.obj.scrollTop = 0; e.rolas[0].scrollTop = e.rolas[1].scrollTop = 0;
     var at = e.obj.querySelector('.atual'); if (at && at.offsetTop - e.obj.offsetTop + at.offsetHeight > e.obj.clientHeight - 12) e.obj.scrollTop = at.offsetTop - e.obj.offsetTop - e.obj.clientHeight * 0.4;
   }
-  function mostrarAba() { for (var i = 0; i < 2; i++) { e.abas[i].classList.toggle('atual', i === D.aba); e.rolas[i].style.display = i === D.aba ? '' : 'none'; } }
+  function mostrarAba() { for (var i = 0; i < 3; i++) { e.abas[i].classList.toggle('atual', i === D.aba); e.rolas[i].style.display = i === D.aba ? '' : 'none'; } }
   function itens() { return e.rolas[D.aba].querySelectorAll('[data-k][data-d]'); }
   /** foco: 0 ou mais = item da lista; -1 = as abas */
   function pintarFoco() {
     var L = itens(), i, a = el.querySelectorAll('.foco');
     for (i = 0; i < a.length; i++) a[i].classList.remove('foco');
     if (!D.teclas) return;
+    if (D.aba === 2) { e.abas[2].classList.add('foco'); return; }
     if (D.foco >= L.length) D.foco = L.length - 1;
     var x = D.foco < 0 ? e.abas[D.aba] : L[D.foco], r = e.rolas[D.aba], t;
     x.classList.add('foco');
@@ -733,7 +736,13 @@ var Diario = (function () {
     t = x.offsetTop - r.offsetTop;                          // só a lista rola: scrollIntoView empurraria a página inteira
     if (t - 16 < r.scrollTop) r.scrollTop = t - 16; else if (t + x.offsetHeight + 24 > r.scrollTop + r.clientHeight) r.scrollTop = t + x.offsetHeight + 24 - r.clientHeight;
   }
-  function trocarAba(k, foco) { k = (k + 2) % 2; if (k !== D.aba) Papelada.som('papel-vira', 0.8); D.aba = k; D.foco = foco === undefined ? 0 : foco; mostrarAba(); pintarFoco(); }
+  function trocarAba(k, foco) { k = (k + 3) % 3; if (k !== D.aba) Papelada.som('papel-vira', 0.8); D.aba = k; D.foco = foco === undefined ? 0 : foco; mostrarAba(); if (k === 2) pintarMapa(); pintarFoco(); }
+  // ── a aba do mapa ──
+  var mao = { id: null, x: 0, y: 0, ax: 0, ay: 0, andou: false };
+  function pintarMapa() { var r = e.rolas[2]; Mapa.alvo = Hud.alvo; Mapa.desenhar(e.mapa, r.clientWidth, r.clientHeight, Math.max(0.8, Papelada.escala())); e.abas[2].lastChild.textContent = Mapa.dica(); }
+  function mapaEncosta(ev) { ev.preventDefault(); ev.stopPropagation(); if (mao.id !== null || travado()) return; mao.id = ev.pointerId; mao.ax = mao.x = ev.clientX; mao.ay = mao.y = ev.clientY; mao.andou = false; if (e.mapa.setPointerCapture) try { e.mapa.setPointerCapture(ev.pointerId); } catch (x) { /* o dedo já saiu */ } }
+  function mapaMexe(ev) { if (ev.pointerId !== mao.id) return; ev.stopPropagation(); if (!mao.andou && Math.abs(ev.clientX - mao.ax) + Math.abs(ev.clientY - mao.ay) < ANDOU) return; mao.andou = true; if (Mapa.andar(ev.clientX - mao.x, ev.clientY - mao.y)) pintarMapa(); mao.x = ev.clientX; mao.y = ev.clientY; }
+  function mapaSolta(ev) { if (ev.pointerId !== mao.id) return; ev.stopPropagation(); mao.id = null; if (!mao.andou && ev.type === 'pointerup' && D.aberto) { Mapa.zoom(); pintarMapa(); Papelada.som('menu', 0.8); } }
   function ler(k) {
     var x = D.lista[D.aba][k];
     if (!x) return;
@@ -748,9 +757,9 @@ var Diario = (function () {
     var t0 = agora();
     if (D.aberto) fechar();
     montar(); Papelada.letras(); Papeis.preparar();
-    D.d = d || {}; D.aberto = true; D.abriu = t0; D.aba = 0; D.foco = 0; D.teclas = false; largar();
+    D.d = d || {}; D.aberto = true; D.abriu = t0; D.aba = D.d.aba || 0; D.foco = 0; D.teclas = false; largar(); mao.id = null;
     el.style.setProperty('--falha', Papeis.falha); el.className = 'camada';
-    mostrarAba(); medir(); preencher(); pintarFoco();
+    mostrarAba(); medir(); preencher(); if (D.aba === 2) pintarMapa(); pintarFoco();
     el.className = 'camada entra';
     Papelada.som('papel-abre');
     D.ms = agora() - t0;
@@ -760,7 +769,7 @@ var Diario = (function () {
     var f = D.d.fim;
     D.aberto = false;
     if (Leitura.aberta && !el.classList.contains('oculta')) Leitura.fechar();
-    D.d = null; D.lista = [[], []]; largar(); el.className = 'camada oculta'; e.grade.innerHTML = e.falas.innerHTML = ''; e.fundo.width = e.fundo.height = 1;
+    D.d = null; D.lista = [[], [], []]; e.mapa.width = e.mapa.height = 1; largar(); el.className = 'camada oculta'; e.grade.innerHTML = e.falas.innerHTML = ''; e.fundo.width = e.fundo.height = 1;
     Papelada.som('papel-fecha', 0.9);
     if (f) f();
   }
@@ -771,13 +780,18 @@ var Diario = (function () {
     if (apertado === false) return true;
     if (b === 'b' || b === 'start' || b === 'select') { if (!travado()) fechar(); return true; }
     if (travado() && (b === 'a' || b === 'x')) return true;
-    if (b === 'l' || b === 'r') { D.teclas = true; trocarAba(D.aba + 1); return true; }
+    if (b === 'l' || b === 'r') { D.teclas = true; trocarAba(D.aba + (b === 'l' ? -1 : 1)); return true; }
+    if (D.aba === 2) { // A aproxima; de perto as direções passeiam pelo vale, de longe trocam de aba
+      if (b === 'a' || b === 'x') { Mapa.zoom(); pintarMapa(); Papelada.som('menu', 0.8); return true; }
+      if (Mapa.perto) { Mapa.andar(b === 'left' ? 60 : b === 'right' ? -60 : 0, b === 'up' ? 60 : b === 'down' ? -60 : 0); pintarMapa(); } else if (b === 'left' || b === 'right') trocarAba(D.aba + (b === 'left' ? -1 : 1), -1);
+      return true;
+    }
     var n = itens().length, col = D.aba ? 1 : 3, f = D.foco;
     if (!D.teclas) { D.teclas = true; if (b !== 'a') { if (!n) D.foco = -1; pintarFoco(); return true; } }    // a primeira direção só mostra onde está
     if (b === 'a') { if (f < 0) trocarAba(D.aba + 1, -1); else ler(f); return true; }
-    if (f < 0) { if (b === 'left' || b === 'right') trocarAba(D.aba + 1, -1); else if (b === 'down' && n) D.foco = 0; }
+    if (f < 0) { if (b === 'left' || b === 'right') trocarAba(D.aba + (b === 'left' ? -1 : 1), -1); else if (b === 'down' && n) D.foco = 0; }
     else if (b === 'up') D.foco = f - col < 0 ? -1 : f - col; else if (b === 'down') D.foco = Math.min(n - 1, f + col);
-    else if (b === 'left' && !D.aba) D.foco = Math.max(0, f - 1); else if (b === 'right' && !D.aba) D.foco = Math.min(n - 1, f + 1); else if (b === 'left' || b === 'right') { trocarAba(D.aba + 1); return true; }
+    else if (b === 'left' && !D.aba) D.foco = Math.max(0, f - 1); else if (b === 'right' && !D.aba) D.foco = Math.min(n - 1, f + 1); else if (b === 'left' || b === 'right') { trocarAba(D.aba + (b === 'left' ? -1 : 1)); return true; }
     if (D.foco !== f) Papelada.som('menu', 0.7);
     pintarFoco();
     return true;

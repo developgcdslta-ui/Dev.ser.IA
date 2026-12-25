@@ -1,3 +1,4 @@
+import random
 """Santa Aurora e o Distrito Industrial: prédios, fechados, objetos, cercas, postes e pisos.
 
 Os marcos (MARCOS_*) têm lugar marcado; o resto da rua é preenchido por `frente`, que anda pela calçada
@@ -243,7 +244,7 @@ def distrito():
     return C, M
 
 # chão pisado do acampamento: [x, z, meia largura, meia fundura]; só a cor do chão e o capim (42-pedacos.js)
-BATIDO = [[676, -327, 40, 6], [676, -373, 40, 6], [676, -350, 42, 7], [495, -300, 34, 16], [486, -338, 34, 18], [484, -366, 40, 12], [590, -380, 16, 26], [604, -380, 8, 26], [650, -430, 36, 14], [690, -440, 40, 10], [760, -360, 21, 24], [604, -556, 10, 26], [566, -580, 16, 12], [812, -540, 12, 16], [545, -268, 40, 6], [700, -410, 40, 10], [560, -548, 24, 8]]
+BATIDO = [[-416, -148, 9, 8], [-438, -154, 9, 9], [-166, 53, 8, 6], [-144, 42, 8, 8], [676, -327, 40, 6], [676, -373, 40, 6], [676, -350, 42, 7], [495, -300, 34, 16], [486, -338, 34, 18], [484, -366, 40, 12], [590, -380, 16, 26], [604, -380, 8, 26], [650, -430, 36, 14], [690, -440, 40, 10], [760, -360, 21, 24], [604, -556, 10, 26], [566, -580, 16, 12], [812, -540, 12, 16], [545, -268, 40, 6], [700, -410, 40, 10], [560, -548, 24, 8]]
 
 def quarentena():
     """A Zona de Quarentena (capítulo 5): o acampamento em cima do túnel. Uma rua só, em L, com tudo pendurado nela:
@@ -416,8 +417,20 @@ def campo():
     via(Q, S, 64, 7.4, (('sucata', 0, 0, 20, 0), ('mala', 3.4, 1.4, 0, 2), ('roupas', 5, 0, 0, 0))); via(Q, S, 128, -7.8, (('caminhao', 0, 0, 4, 2), ('caixa-cmc', 6, 0.6, 20, 0), ('caixa-cmc', 7.4, 1.8, 60, 0), ('placa-cmc', -8, 0, 0, 0))); via(Q, S, 186, 7.6, (('placa-quarentena', 0, 0, 180, 0), ('cone', 3, -2, 0, 0), ('barreira', 5, 0, 0, 1)))
     # ── o caminho do gás (capítulo 4): da ligação até a cidade ──
     via('n-dist-norte', 'n-ligacao', 62, 1.6, (('onibus', 0, 0, 24, 0), ('lixo-ensacado', 6, 4, 0, 0), ('malas-fila', -6, 5, 90, 0))); via('n-ligacao', 'n-cid-sul', 58, 7.8, (('ambulancia', 0, 0, 170, 0), ('barraca-feira', 9, 1, -90, 0), ('caixote', 6, 2, 0, 0), ('papeis', 3, -2, 0, 0)))
-    C.chao += [[-424, -151, 5, 9, 0, 5], [-166, 52.6, 5, 8, 0, 5]][:0]
     return C
+
+def quintais(casas):
+    """O que dá vida a uma casa por fora: terra pisada da porta à rua e, nos fundos, horta, varal, balde. `casas` é a lista
+    [arquétipo, x, z, rumo, cor] do mapa. Devolve (objetos, batidos); os objetos entram no fim da lista."""
+    R = random.Random(912); obs, bat = [], []
+    KIT = [[('horta', 0, 3.4, 0), ('baldes', -2.6, 1.2, 0)], [('varal', 0, 3, 90), ('cadeira', 3, 0.8, 0)], [('galinheiro', 1.5, 4, 180), ('carrinho', -3, 1.6, 0)], [('tambores', 3, 1, 0), ('pneus', -2.4, 2.4, 0)], [('horta', -1.5, 3.6, 90), ('varal', 3.4, 3, 0), ('galoes', 2.4, 0.8, 0)], [('caixa-dagua', -3.4, 3.4, 0), ('baldes', 0.6, 1, 0)]]
+    for n, c in enumerate(casas):
+        arq, x, z, rumo = c[:4]; fx, fz = [(0, -1), (1, 0), (0, 1), (-1, 0)][rumo]; lx, lz = -fz, fx
+        bat.append([round(x + fx * 7, 1), round(z + fz * 7, 1), 3.4 if fx == 0 else 6.5, 6.5 if fx == 0 else 3.4])
+        if arq not in ('casa-terrea', 'sobrado'): continue
+        for (oid, l, d, g) in KIT[n % 6]:
+            d0 = 5.6 + d; obs.append([oid, round(x - fx * d0 + lx * l, 2), round(z - fz * d0 + lz * l, 2), (g + rumo * 90 + R.randrange(-14, 15)) % 360, 1, 0])
+    return obs, bat
 
 def tudo():
     a, ma = santa_aurora(); b, mb = distrito(); ma.update(mb); c5 = quarentena(); c6 = serra(); c7 = campo()

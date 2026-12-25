@@ -24,7 +24,7 @@ var Saves = (function () {
     return {
       versao: VERSAO, som: true, vol: 8, qualidade: 'auto', sombra: false, medidor: false, camera: 3,
       sens: 5, sensMira: 4, inverterY: false, mao: 'direita', manche: 'flutuante', atirar2: false, mirarModo: 'alternar', ima: 'auto',
-      dificuldade: 'normal', diasMax: 0,
+      dificuldade: 'normal', diasMax: 0, dicas: '',
     };
   }
   function lerPrefs() {
@@ -48,6 +48,7 @@ var Saves = (function () {
     p.medidor = d.medidor === true;
     p.camera = d.camera === 1 ? 1 : 3;
     p.diasMax = num(d.diasMax, 0, 0, 99999);
+    p.dicas = typeof d.dicas === 'string' && /^[a-z,]{0,300}$/.test(d.dicas) ? d.dicas : '';
     return p;
   }
   function gravarPrefs(p) { return gravar(CHAVE_PREFS, p); }

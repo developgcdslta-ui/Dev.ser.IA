@@ -11,7 +11,7 @@ var Capitulo6 = (function () {
       entregar: 'Dar a água', ligar: 'Ligar', desligar: 'Desligar', colocar: 'Pôr a carga', acionar: 'Acionar', segredo: 'Abrir',
       ligando: 'Ligando', colocando: 'Prendendo a carga', desligando: 'Desligando', passando: 'Passando as garrafas',
       semAgua: 'Marta precisa de 3 garrafas de água limpa', semSegredo: 'Fechado com segredo. São quatro números', semChaveiro: 'Trancada. É das chaves da Marta', semChavePaiol: 'Trancado. A chave não está aqui fora', martaTranca: 'Trancada por dentro. Tem uma portinhola do lado',
-      semForca: 'Sem força. Ligue o painel da casa de força, lá embaixo', vejaMina: 'Marta pediu: veja a mina antes de escolher', semCarga: 'Falta a carga. O Ivo deixou três no paiol', doFora: 'Daqui você fica soterrado. Saia da mina', painelLigado: 'Força nos três volantes da crista', faltaVolante: 'Comportas por abrir: {n}', sirene: 'A sirene da barragem. Eles vêm pela crista', aguente: 'Aguente na crista: {n}', volte: 'Volte para a crista da represa',
+      semForca: 'Sem força. Ligue o painel da casa de força, lá embaixo', vejaMina: 'Marta pediu: veja a mina antes de escolher', semCarga: 'Falta a carga. O Ivo deixou três no paiol', doFora: 'Daqui você fica soterrado. Saia da mina', painelLigado: 'Força nos três volantes da crista', faltaVolante: 'Comportas por abrir: {n}', folga: 'Dez segundos para se ajeitar. Eles já vêm', sirene: 'A sirene da barragem. Eles vêm pela crista', aguente: 'Aguente na crista: {n}', volte: 'Volte para a crista da represa',
       chegouFonte: 'A água sobe pela fenda, e eles bebem de pé', cargas: 'Cargas por colocar: {n}', prontas: 'As três cargas estão postas. Saia da mina', bomba: 'Uma bomba parou. Falta a outra', perto: 'Comportas: casa de força', perto2: 'Lacre: paiol da mina',
       semVolta: 'Passo sem volta', ainda: 'Ainda não', deNovo: 'Apertar de novo',
       vA: ['Abrir as comportas?', 'O reservatório desce para o rio, e eles descem atrás da água. O vale fica limpo. Quem vive rio abaixo, não. Quando a primeira abrir, a sirene toca e todos vêm.', 'Abrir'],
@@ -48,7 +48,7 @@ var Capitulo6 = (function () {
   var ESPERA = 180, VOLANTES = ['volante-c1', 'volante-c2', 'volante-c3'], CARGAS = ['carga-1', 'carga-2', 'carga-3'], BOMBAS = ['bomba-1', 'bomba-2'];
   // As levas da crista: [segundo, quantos, de que ponta: -1 oeste, 1 leste, 0 as duas]. Em 180 s, 58 deles; nunca mais de 24 de pé.
   var LEVAS = [[3, 5, -1], [18, 5, 1], [36, 7, 0], [58, 7, -1], [78, 7, 1], [98, 9, 0], [120, 9, 0], [144, 9, 0]], DE_PE = 24;
-  var S = { t: 0, leva: 0, sirene: 0, dito: -1, cai: 0, fuga: 0, fim: '', fotos: Object.create(null), pinga: 0, lacra: 0, poeira: 0, meta: '', ronco: 0 };
+  var S = { t: 0, leva: 0, sirene: 0, dito: -1, cai: 0, fuga: 0, folga: 0, fim: '', fotos: Object.create(null), pinga: 0, lacra: 0, poeira: 0, meta: '', ronco: 0 };
   function quantas(L) { var n = 0; L.forEach(function (k) { if (X.feita(k)) n++; }); return n; }
   function via() { return X.tem('f-via-b') ? 'b' : X.tem('f-via-a') ? 'a' : ''; }
   function escolher(v) { X.tirar(v === 'a' ? 'f-via-b' : 'f-via-a'); X.por('f-via-' + v); }
@@ -65,7 +65,7 @@ var Capitulo6 = (function () {
     s.textContent = '#sem-volta{' + base + 'align-items:center;justify-content:center;background:rgba(5,9,8,.72)}#sem-volta.on{display:flex;animation:sobe-cap .25s ease-out}#sem-volta .caixa{width:min(86vw,560px);padding:18px 24px 20px;background:#0c1412;border-top:4px solid #c65a3a;text-align:left}'
       + '#sem-volta small{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#e58a62}#sem-volta strong{display:block;font-size:clamp(24px,7.4vh,36px);line-height:1.08;margin:4px 0 8px;text-wrap:balance}#sem-volta p{margin:0 0 16px;font-size:16px;line-height:1.42;color:#d5cfba;text-wrap:pretty}'
       + '#sem-volta .botoes{display:flex;gap:12px}#sem-volta button{flex:1;min-height:48px;border:2px solid #55625b;background:transparent;color:#ece5cf;font:700 16px var(--letra);cursor:pointer;transition:opacity .2s}#sem-volta button b{display:inline-block;min-width:22px;margin-right:8px;color:#d9b36a}#sem-volta .sim{border-color:#c65a3a}#sem-volta .sim.arma{background:#c65a3a;color:#140a06}#sem-volta .sim.arma b{color:#140a06}#sem-volta.surda button{opacity:.45}'
-      + '#fim-da-historia{' + base + 'background:#05080a;cursor:pointer;overflow:hidden}#fim-da-historia.on{display:block}#fim-da-historia canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.1s}#fim-da-historia canvas.on{opacity:1;animation:anda-foto 26s linear forwards}@keyframes anda-foto{from{transform:scale(1)}to{transform:scale(1.09)}}'
+      + '@media (pointer:coarse){#sem-volta button b{display:none}}#fim-da-historia{' + base + 'background:#05080a;cursor:pointer;overflow:hidden}#fim-da-historia.on{display:block}#fim-da-historia canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.1s}#fim-da-historia canvas.on{opacity:1;animation:anda-foto 26s linear forwards}@keyframes anda-foto{from{transform:scale(1)}to{transform:scale(1.09)}}'
       + '#fim-da-historia .veu{position:absolute;inset:0;background:linear-gradient(rgba(4,8,10,.25) 0,rgba(4,8,10,.05) 38%,rgba(4,8,10,.86) 78%,rgba(4,8,10,.95));transition:background 1s}#fim-da-historia.texto .veu{background:rgba(4,8,10,.84)}#fim-da-historia .fala{position:absolute;left:0;right:0;bottom:44px;padding:0 max(7vw,40px);display:flex;flex-direction:column;align-items:center;text-align:center}'
       + '#fim-da-historia p{margin:0;max-width:760px;font-size:clamp(17px,5.1vh,25px);line-height:1.38;font-weight:500;text-wrap:balance;text-shadow:0 1px 10px rgba(0,0,0,.8);animation:sobe-cap .8s ease-out}#fim-da-historia .marta{margin-top:14px;font-size:clamp(15px,4.1vh,19px);color:#a9d8cb}#fim-da-historia .marta b{display:block;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#8fc6b8;margin-bottom:2px}'
       + '#fim-da-historia em{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-style:normal;font-size:13px;opacity:.6}#fim-da-historia.texto .fala{top:0;bottom:0;justify-content:center}#fim-da-historia h2{margin:0;font-size:clamp(36px,13vh,66px);font-weight:800;text-transform:uppercase;line-height:1;letter-spacing:.02em}#fim-da-historia h2+p{margin-top:14px;font-size:18px;color:#cfc9b4}'
@@ -171,7 +171,7 @@ var Capitulo6 = (function () {
     var lados = L[2] ? [L[2]] : [-1, 1], n = Math.round(L[1] * (Clima.chuva > 0.05 ? 1.25 : 1)), k, s, x, z, y, i, p = Jogador.pos; Afogados.abrirVagas(n);
     for (k = 0; k < n && Afogados.ativos < DE_PE; k++) {
       s = lados[k % lados.length]; x = limitar(p.x + s * (44 + (k % 5) * 3.2), -192, 32); if (Math.abs(x - p.x) < 24) { s = -s; x = limitar(p.x + s * (44 + (k % 5) * 3.2), -192, 32); }
-      z = -880 + ((k * 7) % 5 - 2) * 1.2; y = X.pe(x, z); i = Afogados.plantar(k % 4 === 3 ? 'corredor' : k % 9 === 8 ? 'inchado' : 'andarilho', x, z, s > 0 ? -Math.PI / 2 : Math.PI / 2, y);
+      z = -880 + ((k * 7) % 5 - 2) * 1.2; y = X.pe(x, z); i = Afogados.plantar(L[0] >= 120 && !k ? 'blindado' : k % 4 === 3 ? 'corredor' : k % 9 === 8 ? 'inchado' : 'andarilho', x, z, s > 0 ? -Math.PI / 2 : Math.PI / 2, y);
       if (i >= 0 && Afogados.acordar) Afogados.acordar(i);
     }
     X.som('horda-longe', 1, p.x + lados[0] * 40, -880);
@@ -180,9 +180,10 @@ var Capitulo6 = (function () {
     if (!semVolta('a') || X.tem('f-fim-comportas') || X.h.c !== 6) return;
     S.sirene -= dt; if (S.sirene <= 0) { S.sirene = 2.55; X.som('sirene-barragem', 1, -80, -880); }
     if ((S.ronco -= dt) <= 0) { S.ronco = 3; Eventos.emitir('barulho', -80, -880, 110, 'alarme'); }
-    if (Sobrevivencia.morto) { S.t = 0; S.leva = 0; return; }
+    if (Sobrevivencia.morto) { S.t = S.t >= 120 ? 120 : S.t >= 60 ? 60 : 0; for (S.leva = 0; S.leva < LEVAS.length && LEVAS[S.leva][0] < S.t;) S.leva++; S.folga = 10; S.dito = -1; return; }   // cada minuto aguentado fica
     var aqui = naCrista(14); S.fuga = aqui ? 0 : S.fuga + dt; if (!aqui) { if (S.fuga > 4 && S.dito !== -2 && X.tem('c6-a2')) { S.dito = -2; Hud.objetivo(X.tx('volte'), -80, -879); } return; }
     if (!X.tem('c6-a2')) { if ((S.cai += dt) > 16) { S.cai = 0; if (Afogados.ativos < 9) porLeva([0, 3, S.leva2 = S.leva2 === 1 ? -1 : 1]); } return; }   // enquanto se giram as outras duas, chegam poucos
+    if (S.folga > 0) { S.folga -= dt; if (S.dito === -1) { S.dito = -3; aviso('folga', 4); } return; }
     S.t += dt; while (S.leva < LEVAS.length && S.t >= LEVAS[S.leva][0]) porLeva(LEVAS[S.leva++]);
     var f = Math.max(0, Math.ceil(ESPERA - S.t)); if (f !== S.dito) { S.dito = f; Hud.objetivo(X.tx('aguente', Math.floor(f / 60) + ':' + ('0' + f % 60).slice(-2))); }
   }
@@ -220,7 +221,7 @@ var Capitulo6 = (function () {
     var c = Palco.camera, p = c.position.clone(), q = c.quaternion.clone(), tela = document.createElement('canvas'), gl = document.querySelector('canvas'), some = [], fov = c.fov, fg = Palco.cena.fog, fn = fg.near, ff = fg.far; if (!gl) return;
     Palco.cena.children.forEach(function (o) { if (o.visible && /^(jogador|mao|arma|sombras)/.test(o.name || '')) { some.push(o); o.visible = false; } }); if (Jogador.boneco && Jogador.boneco.mostrar) Jogador.boneco.mostrar(false);
     var filhos = c.children.map(function (o) { var v = o.visible; o.visible = false; return v; });
-    c.position.set(de[0], de[1], de[2]); c.up.set(0, 1, 0); c.lookAt(para[0], para[1], para[2]);
+    c.position.set(de[0], de[1], de[2]); c.up.set(0, 1, 0); c.lookAt(para[0], para[1], para[2]); if (typeof Represa !== 'undefined') Represa.assentar();
     fg.far = Palco.q.longe; fg.near = fg.far * 0.55;                                          // na foto, o ar abre até onde o vale está desenhado
     try { Palco.desenhar(); fg.far = Palco.q.longe; fg.near = fg.far * 0.55; Palco.desenhar(); var k = Math.min(1, 1280 / gl.width); tela.width = Math.max(2, Math.round(gl.width * k)); tela.height = Math.max(2, Math.round(gl.height * k)); tela.getContext('2d').drawImage(gl, 0, 0, tela.width, tela.height); S.fotos[nome] = tela; } catch (e) { S.fotos[nome] = null; }
     some.forEach(function (o) { o.visible = true; }); c.children.forEach(function (o, i) { o.visible = filhos[i]; }); if (Jogador.boneco && Jogador.boneco.mostrar) Jogador.boneco.mostrar(Jogador.cam !== 1); c.position.copy(p); c.quaternion.copy(q); c.fov = fov; fg.near = fn; fg.far = ff; return S.fotos[nome];
@@ -263,6 +264,7 @@ var Capitulo6 = (function () {
   function zerar() { S.t = S.chave = S.leva = S.sirene = S.cai = S.fuga = S.lacra = S.ronco = S.pinga = 0; S.dito = -1; S.fim = ''; S.fotos = Object.create(null); if (typeof Represa !== 'undefined') { Represa.vazia(false); Represa.lacrar(false); for (var i = 0; i < 3; i++) Represa.comporta(i, 0); } }
   X = Historia.estender({
     textos: TEXTOS, coisas: COISAS, checa: CHECA, vale: vale, fechado: fechado, guia: guia, concluiu: concluiu, atualizar: atualizar, olhar: olhar, arrumar: arrumar, zerar: zerar,
+    cerco: function () { return semVolta('a') && !X.tem('f-fim-comportas'); },
     retorno: function () { return semVolta('a') ? [-174.5, -880] : X.tem('c6-b2') || via() === 'b' ? [-606, -628] : X.tem('c6-o1') ? [-380, -518] : null; },
     portas: {
       'casa-de-forca': function (com) { return com('chaveiro-da-usina', 'semChaveiro'); }, 'captacao-frente': function (com) { return com('chaveiro-da-usina', 'semChaveiro'); }, 'captacao-fundos': function (com) { return com('chaveiro-da-usina', 'semChaveiro'); },

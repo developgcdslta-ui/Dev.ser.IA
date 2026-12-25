@@ -10,9 +10,9 @@
 // Quem anda, bate e morre é o 62-afogados: aqui só se decide quando, quantos e de onde. O teto de 40 é o dele.
 var Ataque = (function () {
   var TEXTOS = {
-    'pt-BR': { vem: 'Gritos lá fora. Eles vêm {de}', vem2: 'Gritos por todo lado. Vêm {de}', horda: 'Gritos ao longe. Vem uma horda {de}', fim: 'Acabou. Veja o que quebrou', foi: 'A horda se desfez', e: ' e ', de: ['do norte', 'do nordeste', 'do leste', 'do sudeste', 'do sul', 'do sudoeste', 'do oeste', 'do noroeste'] },
-    en: { vem: 'Screams outside. They come {de}', vem2: 'Screams all around. They come {de}', horda: 'Screams far off. A horde is coming {de}', fim: 'It is over. See what broke', foi: 'The horde broke up', e: ' and ', de: ['from the north', 'from the northeast', 'from the east', 'from the southeast', 'from the south', 'from the southwest', 'from the west', 'from the northwest'] },
-    es: { vem: 'Gritos afuera. Vienen {de}', vem2: 'Gritos por todos lados. Vienen {de}', horda: 'Gritos a lo lejos. Viene una horda {de}', fim: 'Se acabó. Mira qué se rompió', foi: 'La horda se deshizo', e: ' y ', de: ['del norte', 'del noreste', 'del este', 'del sureste', 'del sur', 'del suroeste', 'del oeste', 'del noroeste'] },
+    'pt-BR': { vem: 'Gritos lá fora. Eles vêm {de}', vem2: 'Gritos por todo lado. Vêm {de}', horda: 'Gritos ao longe. Vem uma horda {de}', fim: 'Acabou. Veja o que quebrou', sobra: 'Eles largaram coisa do lado de fora do terreno', foi: 'A horda se desfez', e: ' e ', de: ['do norte', 'do nordeste', 'do leste', 'do sudeste', 'do sul', 'do sudoeste', 'do oeste', 'do noroeste'] },
+    en: { vem: 'Screams outside. They come {de}', vem2: 'Screams all around. They come {de}', horda: 'Screams far off. A horde is coming {de}', sobra: 'They left things outside the fence', fim: 'It is over. See what broke', foi: 'The horde broke up', e: ' and ', de: ['from the north', 'from the northeast', 'from the east', 'from the southeast', 'from the south', 'from the southwest', 'from the west', 'from the northwest'] },
+    es: { vem: 'Gritos afuera. Vienen {de}', vem2: 'Gritos por todos lados. Vienen {de}', horda: 'Gritos a lo lejos. Viene una horda {de}', sobra: 'Dejaron cosas fuera del terreno', fim: 'Se acabó. Mira qué se rompió', foi: 'La horda se deshizo', e: ' y ', de: ['del norte', 'del noreste', 'del este', 'del sureste', 'del sur', 'del suroeste', 'del oeste', 'del noroeste'] },
   };
   var TX = TEXTOS[IDIOMA] || TEXTOS['pt-BR'];
   var PECAS_MIN = 10, AVISO = 30, ENTRE_ONDAS = 40, ONDAS = 3, MARGEM = 8, SAIU = 45, DURA_MAX = 360;
@@ -138,11 +138,18 @@ var Ataque = (function () {
     A.fora = longe > SAIU ? A.fora + dt : 0;
     if ((A.onda >= ONDAS && Afogados.contarBando(2) === 0) || A.fora > 6 || !Clima.noite || !chove() || A.t > DURA_MAX) terminar(true);
   }
+  /** Quem aguentou as três ondas no terreno acha, de manhã, o que elas trouxeram: munição, pano, sucata e, mais tarde, remédio e peça. */
+  function espolio() {
+    var c = capitulo(), L = Base.lotes[A.lote], x = L.x0 - 2.5, z = (L.z0 + L.z1) / 2, k; if (typeof Saque === 'undefined' || !Saque.soltar) return;
+    for (k = 0; k < 8 && !Colisao.livre(x, z, 0.4); k++) z += 1.5;
+    [['municao-9mm', 14 + 4 * c], ['sucata', 5], ['pano', 4], ['prego', 30], [c >= 4 ? 'kit-medico' : 'atadura', c >= 4 ? 1 : 3], [c >= 5 ? 'municao-556' : 'polvora', c >= 5 ? 30 : 4]].forEach(function (q) { Saque.soltar(x, z, q[0], q[1], 0); });
+    dizer(TX.sobra, 5); Eventos.emitir('espolio', x, z, 0, '');
+  }
   function terminar(avisa) {
     var era = A.estado; if (!era) return;
     A.estado = ''; A.medindo = -1; H.pausa = H_INTERVALO; H.em = -1; H.pressao = 0;
     Afogados.dispersar(2, A.x, A.z);
-    if (avisa && !morto()) dizer(TX.fim, 4);
+    if (avisa && !morto()) { dizer(TX.fim, 4); if (era === 'ativo' && A.onda >= ONDAS && A.lote >= 0) espolio(); }
     Eventos.emitir('horda', A.x, A.z, A.feitos, 'fim');
   }
 

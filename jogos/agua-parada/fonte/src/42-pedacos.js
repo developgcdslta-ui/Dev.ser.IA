@@ -140,10 +140,10 @@ var Pedacos = (function () {
       sh.uniforms.texSolo = { value: Mundo.texSolo };
       sh.uniforms.texSombra = { value: S.tex }; sh.uniforms.tempo = U.tempo;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 solo;\nvarying vec4 vSolo;\nvarying vec2 vXZ;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolo = solo;\nvXZ = position.xz;');
+        .replace('#include <common>', '#include <common>\nattribute vec4 solo;\nvarying vec4 vSolo;\nvarying vec2 vXZ;\nvarying float vAlt;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolo = solo;\nvXZ = position.xz;\nvAlt = position.y;');
       sh.fragmentShader = molhar(sh.fragmentShader, '0.12', '0.5')
-        .replace('#include <common>', '#include <common>\nuniform float tempo;\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nvarying vec4 vSolo;\nvarying vec2 vXZ;')
+        .replace('#include <common>', '#include <common>\nuniform float tempo;\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nvarying vec4 vSolo;\nvarying vec2 vXZ;\nvarying float vAlt;')
         .replace('#include <color_fragment>', [
           // duas escalas de detalhe (2,4 m aos pés e 10,7 m, girada) e duas de manchas (97 m e 27 m)
           'vec2 xr = vec2( 0.8 * vXZ.x + 0.6 * vXZ.y, -0.6 * vXZ.x + 0.8 * vXZ.y );',
@@ -156,7 +156,9 @@ var Pedacos = (function () {
           'float pRocha = smoothstep( 0.25, 0.60, vSolo.x + mei * 0.5 + ( d1.b - 0.5 ) * 0.25 );',
           'vec3 gr = mix( ' + v3(LIN.grama) + ', ' + v3(LIN.palha) + ', pPalha ) * ( 0.28 + 0.98 * d1.r + 0.46 * d2.r );',
           'vec3 te = ' + v3(LIN.terra) + ' * ( 0.30 + 1.0 * d1.g + 0.40 * d2.g );',
-          'vec3 ro = ' + v3(LIN.rocha) + ' * ( 0.20 + 0.8 * d1.b + 0.8 * d2.b );',
+          'vec2 rp = vec2( ( vXZ.x + vXZ.y ) * 0.72, vAlt * 1.15 );',   // no barranco, a pedra se lê de lado: camadas deitadas
+          'float r1 = texture2D( texSolo, rp * 0.21 ).b, r2 = texture2D( texSolo, rp * vec2( 0.05, 0.13 ) + 0.4 ).a;',
+          'vec3 ro = ' + v3(LIN.rocha) + ' * ( 0.34 + 0.62 * r1 + 0.34 * d2.b ) * ( 0.72 + 0.56 * r2 ) * ( 0.86 + 0.14 * smoothstep( 0.35, 0.65, fract( vAlt * 0.55 + r2 * 1.6 ) ) );',
           'vec3 chao = mix( mix( gr, te, pTerra ), ro, pRocha );',
           // cidade: terra batida, laje de cimento velha com a beira quebrada, entulho moído; o capim só em manchas
           'if ( vSolo.w > 0.003 ) {',
@@ -180,7 +182,7 @@ var Pedacos = (function () {
         ].join('\n'))
         .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
     };
-    m.customProgramCacheKey = function () { return 'chao-3'; };
+    m.customProgramCacheKey = function () { return 'chao-4'; };
     return m;
   }
 

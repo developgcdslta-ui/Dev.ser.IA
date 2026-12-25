@@ -22,7 +22,7 @@
     altura: 1.8, frente: '+Z',
     quadril: 0.86,                    // altura do quadril (origem do tronco e das pernas)
     quadrilX: 0.095,                  // cada perna fica a ±quadrilX
-    pescoco: 0.585,                    // do quadril ao pescoço (origem da cabeça), ao longo do tronco
+    pescoco: 0.562,                    // do quadril ao pescoço (origem da cabeça), ao longo do tronco
     ombro: 0.505,                     // do quadril ao ombro, ao longo do tronco
     ombroX: 0.2,                      // cada braço fica a ±ombroX
     braco: 0.29, antebraco: 0.25,     // ombro → cotovelo → punho

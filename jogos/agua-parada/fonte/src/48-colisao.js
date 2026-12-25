@@ -6,6 +6,7 @@
 // mas não o raio (cerca de arame, vão de janela); `base` = é peça da base do jogador (66), que faz as contas dela.
 // Nada aqui aloca depois de inserir: `mover`, `raio` e `pisoEm` podem rodar por quadro e por tiro.
 var Colisao = (function () {
+  var naBeira = false;
   var CEL = 4, LIMITE = 1020, DEGRAU = 0.42;
   var LADO = 520, MEIO = 260;        // células por lado da grade (o mapa e uma folga)
   var grade = new Map();             // índice da célula → lista de formas
@@ -150,6 +151,7 @@ var Colisao = (function () {
         if (!resolver(corpo)) break;
       }
     }
+    if (corpo.x > LIMITE - 6 || corpo.x < 6 - LIMITE || corpo.z > LIMITE - 6 || corpo.z < 6 - LIMITE) naBeira = true;
     corpo.x = limitar(corpo.x, -LIMITE, LIMITE);
     corpo.z = limitar(corpo.z, -LIMITE, LIMITE);
     return corpo;
@@ -312,7 +314,7 @@ var Colisao = (function () {
   };
 
   return {
-    semRodas: semRodas, semVau: semVau, /** O jogador tentou entrar na correnteza desde a última pergunta? */ bateuNoRio: function () { var v = naCorrente; naCorrente = false; return v; }, mover: mover, raio: raio, pisoEm: pisoEm, inserirCaixa: inserirCaixa, inserirCirculo: inserirCirculo,
+    semRodas: semRodas, semVau: semVau, /** O jogador tentou entrar na correnteza desde a última pergunta? */ /** Encostou no fim do mapa desde a última pergunta? */ noFim: function () { var v = naBeira; naBeira = false; return v; }, bateuNoRio: function () { var v = naCorrente; naCorrente = false; return v; }, mover: mover, raio: raio, pisoEm: pisoEm, inserirCaixa: inserirCaixa, inserirCirculo: inserirCirculo,
     remover: remover, esconder: esconder, livre: livre, ocupante: ocupante, DEGRAU: DEGRAU, get total() { return total; },
   };
 })();

@@ -166,10 +166,10 @@ console.log('\n[Opções]');
 {
   await jogo.botao('start'); await jogo.estado(['pausa'], 3000);
   conferir(/Continuar/.test(await foco()), 'a pausa abre com o foco em Continuar');
-  await jogo.botao('up'); conferir(/Menu/.test(await foco()), '↑ dá a volta na lista');
+  await jogo.botao('up'); conferir(/Recomeçar/.test(await foco()), '↑ dá a volta na lista'); await jogo.botao('up');
   await jogo.botao('a'); conferir(/toque de novo/.test(await foco()) && await jogo.estado(['pausa'], 500) === 'pausa', '"Menu" pede confirmação');
-  await jogo.botao('up'); conferir(/Recomeçar/.test(await foco()), 'mudar de item cancela a confirmação');
-  await jogo.botao('up'); await jogo.botao('up'); await jogo.botao('a');
+  await jogo.botao('up'); conferir(!/toque de novo/.test(await texto()), 'mudar de item cancela a confirmação');
+  for (let i = 0; i < 5 && !/Opções/.test(await foco()); i++) await jogo.botao('up'); await jogo.botao('a');
   conferir(/Opções/i.test(await texto()) && /^Sensibilidade/.test(await foco()), 'Opções abre em Controles');
   await jogo.botao('right'); await jogo.botao('right');
   await jogo.botao('down'); await jogo.botao('down'); await jogo.botao('a');
@@ -189,7 +189,7 @@ console.log('\n[Opções]');
   conferir(p.qualidade === 'baixa' && p.vol >= 1 && p.vol <= 5 && p.medidor === true, 'pelo toque: qualidade, volume na escala e medidor', p);
     const dif = await li('Dificuldade');
   await jogo.pagina.click(`#tela li[data-i="${dif}"]`);
-  const antes = (await vida()).dificuldade;
+  const antes = (await vida()).dificuldade; await esperar(560);                  // o segundo toque só vale depois de meio segundo
   await jogo.pagina.click(`#tela li[data-i="${dif}"]`); await esperar(80);
   conferir(antes === 'normal' && (await vida()).dificuldade === 'leve', 'baixar a dificuldade pede dois toques', { antes, depois: (await vida()).dificuldade });
   await jogo.pagina.click(`#tela li[data-i="${dif}"]`); await jogo.pagina.click(`#tela li[data-i="${dif}"]`);

@@ -476,6 +476,7 @@ var Jogador = (function () {
     Colisao.mover(corpo, J.vx * dt, J.vz * dt);
     if (typeof Afogados !== 'undefined' && Afogados.afastar && vivo && Afogados.afastar(corpo, dt)) Colisao.mover(corpo, 0, 0); // não atravessa quem está na frente
     J.pos.x = corpo.x; J.pos.z = corpo.z;
+    if (Colisao.noFim() && vivo && !(agora() < J.avisouFim)) { J.avisouFim = agora() + 12000; if (Math.abs(J.pos.x) > 1006 || Math.abs(J.pos.z) > 1006) Hud.aviso(t('fimDoVale'), 4); }
     if (Colisao.bateuNoRio() && vivo && J.forca > 0.3 && !(agora() < J.avisouRio)) { J.avisouRio = agora() + 8000; Hud.aviso(t('correnteza'), 4); }
     }
 

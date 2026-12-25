@@ -18,7 +18,7 @@ var Veiculos = (function () {
     ['moto', -440, -158, 2.4, 'quebrado', ['kit-de-reparo-de-veiculo'], 0x2f5a3c],
     ['sedan', 149, 176, 1.3, 'seco', [], 0x3e5b73, 'chave-do-sedan', [['chave-do-sedan', 1], ['gasolina', 4]]],
     ['sedan', 557, 123.6, 1.5, 'quebrado', ['bateria'], 0xc9cac4],
-    ['moto', 474, -57, 1.57, 'ok', [], 0xc7bda6],
+    ['moto', 473, -126, 0.2, 'ok', [], 0xc7bda6],
     ['picape', 547, 791.5, 1.3, 'quebrado', ['bateria', 'pneu'], 0x8c8f7c, 'chave-da-picape', [['chave-da-picape', 1]]],
     ['picape', 770, -350, 0.3, 'seco', [], 0x5c6a4a],
     ['sedan', -512, -572, 2.2, 'seco', [], 0x7a3b30],

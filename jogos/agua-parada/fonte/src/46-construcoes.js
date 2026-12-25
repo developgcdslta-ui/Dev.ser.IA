@@ -994,7 +994,7 @@ var Construcoes = (function () {
     if (q.aberta === q.padrao) delete B.trocadas[q.id]; else B.trocadas[q.id] = q.aberta ? q.sentido : 0;
     B.mexendo = true;
     if (typeof Som !== 'undefined') { if (Som.porta) Som.porta(q.aberta, q.x, q.z); else if (Som.tocar) Som.tocar('porta', 0.6, q.x, q.z); else if (Som.pouso) Som.pouso(); }
-    Eventos.emitir('barulho', q.x, q.z, q.aberta ? 7 : 9, 'porta');
+    Eventos.emitir('barulho', q.x, q.z, Inventario.conta('gazua') > 0 ? 3 : q.aberta ? 7 : 9, 'porta');
     return true;
   }
   // ── porta arrombada ──
@@ -1286,5 +1286,6 @@ var Construcoes = (function () {
     recipientePerto: recipientePerto, recipientes: function () { return Cenario.recipientes; }, marcarVasculhado: Cenario.marcar, luzEm: luzEm, escuridao: escuridao, predios: function () { if (!B.lista) listar(Estradas.mapa()); return B.lista; }, letreiroDe: letreiroDe, piso: piso,
     aquecer: aquecer, vultos: vultos, patamares: patamares, sombras: sombras, ocupa: ocupa, dentro: dentro, portaPerto: portaPerto, usarPorta: usarPorta, ferirPorta: ferirPorta, portaCaida: portaCaida, caminhoAte: caminhoAte, trancar: trancar, diagnostico: diagnostico,
     get portas() { return B.portas.length; },
+    todos: function () { listar(Estradas.mapa()); return B.lista; },
   };
 })();

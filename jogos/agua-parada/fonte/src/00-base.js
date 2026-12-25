@@ -73,7 +73,7 @@ var TXT = {
     moveis: { armario: 'Armário', geladeira: 'Geladeira', estante: 'Estante', fogao: 'Fogão', comoda: 'Cômoda', caixote: 'Caixote', mala: 'Mala', 'porta-malas': 'Porta-malas', balcao: 'Balcão', gaveta: 'Gaveta', corpo: 'Corpo', saco: 'No chão' },
     semWebgl: 'Este aparelho não roda 3D (falta WebGL2). Atualize o Android System WebView.',
     erro: 'Algo deu errado ao carregar o jogo.', voltar: 'Voltar', proxima: 'Próxima',
-    zonas: ['Campo aberto', 'Rodovia', 'Vila do Entroncamento', 'Santa Aurora', 'Distrito Industrial', 'Zona de Quarentena', 'Serra do Corisco'],
+    mapa: 'Mapa', fimDoVale: 'O cerco do Exército fecha o vale. Daqui ninguém passa', silenciadorFoi: 'O silenciador entupiu. O próximo tiro se ouve longe', zonas: ['Campo aberto', 'Rodovia', 'Vila do Entroncamento', 'Santa Aurora', 'Distrito Industrial', 'Zona de Quarentena', 'Serra do Corisco'],
   },
   en: {
     carregando: 'Loading…', subtitulo: 'Corisco Valley',

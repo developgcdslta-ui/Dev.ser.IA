@@ -291,7 +291,7 @@ var Toque = (function () {
     relogioBarra = 0.15;
     if (arma.nome !== escrito.nome || arma.pente !== escrito.pen || arma.reserva !== escrito.res) {
       escrito.nome = arma.nome; escrito.pen = arma.pente; escrito.res = arma.reserva;
-      texto(municao, 'nome', arma.nome); texto(municao, 'pen', arma.arremesso ? '× ' + arma.pente : arma.corpo ? '' : arma.pente); texto(municao, 'res', arma.corpo ? '' : ' / ' + arma.reserva);
+      texto(municao, 'nome', arma.id === 'maos' || arma.nome === 'Mãos' ? '' : arma.nome); texto(municao, 'pen', arma.arremesso ? '× ' + arma.pente : arma.corpo ? '' : arma.pente); texto(municao, 'res', arma.corpo ? '' : ' / ' + arma.reserva);
       municao.classList.toggle('pouca', !arma.corpo && arma.pente <= arma.tamanho * 0.25);
     }
     var mudouMao = arma.id !== escrito.mao; escrito.mao = arma.id;

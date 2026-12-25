@@ -14,7 +14,7 @@ var Recursos = (function () {
   function tx(k) { return (TEXTOS[IDIOMA] || TEXTOS['pt-BR'])[k]; }
   // Onde está o monte de cada terreno e o que há nele no começo da partida. x, z = meio; rumo em radianos.
   var MONTES = {
-    'lote-sitio': { x: -690, z: 541.6, rumo: 0, itens: [['madeira', 60], ['prego', 150], ['lenha', 10], ['sucata', 6], ['pano', 6]] },
+    'lote-sitio': { x: -690, z: 541.6, rumo: 0, itens: [['madeira', 90], ['prego', 180], ['lenha', 10], ['sucata', 6], ['pano', 6]] },
     'lote-campo': { x: -381, z: 318, rumo: Math.PI / 2, itens: [['madeira', 60], ['prego', 120], ['tijolo', 40], ['cimento', 3], ['arame', 4], ['sucata', 6]] },
     'lote-estacionamento': { x: 363, z: 24, rumo: Math.PI / 2, itens: [['madeira', 40], ['prego', 80], ['tijolo', 40], ['cimento', 4], ['chapa-de-metal', 16], ['parafuso', 80]] },
     'lote-patio': { x: 580, z: 680, rumo: Math.PI / 2, itens: [['chapa-de-metal', 40], ['parafuso', 160], ['tijolo', 80], ['cimento', 8], ['madeira', 40], ['cano', 10], ['engrenagem', 4], ['motor-pequeno', 1]] },

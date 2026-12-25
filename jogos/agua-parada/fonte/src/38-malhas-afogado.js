@@ -103,7 +103,7 @@
       L.forEach(function (m, i) { var z = C.v.length; m.forEach(function (q) { q[1] = Math.min(q[1], 0.33); q[2] = 0.005; }); U.mecha(C, CARA, m, 0.017, i & 1 ? B : A, C.nivel > 0); for (; z < C.v.length; z++) C.v[z].zona = 4; });
     },
     sirene: function (C) {                                              // cabelo comprido e o papo inchado de ar e água
-      var P = rgb(0xc4bfae), k, a = [], b = [], n = C.nivel ? 5 : 7, A, B;
+      var P = rgb(T.pele), k, a = [], b = [], n = C.nivel ? 5 : 7, A, B;
       U.calota(C, CARA, function (g) { return raiz(g) + 0.012; }, 0.013, 6, CAB, CAB);
       for (k = 0; k < n; k++) { var g = (k / (n - 1) - 0.5) * 2.5, c = Math.cos(g), s = Math.sin(g); a.push([s * 0.056, NY + 0.055 - 0.012 * (1 - c), 0.0 + c * 0.052]); b.push([s * 0.074, NY - 0.006, -0.008 + c * 0.108]); }
       A = C.anel(a, 0, 0.9, 0, P, true); B = C.anel(b, 0, 0.55, 0, P, true); C.tecer(A, B, [0, 0.2, 1]);

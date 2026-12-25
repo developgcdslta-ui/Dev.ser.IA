@@ -31,6 +31,8 @@ var Armas = (function () {
   function morto() { return typeof Sobrevivencia !== 'undefined' && !!Sobrevivencia.morto; }
   function dados(id) { return id === 'maos' || !id ? MAOS : Dados.arma(id); }
   function gesto() { return GESTOS[A.arma.id] || (A.arma.tipo === 'fogo' ? GESTOS.fuzil : GESTOS.maos); }
+  /** Silenciador improvisado na mochila: vai na ponta da pistola e da submetralhadora, e um dia entope. */
+  function abafada(D) { return (D.id === 'pistola' || D.id === 'submetralhadora') && Inventario.conta('silenciador-improvisado') > 0; }
   function fogo() { return A.arma.tipo === 'fogo'; }
   function deJogar() { return A.arma.tipo === 'arremesso'; }
   function ehDeJogar(id) { var D = Dados.arma(id); return !!D && D.tipo === 'arremesso'; }
@@ -222,10 +224,11 @@ var Armas = (function () {
     }
     A.rajada = Math.min(3, A.rajada + 0.3);
     if (D.id === 'besta') { if (!som('tiro-besta', 1, p.x, p.z)) som('golpe-ar', 1, p.x, p.z); }
-    else som(DECK[D.deck], 1, p.x, p.z);
+    else som(DECK[D.deck], abafada(D) ? 0.42 : 1, p.x, p.z);
     if (D.pente > 3 && noPente() > 0 && noPente() <= D.pente / 3) { var fim = 1.2 - noPente() / D.pente * 2; if (!som('pouca-municao', fim, p.x, p.z)) som('vazio', fim * 0.4, p.x, p.z); }   // último terço: estala cada vez mais
     Eventos.emitir('tiro', p.x, p.z, 0, D.id);
-    Eventos.emitir('barulho', p.x, p.z, D.barulho, D.id);
+    Eventos.emitir('barulho', p.x, p.z, abafada(D) ? D.barulho * 0.35 : D.barulho, D.id);
+    if (abafada(D) && sorte() < 0.03) { Inventario.remover('silenciador-improvisado', 1); Hud.aviso(t('silenciadorFoi'), 3); }
     if (noPente() <= 0 && naReserva(D) > 0) A.autoRecarga = g.manual ? 0.5 : 0.35;   // pente no fim: recarrega sozinho depois do tranco
   }
   /** Bomba e ferrolho de mão: andam depois do tiro, soltam a cápsula e cabem na cadência. */
@@ -277,7 +280,7 @@ var Armas = (function () {
     // a cabeça vale se é ela que está sob o retículo
     Jogador.mira(_o, _d);
     var naCabeca = Afogados.raio(_o.x, _o.y, _o.z, _d.x, _d.y, _d.z, D.alcance + 0.6, alvo) && alvo.parte === 'cabeca' ? alvo.id : -1, acertos = 0;
-    for (k = 0; k < n; k++) {
+    for (k = 0; k < n && acertos < (D.alvos || 9); k++) {        // cada arma alcança tantos de uma vez
       var id = noArco[k];
       if (!Afogados.lugar(id, _q)) continue;
       var dx = _q.x - p.x, dz = _q.z - p.z, d = Math.sqrt(dx * dx + dz * dz) || 0.01;
