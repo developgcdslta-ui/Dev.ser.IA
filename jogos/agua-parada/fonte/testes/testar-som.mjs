@@ -170,13 +170,14 @@ const briga = await pg(async () => {
   const s = window.__PULSY_TEST__.som, dorme = (ms) => new Promise((f) => setTimeout(f, ms)), vivas = () => s.listaVozes().filter((v) => v.viva);
   await dorme(3300);
   const cheios = ['afogado-gemido', 'vasculhar', 'comer', 'beber', 'recarregar', 'respiracao', 'curativo', 'nota', 'chapa', 'cigarra', 'passaro', 'coruja', 'ranger'];
-  for (let i = 0; i < 4 && vivas().length < 20; i++) { for (const n of cheios) s.tocar(n, 0.02); await dorme(50); }
-  const cheio = vivas().length, tiro = s.tocar('tiro-fuzil', 0.05), ataque = s.tocar('afogado-ataque', 0.05); let passo = 0;
-  for (let i = 0; i < 6; i++) { if (s.tocar('passo-asfalto', 0.02)) passo++; await dorme(50); }
+  for (let i = 0; i < 12 && vivas().length < 20; i++) { for (const n of cheios) s.tocar(n, 0.02); if (vivas().length < 20) await dorme(50); }
+  // tudo no mesmo instante: com espera no meio, os sons acabam sozinhos e o passo entra numa vaga livre, que não é roubo
+  const cheio = vivas().length, tiro = s.tocar('tiro-fuzil', 0.05), ataque = s.tocar('afogado-ataque', 0.05), lotado = vivas().length;
+  const passo = ['asfalto', 'terra', 'capim', 'madeira', 'agua'].filter((n) => s.tocar('passo-' + n, 0.02));
   const v = vivas().map((x) => x.nome);
-  return { cheio, tiro, ataque, passo, vivos: v.includes('tiro-fuzil') && v.includes('afogado-ataque') };
+  return { cheio, tiro, ataque, lotado, passo, vivos: v.includes('tiro-fuzil') && v.includes('afogado-ataque') };
 });
-conferir(briga.cheio === 20 && briga.tiro && briga.ataque && briga.vivos && briga.passo === 0, 'com as vozes cheias o tiro e o ataque entram, e o passo não tira ninguém', briga);
+conferir(briga.cheio === 20 && briga.tiro && briga.ataque && briga.vivos && briga.lotado === 20 && !briga.passo.length, 'com as vozes cheias o tiro e o ataque entram, e o passo não tira ninguém', briga);
 
 // ── eventos, pausa e volta ──────────────────────────────────────────────────────────────────
 console.log('\n[Pausa e avisos]');
