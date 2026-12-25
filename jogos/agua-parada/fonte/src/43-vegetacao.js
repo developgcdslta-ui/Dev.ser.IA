@@ -373,9 +373,9 @@ var Vegetacao = (function () {
   }
 
   // De dentro de casa, na baixa, só se vê o capim pelas janelas: metade basta e o prédio cabe no orçamento.
-  var olhadas = 0, abrigado = false;
+  var olhadas = 0, abrigado = false, nivelVisto = '';
   function cortarCapim(camera, q) {
-    if (olhadas++ % 15 === 0) abrigado = q.nome === 'baixa' && typeof Construcoes !== 'undefined' && !!Jogador.pos && Construcoes.dentro(Jogador.pos.x, Jogador.pos.y, Jogador.pos.z);
+    if (olhadas++ % 15 === 0 || nivelVisto !== q.nome) nivelVisto = q.nome, abrigado = q.nome === 'baixa' && typeof Construcoes !== 'undefined' && !!Jogador.pos && Construcoes.dentro(Jogador.pos.x, Jogador.pos.y, Jogador.pos.z);
     var teto = q.capimTeto * (abrigado ? 0.5 : 1), raio = q.capim, cx = camera.position.x, cz = camera.position.z, i, precisa = V.versao !== V.versaoTela || V.tetoTela !== teto;
     V.raio.value = raio;
     for (i = 0; i < SLOTS; i++) {
