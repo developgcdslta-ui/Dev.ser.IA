@@ -23,9 +23,18 @@ Feita em 24 e 25/12/2026. A nota de **antes** é de cinco revisões independente
 | **O jogo inteiro** (média) | **5,7** | **7,1** | | |
 
 ## O que continua fraco
-- Rosto do personagem e detalhe das armas vistos de perto.
+- ~~Rosto do personagem e detalhe das armas vistos de perto.~~ Feito na 0.13.0 (abaixo).
 - Carros parados lisos; o paiol da mina.
 - Dirigir ainda é só transporte: não há mangueira nem porta-malas.
 - Nenhuma pessoa ouviu os sons com atenção.
 - Nada desde a 0.6.0 foi medido no aparelho. O pátio da fazenda na qualidade baixa passa em 2 do teto de 36 chamadas.
 - A abertura não mudou: com o processador 2 vezes mais lento e lado a lado, a 0.11.0 levou 22,1 e 19,1 s, e a 0.12.0, 19,6 e 20,6 s.
+
+## Depois da revisão: armas e rostos (0.13.0)
+
+| Área | Na 0.12.0 | Na 0.13.0 | O que mudou |
+|---|---|---|---|
+| Personagem e Afogados | 6,5 | 7,5 | Rosto esculpido (nariz, órbita, maçã, lábio, queixo), 5 rostos de Afogado em vez de 3, boca que abre no bote e no gemido, jogador que pisca, cabelo em mechas |
+| Armas e animação | 6,5 | 7,5 | Cada face sabe de que é feita: aço escovado e gasto nas quinas, veio da madeira, couro, pele com unhas, manga com barro. Porta-cartuchos na escopeta |
+
+As notas são de quem fez, como as de "depois" lá em cima. Falta: silhueta da cabeça ainda facetada, as mesmas animações da arma, e medir no aparelho quanto pesa a textura das armas na tela cheia.
