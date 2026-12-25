@@ -1,10 +1,9 @@
 # Água Parada
 
-Mundo aberto de sobrevivência em 1ª e 3ª pessoa para o Console Pulsy. **Em construção.**
+Mundo aberto de sobrevivência em 1ª e 3ª pessoa para o Console Pulsy. A história está completa (6 capítulos, dois finais). **Em ajuste e medição no aparelho.**
 
 - O plano completo está em [`plano/`](plano/). Comece por [`plano/00-plano-mestre.md`](plano/00-plano-mestre.md).
 - O código fica em [`fonte/`](fonte/) e é montado em `cartucho.html` pelo kit [`modelo-3d/`](../../modelo-3d/). Nunca edite o `cartucho.html` à mão.
-- A capa e a ficha são provisórias até a etapa 7.
 
 ## Montar, validar e testar
 ```bash
@@ -12,7 +11,7 @@ cd modelo-3d
 npm install
 npm run montar -- --projeto ../jogos/agua-parada/fonte --saida ../jogos/agua-parada/cartucho.html
 node ../ferramentas/validar-cartucho.mjs ../jogos/agua-parada/cartucho.html
-node ../jogos/agua-parada/fonte/testes/testar.mjs      # e testar-hud, -combate, -afogados, -mundo, -ambiente, -animacao, -som, -saque, -jogada, -clima, -bichos, -veiculos
+node ../jogos/agua-parada/fonte/testes/testar.mjs      # e testar-hud, -combate, -afogados, -mundo, -ambiente, -animacao, -som, -saque, -jogada, -clima, -bichos, -veiculos, -historia, -cidade, -serra, -revisao e outros; os longos aceitam --parte N
 node ../jogos/agua-parada/fonte/testes/fotos.mjs --capturas <pasta>
 ```
 O teste precisa do Google Chrome ou do Edge (`CHROME=/caminho/do/chrome` se ele não achar sozinho).

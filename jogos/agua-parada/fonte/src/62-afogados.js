@@ -45,7 +45,7 @@ var Afogados = (function () {
   var corpo = { x: 0, y: 0, z: 0, raio: RAIO, altura: 1.8 };
   var lote = null, nAtivos = 0, quadro = 0, relogio = 0, ambienteLigado = true, sorte = Sorte.de(62, 0, 0), partidas = 0, TEMPOVIDA = 0, aoPisar = null;
   var cacando = 0;                                // quantos perseguem ou atacam (a música sobe com isso)
-  var vistas = 0, gemido = 3, alertaDito = 0, roupas = null, vigia = false;
+  var vistas = 0, gemido = 3, alertaDito = 0, passoDito = 0, roupas = null, vigia = false;
   var TIPOS = {};                                 // id → dados (Dados.afogado), refeito quando a tabela chega
   var POSES = null;
   var POCAS = 6, PCX = new Float32Array(POCAS), PCZ = new Float32Array(POCAS), PCT = new Float32Array(POCAS), PCR = new Float32Array(POCAS), PCD = new Float32Array(POCAS), pocaRelogio = 0, proxPoca = 0;
@@ -601,7 +601,7 @@ var Afogados = (function () {
 
   function atualizar(dt) {
     if (!garantir()) return;
-    quadro++; vistas = 0; alertaDito -= dt; TEMPOVIDA = (TEMPOVIDA + dt) % 3600; lote.andar(dt);
+    quadro++; vistas = 0; alertaDito -= dt; passoDito -= dt; TEMPOVIDA = (TEMPOVIDA + dt) % 3600; lote.andar(dt);
     var p = Jogador.pos, px = p.x, pz = p.z, i, j, cacam = 0;
     lerClima(); ligarBase(dt);
     if (ambienteLigado) povoar(dt, px, pz);
@@ -1001,7 +1001,7 @@ var Afogados = (function () {
       x -= Math.floor(x); y -= Math.floor(y);
       if (((x > 0 && x <= d) || (y > 0 && y <= d))) {
         if (aoPisar) aoPisar(i, fase);
-        if (DIST[i] < PASSO_ATE && posto(i) < 3) voz('afogado-passo', 0.6, i);
+        if (DIST[i] < PASSO_ATE && posto(i) < 3 && (posto(i) === 0 || passoDito <= 0)) { passoDito = 0.55; voz('afogado-passo', 0.6, i); } // o mais perto sempre se ouve; os outros não viram marcha
         if (FUNDO[i] > 0.15 && DIST[i] < 22) Efeitos.soltar('agua', 4, X[i], Mundo.aguaEm(X[i], Z[i]) + 0.03, Z[i], Math.sin(RUMO[i]) * 0.5, 0.8, Math.cos(RUMO[i]) * 0.5, 1.5, 0.8);
       }
     } else { tipo = POSES.parados[MODO[i] % POSES.parados.length]; QUIETO[i] = Math.min(1, QUIETO[i] + dt * 1.5); FASE[i] += dt * 0.3 * JEITO[i]; FASE[i] -= Math.floor(FASE[i]); fase = FASE[i]; }

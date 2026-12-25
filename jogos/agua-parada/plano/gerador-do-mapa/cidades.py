@@ -389,7 +389,7 @@ def campo():
     C.predio('casa-terrea', -166, 60, 1, 4, '', pid='pesqueiro-casa', fixo=True)
     for (i, x, z, r, v) in (('quiosque', -144, 42, 20, 0), ('mesa-bar', -138.6, 45.6, 30, 0), ('cadeira', -137.4, 46.4, 200, 0), ('mesa-bar', -149.8, 45.8, 110, 0), ('banco-concreto', -150, 33.5, 90, 0), ('banco-concreto', -158, 42.6, 0, 0), ('banco-concreto', -134.6, 30, 90, 0), ('caixa-dagua', -174, 50, 0, 0),
         ('horta', -173, 70, 90, 0), ('varal', -158, 68, 0, 0), ('picape', -156, 74, 200, 0), ('sucata', -139, 66, 100, 0), ('barraca-feira', -134, 57, 270, 0), ('caixote', -131.6, 55, 20, 0), ('placa', -160, 84, 340, 1), ('baldes', -151.4, 30.8, 0, 0), ('barril', -148.4, 40.2, 0, 0), ('galoes', -161, 54, 0, 0),
-        ('arvore', -176, 36, 0, 1), ('arvore', -128, 38, 90, 0), ('arvore', -150, 18, 30, 1), ('matacoes', -126, 24, 40, 1)): o(i, x, z, r, 1, v)
+        ('arvore', -176, 36, 0, 1), ('arvore', -128, 38, 90, 0), ('arvore', -150, 18, 30, 1), ('tronco-caido', -126, 24, 40, 1)): o(i, x, z, r, 1, v)
     # ── a Ponte Caída ──
     o('ponte-caida', 203.4, 703.1, 96.1, 1, 0); o('ponte-caida', 217.4, 701.1, 96.1, 1, 1); o('ponte-caida', 233.6, 699.3, 276.1, 1, 2)
     via('n-rod-meio', 'n-ponte-caida-o', 316, 2.4, (('barreira', 0, 0, 4, 0), ('barreira', 0.6, -2.6, 0, 0), ('barreira', 0.2, 2.4, -6, 1), ('cone', -3, -4, 0, 0), ('cone', -5, 1, 0, 1), ('placa-cmc', -8, 6.4, 0, 0), ('viatura', -14, -3.6, 16, 0), ('mala', -16, 1.6, 40, 1), ('sedan', -27, 0.6, 3, 0), ('van', -40, -0.4, -4, 0), ('roupas', -33, 3, 0, 0), ('brinquedo', -21, 4.4, 50, 1)))
