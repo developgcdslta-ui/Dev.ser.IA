@@ -46,6 +46,29 @@ if (parte(1)) {
   conferir(maos.length === 10 && maos.every((n) => m[n].dedos === (/^direita/.test(n) ? '01234' : '56789')), 'as dez mãos têm os cinco dedos do lado certo', m);
   conferir(maos.every((n) => m[n].anda === 0 && m[n].encolhe < 0.12), 'o dedo dobra sem murchar, e palma e manga ficam paradas', m);
 
+  // face do avesso: a dobra do dedo vira o triângulo e a placa não o desenha (na 0.17.0, 52 dos 464 na mão solta)
+  const avesso = await pg(() => {
+    const H = window.__PULSY_TEST__.armas.maos(), r = {};
+    for (const nome in H) {
+      const A = H[nome] && H[nome].attributes; if (!A || !A.mexe1) continue;
+      const p = A.position.array, a = A.mexe1.array, b = A.mexe2.array, N = [A.normal.array, A.normal2.array]; let pior = 0;
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+        let ruim = 0, soma = 0;
+        for (let i = 0; i < p.length / 3; i += 3) {
+          if (a[i * 4 + 3] < 1.5) continue;
+          const c = [0, 1, 2].map((k) => [0, 1, 2].map((q) => p[(i + k) * 3 + q] + a[(i + k) * 4 + q] * u + b[(i + k) * 3 + q] * u * u)), m = [0, 0, 0];
+          for (let k = 0; k < 3; k++) N.forEach((n, z) => { const v = (i + k) * 3, l = Math.hypot(n[v], n[v + 1], n[v + 2]) || 1; for (let q = 0; q < 3; q++) m[q] += n[v + q] / l * (z ? u : 1 - u); });
+          const e = [0, 1, 2].map((q) => c[1][q] - c[0][q]), f = [0, 1, 2].map((q) => c[2][q] - c[0][q]), x = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], ar = Math.hypot(...x);
+          soma += ar; if (x[0] * m[0] + x[1] * m[1] + x[2] * m[2] < 0) ruim += ar;
+        }
+        pior = Math.max(pior, ruim / soma);
+      }
+      r[nome] = +(pior * 100).toFixed(2);
+    }
+    return r;
+  });
+  conferir(Object.keys(avesso).length === 10 && Object.values(avesso).every((v) => v < 0.7), 'nenhum dedo furado: as faces continuam para fora em toda a dobra (% da área do avesso)', avesso);
+
   const d = await pg(() => {
     const L = window.__lab, A = L.A, r = {};
     L.zerar('pistola'); r.solto = A.dedos()[0];
@@ -70,14 +93,15 @@ for (const metade of [0, 1]) if (parte(metade ? 4 : 2)) {
       L.passo(0.1); const o = r[id] = { usou: L.usar(id), item: 0, caras: {}, naTela: 0, chamadas: 0, dir: 0 };
       for (let i = 0; i < 130; i++) {
         L.t.avancar(1 / 30); const M = L.A.malhas(); o.chamadas = Math.max(o.chamadas, M.length); const it = M.filter((q) => q.forma.startsWith(id + '|'));
-        if (it.length) { o.item++; it.forEach((q) => { o.caras[q.forma.split('|').slice(1).join('')] = 1; if (Math.abs(q.tela[0]) < 1 && Math.abs(q.tela[1]) < 1) o.naTela++; }); }
+        if (it.length) { o.item++; if (o.item === 12) o.barra = document.body.classList.contains('com-item'); it.forEach((q) => { o.caras[q.forma.split('|').slice(1).join('')] = 1; if (Math.abs(q.tela[0]) < 1 && Math.abs(q.tela[1]) < 1) o.naTela++; }); }
         if (o.item && !it.length && M.some((q) => q.forma === 'arma')) { o.volta = i; break; }
       }
-      o.caras = Object.keys(o.caras).length; L.passo(0.5); o.arma = L.A.malhas().some((q) => q.forma === 'arma');
+      o.caras = Object.keys(o.caras).length; L.passo(0.5); o.barraVolta = !document.body.classList.contains('com-item'); o.arma = L.A.malhas().some((q) => q.forma === 'arma');
     }
     return r;
   }, metade);
   const ids = Object.keys(g);
+  conferir(ids.every((n) => g[n].barra && g[n].barraVolta), 'a barra de atalhos sai da frente do item e volta depois', ids.filter((n) => !g[n].barra || !g[n].barraVolta));
   conferir(ids.length === (metade ? 11 : 12) && ids.every((k) => g[k].item >= 20 && g[k].naTela >= 12), ids.length + ' itens de comer, beber e curar aparecem na mão, dentro da tela', g);
   conferir(ids.filter((k) => !/adrenalina/.test(k)).every((k) => g[k].caras >= 2), 'o que se come ou bebe diminui; a faixa e a colher entram em cena', ids.filter((k) => g[k].caras < 2));
   conferir(ids.every((k) => g[k].chamadas <= 4 && g[k].arma && g[k].volta > 0), 'nunca mais de quatro malhas, e a arma volta sozinha', g);

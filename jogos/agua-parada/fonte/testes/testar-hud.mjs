@@ -187,6 +187,14 @@ console.log('\n[Opções]');
   await jogo.pagina.click(`#tela li[data-i="${await li('Medidor')}"]`);
   p = await T('prefs');
   conferir(p.qualidade === 'baixa' && p.vol >= 1 && p.vol <= 5 && p.medidor === true, 'pelo toque: qualidade, volume na escala e medidor', p);
+  // pelo toque a escala chega a 0 e a 10, e tocar no nome diminui (na 0.17.0 parava em 1 e o nome aumentava)
+  {
+    const r = [], onde = async (nome, alvo) => { const l = jogo.pagina.locator(`#tela li[data-i="${await li(nome)}"]`), b = await l.boundingBox(), n = await l.locator('.nivel').boundingBox(); return alvo === 'nome' ? [b.x + 24, b.y + b.height / 2] : [n.x + n.width * alvo, n.y + n.height / 2]; };
+    for (const nome of ['Som', 'Música']) for (const alvo of [1, 0.02, 0.5, 'nome']) { await jogo.pagina.mouse.click(...await onde(nome, alvo)); const q = await T('prefs'); r.push(nome === 'Som' ? (q.som ? q.vol : 0) : q.musica); }
+    conferir(r.join() === '10,0,5,4,10,0,5,4', 'pelo toque: som e música vão de 0 a 10, e o nome diminui', r);
+    const s = await pg(() => ['.botao.rec .anel', '.t-municao .anel', '.t-municao .anel i', '#barulho', '#anel-carga'].map((q) => getComputedStyle(document.querySelector(q)).willChange));
+    conferir(s.every((v) => /transform/.test(v)), 'anel de recarga, barra da munição, anel de carga e medidor têm camada própria', s);
+  }
   // som e volume numa linha só: 0 desliga, subir de novo religa; e a aba cabe em duas colunas, sem rótulo quebrado
   {
     const linha = await li('Som'), escala = [];

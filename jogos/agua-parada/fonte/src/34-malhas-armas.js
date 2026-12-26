@@ -660,9 +660,8 @@
     // polegar: a base ainda é luva
     galho(o, [[-0.012, -0.004, -0.012, 0.0165], T[0], T[1]], n, LUVA, { suave: 1.2 });
     k = T[1]; galho(o, [[k[0], k[1], k[2], k[3] * 0.92]].concat(T.slice(2)), n, pele, { suave: 1.2, tampas: 2 }); de(4);
-    // costura e tira do punho, do lado de cima
+    // costura, do lado de cima
     folha(o, [-0.024, 0.0192, -0.04, -0.021, 0.0196, -0.04, -0.019, 0.0172, -0.072, -0.022, 0.0168, -0.072], COSTURA, 0, 1, 0); folha(o, [0.021, 0.0196, -0.04, 0.024, 0.0192, -0.04, 0.022, 0.0168, -0.072, 0.019, 0.0172, -0.072], COSTURA, 0, 1, 0);
-    K.torno(o, 'z', 9, [[0.006, 0, 0, 0.0275, 0.0215, COSTURA, 2.7], [-0.006, 0, 0, 0.0295, 0.0215, COSTURA, 2.7]], { tampas: 0, suave: 1 });
     K.semTransformar(o);
   }
   /**
@@ -674,7 +673,7 @@
     var P = [A, null, B], G = [], i, k, q, n, j;
     function meio(a, b) { return a.map(function (v, z) { return typeof v === 'number' ? (v + b[z]) / 2 : meio(v, b[z]); }); }
     P[1] = [meio(A[0], B[0]), meio(A[1], B[1]), ((A[2] || 0) + (B[2] || 0)) / 2];
-    for (i = 0; i < 3; i++) { var o = new Obra(); o.variacao = 0.012; o.h = []; o.d = []; mao(o, M, P[i][0], P[i][1], P[i][2] || 0); G.push(o); }
+    for (i = 0; i < 3; i++) { var o = new Obra(); o.variacao = 0.012; o.h = []; o.d = []; o.v = []; mao(o, M, P[i][0], P[i][1], P[i][2] || 0); G.push(o); }
     o = G[0]; n = o.p.length / 3; if (resto) resto(o); while (o.d.length < o.p.length / 3) o.d.push(-1);
     K.acabar(o, { tom: 0.06, escala: 0.04, oc: 0.03, forca: 0.55 }); marcar(o);
     var g = K.geometria(o), t = o.p.length / 3, m1 = new Float32Array(t * 4), m2 = new Float32Array(t * 3), n2 = new Float32Array(t * 3);
@@ -682,10 +681,7 @@
     if (G[1].p.length === n * 3 && G[2].p.length === n * 3) for (i = 0; i < n; i += 3) {
       if (o.d[i] < 0) continue;
       var V = [0, 1, 2], W = [0, 1, 2], L = [V, W];
-      for (k = 0; k < 2; k++) {                                       // a face pode ter nascido virada: casa os cantos pelo caminho mais curto
-        var H = G[k + 1].p, a = 0, b = 0; for (j = 1; j < 3; j++) for (q = 0; q < 3; q++) { a += Math.abs(H[(i + j) * 3 + q] - o.p[(i + j) * 3 + q]); b += Math.abs(H[(i + 3 - j) * 3 + q] - o.p[(i + j) * 3 + q]); }
-        if (b < a) { L[k][1] = 2; L[k][2] = 1; }
-      }
+      for (k = 0; k < 2; k++) if (G[k + 1].v[i / 3] !== o.v[i / 3]) { L[k][1] = 2; L[k][2] = 1; }   // a face nasceu virada nesta posição: os cantos trocam
       for (j = 0; j < 3; j++) for (q = 0; q < 3; q++) {
         var d1 = G[1].p[(i + V[j]) * 3 + q] - o.p[(i + j) * 3 + q], d2 = G[2].p[(i + W[j]) * 3 + q] - o.p[(i + j) * 3 + q];
         m1[(i + j) * 4 + q] = 4 * d1 - d2; m2[(i + j) * 3 + q] = 2 * d2 - 4 * d1; n2[(i + j) * 3 + q] = G[2].n[(i + W[j]) * 3 + q];

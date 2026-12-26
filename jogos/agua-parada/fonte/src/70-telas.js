@@ -104,10 +104,14 @@ var Telas = (function () {
     for (i = 0; i < lis.length; i++) lis[i].addEventListener('pointerup', protegido(function (ev) {
       var idx = Number(ev.currentTarget.getAttribute('data-i'));
       if (!Number.isInteger(idx) || travada()) return;
-      // na metade esquerda de um valor deslizante o toque diminui
+      // valor deslizante: tocar na escala põe naquele ponto (o começo dela é 0); no nome, diminui um; no número, vai ao máximo
       var caixa = ev.currentTarget.getBoundingClientRect(), it = d.itens[idx];
       T.foco = idx;
-      if (it.nivel && ev.clientX > caixa.left + caixa.width * 0.5) { it.porNivel((ev.clientX - caixa.left - caixa.width * 0.5) / (caixa.width * 0.42)); Som.menu(); desenhar(); return; }
+      if (it.nivel) {
+        var regua = ev.currentTarget.querySelector('.nivel').getBoundingClientRect();
+        if (ev.clientX > Math.min(regua.left - 4, caixa.left + caixa.width * 0.5)) it.porNivel(limitar((ev.clientX - regua.left) / regua.width, 0, 1)); else it.mudar(-1);
+        Som.menu(); desenhar(); return;
+      }
       escolher();
     }, 'tela'));
     var v = el.querySelector('[data-voltar]');

@@ -403,7 +403,7 @@ var Jogo = (function () {
   function linhaNivel(rotulo, campo, min, aplicar) {
     function por(v) { prefs[campo] = limitar(v, min, 10); aplicar(); Saves.gravarPrefs(prefs); }
     return { rotulo: t(rotulo), nivel: function () { return prefs[campo] / 10; }, valor: function () { return String(prefs[campo]); },
-      mudar: function (p) { por(prefs[campo] + p); }, porNivel: function (k) { por(Math.ceil(k * 10)); } };
+      mudar: function (p) { por(prefs[campo] + p); }, porNivel: function (k) { por(Math.round(k * 10)); } };
   }
   function linhaLista(rotulo, campo, aplicar) {
     return { rotulo: t(rotulo), valor: function () { return campo === 'ima' && prefs.ima === 'auto' ? t('imaAuto') : t(prefs[campo]); },
@@ -428,7 +428,7 @@ var Jogo = (function () {
       // Som ligado e volume na mesma linha: 0 é desligado; subir de um som desligado no − religa no volume de antes.
       var porVol = function (v) { v = limitar(v, 0, 10); if (v > 0) prefs.vol = v; Som.volume(prefs.vol); if (Som.ligado() !== v > 0) alternarSom(); else Saves.gravarPrefs(prefs); };
       itens.push({ rotulo: t('som'), nivel: function () { return Som.ligado() ? prefs.vol / 10 : 0; }, valor: function () { return Som.ligado() ? String(prefs.vol) : '0'; },
-        mudar: function (p) { porVol(Som.ligado() ? prefs.vol + p : p > 0 ? prefs.vol || 1 : 0); }, porNivel: function (k) { porVol(Math.ceil(k * 10)); } });
+        mudar: function (p) { porVol(Som.ligado() ? prefs.vol + p : p > 0 ? prefs.vol || 1 : 0); }, porNivel: function (k) { porVol(Math.round(k * 10)); } });
       itens.push(linhaNivel('musica', 'musica', 0, function () { Som.musica(prefs.musica); }));
       // Dificuldade: livre fora da partida (vale para a próxima); durante, só desce, e pede confirmação.
       if (naPartida) {

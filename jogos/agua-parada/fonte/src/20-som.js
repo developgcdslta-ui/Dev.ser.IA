@@ -50,7 +50,8 @@ var Som = (function () {
     if (ctx) return ctx;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    try { ctx = new AC(); mesa = montar(ctx); mesa.mestre.gain.value = volume; mesa.volMusica.gain.value = volMusica; mesa.mundo.gain.value = nivelMundo; } catch (e) { ctx = null; mesa = null; }
+    // 'balanced': com a menor folga possível (o padrão, 4 ms no S10+) o som perdia até 0,9 s em 10 s andando e atirando no túnel
+    try { ctx = new AC({ latencyHint: 'balanced' }); mesa = montar(ctx); mesa.mestre.gain.value = volume; mesa.volMusica.gain.value = volMusica; mesa.mundo.gain.value = nivelMundo; } catch (e) { ctx = null; mesa = null; }
     return ctx;
   }
   function podeTocar() { return ligado && !pausado && !!garantir() && ctx.state !== 'closed'; }

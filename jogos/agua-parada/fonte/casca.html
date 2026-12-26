@@ -116,6 +116,7 @@ font-size:calc(14px*var(--k));line-height:1.2;text-align:center;opacity:0;transi
 #anel-carga{position:absolute;left:-20px;top:-20px;width:40px;height:40px;transform:rotate(-90deg);fill:none;stroke:var(--placa);stroke-width:3}
 #carga{stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
 #barulho{position:absolute;left:50%;top:calc(50% + 44px*var(--k));margin-left:calc(-30px*var(--k));width:calc(60px*var(--k));height:calc(12px*var(--k));display:flex;align-items:flex-end;gap:3px;opacity:0;transition:opacity .25s}
+#anel-carga,#barulho,#barulho i{will-change:transform,opacity} /* camadas próprias: mudar um traço não repinta o painel todo */
 #barulho i{flex:1;height:30%;background:rgba(240,233,212,.35);box-shadow:0 0 0 1px rgba(0,0,0,.3)}
 #barulho i:nth-child(2){height:45%}#barulho i:nth-child(3){height:62%}#barulho i:nth-child(4){height:80%}#barulho i:nth-child(5){height:100%}
 #barulho i.on{background:var(--creme)}#barulho i.on:nth-child(4){background:var(--placa)}#barulho i.on:nth-child(5){background:var(--perigo)}

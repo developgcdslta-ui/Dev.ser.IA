@@ -249,6 +249,7 @@ var Hud = (function () {
 
     for (i = 0; i < 4; i++) if (pegos[i].ate && tempo > pegos[i].ate) { pegos[i].ate = 0; if (!filaPegos.length) arrumarPegos(); }
     if (filaPegos.length && (pegoEm = !pegoEm)) for (i = 0; i < 4; i++) if (pegos[i].ate <= tempo) { var f = filaPegos.shift(); mostrarPego(pegos[i], f[0], f[1]); break; }
+    if (typeof Jogador !== 'undefined') { var g = Jogador.gesto; classe('comItem', document.body, 'com-item', !!g && !!g.item && g.k > 0.05 && Jogador.cam === 1); }
     if (barulho > 0) barulho = Math.max(0, barulho - dt * 2.2);
     var nivel = Math.ceil(barulho - 0.05);
     if (visto.barulho !== nivel) {

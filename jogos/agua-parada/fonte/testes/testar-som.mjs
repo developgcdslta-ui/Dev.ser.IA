@@ -227,6 +227,8 @@ await fecharSemErro();
 if (parte(3)) {
 // ── sem áudio e sem forno ───────────────────────────────────────────────────────────────────
 console.log('\n[Sem áudio]');
+jogo = await abrir({ escala: 1, ponte: 'window.__folga = []; const AC0 = window.AudioContext; window.AudioContext = class extends AC0 { constructor(o) { super(o); window.__folga.push(o && o.latencyHint); } };' });
+await jogo.comecar(); { const f = await jogo.pg(() => window.__folga); conferir(f.length === 1 && f[0] === 'balanced', 'o áudio pede folga ao aparelho (com a menor possível ele falhava andando no túnel)', f); } await jogo.fechar();
 jogo = await abrir({ escala: 1, ponte: 'delete window.AudioContext; delete window.webkitAudioContext; delete window.OfflineAudioContext; delete window.webkitOfflineAudioContext;' });
 conferir(await jogo.comecar(), 'sem WebAudio o jogo começa');
 const nada = await jogo.pg(() => { const s = window.__PULSY_TEST__.som, r = s.tocar('tiro-pistola', 1); s.api.menu(); s.api.passo('terra', 1); s.api.mundo(0); s.api.mundo(1); s.api.pausar(true); s.api.pausar(false); s.api.volume(5); s.api.submergir(true); s.api.submergir(false); window.__aguaParada.teste.avancar(1); return [r, window.__aguaParada.estado()]; });

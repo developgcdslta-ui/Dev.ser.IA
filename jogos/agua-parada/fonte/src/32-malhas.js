@@ -186,6 +186,7 @@ var Malhas = (function () {
       o.p.push(pts[0], pts[1], pts[2], pts[j * 3], pts[j * 3 + 1], pts[j * 3 + 2], pts[m * 3], pts[m * 3 + 1], pts[m * 3 + 2]);
       o.n.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
       o.c.push(r, g, b, r, g, b, r, g, b);
+      if (o.v) o.v.push(virar ? 1 : 0);      // quem casa duas posições da mesma malha precisa saber a ordem dos cantos (34: viva)
       if (o.h) o.h.push(cor, cor, cor);                       // quem quer saber de que é feita cada face (armas)
     }
   }

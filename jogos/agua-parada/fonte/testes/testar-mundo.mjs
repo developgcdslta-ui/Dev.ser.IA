@@ -291,6 +291,9 @@ await pg(() => window.ir(-700, 540));
 {
   const f = await jogo.pg(() => { const t = window.__aguaParada.teste, E = window.__PULSY_TEST__.estradas; t.teleportar(-700, 560); t.avancar(1); E.furava(); t.teleportar(285, 150); t.avancar(2); return E.furava(); });
   conferir(f > 0.05 && f <= 0.6, `na praça da matriz a terra que furava o piso baixou (até ${f.toFixed(2)} m)`, f);
+  // na 0.17.0, 15 cm de terra lisa por 32 m ao longo da guia sul: a célula era dada por coberta e o piso acabava antes da beira
+  const tira = await jogo.pg(() => { const E = window.__PULSY_TEST__.estradas; return [[4, 2], [3, 2], [5, 2], [4, 1], [6, 2]].map((q) => E.tiraLisa(q[0], q[1])); });
+  conferir(tira[0] && tira[0][1] > 200 && tira.every((q) => !q || q[0] < 0.3), 'e nenhuma tira de terra lisa sobra na beira do piso', tira);
 }
 
 const e = jogo.erros();
