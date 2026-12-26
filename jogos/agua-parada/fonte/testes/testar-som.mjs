@@ -135,7 +135,7 @@ conferir(mesa.com > mesa.so - 1.5 && mesa.com - mesa.sem > 5, 'na luta o tiro n�
 const amb = await pg(async () => {
   const S = window.__PULSY_TEST__.som, M = window.__medir, r = {};
   for (const [n, ap, no, de] of [['dia', 0, 0, false], ['noite', 0, 1, false], ['dentro', 0, 0, true], ['perseguicao', 1, 0, false]]) {
-    const x = await M.cena(14, (c, m) => { const A = S.montarAmbiente(m); for (let t = 0.1; t < 13.8; t += 0.1) c.suspend(t).then(() => { S.andarAmbiente(A, c.currentTime + 0.03, 0.45, ap, no, de); c.resume(); }); });
+    const x = await M.cena(14, (c, m) => { const A = S.montarAmbiente(m); A.proxViola = 99; /* a viola não é o vale: tem medida própria na parte 6 */ for (let t = 0.1; t < 13.8; t += 0.1) c.suspend(t).then(() => { S.andarAmbiente(A, c.currentTime + 0.03, 0.45, ap, no, de); c.resume(); }); });
     r[n] = [M.lufs(x, 10), M.lufs(x.map(M.cel), 10), M.pico(x)];
   }
   // entrar em casa: quanto cai em 0,3 s
