@@ -1097,7 +1097,7 @@ var Estradas = (function () {
     }
   }
   // Debaixo de casa não há estrada, pátio nem mancha de sombra: por serem malhas largas, de cantos longe um do outro, passavam até
-  // 40 cm acima do piso, e um terço das casas tinha uma placa de terra escura no meio da sala. Aqui se tira o que fura o piso.
+  // 40 cm acima do piso, e um terço das casas tinha uma placa de terra escura no meio da sala. Aqui se tira o que fura o piso, e o que está inteiro debaixo dele.
   function vazar(d, casas) {
     var N = [], nv = d.p.length / 3, novo = { p: [], n: [], u: [], c: [], a: [] }, W = { p: 3, n: 4, u: 2, c: 4, a: 4 }, cortes = [0], mexeu = false, q, i, c, k, lado;
     function canto(v) { // um canto do triângulo, ou um dos já criados
@@ -1109,7 +1109,7 @@ var Estradas = (function () {
     }
     function dist(P, h) { var ex = P[0] - h[0], ez = P[1] - h[1], x = ex * h[4] - ez * h[5], z = ex * h[5] + ez * h[4]; return (lado < 2 ? (lado ? -x : x) - h[2] : (lado === 3 ? -z : z) - h[3]); } // > 0: fora por este lado
     function leque(P, saida) { // o filete que sobra debaixo de uma parede não se desenha
-      var ar = 0, j; for (j = 1; j < P.length - 1; j++) ar += Math.abs((P[j][0] - P[0][0]) * (P[j + 1][1] - P[0][1]) - (P[j + 1][0] - P[0][0]) * (P[j][1] - P[0][1])) / 2; if (ar < 0.06) return;
+      var ar = 0, j; for (j = 1; j < P.length - 1; j++) ar += Math.abs((P[j][0] - P[0][0]) * (P[j + 1][1] - P[0][1]) - (P[j + 1][0] - P[0][0]) * (P[j][1] - P[0][1])) / 2; var lg = 0; for (j = 0; j < P.length; j++) lg = Math.max(lg, Math.abs(P[j][0] - P[(j + 1) % P.length][0]) + Math.abs(P[j][1] - P[(j + 1) % P.length][1])); if (ar < 0.06 || ar < lg * 0.14) return;
       for (j = 1; j < P.length - 1; j++) saida.push([P[0], P[j], P[j + 1]]); }
     for (q = 0; q < 3; q++) {
       for (i = d.cortes[q]; i < d.cortes[q + 1]; i += 3) {
@@ -1118,7 +1118,9 @@ var Estradas = (function () {
           var h = casas[c], r = h[2] + h[3]; if (x1 < h[0] - r || x0 > h[0] + r || z1 < h[1] - r || z0 > h[1] + r) continue;
           var S = [];
           for (k = 0; k < T.length; k++) {
-            var P = T[k], longe = false;
+            var P = T[k], longe = false, debaixo = true;
+            for (lado = 0; lado < 4 && debaixo; lado++) debaixo = dist(P[0], h) < 1e-3 && dist(P[1], h) < 1e-3 && dist(P[2], h) < 1e-3;
+            if (debaixo) { mexeu = true; continue; } // inteiro debaixo de um piso: ninguém vê
             for (lado = 0; lado < 4 && !longe; lado++) longe = dist(P[0], h) > -1e-3 && dist(P[1], h) > -1e-3 && dist(P[2], h) > -1e-3;
             if (longe) { S.push(P); continue; }
             var guarda = novo.p.length, S0 = S.length;

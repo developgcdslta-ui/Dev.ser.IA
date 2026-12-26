@@ -373,7 +373,7 @@ var Construcoes = (function () {
       var l = B.porPedaco.get(chave(cx + i, cz + j)); if (!l) continue;
       for (k = 0; k < l.length; k++) {
         var p = l[k], A = p.A, w = A.nx * CEL / 2, h = A.nz * CEL / 2, lx = (A.ox || 0) + w - p.hx, lz = (A.oz || 0) + h - p.hz;
-        r.push([p.x + lx * p.c + lz * p.s, p.z - lx * p.s + lz * p.c, w + 0.07, h + 0.07, p.c, p.s, piso(p) - 0.012]); // até o meio da parede: entre casas coladas não sobra filete
+        r.push([p.x + lx * p.c + lz * p.s, p.z - lx * p.s + lz * p.c, w + 0.07, h + 0.07, p.c, p.s, piso(p) - 0.002]); // até o meio da parede: entre casas coladas não sobra filete
       }
     }
     return r;
