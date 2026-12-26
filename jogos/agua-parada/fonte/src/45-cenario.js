@@ -738,7 +738,7 @@ var Cenario = (function () {
     function sao(g) { for (var n in g.attributes) { var a = g.attributes[n].array; for (var i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false; } return true; }
     function tirar() { if (prova) { prova.ids.forEach(function (i) { Colisao.remover(i); }); tirarRecipientes(prova); } prova = null; }
     return {
-      formas: function () { var r = []; Malhas.urbanas.forEach(function (d) { for (var v = 0; v < d[1]; v++) { var g = Malhas.objeto(d[0], v), l = leveDe(d[0], v); r.push({ id: d[0], v: v, tris: Malhas.triangulos(g), leve: Malhas.triangulos(l), cx: caixa(g), lx: caixa(l), ok: sao(g) && sao(l) }); } }); return r; },
+      formas: function () { var r = []; Malhas.urbanas.forEach(function (d) { for (var v = 0; v < d[1]; v++) { var P = Malhas.partesDoCarro(d[0], v), g = P ? P.tudo : Malhas.objeto(d[0], v), l = leveDe(d[0], v); r.push({ id: d[0], v: v, tris: Malhas.triangulos(g), leve: Malhas.triangulos(l), cx: caixa(g), lx: caixa(l), ok: sao(g) && sao(l) }); } }); return r; },
       por: function (id, v, x, z, rumo) { tirar(); prova = novaObra(0, 0, null); porObjeto(prova, { id: id, v: v, x: x, z: z, rumo: rumo || 0, escala: 1 }); }, tirar: tirar,
       chao: function (x, z) { return Mundo.altura(x, z); },
       usos: function () { var r = {}; Construcoes.predios().forEach(function (p) { if (p.urbano && (p.A.letreiro || p.A.letreiroEm)) r[(p.F && p.F.nome) || p.uso || ''] = 1; }); return Object.keys(r); },
