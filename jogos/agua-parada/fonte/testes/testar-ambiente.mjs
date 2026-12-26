@@ -38,7 +38,7 @@ for (const q of ['alta', 'media', 'baixa']) {
   let d = 0, t = 0, n = 0;
   await T('qualidade', q);
   for (const [x, z] of LUGARES) {
-    await T('teleportar', x, z);
+    await T('teleportar', x, z); await T('avancar', 1);      // assentado: logo após o teleporte há um pico que some em meio segundo
     const r = await jogo.pg(() => window.__PULSY_TEST__.ambienteGiro());
     d = Math.max(d, r.desenhos); t = Math.max(t, r.triangulos); n = Math.max(n, r.tufos);
   }

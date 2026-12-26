@@ -1091,11 +1091,11 @@ var Estradas = (function () {
     furava: function () { var r = furava; furava = 0; return r; },
     /** Metros quadrados de terra marcada como tapada sem piso nenhum por cima, no pedaço (cx, cz): conta de 10 em 10 cm. */
     tiraLisa: function (cx, cz) {
-      var d = null, L = Pedacos.TAM, n = 0, q = L * 10, m = new Uint8Array(q * q), marcadas = 0, i; E.ativas.forEach(function (a) { if (a.cx === cx && a.cz === cz) d = a.dados; }); if (!d) return null;
+      var D0 = [], L = Pedacos.TAM, n = 0, q = L * 10, m = new Uint8Array(q * q), marcadas = 0, i; E.ativas.forEach(function (a) { if (Math.abs(a.cx - cx) < 2 && Math.abs(a.cz - cz) < 2) D0.push(a.dados); }); if (!D0.length) return null;   // o piso do vizinho passa um pouco da divisa
       function pinta(x, z, v) { var D = (x[1] - x[0]) * (z[2] - z[0]) - (z[1] - z[0]) * (x[2] - x[0]), j, k; if (Math.abs(D) < 1e-6) return;
         for (j = Math.max(0, Math.ceil(Math.min.apply(null, z) * 10 - 0.5)); j < q && (j + 0.5) / 10 <= Math.max.apply(null, z); j++) for (k = Math.max(0, Math.ceil(Math.min.apply(null, x) * 10 - 0.5)); k < q && (k + 0.5) / 10 <= Math.max.apply(null, x); k++) {
           var px = (k + 0.5) / 10 - x[0], pz = (j + 0.5) / 10 - z[0], u = (px * (z[2] - z[0]) - pz * (x[2] - x[0])) / D, w = ((x[1] - x[0]) * pz - (z[1] - z[0]) * px) / D; if (u >= -1e-3 && w >= -1e-3 && u + w <= 1.001) m[j * q + k] |= v; } }
-      for (i = 0; i < d.cortes[2]; i += 3) { var t = [d.i[i], d.i[i + 1], d.i[i + 2]]; pinta(t.map(function (v) { return d.p[v * 3] - cx * L; }), t.map(function (v) { return d.p[v * 3 + 2] - cz * L; }), 1); }
+      D0.forEach(function (d) { for (i = 0; i < d.cortes[2]; i += 3) { var t = [d.i[i], d.i[i + 1], d.i[i + 2]]; pinta(t.map(function (v) { return d.p[v * 3] - cx * L; }), t.map(function (v) { return d.p[v * 3 + 2] - cz * L; }), 1); } });
       lisas.forEach(function (l) { if (l[0] !== cx || l[1] !== cz) return; marcadas++; pinta([l[2] - cx * L, l[4] - cx * L, l[6] - cx * L], [l[3] - cz * L, l[5] - cz * L, l[7] - cz * L], 2); });
       for (i = 0; i < m.length; i++) if (m[i] === 2) n++;
       return [n / 100, marcadas];
