@@ -1304,5 +1304,7 @@ var Construcoes = (function () {
     aquecer: aquecer, vultos: vultos, patamares: patamares, sombras: sombras, ocupa: ocupa, dentro: dentro, portaPerto: portaPerto, usarPorta: usarPorta, ferirPorta: ferirPorta, portaCaida: portaCaida, caminhoAte: caminhoAte, trancar: trancar, diagnostico: diagnostico,
     get portas() { return B.portas.length; },
     todos: function () { listar(Estradas.mapa()); return B.lista; },
+    /** O arquétipo do prédio em volta de (x, y, z), ou null fora dele e debaixo de marquise: tamanho e piso, para o som. */
+    casaEm: function (x, y, z) { var a = predioEm(x, y, z); return a && !a.debaixo ? a.p.A : null; },
   };
 })();

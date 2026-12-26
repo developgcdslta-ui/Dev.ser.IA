@@ -11,7 +11,7 @@ var Inventario = (function () {
   var MUNICOES = ['municao-9mm', 'municao-38', 'cartucho-12', 'municao-556', 'municao-762', 'virote', 'combustivel-de-lanca', 'granada-40'];
   var ORDEM = ['arma', 'municao', 'comida', 'agua', 'remedio', 'roupa', 'ferramenta', 'chave', 'peca', 'material'];
   var DURA = { leve: 0, normal: 3, dura: 1 };              // dias que a mochila caída espera (30 §12.2); 0 = não cai
-  var SOM_DO_USO = { comer: 'comer', beber: 'beber', curar: 'curativo', juntar: 'beber' };
+  var SOA = { comer: 1, beber: 1, curar: 1, juntar: 1 };
 
   var I = { n: Object.create(null), ordem: [], vestido: {}, caida: null, peso: 0, limite: LIMITE, dano: 1, relogio: 0, motivo: '', pesado: false, conferir: false };
   var U = { id: '', t: 0, dura: 0 };                       // item sendo usado com o mundo andando (Afogado por perto)
@@ -157,13 +157,13 @@ var Inventario = (function () {
   }
   /** Segundos que o uso toma do jogador agora: 0 em calma (a mochila para o mundo), o tempo da tabela com Afogado por perto. */
   function demora(id) { var u = (item(id) || {}).uso; return u && u.tipo === 'curar' && u.tempo > 0 && emPerigo() ? u.tempo : 0; }
-  function aplicar(id) {
+  function aplicar(id, jaSoou) {
     var u = item(id).uso;
     if (u.tipo === 'juntar') { tirar(u.com, 1); por(u.vira, 1); } else Sobrevivencia.consumir(u);
     tirar(id, 1);
     if (u.devolve) por(u.devolve, 1);
     pesar();
-    som(SOM_DO_USO[u.tipo] || 'pegar');
+    if (!SOA[u.tipo]) som('pegar'); else if (u.tipo === 'juntar') som('despejar'); else if (!jaSoou && !Jogador.vaiMostrar()) som(SonsDeUso.curto(id, u.tipo));   // quem mostra o gesto soa com ele
     Eventos.emitir('item-usado', id, 1, 0, u.tipo);
   }
   /** Usa 1. Devolve 'feito', 'andamento' (vai levar tempo, com o mundo andando) ou o impedimento. */
@@ -172,7 +172,7 @@ var Inventario = (function () {
     if (m) return m;
     if (item(id).uso.tipo === 'vestir') return vestir(id) ? 'feito' : 'nao-tem';
     d = demora(id);
-    if (d > 0) { U.id = id; U.t = 0; U.dura = d; som('curativo', 0.8); return 'andamento'; }
+    if (d > 0) { U.id = id; U.t = 0; U.dura = d; if (!Jogador.vaiMostrar()) som('curativo', 0.8); return 'andamento'; }
     aplicar(id);
     return 'feito';
   }
@@ -290,7 +290,7 @@ var Inventario = (function () {
       if (U.id) {
         U.t += dt;
         Hud.progresso(Math.min(1, U.t / U.dura), t('usandoItem'), U.id);
-        if (U.t >= U.dura) { var id = U.id; U.id = ''; Hud.progresso(-1); if (!impedimento(id)) aplicar(id); }
+        if (U.t >= U.dura) { var id = U.id; U.id = ''; Hud.progresso(-1); if (!impedimento(id)) aplicar(id, true); }
       }
       I.relogio -= dt;
       if (I.relogio > 0) return;

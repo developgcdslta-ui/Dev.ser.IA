@@ -26,7 +26,7 @@ Feita em 24 e 25/12/2026. A nota de **antes** é de cinco revisões independente
 - ~~Rosto do personagem e detalhe das armas vistos de perto.~~ Feito na 0.13.0 (abaixo).
 - ~~Carros parados lisos.~~ Feito na 0.14.0 (abaixo). O paiol da mina.
 - Dirigir ainda é só transporte: não há mangueira nem porta-malas.
-- Nenhuma pessoa ouviu os sons com atenção.
+- Nenhuma pessoa ouviu os sons com atenção. (A 0.17.0 refez boa parte deles, medindo; ouvir continua faltando.)
 - Nada desde a 0.6.0 foi medido no aparelho. O pátio da fazenda na qualidade baixa passa em 2 do teto de 36 chamadas.
 - A abertura não mudou: com o processador 2 vezes mais lento e lado a lado, a 0.11.0 levou 22,1 e 19,1 s, e a 0.12.0, 19,6 e 20,6 s.
 
@@ -66,3 +66,14 @@ As notas são de quem fez. Falta: dedos que se mexem (a mão continua fechada), 
 | Comer, beber e se curar | 3 | 8 | Os 23 itens têm forma própria e aparecem na mão nas duas câmeras; diminuem a cada mordida, colherada ou gole; a faixa enrola no braço |
 
 As notas são de quem fez. Falta: medir no aparelho. Em 3ª pessoa os dedos abrem e fecham juntos, não um a um.
+
+## Depois das mãos: sons (0.17.0)
+
+| Área | Na 0.16.0 | Na 0.17.0 | O que mudou |
+|---|---|---|---|
+| Armas | 6 | 8 | Uma voz por arma (eram três para dez), silenciador de verdade, lança-chamas que deixou de ser mudo, bomba, ferrolho, tambor, cápsula que cai, lâmina diferente de bastão |
+| Comer, beber e se curar | 3 | 8 | Cada item soa como o que é, no instante em que a mão faz: tampa, gole, colher na lata, biscoito, cartela, faixa |
+| Lugar | 4 | 8 | Eco de sala, galpão, rua e túnel; rio que cresce de perto; bem-te-vi, sabiá, bacurau e outros na hora de cada um |
+| Música | 3 | 7 | Viola caipira: moda do título, pedaços soltos no vale, a do pouso na base, e a corda abafada na perseguição |
+
+As notas são de quem fez, e **ninguém ouviu**: foi tudo medido (volume, espectro, afinação, tempo do eco). O ouvido do dono é que decide.

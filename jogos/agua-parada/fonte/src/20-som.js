@@ -4,13 +4,16 @@
 //   tiros ───────────────────────────────┐            ┌─ ui (menu, mochila: não param na pausa do jogador)
 //   fx ─────────────┐                    ▼            ▼
 //   ambiente+música ┴ cama ┴ limitador ─ soma ─ abafador ─ mundo ─ mestre ─ saturação suave ─ saída
+//   quem tem lugar no mundo ── eco do lugar (18-lugares-do-som.js) ─┘
+//
+// Arma (16), item (17), lugar (18) e viola (19) têm arquivo próprio; quem os registra é o fim do 21.
 //
 // O tiro passa por fora do limitador e a cama cede a ele: é sempre o som mais forte. Cada receita é "assada" uma
 // vez num AudioBuffer mono de 24 kHz (3 variantes), aos poucos, a partir do carregamento: tocar custa de 2 a 4 nós
 // em vez de 20 a 40. O que ainda não assou toca pelos nós. `montar` serve a qualquer contexto: é como o teste mede.
 var Som = (function () {
   var ctx = null, mesa = null;
-  var ligado = true, pausado = false, volume = 0.8, nivelMundo = 1;
+  var ligado = true, pausado = false, volume = 0.8, volMusica = 1, nivelMundo = 1;
   var relogio = null;              // setInterval do ambiente e da música (só com o mundo tocando)
   var TAXA = 24000, VARIANTES = 3, MAX_VOZES = 20, MAX_IGUAIS = 4;
   var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -28,6 +31,7 @@ var Som = (function () {
     'acerto': [PERTO, 1.8, 2, 0.3], 'acerto-cabeca': [PERTO, 2.6, 2, 0.4],
     'passo-asfalto': [5, 3.0, 0, 0.3], 'passo-terra': [4, 1.8, 0, 0.3], 'passo-capim': [4, 1.5, 0, 0.3], 'passo-madeira': [5, 2.1, 0, 0.4], 'passo-agua': [6, 1.6, 0, 0.5], 'pulo': [4, 1.1, 0, 0.3], 'pouso': [5, 0.8, 1, 0.4],
     'afogado-gemido': [9, 1.5, 1, 2.8, undefined, 14000], 'afogado-alerta': [15, 1.4, 2, 1.6], 'afogado-ataque': [10, 1.55, 3, 1.1], 'afogado-ferido': [9, 1.5, 2, 0.9], 'afogado-passo': [6, 1.7, 0, 0.5], 'afogado-queda': [11, 0.62, 2, 1.1], 'sirene-grito': [32, 0.98, 3, 3, undefined, 18000],
+    'inchado-gemido': [11, 1.05, 1, 3, undefined, 12000], 'corredor-arfa': [9, 1.4, 1, 1.5, undefined, 16000], 'sirene-canta': [12, 1.0, 1, 3, undefined, 12000],
     'porta-abre': [9, 2.3, 1, 0.8], 'porta-fecha': [11, 1.2, 1, 0.6], 'ranger': [12, 0.72, 0, 1.2, 'ambiente'], 'chapa': [20, 0.43, 0, 1.8, 'ambiente'],
     'dano': [PERTO, 1.0, 3, 0.7], 'morte': [PERTO, 0.72, 3, 3], 'coracao': [PERTO, 0.52, 1, 0.5], 'respiracao': [PERTO, 0.86, 1, 1.3],
     'mochila-abre': [PERTO, 2.6, 2, 0.5, 'ui'], 'mochila-fecha': [PERTO, 2.7, 2, 0.5, 'ui'], 'mochila-cheia': [PERTO, 1.3, 2, 0.4, 'ui'], 'pegar': [PERTO, 2.3, 2, 0.3, 'ui'], 'largar': [PERTO, 1.2, 2, 0.4, 'ui'],
@@ -36,24 +40,23 @@ var Som = (function () {
     'passaro': [PERTO, 0.33, 0, 1.8, 'ambiente'], 'cigarra': [PERTO, 0.22, 0, 2.9, 'ambiente'], 'coruja': [PERTO, 0.3, 0, 1.6, 'ambiente'],
     'batida': [PERTO, 0.32, 0, 0.4, 'musica'], 'tique': [PERTO, 1.0, 0, 0.1, 'musica'], 'nota': [PERTO, 0.21, 0, 3.6, 'musica'],
   };
-  var UMA_SO = { explosao: 2, morte: 1, nota: 1, batida: 1, tique: 1, recarregar: 1, curativo: 1, cigarra: 1, coruja: 1, chapa: 2, ranger: 2, comer: 2, beber: 2, explosao: 2, 'tiro-escopeta-casa': 2, 'sirene-grito': 2 };   // longo ou raro: menos variantes
+  var UMA_SO = { explosao: 2, morte: 1, nota: 1, batida: 1, tique: 1, recarregar: 1, curativo: 1, cigarra: 1, coruja: 1, chapa: 2, ranger: 2, comer: 2, beber: 2, explosao: 2, 'tiro-escopeta-casa': 2, 'sirene-grito': 2, 'inchado-gemido': 2, 'sirene-canta': 2 };   // longo ou raro: menos variantes
   // nomes antigos: continuam valendo
   var APELIDOS = { 'passo': 'passo-terra', 'passo-duro': 'passo-asfalto', 'porta': 'porta-abre', 'coletar': 'pegar' };
-  var CASA = { 'tiro-pistola': 'tiro-pistola-casa', 'tiro-escopeta': 'tiro-escopeta-casa', 'tiro-fuzil': 'tiro-fuzil-casa' };
   // laços: nome → [segundos, taxa]. Durações que não casam entre si: o vale não se repete a cada volta.
-  var LACOS = { 'ar-curto': [7.3, 24000], 'ar-longo': [11.9, 16000], 'laco-bordao': [13.1, 12000], 'laco-tenso': [8.7, 12000], 'laco-grilos': [9.1, 24000] };
+  var LACOS = { 'ar-curto': [7.3, 24000], 'ar-longo': [11.9, 16000], 'laco-bordao': [13.1, 12000], 'laco-tenso': [8.7, 12000], 'laco-grilos': [9.1, 24000], 'laco-rio': [6.7, 12000] };
 
   function garantir() {
     if (ctx) return ctx;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    try { ctx = new AC(); mesa = montar(ctx); mesa.mestre.gain.value = volume; mesa.mundo.gain.value = nivelMundo; } catch (e) { ctx = null; mesa = null; }
+    try { ctx = new AC(); mesa = montar(ctx); mesa.mestre.gain.value = volume; mesa.volMusica.gain.value = volMusica; mesa.mundo.gain.value = nivelMundo; } catch (e) { ctx = null; mesa = null; }
     return ctx;
   }
   function podeTocar() { return ligado && !pausado && !!garantir() && ctx.state !== 'closed'; }
 
   // ── a mesa ──────────────────────────────────────────────────────────────────────────────────
-  function ganho(c, v, destino) { var g = c.createGain(); g.gain.value = v; g.connect(destino); return g; }
+  function ganho(c, v, destino) { var g = c.createGain(); g.gain.value = v; if (destino) g.connect(destino); return g; }
   function montar(c) {
     var m = { c: c, branco: ruidoBranco(c) }, i, n = 4097, curva = new Float32Array(n);
     // saturação de saída: reta até 0,72 e daí encosta em 0,97. Nada passa de 1, some o que somar.
@@ -71,8 +74,25 @@ var Som = (function () {
     m.cama = ganho(c, 1, m.limitador);
     var corta = c.createBiquadFilter(); corta.type = 'highpass'; corta.frequency.value = 85; corta.Q.value = 0.7; corta.connect(m.cama);   // abaixo disso só gasta folga
     m.ambiente = ganho(c, 1, corta);
-    m.musica = ganho(c, 1, corta);
+    m.volMusica = ganho(c, 1, corta);
+    m.musica = ganho(c, 1, m.volMusica);
+    m.envio = ganho(c, 1, null); m.eco = null; m.volta = null;   // o eco só nasce quando se entra num lugar que responde
     return m;
+  }
+  // Um convolver só, trocado de lugar em lugar: some em 60 ms, muda de sala calado e volta. No campo fica desligado da mesa.
+  var salas = Object.create(null);
+  function respostaDe(c, lugar) { var k = lugar + c.sampleRate; if (salas[k] === undefined) salas[k] = typeof c.createConvolver === 'function' ? Lugares.eco(c, lugar) : null; return salas[k]; }
+  /** Põe a mesa no lugar. `ja`: sem esperar (o teste, e o primeiro). */
+  function mudarEco(m, lugar, ja) {
+    var c = m.c, b = respostaDe(c, lugar), t = c.currentTime;
+    if (m.volta) m.volta.gain.setTargetAtTime(0, t, 0.02);
+    function trocar() {
+      if (m.eco) { m.envio.disconnect(); m.eco.disconnect(); m.eco = null; m.volta = null; }
+      if (!b) return;
+      m.volta = ganho(c, 0, m.abafador); m.eco = c.createConvolver(); m.eco.channelCount = 1; m.eco.channelCountMode = 'explicit';
+      m.eco.buffer = b; m.eco.connect(m.volta); m.envio.connect(m.eco); m.volta.gain.setTargetAtTime(Lugares.volta(lugar), c.currentTime, ja ? 0.001 : 0.08);
+    }
+    if (ja || !m.eco) trocar(); else setTimeout(protegido(trocar, 'eco'), 110);
   }
   var brancoComum = null;
   function ruidoBranco(c) {
@@ -88,7 +108,7 @@ var Som = (function () {
   }
 
   // ── assar: receita → AudioBuffer, um por vez, com folga entre um e outro ────────────────────
-  var assados = Object.create(null), lacos = Object.create(null), fila = [], pedido = false, assando = false, bytes = 0, maiorTrecho = 0, falhas = 0;
+  var assados = Object.create(null), lacos = Object.create(null), fila = [], pedido = false, assando = false, bytes = 0, maiorTrecho = 0, maiorDe = '', falhas = 0;
   function encherFila() {
     var nomes = Object.keys(LISTA), k, i;
     pedirLaco('ar-curto'); pedirLaco('ar-longo');
@@ -106,7 +126,7 @@ var Som = (function () {
     setTimeout(function () {
       var item = fila.shift(), t0 = agora(), p = null;
       try { p = item[0].indexOf('ar-') === 0 ? soprar(item[0]) : assarUm(item[0], item[1]); } catch (e) { falhas++; }
-      maiorTrecho = Math.max(maiorTrecho, agora() - t0);
+      if (agora() - t0 > maiorTrecho) { maiorTrecho = agora() - t0; maiorDe = item[0]; }
       Promise.resolve(p).catch(function () { falhas++; }).then(function () { assando = false; assar(); });   // o que falhou continua tocando pelos nós
     }, 12);
   }
@@ -177,9 +197,10 @@ var Som = (function () {
   function soar(m, nome, vol, lado, corte, t0, tom, voz) {
     var c = m.c, D = LISTA[nome], s = c.createGain(), alvo = m[D[4] || 'fx'], prontos = assados[nome], fim, fonte = null;
     if (lado && c.createStereoPanner) { var p = c.createStereoPanner(); p.pan.value = lado; p.connect(alvo); alvo = p; }
-    if (corte < 11000) { var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = corte; f.Q.value = 0.5; f.connect(alvo); alvo = f; }
+    var ecoa = m.envio && D[0] < 1e8 && D[4] !== 'ui' ? m.envio : null, saida = null;
+    if (corte < 11000) { var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = corte; f.Q.value = 0.5; f.connect(alvo); alvo = f; saida = f; }
     s.gain.value = vol * D[1];
-    s.connect(alvo);
+    s.connect(alvo); if (ecoa) (saida || s).connect(ecoa);
     if (prontos) {
       var n = prontos.length, u = ultimaVariante[nome], k = Math.floor(Math.random() * n);
       if (n > 1 && k === u) k = (k + 1 + Math.floor(Math.random() * (n - 1))) % n;
@@ -225,20 +246,20 @@ var Som = (function () {
     if (nivelMundo <= 0 && D[4] !== 'ui') return false;      // jogo pausado: só o menu soa
     var t = ctx.currentTime, forca = Number.isFinite(vol) ? limitar(vol, 0, 1.5) : 1, lado = 0, corte = 20000, atraso = 0, tom = 1;
     if (ultimaVez[nome] !== undefined && t - ultimaVez[nome] < 0.045) return false;   // dois avisos do mesmo golpe são um som só
-    if (opcoes) { if (Number.isFinite(opcoes.atraso)) atraso = limitar(opcoes.atraso, 0, 3); if (Number.isFinite(opcoes.tom)) tom = limitar(opcoes.tom, 0.5, 2); }
+    if (opcoes) { if (Number.isFinite(opcoes.atraso)) atraso = limitar(opcoes.atraso, 0, 3); if (Number.isFinite(opcoes.tom)) tom = limitar(opcoes.tom, 0.5, 2); if (Number.isFinite(opcoes.corte)) corte = opcoes.corte; }
     if (Number.isFinite(x) && Number.isFinite(z) && D[0] < 1e8 && typeof Jogador !== 'undefined') {
       var dx = x - Jogador.pos.x, dz = z - Jogador.pos.z, d = Math.sqrt(dx * dx + dz * dz), r = d / D[0];
       forca /= 1 + r * r;
       if (forca < 0.012) return false;
       if (d > 0.6) lado = (Math.cos(Jogador.yaw) * dx - Math.sin(Jogador.yaw) * dz) / d * 0.85 * Math.min(1, d / 3);
-      corte = 600 + 19000 * Math.exp(-d / (D[0] * 1.6));
+      corte = Math.min(corte, 600 + 19000 * Math.exp(-d / (D[0] * 1.6)));
       if (d > 1.2) {
         var y = opcoes && Number.isFinite(opcoes.y) ? opcoes.y : Jogador.pos.y;
         if ((opcoes && opcoes.atras) || dentroDe(x - dx / d * 0.6, y + 1, z - dz / d * 0.6) !== dentro) {   // 0,6 m para cá: a face da parede é deste lado
           forca *= 0.5; corte = Math.min(corte, 900); }
       }
     }
-    var real = dentro && CASA[nome] ? CASA[nome] : nome, voz = vaga(real, D[2], t);
+    var real = (dentro || onde.lugar === 'tunel') && LISTA[nome + '-casa'] ? nome + '-casa' : nome, voz = vaga(real, D[2], t);
     if (!voz) return false;
     ultimaVez[nome] = t;
     soar(mesa, real, forca * (0.84 + Math.random() * 0.35), lado, corte, t + 0.002 + atraso, tom * (0.94 + Math.random() * 0.12), voz);   // ±1,5 dB
@@ -248,7 +269,7 @@ var Som = (function () {
   function contarVozes() { var n = 0; if (ctx) for (var i = 0; i < MAX_VOZES; i++) if (vozes[i].fim > ctx.currentTime) n++; return n; }
 
   // ── passos ──────────────────────────────────────────────────────────────────────────────────
-  var PASSOS = { asfalto: 'passo-asfalto', terra: 'passo-terra', capim: 'passo-capim', madeira: 'passo-madeira', agua: 'passo-agua' };
+  var PASSOS = { asfalto: 'passo-asfalto', terra: 'passo-terra', capim: 'passo-capim', madeira: 'passo-madeira', agua: 'passo-agua', piso: 'passo-piso' };
   /** Sem ajuda de quem chama: dentro de casa é tábua, estrada é asfalto, o resto é terra ou mato. */
   function chaoEm(x, z) {
     if (dentro) return 'madeira';
@@ -258,19 +279,21 @@ var Som = (function () {
 
   // ── o vale: laços compridos, bichos raros, música com hora marcada ──────────────────────────
   function montarAmbiente(m) {
-    var c = m.c, A = { m: m, fontes: {}, vento: null, folhas: null, agua: null, grilos: null, bordao: null, tenso: null };
+    var c = m.c, A = { m: m, fontes: {}, vento: null, folhas: null, agua: null, grilos: null, bordao: null, tenso: null, lugar: 'campo', rio: 0, hora: 12 };
     function faixa(tipo, freq, q, v, destino) { var f = c.createBiquadFilter(), g = c.createGain(); f.type = tipo; f.frequency.value = freq; f.Q.value = q; g.gain.value = v; f.connect(g); g.connect(destino); return { f: f, g: g }; }
     A.vento = faixa('bandpass', 420, 0.45, 0, m.ambiente);
     A.assobio = faixa('bandpass', 900, 3.5, 0, m.ambiente);        // a rajada mais forte assobia
     A.folhas = faixa('bandpass', 3000, 0.5, 0, m.ambiente);
     A.agua = faixa('bandpass', 780, 0.9, 0, m.ambiente);
+    A.corrente = ganho(c, 0, m.ambiente);                         // a água entre as pedras, de perto
     A.grilos = ganho(c, 0, m.ambiente);
     A.bordao = ganho(c, 0, m.musica);
     A.tenso = ganho(c, 0, m.musica);
-    A.entradas = { 'ar-curto': [A.vento.f, A.assobio.f], 'ar-longo': [A.folhas.f, A.agua.f, A.vento.f], 'laco-bordao': [A.bordao], 'laco-tenso': [A.tenso], 'laco-grilos': [A.grilos] };
+    A.viola = ganho(c, 1, m.musica); A.naViola = { c: c, branco: m.branco, musica: A.viola };   // a viola cala na hora em que alguém persegue
+    A.entradas = { 'ar-curto': [A.vento.f, A.assobio.f], 'ar-longo': [A.folhas.f, A.agua.f, A.vento.f], 'laco-bordao': [A.bordao], 'laco-tenso': [A.tenso], 'laco-grilos': [A.grilos], 'laco-rio': [A.corrente] };
     for (var n in A.entradas) entrarLaco(A, n);
-    A.dentro = false; A.noite = -1; A.rajada = 0.4;
-    A.proxVento = 0; A.proxNota = c.currentTime + 4; A.proxRangido = c.currentTime + 9; A.proxBicho = c.currentTime + 7; A.proxBatida = 0; A.batida = 0; A.intervalo = 0.3;
+    A.dentro = false; A.noite = -1; A.rajada = 0.4; A.fica = 'campo'; A.molha = -1; A.proxViola = c.currentTime + 6; A.calma = 0; A.lances = 0;
+    A.proxVento = 0; A.proxNota = c.currentTime + 14; A.proxBicho = c.currentTime + 4; A.proxBatida = 0; A.batida = 0; A.intervalo = 0.3;
     return A;
   }
   function entrarLaco(A, nome) {
@@ -281,32 +304,35 @@ var Som = (function () {
     for (i = 0; i < A.entradas[nome].length; i++) s.connect(A.entradas[nome][i]);
     s.start(c.currentTime, Math.random() * L.b.duration);
   }
+  // cada lugar com o seu ar: [vento, tom do vento, assobio, folhas]. No túnel ele só ronca.
+  var AR = { campo: [1, 1, 1, 1], rua: [0.9, 1.15, 1.7, 0.25], sala: [0.23, 0.5, 0.45, 0.08], galpao: [0.45, 0.7, 1.1, 0.05], tunel: [0.5, 0.42, 0.1, 0] };
   /** Força do vento, da folha e da água agora. `seg`: em quanto tempo chega lá. */
   function soprarVento(A, t, seg) {
-    var r = A.rajada, d = A.dentro, k = seg / 3;
-    A.vento.g.gain.setTargetAtTime((0.028 + r * 0.075) * (d ? 0.25 : 1), t, k); A.vento.f.frequency.setTargetAtTime((d ? 240 : 380) + r * (d ? 120 : 420), t, k);
-    A.assobio.g.gain.setTargetAtTime(d ? 0.03 * r * r : 0.06 * r * r * r, t, k); A.assobio.f.frequency.setTargetAtTime(700 + r * 520, t, k);
-    A.folhas.g.gain.setTargetAtTime((0.005 + r * r * 0.034) * (d ? 0.08 : 1), t, k);
-    A.agua.g.gain.setTargetAtTime(d ? 0.003 : 0.016, t, k);
+    var r = A.rajada, L = AR[A.dentro && AR[A.lugar][3] > 0.1 ? 'sala' : A.lugar], d = A.dentro, k = seg / 3;
+    A.vento.g.gain.setTargetAtTime((0.028 + r * 0.075) * L[0], t, k); A.vento.f.frequency.setTargetAtTime((380 + r * 420) * L[1], t, k);
+    A.assobio.g.gain.setTargetAtTime(0.06 * r * r * (d ? 1 : r) * L[2], t, k); A.assobio.f.frequency.setTargetAtTime(700 + r * 520, t, k);
+    A.folhas.g.gain.setTargetAtTime((0.005 + r * r * 0.034) * L[3], t, k);
+    A.agua.g.gain.setTargetAtTime((0.007 + A.rio * 0.085) * (d ? 0.3 : 1), t, k); A.corrente.gain.setTargetAtTime(A.rio * A.rio * 0.9 * (d ? 0.25 : 1), t, k);
   }
-  var ESCALA = [1, 1.0595, 1.189, 1.3348, 1.4983, 1.5874, 2];   // lá frígio: nunca resolve
+  var ESCALA = [0.8909, 1, 1.1225, 1.189, 1.3348, 1.4983, 1.7818];   // sol a sol, a partir do lá: as notas da viola
   /**
    * Anda o ambiente em `t`, deixando agendado tudo o que cai até `t + frente`. A batida soma sempre o mesmo
    * intervalo à hora anterior (nunca "agora mais um tanto"): o relógio do navegador treme, a música não.
    */
   function andarAmbiente(A, t, frente, aperto, noite, abrigado) {
     var m = A.m, x;
-    if (abrigado !== A.dentro) { A.dentro = abrigado; soprarVento(A, t, abrigado ? 0.18 : 0.45); A.grilos.gain.setTargetAtTime(noite * (abrigado ? 0.25 : 1) * 0.09, t, 0.08); A.proxVento = t + 1.2; }
+    if (abrigado !== A.dentro || A.lugar !== A.fica) { A.dentro = abrigado; A.fica = A.lugar; soprarVento(A, t, abrigado ? 0.18 : 0.45); A.grilos.gain.setTargetAtTime(noite * (abrigado ? 0.25 : 1) * 0.09, t, 0.08); A.proxVento = t + 1.2; }
     if (t >= A.proxVento) { A.rajada = Math.random(); x = 2.2 + Math.random() * 3.5; soprarVento(A, t, x); A.proxVento = t + x; }
     if (Math.abs(noite - A.noite) > 0.02) { A.noite = noite; if (noite > 0) pedirLaco('laco-grilos'); A.grilos.gain.setTargetAtTime(noite * (abrigado ? 0.25 : 1) * 0.09, t, 1.5); }
+    if (Math.abs(A.rio - A.molha) > 0.04) { A.molha = A.rio; if (A.rio > 0.03) pedirLaco('laco-rio'); soprarVento(A, t, 1.2); }
     if (t >= A.proxBicho) {          // com perigo por perto os bichos calam: o silêncio também avisa
-      if (aperto < 0.15) soar(m, noite > 0.5 ? 'coruja' : Math.random() < 0.7 ? 'passaro' : 'cigarra', (0.4 + Math.random() * 0.6) * (abrigado ? 0.3 : 1), Math.random() * 1.6 - 0.8, abrigado ? 1500 : 5200, t, 0.94 + Math.random() * 0.12, null);
-      A.proxBicho = t + 16 + Math.random() * 34;
+      if (aperto < 0.15) { x = Lugares.sortear(A.lugar, A.hora); if (x) soar(m, x, (0.45 + Math.random() * 0.55) * (abrigado && LISTA[x][0] > 1e8 ? 0.3 : 1), Math.random() * 1.6 - 0.8, abrigado && LISTA[x][0] > 1e8 ? 1500 : 6500, t, 0.94 + Math.random() * 0.12, null); }
+      A.proxBicho = t + Lugares.espera(A.lugar);
     }
-    if (t >= A.proxRangido) { soar(m, Math.random() < 0.55 ? 'ranger' : 'chapa', abrigado ? 1 : 0.6, Math.random() * 1.4 - 0.7, abrigado ? 6000 : 2600, t, 0.85 + Math.random() * 0.3, null); A.proxRangido = t + 18 + Math.random() * 26; }
     A.bordao.gain.setTargetAtTime(0.06 + aperto * 0.05, t, 1.5);
     A.tenso.gain.setTargetAtTime(aperto > 0.02 ? aperto * 0.11 : 0, t, 1.2);
-    if (t >= A.proxNota) { soar(m, 'nota', 0.5 + Math.random() * 0.4, Math.random() * 0.8 - 0.4, 20000, t, ESCALA[Math.floor(Math.random() * ESCALA.length)], null); A.proxNota = t + (aperto > 0.4 ? 4 + Math.random() * 3 : 8 + Math.random() * 10); }
+    if (t >= A.proxNota) { soar(m, 'nota', 0.5 + Math.random() * 0.4, Math.random() * 0.8 - 0.4, 20000, t, ESCALA[Math.floor(Math.random() * ESCALA.length)], null); A.proxNota = t + (aperto > 0.4 ? 4 + Math.random() * 3 : 16 + Math.random() * 18); }
+    andarViola(A, t, aperto, noite);
     if (aperto <= 0.15) { A.proxBatida = 0; return; }
     if (!A.proxBatida) { A.proxBatida = t + 0.05; A.batida = 0; A.intervalo = passoDe(aperto); }
     while (A.proxBatida < t) { A.proxBatida += A.intervalo; A.batida = (A.batida + 1) % 8; }   // o jogo engasgou: pula, sem sair do compasso
@@ -315,18 +341,39 @@ var Som = (function () {
       if (b === 0 || b === 3) soar(m, 'batida', (b ? 0.62 : 1) * (0.55 + aperto * 0.45), 0, 20000, A.proxBatida, 1, null);
       else if (b === 6 && aperto > 0.6) soar(m, 'batida', 0.45, 0, 20000, A.proxBatida, 1.12, null);
       if (aperto > 0.5 && b % 2) soar(m, 'tique', 0.35 + aperto * 0.4, b % 4 === 1 ? -0.3 : 0.3, 20000, A.proxBatida, 1, null);
+      if (aperto > 0.55 && (b === 0 || b === 3 || b === 5 || b === 6)) soar(m, 'viola-surda', (b ? 0.55 : 0.8) * aperto, -0.12, 20000, A.proxBatida, b === 6 ? 1.0595 : b === 5 ? 1.189 : 1, null);   // mi, sol, fá: a viola também corre
       A.proxBatida += A.intervalo; A.batida = (b + 1) % 8;
       if (A.batida === 0) A.intervalo = passoDe(aperto);     // o andamento só muda na virada do compasso
     }
   }
   function passoDe(aperto) { return Math.round((0.33 - aperto * 0.11) * 50) / 50; }
 
-  var ambiente = null, tensao = 0, alvoTensao = 0, dentro = false, submerso = false, noite = 0;
+  /**
+   * A viola. No título toca a moda inteira; em jogo, um pedaço solto a cada um ou dois minutos de calma; com um teto da
+   * base em cima, a moda do pouso. A frase vai marcada de uma vez; se o perigo chega no meio, o canal dela se fecha.
+   */
+  function calarViola(A, t) { A.viola.gain.setTargetAtTime(0, t, 0.12); A.viola = A.naViola.musica = ganho(A.m.c, 1, A.m.musica); }   // o que já estava marcado acaba mudo
+  function andarViola(A, t, aperto, noite) {
+    var calmo = aperto < 0.05, som = function (nome, v, lado, quando, tom) { soar(A.naViola, nome, v, lado, 20000, quando, tom, null); };
+    if (!calmo && A.toca) { calarViola(A, t); A.proxViola = Math.max(A.proxViola, t + 20); }
+    if (A.titulo !== A.eraTitulo) { A.eraTitulo = A.titulo; if (A.toca) calarViola(A, t); A.proxViola = t + (A.titulo ? 1.2 : 22 + Math.random() * 15); }
+    A.toca = calmo;
+    if (!calmo || t < A.proxViola) return;
+    var M;
+    if (A.titulo) { M = Viola.MODAS.titulo; A.proxViola = Viola.frase(M.notas, M.bpm, t + 0.1, 1, som) + M.descansa; }
+    else if (A.pouso) { M = Viola.MODAS.pouso; A.proxViola = Viola.frase(M.notas, M.bpm, t + 0.1, 0.62, som) + 38 + Math.random() * 40; }
+    else { M = noite > 0.5 ? Viola.NOITE : Viola.DIA; A.proxViola = Viola.frase(M[Math.floor(Math.random() * M.length)], noite > 0.5 ? 54 : 70, t + 0.1, noite > 0.5 ? 0.5 : 0.6, som) + 42 + Math.random() * 55; }
+    A.lances++;
+  }
+
+  var ambiente = null, onde = { lugar: 'campo', rio: 0, hora: 12, pouso: false, fixo: false }, ecoDe = 'campo', tensao = 0, alvoTensao = 0, dentro = false, submerso = false, noite = 0;
   function pulsar() {
     if (!podeTocar() || nivelMundo <= 0 || ctx.state !== 'running') return;
     if (!ambiente) ambiente = montarAmbiente(mesa);
     tensao += (alvoTensao - tensao) * (alvoTensao > tensao ? 0.18 : 0.026); // sobe logo, desce devagar
-    andarAmbiente(ambiente, ctx.currentTime + 0.03, 0.45, submerso ? 0 : tensao, noite, dentro);
+    ambiente.lugar = onde.lugar; ambiente.rio = onde.rio; ambiente.hora = onde.hora; ambiente.pouso = onde.pouso; ambiente.titulo = typeof Jogo !== 'undefined' && Jogo.estado === 'titulo';
+    if (ecoDe !== onde.lugar) { ecoDe = onde.lugar; mudarEco(mesa, ecoDe); }
+    andarAmbiente(ambiente, ctx.currentTime + 0.03, 0.45, submerso || ambiente.titulo ? 0 : tensao, noite, dentro);
   }
   function ligarRelogio() { if (!relogio) relogio = setInterval(protegido(pulsar, 'ambiente'), 100); }
   function pararRelogio() { if (relogio) { clearInterval(relogio); relogio = null; } }
@@ -368,7 +415,7 @@ var Som = (function () {
   Eventos.ouvir('jogador-morto', function () { tocar('morte', 1); submergir(true); });
   Eventos.ouvir('acerto', function (x, z, dano, parte) { if (parte !== 'explosao') tocar(parte === 'cabeca' ? 'acerto-cabeca' : 'acerto', 1, undefined, undefined, DEPOIS_DO_TIRO); });
   Eventos.ouvir('sem-folego', function () { relogioFolego = Math.min(relogioFolego, 0.1); });
-  Eventos.ouvir('tempo', function (hora) { if (Number.isFinite(hora)) noite = hora < 5 || hora >= 20 ? 1 : hora < 6.5 ? (6.5 - hora) / 1.5 : hora > 18 ? (hora - 18) / 2 : 0; });
+  Eventos.ouvir('tempo', function (hora) { if (!Number.isFinite(hora)) return; onde.hora = hora; noite = hora < 5 || hora >= 20 ? 1 : hora < 6.5 ? (6.5 - hora) / 1.5 : hora > 18 ? (hora - 18) / 2 : 0; });
   var relogioLento = 0, relogioAbrigo = 0, relogioCoracao = 0, relogioFolego = 0;
   Sistemas.registrar({
     nome: 'som', ordem: 98,
@@ -376,9 +423,11 @@ var Som = (function () {
     atualizar: function (dt) {
       relogioLento -= dt; relogioAbrigo -= dt; relogioCoracao -= dt; relogioFolego -= dt;
       var p = Jogador.pos;
-      if (relogioAbrigo <= 0) { relogioAbrigo = 0.12; dentro = dentroDe(p.x, p.y + 1, p.z); }
+      if (relogioAbrigo <= 0) { relogioAbrigo = 0.12; dentro = dentroDe(p.x, p.y + 1, p.z); if (!onde.fixo) onde.lugar = Lugares.qual(p.x, p.y, p.z); }
       if (relogioLento <= 0) {
         relogioLento = 0.4;
+        if (!onde.fixo && typeof Agua !== 'undefined') { var beira = Agua.margem(p.x, p.z); onde.rio = beira > 45 || !(beira > -99) ? 0 : Math.pow(1 - Math.max(0, beira) / 45, 2); }
+        onde.pouso = typeof Base !== 'undefined' && Base.coberto(p.x, p.y + 1, p.z);
         var n = 0;
         if (typeof Afogados !== 'undefined') {
           if (typeof Afogados.perseguindo === 'number') n = Afogados.perseguindo;
@@ -410,6 +459,8 @@ var Som = (function () {
     /** Ficha nova na lista (os arquivos 22 a 24 acrescentam as deles). `variantes`: menos, para som longo.
      *  O sexto número da ficha é a taxa de amostras: som comprido e grave cabe em metade da memória. */
     registrar: function (nome, ficha, variantes) { LISTA[nome] = ficha; if (variantes) UMA_SO[nome] = variantes; },
+    /** Volume da música, de 0 a 10. */
+    musica: function (n) { volMusica = limitar(n, 0, 10) / 10 * 1.25; if (mesa) mesa.volMusica.gain.setTargetAtTime(volMusica, ctx.currentTime, 0.05); },
     submergir: submergir, tocar: tocar,
     menu: function () { tocar('menu', 1); },
     confirmar: function () { tocar('confirmar', 1); },
@@ -427,11 +478,11 @@ var Som = (function () {
 
   if (window.__PULSY_TEST__) {
     window.__PULSY_TEST__.som = {
-      api: API, LISTA: LISTA, APELIDOS: APELIDOS, lacos: lacos, assados: assados,
+      lugares: Lugares, viola: Viola, pauta: function (id, g) { return SonsDeUso.tempo(id, g); }, mudarEco: mudarEco, respostaDe: respostaDe, onde: onde, ambiente: function () { return ambiente; }, api: API, LISTA: LISTA, APELIDOS: APELIDOS, lacos: lacos, assados: assados,
       montar: montar, soar: soar, ceder: ceder, montarAmbiente: montarAmbiente, andarAmbiente: andarAmbiente, receita: function (n) { return SomReceitas[n]; },
       nomes: function () { return Object.keys(LISTA); }, tocar: tocar, vozes: contarVozes, chaoEm: chaoEm, pedirLaco: function (n) { pedirLaco(n); assar(); },
-      forcar: function (o) { if ('dentro' in o) { dentro = o.dentro; relogioAbrigo = 1e9; } if ('noite' in o) noite = o.noite; if (o.solto) relogioAbrigo = 0; },
-      forno: function () { return { faltam: fila.length + (assando ? 1 : 0), prontos: Object.keys(assados).length, bytes: bytes, maiorTrecho: maiorTrecho, falhas: falhas }; },
+      forcar: function (o) { if ('dentro' in o) { dentro = o.dentro; relogioAbrigo = 1e9; } if ('noite' in o) noite = o.noite; if ('lugar' in o) { onde.lugar = o.lugar || onde.lugar; onde.fixo = !!o.lugar; if ('rio' in o) onde.rio = o.rio; } if (o.solto) relogioAbrigo = 0; },
+      forno: function () { return { faltam: fila.length + (assando ? 1 : 0), prontos: Object.keys(assados).length, bytes: bytes, maiorTrecho: maiorTrecho, maiorDe: maiorDe, falhas: falhas }; },
       mesa: function () { return mesa; }, listaVozes: function () { return vozes.map(function (v) { return { nome: v.nome, prio: v.prio, viva: !!ctx && v.fim > ctx.currentTime }; }); },
       estado: function () { return { ctx: ctx ? ctx.state : 'nenhum', ligado: ligado, pausado: pausado, mundo: nivelMundo, tensao: tensao, alvo: alvoTensao, submerso: submerso, dentro: dentro, noite: noite, relogio: !!relogio }; },
     };

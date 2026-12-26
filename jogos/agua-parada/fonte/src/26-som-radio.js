@@ -44,8 +44,10 @@
       var c = m.c, o = c.createOscillator(), g = c.createGain(), k = c.createBiquadFilter(), f = R(190, 260); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.7, t + 0.5); o.frequency.linearRampToValueAtTime(f * 1.2, t + 0.95);
       k.type = 'bandpass'; k.Q.value = 9; k.frequency.setValueAtTime(900, t); k.frequency.linearRampToValueAtTime(1700, t + 0.5); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.9, t + 0.12); g.gain.linearRampToValueAtTime(0, t + 1); o.connect(k); k.connect(g); g.connect(s); o.start(t); o.stop(t + 1.02);
       chiado(m, s, 0.16, t + 0.1, 0.2, 0.9, 0.3, 420); return t + 1.05; }],
-    'capitulo': [[P, 0.55, 3, 3.4, 'ui', 8000], 1, function (m, s, t) { // um sino de fundo de poço, para virar a página
-      var c = m.c; [[98, 0.34, 3.2], [196.6, 0.24, 3], [392, 0.2, 2.8], [588, 0.17, 2.4], [981, 0.09, 1.8], [1373, 0.05, 1.2]].forEach(function (q) { var o = c.createOscillator(), g = c.createGain(); o.frequency.value = q[0]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(q[1], t + 0.05); g.gain.exponentialRampToValueAtTime(q[1] * 0.002, t + q[2]); o.connect(g); g.connect(s); o.start(t); o.stop(t + q[2] + 0.02); }); return t + 3.3; }],
+    'capitulo': [[P, 0.55, 3, 3.4, 'ui', 16000], 1, function (m, s, t) { // um sino de fundo de poço, para virar a página
+      var c = m.c; [[98, 0.34, 3.2], [196.6, 0.24, 3], [392, 0.2, 2.8], [588, 0.17, 2.4], [981, 0.09, 1.8], [1373, 0.05, 1.2]].forEach(function (q) { var o = c.createOscillator(), g = c.createGain(); o.frequency.value = q[0]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(q[1], t + 0.05); g.gain.exponentialRampToValueAtTime(q[1] * 0.002, t + q[2]); o.connect(g); g.connect(s); o.start(t); o.stop(t + q[2] + 0.02); });
+      [-15, -3, 4, 9, 16].forEach(function (n, i) { var b = c.createBufferSource(), g = c.createGain(), D = Viola.tocada(196 * Math.pow(2, n / 12), 1.7, 16000, 0.7, 0.5); b.buffer = c.createBuffer(1, D.length, 16000); b.buffer.getChannelData(0).set(D); g.gain.value = 0.42 + i * 0.03; b.connect(g); g.connect(s); b.start(t + 0.45 + i * 0.085); });   // e a viola do título responde
+      return t + 3.3; }],
   };
   for (var n in L) { SomReceitas[n] = L[n][2]; if (typeof Som.registrar === 'function') Som.registrar(n, L[n][0], L[n][1]); }
 })();

@@ -7,7 +7,11 @@ var Armas = (function () {
   var GRAU = Math.PI / 180, MAX_ALVOS = 40, VEZ = Jeito.ORDEM;
   var MAOS = { id: 'maos', nome: 'Mãos', tipo: 'corpo', dano: 5, golpe: 0.4, alcance: 1.2, arco: 60, folego: 5, barulho: 5 };
   var COMECO = { atalhos: ['pistola', 'pe-de-cabra', null, null], pente: { pistola: 12 }, reserva: { 'municao-9mm': 24 } };
-  var DECK = { pistol: 'tiro-pistola', smg: 'tiro-pistola', shotgun: 'tiro-escopeta', rifle: 'tiro-fuzil', launcher: 'tiro-escopeta', flamer: '' };
+  // a voz de cada arma (16-sons-de-arma.js) e o que muda de nome no mecanismo dela
+  var TIRO = { pistola: 'tiro-pistola', revolver: 'tiro-revolver', submetralhadora: 'tiro-smg', escopeta: 'tiro-escopeta', 'arma-de-cano': 'tiro-cano', 'rifle-de-caca': 'tiro-rifle', fuzil: 'tiro-fuzil', besta: 'besta-solta', 'lanca-chamas': 'lanca-chamas', 'lanca-granadas': 'lanca-granada' };
+  var CANO = { 'pente-sai': 'cano-abre', ferrolho: 'cano-fecha' }, PECA_DA = { revolver: { 'pente-sai': 'tambor-abre', 'pente-entra': 'tambor-fecha' }, 'arma-de-cano': CANO, 'lanca-granadas': CANO };
+  var MANUAL = { escopeta: 'bomba', 'rifle-de-caca': 'ferrolho-rifle' };
+  function peca(nome) { var L = PECA_DA[A.arma.id]; return L && L[nome] || nome; }
   var DESCE = 0.12, SOBE = 0.26, TROCA = DESCE + SOBE;     // trocar: a da mão desce, a outra sobe
   var CARREGA_EM = 0.6, PREPARO = 0.13, CONTATO = 0.11;   // golpe: segurar carrega; preparo mínimo; do alto até bater
 
@@ -27,7 +31,14 @@ var Armas = (function () {
   var PARTES = ['pernas', 'tronco', 'cabeca'], noArco = new Int16Array(3);
 
   /** Nome que o Som não conhece não toca nem quebra: devolve false. */
-  function som(nome, v, x, z) { return !!nome && typeof Som !== 'undefined' && typeof Som.tocar === 'function' && Som.tocar(nome, v, x, z) === true; }
+  function som(nome, v, x, z, op) { return !!nome && typeof Som !== 'undefined' && typeof Som.tocar === 'function' && Som.tocar(nome, v, x, z, op) === true; }
+  var TOM = { tom: 1, atraso: 0 }, LAMINA = { facao: 1, machado: 1 }, NO_AR = { facao: 1.3, machado: 0.78, 'pe-de-cabra': 0.95, maos: 1.4 };   // lâmina leve assobia, a pesada ronca
+  var NO_CHAO = { tom: 1, atraso: 0.5 };
+  /** O latão que cai: só tilinta em chão duro, meio segundo depois. */
+  function tilintar(tipo, n) {
+    var p = Jogador.pos, chao = Jogador.pisaEm; if (chao !== 'asfalto' && chao !== 'piso' && chao !== 'madeira') return;
+    NO_CHAO.atraso = 0.42 + Math.random() * 0.12; NO_CHAO.tom = tipo === 'longa' ? 0.85 : 1; som(tipo === 'cartucho' || tipo === 'granada' ? 'cartucho-cai' : 'capsula-cai', n > 1 ? 1 : 0.75, p.x + 0.5, p.z, NO_CHAO);
+  }
   function morto() { return typeof Sobrevivencia !== 'undefined' && !!Sobrevivencia.morto; }
   function dados(id) { return id === 'maos' || !id ? MAOS : Dados.arma(id); }
   function gesto() { return GESTOS[A.arma.id] || (A.arma.tipo === 'fogo' ? GESTOS.fuzil : GESTOS.maos); }
@@ -131,9 +142,9 @@ var Armas = (function () {
   /** Escopeta que estava seca: a bomba põe o primeiro cartucho na agulha antes do próximo tiro. */
   function bombear() { A.bombear = 0.34; A.vazia = false; A.espera = Math.max(A.espera, 0.34); if (A.fila > 0) A.fila = 0.5; }
   // cada encaixe se sente na arma: [x, y, z, rx, ry, rz] de empurrão na mola
-  var BATE = { 'pente-sai': [0, -0.12, 0, -0.5, 0, 0.9], 'pente-entra': [0, 0.42, -0.05, 1.5, 0, -0.5], 'cartucho': [0, 0.12, -0.12, 0.45, 0, 0], 'ferrolho': [0, -0.05, -0.4, -1.1, 0.2, 0.3] };
+  var BATE = { 'pente-sai': [0, -0.12, 0, -0.5, 0, 0.9], 'pente-entra': [0, 0.42, -0.05, 1.5, 0, -0.5], 'cartucho': [0, 0.12, -0.12, 0.45, 0, 0], 'ferrolho': [0, -0.05, -0.4, -1.1, 0.2, 0.3] }; BATE['corda-besta'] = BATE.ferrolho;
   function andarRecarga(dt) {
-    if (A.bombear > 0) { var b = A.bombear; A.bombear = Math.max(0, b - dt); if (b > 0.22 && A.bombear <= 0.22) { som('ferrolho', 0.8, Jogador.pos.x, Jogador.pos.z); largar('capsula'); } }
+    if (A.bombear > 0) { var b = A.bombear; A.bombear = Math.max(0, b - dt); if (b > 0.22 && A.bombear <= 0.22) { som('bomba', 0.8, Jogador.pos.x, Jogador.pos.z); largar('capsula'); } }
     if (A.recarga <= 0) return;
     if (Jogador.correndo) { cancelarRecarga(); return; }
     var D = A.arma, R = planoDaRecarga(), antes = 1 - A.recarga / A.recargaDe, agoraR;
@@ -145,7 +156,7 @@ var Armas = (function () {
     // cada som e cada coisa que cai está preso à etapa da animação, não a um tempo solto
     for (k = 0; k < R.etapas.length; k++) {
       var E = R.etapas[k], quando = E[0] - (E[2] || 0) / D.recarga;
-      if (quando > a && quando <= b2 && !(E[3] && !A.vazia)) { if (E[1].charAt(0) === '*') largar(E[1].slice(1)); else { som(E[1], 0.8, Jogador.pos.x, Jogador.pos.z); var B = BATE[E[1]]; if (B) for (var j = 0; j < 6; j++) empurrao(j, B[j]); } }
+      if (quando > a && quando <= b2 && !(E[3] && !A.vazia)) { if (E[1].charAt(0) === '*') largar(E[1].slice(1)); else { som(peca(E[1]), 0.8, Jogador.pos.x, Jogador.pos.z); var B = BATE[E[1]]; if (B) for (var j = 0; j < 6; j++) empurrao(j, B[j]); } }
     }
     if (!A.entrou && b2 >= R.entra) {
       A.entrou = true;
@@ -185,7 +196,7 @@ var Armas = (function () {
       if (D.raio) { explodir(parede.x, parede.y, parede.z, D); return; }
       if (D.deck === 'flamer') { Efeitos.soltar('fogo', 2, parede.x, parede.y, parede.z, 0, 1, 0, 1, 0.6); return; }
       var m = Efeitos.impacto(parede, d.x, d.y, d.z, true);
-      if (traco) som(m === 'madeira' ? 'impacto-madeira' : m === 'metal' ? 'impacto-metal' : 'impacto-terra', 0.6, parede.x, parede.z);
+      if (traco) som(Mundo.aguaEm(parede.x, parede.z) > parede.y ? 'impacto-agua' : 'impacto-' + m, 0.6, parede.x, parede.z);
     }
   }
   function explodir(x, y, z, D) { Arremesso.explodir(x, y, z, D); }   // a do lança-granadas é a mesma da granada de mão
@@ -226,8 +237,7 @@ var Armas = (function () {
       if (!g.manual && !g.soNaRecarga) largar('capsula');
     }
     A.rajada = Math.min(3, A.rajada + 0.3);
-    if (D.id === 'besta') { if (!som('tiro-besta', 1, p.x, p.z)) som('golpe-ar', 1, p.x, p.z); }
-    else som(DECK[D.deck], abafada(D) ? 0.42 : 1, p.x, p.z);
+    som(abafada(D) ? 'abafado' : TIRO[D.id] || 'tiro-pistola', 1, p.x, p.z);
     if (D.pente > 3 && noPente() > 0 && noPente() <= D.pente / 3) { var fim = 1.2 - noPente() / D.pente * 2; if (!som('pouca-municao', fim, p.x, p.z)) som('vazio', fim * 0.4, p.x, p.z); }   // último terço: estala cada vez mais
     Eventos.emitir('tiro', p.x, p.z, 0, D.id);
     Eventos.emitir('barulho', p.x, p.z, abafada(D) ? D.barulho * 0.35 : D.barulho, D.id);
@@ -240,7 +250,7 @@ var Armas = (function () {
     A.ciclo += dt;
     if (!g.manual || A.semCiclo) return;
     var solta = misturar(g.manual[0], g.manual[1], 0.45);
-    if (a < g.manual[0] && A.ciclo >= g.manual[0]) som('ferrolho', 0.75, Jogador.pos.x, Jogador.pos.z);
+    if (a < g.manual[0] && A.ciclo >= g.manual[0]) som(MANUAL[A.arma.id] || 'ferrolho', 0.75, Jogador.pos.x, Jogador.pos.z);
     if (a < solta && A.ciclo >= solta) largar('capsula');
   }
   /** Solta no mundo o que sai da arma: 'capsula' (uma), 'capsulas' (o tambor inteiro) ou 'pente' (o vazio). */
@@ -250,6 +260,7 @@ var Armas = (function () {
     if (!B) return;
     _q.set(B[0], B[1], B[2]).applyMatrix4(vista.malha.matrix);
     if (oque === 'pente') { Efeitos.capsula(_q.x, _q.y, _q.z, Jogador.vx, -0.6, Jogador.vz, A.arma.id === 'lanca-chamas' ? 'cilindro' : 'pente'); return; }
+    if (oque !== 'pente') tilintar(g.capsula, oque === 'capsulas' ? 2 : 1);
     if (oque === 'capsulas') { for (k = 0; k < A.arma.pente - noPente(); k++) Efeitos.capsula(_q.x + (sorte() - 0.5) * 0.03, _q.y - k * 0.006, _q.z + (sorte() - 0.5) * 0.03, Jogador.vx - c * 0.3 + (sorte() - 0.5) * 0.4, -0.4 - sorte() * 0.5, Jogador.vz + n * 0.3 + (sorte() - 0.5) * 0.4, g.capsula); return; }
     var f = (g.lancaCapsula || 1) * (1.5 + sorte() * 0.8);          // para a direita, um pouco para cima e para trás
     Efeitos.capsula(_q.x, _q.y, _q.z, Jogador.vx + c * f + n * 0.4, 1.3 + sorte() * 0.8, Jogador.vz - n * f + c * 0.4, g.capsula);
@@ -266,7 +277,7 @@ var Armas = (function () {
     if (typeof Sobrevivencia !== 'undefined' && typeof Sobrevivencia.gastarFolego === 'function') temFolego = Sobrevivencia.gastarFolego(custo) !== false;
     G.lento = temFolego ? 1 : 1.5;                                // sem fôlego: 50% mais lento (30 §1.1)
     G.fase = 2; G.t = 0; G.dura = Math.max(CONTATO + 0.12, A.arma.golpe - PREPARO);
-    som('golpe-ar', G.carregado ? 0.8 : 0.5, Jogador.pos.x, Jogador.pos.z);
+    TOM.tom = NO_AR[A.arma.id] || 1; som('golpe-ar', G.carregado ? 0.8 : 0.5, Jogador.pos.x, Jogador.pos.z, TOM); if (G.carregado) som('esforco', 0.9);
   }
   function bater() {
     var D = A.arma, p = Jogador.pos, yaw = Jogador.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), oy = p.y + 1.25 - (Jogador.agachado ? 0.45 : 0), k;
@@ -297,14 +308,14 @@ var Armas = (function () {
       Eventos.emitir('acerto', _q.x, _q.z, dano, id === naCabeca ? 'cabeca' : 'tronco');
     }
     if (acertos) {
-      som('golpe-carne', G.carregado ? 1 : 0.8, p.x, p.z);
+      TOM.tom = D.id === 'machado' ? 0.82 : 1; som(D === MAOS ? 'golpe-soco' : LAMINA[D.id] ? 'golpe-corte' : 'golpe-carne', G.carregado ? 1 : 0.8, p.x, p.z, TOM);
       G.trava = G.carregado ? 0.06 : 0.045;                       // a arma "agarra" um instante: o peso do golpe
       Jogador.tranco(G.carregado ? -2.2 : -1.2, G.lado * 0.8);
     } else {
       _o.set(p.x, p.y + 1.45 - (Jogador.agachado ? 0.45 : 0), p.z); _d.set(fx * Math.cos(Jogador.pitch), -Math.sin(Jogador.pitch), fz * Math.cos(Jogador.pitch));
       if (Colisao.raio(_o.x, _o.y, _o.z, _d.x, _d.y, _d.z, D.alcance + 0.1, parede)) {
         var mat = Efeitos.impacto(parede, _d.x, _d.y, _d.z, false);
-        som(mat === 'metal' ? 'golpe-metal' : mat === 'madeira' ? 'golpe-madeira' : 'golpe-terra', 0.8, parede.x, parede.z);
+        som(mat === 'metal' ? 'golpe-metal' : mat === 'madeira' ? 'golpe-madeira' : mat === 'parede' ? 'impacto-parede' : 'golpe-terra', 0.8, parede.x, parede.z);
         if (mat === 'parede' && D !== MAOS) { Efeitos.soltar('faisca', 5, parede.x - _d.x * 0.05, parede.y, parede.z - _d.z * 0.05, -_d.x, 0.5, -_d.z, 3.4, 0.8); som('golpe-metal', 0.4, parede.x, parede.z); }
         if (typeof Recursos !== 'undefined') Recursos.golpear(parede.id, D.id);   // machado e facão derrubam árvore
         G.trava = 0.04; G.rebate = true; Jogador.tranco(1.4, -G.lado * 1.2);
@@ -508,7 +519,7 @@ var Armas = (function () {
       arma: [0, 0, 0, 0, 0, 0, 0, 0.1, -0.08, 0.02, 0.03, -0.3, 0.16, 0.1, 0.2, -0.08, 0.02, 0.0, -0.34, 0.16, 0.1, 0.43, -0.08, 0.025, 0.06, -0.22, 0.16, 0.1, 0.48, -0.08, 0.03, 0.03, -0.12, 0.18, 0.1, 0.7, -0.08, 0.02, 0.03, -0.06, 0.2, 0.14, 0.76, -0.08, 0.014, 0.024, -0.08, 0.2, 0.14, 0.84, -0.06, 0.02, 0.02, -0.02, 0.14, 0.08, 1, 0, 0, 0, 0, 0, 0],
       mao: [0, -0.01, -0.03, -0.28, 0, 0, 0, 0.13, -0.01, 0.055, -0.34, -0.2, 0, -0.35, 0.18, -0.006, 0.035, -0.335, -0.2, 0, -0.35, 0.42, -0.006, 0.042, -0.085, -0.2, 0, -0.35, 0.47, -0.03, 0.07, -0.06, -0.15, 0, -0.35, 0.52, -0.12, -0.3, 0.05, 0, 0, 0, 0.68, -0.01, 0.095, -0.1, -0.1, 0.1, -0.3, 0.76, -0.006, 0.044, -0.13, -0.1, 0.1, -0.3, 0.8, -0.006, 0.05, -0.12, -0.1, 0.1, -0.3, 0.92, -0.01, -0.03, -0.24, 0, 0, 0, 1, -0.01, -0.03, -0.28, 0, 0, 0],
       movel: [1, 0.18, 1, 0.42, 0, 1, 0],
-      etapas: [[0.42, 'ferrolho'], [0.76, 'cartucho', 0.075]],
+      etapas: [[0.42, 'corda-besta', 0.36], [0.76, 'cartucho', 0.075]],
     },
     'arma-de-cano': {
       entra: 0.6, sai: 0.36, cai: 0.36, traz: 0.4, some: 0.8, solta: true,
@@ -810,7 +821,7 @@ var Armas = (function () {
     if (A.bombear > 0) ciclo = 1 - A.bombear / 0.34;
     vista.entradaT += dt;
     var tq = sacando(); vista.tira = tq > vista.tira ? Math.min(tq, vista.tira + dt / 0.14) : tq;
-    if (ciclo < 0 && g.entrada === 'bomba' && vista.entradaT < 0.62 && A.troca <= SOBE && vista.tiroT > 1) { ciclo = (vista.entradaT - 0.2) / 0.34; if (vista.entradaT >= 0.3 && vista.entradaT - dt < 0.3) som('ferrolho', 0.5, Jogador.pos.x, Jogador.pos.z); }
+    if (ciclo < 0 && g.entrada === 'bomba' && vista.entradaT < 0.62 && A.troca <= SOBE && vista.tiroT > 1) { ciclo = (vista.entradaT - 0.2) / 0.34; if (vista.entradaT >= 0.3 && vista.entradaT - dt < 0.3) som('bomba', 0.5, Jogador.pos.x, Jogador.pos.z); }
     if (ciclo >= 0 && ciclo < 1) {
       if (I.movel && I.movel.giro) {                                                              // ferrolho de mão: levanta, puxa, empurra, baixa
         mg = suaveS((ciclo - 0.14) / 0.14) * (1 - suaveS((ciclo - 0.7) / 0.13)); mu = suaveS((ciclo - 0.28) / 0.2) * (1 - suaveS((ciclo - 0.52) / 0.18)); puxa = suaveS(ciclo / 0.14) * (1 - suaveS((ciclo - 0.84) / 0.16));

@@ -2,15 +2,17 @@
 /**
  * O som (20 e 21): mesa, sons assados, espaço, vale, música, pausa e custo.
  *
- *     (a partir de modelo-3d/)  node ../jogos/agua-parada/fonte/testes/testar-som.mjs [--tabela]
+ *     (a partir de modelo-3d/)  node ../jogos/agua-parada/fonte/testes/testar-som.mjs [--parte 1..6] [--tabela]
  *
  * Tudo é MEDIDO (OfflineAudioContext e espiões nos nós): ninguém ouviu nada aqui. "Celular" é a medida
  * acima de 400 Hz, que é o que o alto-falante do aparelho consegue tocar. LUFS: janela de 400 ms (BS.1770).
  */
 import { abrir, conferir, esperar, terminar } from './comum.mjs';
 
-let jogo = await abrir({ escala: 1 });
-let pg = jogo.pg;
+const PARTE = process.argv.indexOf('--parte'), parte = (n) => PARTE < 0 || Number(process.argv[PARTE + 1]) === n;   // 1 nível · 2 mesa e jogo · 3 sem áudio · 4 armas e itens · 5 lugares · 6 viola
+let erros = [], viol = [], nomes = [], por = {}, forno = null;
+
+let jogo = null, pg = null;
 
 // ── ferramentas dentro da página ────────────────────────────────────────────────────────────
 const ferramentas = () => {
@@ -39,20 +41,33 @@ const ferramentas = () => {
   }
   E.zerar = () => { E.nos = 0; E.buffers.length = E.filtros.length = E.paineis.length = 0; };
 };
-await pg(ferramentas);
-await pg(() => { const a = window.__PULSY_TEST__.afogados; if (a) { a.ambiente(false); a.limpar(); } });
+/** Abre, começa a partida e espera o forno acabar. */
+async function comSom(janela) {
+  jogo = await abrir(Object.assign({ escala: 1 }, janela)); pg = jogo.pg;
+  await pg(ferramentas);
+  await pg(() => { const a = window.__PULSY_TEST__.afogados; if (a) { a.ambiente(false); a.limpar(); } });
+  conferir(await jogo.comecar(), 'começa a partida (os sons assam enquanto o vale carrega)');
+  await pg(() => { const a = window.__PULSY_TEST__.afogados; if (a) { a.ambiente(false); a.limpar(); } const f = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; window.__voltaQuadro = () => { window.requestAnimationFrame = f; }; });   // sem desenhar, o forno acaba antes
+  for (let i = 0; i < 1200; i++) { forno = await pg(() => window.__PULSY_TEST__.som.forno()); if (!forno.faltam) break; await esperar(100); }
+  nomes = await pg(() => window.__PULSY_TEST__.som.nomes());
+}
+/** Nível de um som: média das variantes. */
+const medirNivel = (n) => pg(async (nome) => {
+  const S = window.__PULSY_TEST__.som, M = window.__medir, k = S.assados[nome].length, r = { nome, pico: 0, lufs: 0, cel: 0 };
+  for (let v = 0; v < k; v++) { const x = await M.cena(S.LISTA[nome][3] + 0.3, (c, m) => S.soar(m, nome, 1, 0, 20000, 0.02, 1, null)); r.pico = Math.max(r.pico, M.pico(x)); r.lufs += M.lufs(x) / k; r.cel += M.lufs(x.map(M.cel)) / k; }
+  return r;
+}, n);
+async function fecharSemErro() { erros = jogo.erros(); viol = await jogo.violacoes(); conferir(!erros.length && !viol.length, 'nenhum erro no console nem violação da CSP', { erros, viol }); await jogo.fechar(); }
+
+if (parte(1)) {
 
 // ── o forno ─────────────────────────────────────────────────────────────────────────────────
 console.log('\n[Assados]');
-conferir(await jogo.comecar(), 'começa a partida (os sons assam enquanto o vale carrega)');
-await pg(() => { const a = window.__PULSY_TEST__.afogados; if (a) { a.ambiente(false); a.limpar(); } });
-let forno = null;
-for (let i = 0; i < 1200; i++) { forno = await pg(() => window.__PULSY_TEST__.som.forno()); if (!forno.faltam) break; await esperar(100); }
-const nomes = await pg(() => window.__PULSY_TEST__.som.nomes());
-console.log(`    ${forno.prontos} sons, ${(forno.bytes / 1e6).toFixed(1)} MB, maior trecho na linha principal ${forno.maiorTrecho.toFixed(1)} ms`);
+await comSom({ largura: 320, altura: 180 });
+console.log(`    ${forno.prontos} sons, ${(forno.bytes / 1e6).toFixed(1)} MB, maior trecho na linha principal ${forno.maiorTrecho.toFixed(1)} ms (${forno.maiorDe})`);
 conferir(!forno.faltam && !forno.falhas && forno.prontos === nomes.length, 'todos assaram, sem falha', forno);
-// varia 0,2 MB entre rodadas (o fim de cada som é aparado); subiu de 17 para 17,5 com o rádio e os papéis da 0.7.0
-conferir(forno.bytes < 17.5e6, 'a memória dos buffers fica abaixo de 17,5 MB', forno.bytes);
+// varia 0,2 MB entre rodadas (o fim de cada som é aparado); foi de 17,5 para 24,5 com os 65 sons da 0.17.0
+conferir(forno.bytes < 24.5e6, 'a memória dos buffers fica abaixo de 24,5 MB', forno.bytes);
 const PEDIDOS = ['tiro-pistola', 'tiro-escopeta', 'tiro-fuzil', 'tiro-pistola-casa', 'tiro-escopeta-casa', 'tiro-fuzil-casa', 'explosao', 'golpe-ar', 'golpe-carne', 'golpe-metal', 'golpe-madeira', 'golpe-terra', 'impacto-terra', 'impacto-madeira', 'impacto-metal', 'acerto', 'acerto-cabeca', 'pente-sai', 'pente-entra', 'ferrolho', 'cartucho', 'vazio', 'trocar-arma', 'recarregar',
   'passo-asfalto', 'passo-terra', 'passo-capim', 'passo-madeira', 'passo-agua', 'afogado-gemido', 'afogado-alerta', 'afogado-ataque', 'afogado-ferido', 'afogado-passo', 'afogado-queda', 'sirene-grito', 'porta-abre', 'porta-fecha', 'respiracao', 'coracao', 'dano', 'morte',
   'mochila-abre', 'mochila-fecha', 'mochila-cheia', 'pegar', 'largar', 'vasculhar', 'comer', 'beber', 'curativo', 'cancelar', 'menu', 'confirmar', 'pulo', 'pouso'];
@@ -76,17 +91,12 @@ conferir(Object.keys(emendas).length === 5 && Object.values(emendas).every((e) =
 // ── nível de cada um ────────────────────────────────────────────────────────────────────────
 console.log('\n[Nível]');
 const medidas = [];
-for (const n of nomes) {
-  medidas.push(await pg(async (nome) => {
-    const S = window.__PULSY_TEST__.som, M = window.__medir, k = S.assados[nome].length, r = { nome, pico: 0, lufs: 0, cel: 0 };
-    for (let v = 0; v < k; v++) { const x = await M.cena(S.LISTA[nome][3] + 0.3, (c, m) => S.soar(m, nome, 1, 0, 20000, 0.02, 1, null)); r.pico = Math.max(r.pico, M.pico(x)); r.lufs += M.lufs(x) / k; r.cel += M.lufs(x.map(M.cel)) / k; }
-    return r;
-  }, n));
-}
-const por = Object.fromEntries(medidas.map((m) => [m.nome, m]));
+for (const n of nomes) medidas.push(await medirNivel(n));
+por = Object.fromEntries(medidas.map((m) => [m.nome, m]));
 if (process.argv.includes('--tabela')) console.log(medidas.map((m) => `    ${m.nome.padEnd(20)} pico ${m.pico.toFixed(2)}  ${m.lufs.toFixed(1)} LUFS  celular ${m.cel.toFixed(1)}`).join('\n'));
 conferir(medidas.every((m) => m.pico > 0.01 && m.pico < 0.98), 'todo nome toca, sem NaN e sem saturar', medidas.filter((m) => !(m.pico > 0.01 && m.pico < 0.98)));
-const TIROS = medidas.filter((m) => /^tiro-/.test(m.nome)), RESTO = medidas.filter((m) => !/^tiro-|^explosao/.test(m.nome));
+const NO_CANO = await pg(() => { const L = window.__PULSY_TEST__.som.LISTA; return Object.keys(L).filter((n) => L[n][4] === 'tiros'); });
+const TIROS = medidas.filter((m) => /^tiro-/.test(m.nome)), RESTO = medidas.filter((m) => !NO_CANO.includes(m.nome));
 const topo = (l, k) => l.reduce((a, b) => (b[k] > a[k] ? b : a)), base = (l, k) => l.reduce((a, b) => (b[k] < a[k] ? b : a));
 // Os sons são sorteados: a medida varia perto de 1 dB de uma rodada para outra, e os limites têm essa folga.
 const morte = por.morte; // é o fim da partida: não disputa com tiro. O trovão é o céu inteiro: só não pode passar do tiro
@@ -96,6 +106,12 @@ conferir(f2.lufs - r2.lufs > 4, `na escala inteira também (${f2.lufs.toFixed(1)
 conferir(medidas.filter((m) => m.nome !== 'nota').every((m) => m.lufs - m.cel < 8), 'nenhum som mora só no grave que o celular não toca', medidas.filter((m) => m.lufs - m.cel >= 8).map((m) => [m.nome, m.lufs - m.cel]));
 conferir(por['golpe-carne'].cel > por['passo-asfalto'].cel + 5 && por['afogado-ataque'].cel > por['afogado-gemido'].cel && por.menu.cel > -36 && por.menu.cel < por.confirmar.cel, 'o golpe passa do passo, o ataque do gemido, e o menu é discreto', ['golpe-carne', 'passo-asfalto', 'afogado-ataque', 'afogado-gemido', 'menu', 'confirmar'].map((n) => [n, +por[n].cel.toFixed(1)]));
 
+await fecharSemErro();
+}
+
+if (parte(2)) {
+if (!por['afogado-gemido']) { await comSom(); por['afogado-gemido'] = await medirNivel('afogado-gemido'); } else await comSom();
+await pg(() => window.__voltaQuadro());
 // ── mesa ────────────────────────────────────────────────────────────────────────────────────
 console.log('\n[Mesa]');
 const mesa = await pg(async () => {
@@ -205,10 +221,10 @@ const tenso = await pg(() => { const a = window.__PULSY_TEST__.afogados, t = win
 conferir(tenso > 0.4, 'Afogado por perto aperta a música', tenso);
 const cansou = await pg(() => { const E = window.__espiao, s = window.__PULSY_TEST__.som, S = window.__PULSY_TEST__.sobrevivencia; E.zerar(); S.definir(100, 2); window.__aguaParada.teste.avancar(1.2); return E.buffers.some((b) => s.assados.respiracao.includes(b.buffer)); });
 conferir(cansou, 'sem fôlego, o jogador ofega');
-let erros = jogo.erros(), viol = await jogo.violacoes();
-conferir(!erros.length && !viol.length, 'nenhum erro no console nem violação da CSP', { erros, viol });
-await jogo.fechar();
+await fecharSemErro();
+}
 
+if (parte(3)) {
 // ── sem áudio e sem forno ───────────────────────────────────────────────────────────────────
 console.log('\n[Sem áudio]');
 jogo = await abrir({ escala: 1, ponte: 'delete window.AudioContext; delete window.webkitAudioContext; delete window.OfflineAudioContext; delete window.webkitOfflineAudioContext;' });
@@ -222,4 +238,116 @@ const vivo = await jogo.pg(() => { const s = window.__PULSY_TEST__.som; return {
 await esperar(500);
 conferir(vivo.tiro && vivo.gemido && vivo.menu && vivo.prontos === 0 && vivo.vozes >= 3 && !jogo.erros().length, 'som que ainda não assou toca pelos nós', [vivo, jogo.erros()]);
 await jogo.fechar();
+}
+
+// ── armas, itens, lugares e viola (0.17.0) ──────────────────────────────────────────────────
+async function comEscuta() {
+await comSom({ largura: 320, altura: 180 });   // aqui só se ouve: janela pequena, desenho barato
+await pg(() => {
+  const T = window.__PULSY_TEST__, t = window.__aguaParada.teste, G = window.PulsyGame, S = T.som, L = window.__ouviu = [], antes = S.api.tocar;
+  t.qualidade('baixa'); T.afogados.ambiente(false); T.afogados.limpar();
+  S.api.tocar = function (n, v, x, z, op) { L.push([n, op && op.tom || 1, op && op.corte]); return antes.apply(S.api, arguments); };
+  window.__andar = (s) => { for (let i = Math.max(1, Math.round(s * 30)); i > 0; i--) t.avancar(1 / 30); };
+  window.__so = () => { ['a', 'b', 'x', 'y', 'l', 'r'].forEach((k) => G.onButton(k, false)); G.onAxis(0, 0); T.afogados.limpar(); T.sobrevivencia.definir(100, 100); L.length = 0; };
+});
+}
+if (parte(4)) {
+await comEscuta();
+console.log('\n[Armas]');
+const TIRO = { pistola: 'tiro-pistola', revolver: 'tiro-revolver', submetralhadora: 'tiro-smg', escopeta: 'tiro-escopeta', 'arma-de-cano': 'tiro-cano', 'rifle-de-caca': 'tiro-rifle', fuzil: 'tiro-fuzil', besta: 'besta-solta', 'lanca-chamas': 'lanca-chamas', 'lanca-granadas': 'lanca-granada' };
+const armas = await pg((IDS) => {
+  const T = window.__PULSY_TEST__, t = window.__aguaParada.teste, r = {};
+  for (const id of IDS) { t.teleportar(-760, 660); T.armas.dar(id); T.armas.darMunicao(id, 90); T.armas.equipar(id); T.armas.porPente(id, 6); t.olharPara(0, 0.02, 1); __andar(1.2); __so(); window.PulsyGame.onButton('a', true); __andar(0.1); window.PulsyGame.onButton('a', false); __andar(1.3); r[id] = __ouviu.map((q) => q[0]); }
+  return r;
+}, Object.keys(TIRO));
+for (const id in TIRO) conferir(armas[id].includes(TIRO[id]) && !Object.values(TIRO).some((n) => n !== TIRO[id] && armas[id].includes(n)), `${id}: ${TIRO[id]}`, armas[id]);
+conferir(armas.escopeta.includes('bomba') && armas['rifle-de-caca'].includes('ferrolho-rifle') && !armas.pistola.includes('bomba'), 'a bomba e o ferrolho de mão têm som próprio', [armas.escopeta, armas['rifle-de-caca']]);
+const resto = await pg(() => {
+  const T = window.__PULSY_TEST__, t = window.__aguaParada.teste, G = window.PulsyGame, r = {};
+  T.inventario.esvaziar(); T.armas.dar('pistola'); T.armas.darMunicao('pistola', 40); T.inventario.dar('silenciador-improvisado', 1); T.armas.equipar('pistola'); T.armas.porPente('pistola', 6); __andar(1.2); __so(); G.onButton('a', true); __andar(0.1); G.onButton('a', false); __andar(0.3); r.abafado = __ouviu.map((q) => q[0]);
+  T.armas.dar('revolver'); T.armas.darMunicao('revolver', 40); T.armas.equipar('revolver'); T.armas.porPente('revolver', 1); __andar(1.2); __so(); T.armas.recarregar(); __andar(3.2); r.tambor = __ouviu.map((q) => q[0]);
+  for (const id of ['facao', 'bastao', 'machado']) { T.armas.dar(id); T.armas.equipar(id); __andar(1.2); __so(); const p = t.posicao(); t.olharPara(0, 0.05, 1); __andar(0.1); T.afogados.por('inchado', p[0], p[2] - 1.2, 0); G.onButton('a', true); __andar(0.1); G.onButton('a', false); __andar(1.1); r[id] = __ouviu.map((q) => [q[0], q[1]]); }
+  T.afogados.limpar(); return r;
+});
+conferir(resto.abafado.includes('abafado') && !resto.abafado.includes('tiro-pistola'), 'com silenciador o tiro é outro, e não o mesmo mais baixo', resto.abafado);
+conferir(resto.tambor.includes('tambor-abre') && resto.tambor.includes('tambor-fecha'), 'o tambor do revólver abre e fecha', resto.tambor);
+const golpe = (id) => resto[id].map((q) => q[0]);
+conferir(golpe('facao').includes('golpe-corte') && golpe('machado').includes('golpe-corte') && golpe('bastao').includes('golpe-carne') && !golpe('bastao').includes('golpe-corte'), 'lâmina corta e bastão bate', resto);
+
+console.log('\n[Itens]');
+const itens = await pg(() => {
+  const T = window.__PULSY_TEST__, t = window.__aguaParada.teste, r = {}; t.teleportar(-760, 660); T.armas.equipar('pistola'); __andar(1);
+  for (const id of T.coisas.ids()) { const g = T.coisas.gesto(id, 'curar'); __so(); T.gesticular(g.nome, g.dura, 1, id); __andar(g.dura + 0.9); r[id] = __ouviu.map((q) => q[0]).filter((n) => !/^passo|trocar/.test(n)); }
+  __so(); T.inventario.esvaziar(); T.sobrevivencia.definir(100, 100, 30, 30); T.inventario.dar('agua-limpa', 1); r.usou = T.inventario.usar('agua-limpa'); r.naHora = __ouviu.map((q) => q[0]); __andar(2.8); r.jogando = __ouviu.map((q) => q[0]);
+  return r;
+});
+const vazios = Object.keys(itens).filter((k) => Array.isArray(itens[k]) && k !== 'naHora' && itens[k].length < 2), jeitos = new Set(Object.entries(itens).filter(([k]) => !['usou', 'naHora', 'jogando'].includes(k)).map(([, v]) => v.join()));
+conferir(!vazios.length, 'cada um dos 23 itens tem pelo menos dois sons no gesto', vazios.map((k) => [k, itens[k]]));
+conferir(jeitos.size >= 12, `os itens soam de ${jeitos.size} jeitos diferentes (eram 3)`, [...jeitos]);
+conferir(itens.usou === 'feito' && !itens.naHora.length && itens.jogando.filter((n) => n === 'gole').length === 3 && itens.jogando[0] === 'tampa', 'beber jogando: a tampa, três goles, e nada em dobro', [itens.usou, itens.naHora, itens.jogando]);
+
+await fecharSemErro();
+}
+if (parte(5)) {
+await comEscuta();
+console.log('\n[Lugares]');
+const LUGAR = { campo: [-760, 660], sala: [-602, 246], galpao: [700, 588], rua: [262, 124], tunel: [480, -180] };
+for (const nome in LUGAR) {
+  const v = await pg(async ([x, z]) => { const t = window.__aguaParada.teste, S = window.__PULSY_TEST__.som; t.teleportar(x, z); __andar(0.6); for (let i = 0; i < 30 && !(S.mesa().volta ? S.mesa().volta.gain.value > 0.1 : S.onde.lugar === 'campo' && !S.mesa().eco); i++) await new Promise((f) => setTimeout(f, 100)); return { lugar: S.onde.lugar, eco: !!S.mesa().eco, volta: S.mesa().volta ? S.mesa().volta.gain.value : 0, piso: S.chaoEm(x, z) }; }, LUGAR[nome]);
+  conferir(v.lugar === nome && v.eco === (nome !== 'campo') && (nome === 'campo') === (v.volta < 0.05), `${nome}: ${nome === 'campo' ? 'sem eco, e o nó desligado' : 'o lugar responde'}`, v);
+}
+const ecos = await pg(async () => {
+  const S = window.__PULSY_TEST__.som, M = window.__medir, r = {};
+  for (const l of ['campo', 'sala', 'rua', 'galpao', 'tunel']) {
+    const x = await M.cena(3.2, (c, m) => { S.mudarEco(m, l, true); S.soar(m, 'golpe-madeira', 1, 0, 20000, 0.1, 1, null); }), e = (a, b) => M.lufs(x.map((d) => d.subarray(a * 48000, b * 48000)), Math.min(0.1, b - a));
+    r[l] = { golpe: e(0.1, 0.25), meio: e(0.45, 0.6), fim: e(1.3, 1.5), pico: M.pico(x) };
+  }
+  return r;
+});
+console.log('    ' + Object.entries(ecos).map(([k, v]) => `${k} ${v.golpe.toFixed(0)}/${v.meio.toFixed(0)}/${v.fim.toFixed(0)}`).join(' · ') + ' LUFS no golpe / 0,4 s / 1,3 s depois');
+conferir(ecos.campo.meio < -90 && ecos.sala.meio < ecos.galpao.meio - 8 && ecos.tunel.fim > ecos.galpao.fim + 8 && ecos.tunel.fim < ecos.tunel.golpe - 14, 'a sala fecha logo, o galpão demora e o túnel demora mais', ecos);
+conferir(Object.values(ecos).every((v) => Math.abs(v.golpe - ecos.campo.golpe) < 3 && v.pico < 0.95), 'o eco não muda a força do som direto em mais de 3 dB', ecos);
+const vale = await pg(async () => {
+  const S = window.__PULSY_TEST__.som, M = window.__medir, t = window.__aguaParada.teste, r = {};
+  const cena = (o) => M.cena(9, (c, m) => { const A = S.montarAmbiente(m); Object.assign(A, o); A.proxNota = A.proxBicho = A.proxViola = 99; for (let k = 0.1; k < 8.8; k += 0.1) c.suspend(k).then(() => { A.rajada = 0.4; A.proxVento = 99; S.andarAmbiente(A, c.currentTime + 0.03, 0.45, 0, 0, false); c.resume(); }); }).then((x) => M.lufs(x.map(M.cel).map((d) => d.subarray(4 * 48000)), 3));
+  S.pedirLaco('laco-rio'); for (let i = 0; i < 80 && !(S.lacos['laco-rio'] && S.lacos['laco-rio'].b); i++) await new Promise((f) => setTimeout(f, 100));
+  r.longe = await cena({ rio: 0 }); r.perto = await cena({ rio: 1 }); r.tunel = await cena({ lugar: 'tunel' });
+  const horas = (l, h) => { const q = {}; for (let i = 0; i < 400; i++) { const n = S.lugares.sortear(l, h); q[n] = 1; } return Object.keys(q); };
+  r.manha = horas('campo', 6); r.meioDia = horas('campo', 13); r.noite = horas('campo', 23); r.buraco = horas('tunel', 12);
+  const m = window.__PULSY_TEST__.agua, p = m.rio()[2]; t.teleportar(p[0] + p[2] + 3, p[1]); __andar(1); r.margem = S.onde.rio; t.teleportar(-760, 660); __andar(1); r.serra = S.onde.rio;
+  return r;
+});
+conferir(vale.perto > vale.longe + 6 && vale.margem > 0.6 && vale.serra < 0.05, 'o rio cresce quando se chega perto dele', vale);
+conferir(vale.manha.includes('sabia') && !vale.meioDia.includes('sabia') && vale.meioDia.includes('cigarra') && vale.noite.includes('bacurau') && !vale.noite.includes('bem-te-vi') && vale.buraco.includes('pingo') && !vale.buraco.includes('passaro'), 'cada bicho tem a sua hora e o seu lugar', vale);
+const vozes = await pg(async () => { const T = window.__PULSY_TEST__, t = window.__aguaParada.teste, r = {}; for (const tipo of ['andarilho', 'inchado', 'corredor', 'sirene', 'blindado']) { t.teleportar(-760, 660); __so(); const p = t.posicao(); T.afogados.surgir(tipo, 1, p[0], p[2] - 9); for (let i = 0; i < 160 && !__ouviu.some((q) => /gemido|arfa|canta/.test(q[0])); i++) t.avancar(0.1); r[tipo] = __ouviu.filter((q) => /gemido|arfa|canta|alerta/.test(q[0])); } T.afogados.limpar(); return r; });
+conferir(vozes.inchado.some((q) => q[0] === 'inchado-gemido') && vozes.andarilho.some((q) => q[0] === 'afogado-gemido') && vozes.blindado.every((q) => q[2] === 1500), 'cada tipo de Afogado geme com a sua voz', vozes);
+
+await fecharSemErro();
+}
+if (parte(6)) {
+await comEscuta();
+console.log('\n[Viola]');
+const viola = await pg(async () => {
+  const S = window.__PULSY_TEST__.som, M = window.__medir, V = S.viola, r = { fora: [] };
+  // afinação: cada corda assada, contra a nota que ela diz ter
+  for (const [nome, f] of [['viola-grave', 98], ['viola-media', 196], ['viola-aguda', 392]]) for (const b of S.assados[nome]) {
+    const d = b.getChannelData(0), T = b.sampleRate, n = 9600; let melhor = 0, q0 = 0;
+    for (let q = f * 0.97; q < f * 1.03; q += f * 0.0005) { let c = 0, s = 0; for (let i = 0; i < n; i++) { const w = 2 * Math.PI * q * i / T, h = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n); c += d[1600 + i] * h * Math.cos(w); s += d[1600 + i] * h * Math.sin(w); } if (c * c + s * s > melhor) { melhor = c * c + s * s; q0 = q; } }
+    r.fora.push([nome, +(1200 * Math.log2(q0 / f)).toFixed(1)]);
+  }
+  const ouvir = (o, ap) => { const n = { toques: 0 }; return M.cena(16, (c, m) => { const A = S.montarAmbiente(m); Object.assign(A, o); A.proxBicho = A.proxNota = 99; A.proxViola = 0; A.toca = true; A.eraTitulo = o.titulo; A.vento.g.gain.value = 0; for (let k = 0.1; k < 15.8; k += 0.1) c.suspend(k).then(() => { A.rajada = 0; A.proxVento = 99; S.andarAmbiente(A, c.currentTime + 0.03, 0.45, ap(c.currentTime), 0, false); c.resume(); }); }).then((x) => { const y = x.map(M.cel), e = (a, b) => M.lufs(y.map((d) => d.subarray(a * 48000, b * 48000)), 1); return { cedo: e(1, 6), tarde: e(8, 14), pico: M.pico(x) }; }); };
+  r.titulo = await ouvir({ titulo: true }, () => 0); r.vale = await ouvir({}, () => 0);
+  // a moda do título, com o perigo chegando aos 7 s: só a viola, sem o resto da música de perseguição
+  r.modas = Object.keys(V.MODAS).map((k) => V.MODAS[k].notas.length);
+  const A = S.ambiente(), antes = A.viola; A.titulo = false; A.toca = true; S.andarAmbiente(A, S.mesa().c.currentTime, 0.1, 0.9, 0, false); r.calou = A.viola !== antes && A.toca === false && A.proxViola > S.mesa().c.currentTime + 15;
+  S.api.musica(0); await new Promise((f) => setTimeout(f, 400)); r.zero = S.mesa().volMusica.gain.value; S.api.musica(8); await new Promise((f) => setTimeout(f, 400)); r.oito = S.mesa().volMusica.gain.value;
+  return r;
+});
+console.log('    LUFS no celular: título ' + viola.titulo.cedo.toFixed(1) + ' · vale ' + viola.vale.cedo.toFixed(1));
+conferir(viola.fora.every((q) => Math.abs(q[1]) < 6), 'as cordas estão afinadas (menos de 6 centavos fora)', viola.fora);
+conferir(viola.titulo.cedo > -36 && viola.titulo.cedo < -20 && viola.titulo.pico < 0.9 && viola.vale.cedo < viola.titulo.cedo - 2, 'no título ela toca de verdade; no vale, ao longe', [viola.titulo, viola.vale]);
+conferir(viola.calou, 'quando alguém persegue, a viola cala na hora e não volta logo', viola.calou);
+conferir(viola.zero < 0.01 && Math.abs(viola.oito - 1) < 0.02, 'o volume da música é separado', [viola.zero, viola.oito]);
+await fecharSemErro();
+}
 terminar('testar-som');

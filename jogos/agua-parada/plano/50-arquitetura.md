@@ -46,6 +46,10 @@ Um arquivo tem **um dono por tarefa**. Quem precisa de algo de outro módulo ped
 | `30-palco.js` | `Palco` | Renderizador, qualidade automática, câmera | 1 |
 | `32-malhas.js` | `Malhas` | Fábrica de geometria por código: peças, objetos, partes de personagem, veículos | 1 |
 | `21-som-receitas.js` | — | Receitas dos sons, separadas do motor | 1 |
+| `16-sons-de-arma.js` | `SonsDeArma` | Tiro, mecanismo, golpe e impacto de cada arma | 8 |
+| `17-sons-de-uso.js` | `SonsDeUso` | Som de cada item e `tempo(id, gesto)`: em que fração do gesto cada um toca | 8 |
+| `18-lugares-do-som.js` | `Lugares` | Que lugar é este, o eco dele e quem fala nele a cada hora | 8 |
+| `19-viola.js` | `Viola` | A corda dedilhada, as modas e as frases soltas | 8 |
 | `33` a `38-malhas-*.js` | `Malhas` | Personagem, armas, natureza, objetos, veículos e Afogado, cada um no seu arquivo | 1 |
 | `39-poses.js` | `Malhas.pose` | Como o corpo se mexe: poses, passadas, golpes, quedas | 1 |
 | `40-mundo.js` | `Mundo` | Semente, `altura(x,z)`, `zona(x,z)`, mapa macro | 1 |

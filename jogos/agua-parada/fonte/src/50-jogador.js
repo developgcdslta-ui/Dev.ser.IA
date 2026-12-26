@@ -170,6 +170,7 @@ var Jogador = (function () {
     } else gesto.vez = '';
     if (quer !== 'vasculhar' && quer !== 'cortar' && gesto.nome !== 'vasculhar' && (quer !== 'pegar') && gesto.nome !== 'porta') gesto.vira = false;
     if (quer === gesto.nome && quer && coisa === gesto.item) {
+      if (dura > 0 && DE_USAR[quer]) soarGesto(gesto.t / dura, (gesto.t + dt) / dura);
       gesto.t += dt; gesto.dura = dura; if (quer !== 'vasculhar') gesto.alto = alto;
       if (gesto.vez === quer && gesto.t > dura - 0.15) { gesto.vez = ''; }
       gesto.k = Math.min(1, gesto.k + dt / (quer === 'arfar' ? 0.45 : quer === 'vasculhar' || quer === 'porta' || quer === 'pegar' ? 0.2 : 0.3));
@@ -179,6 +180,14 @@ var Jogador = (function () {
     // de frente para o que está mexendo
     if (gesto.vira && J.cam === 3 && J.forca < 0.05 && vivo) virarPara(Math.atan2(gesto.x - J.pos.x, gesto.z - J.pos.z), suave(11, dt), 8 * dt);
   }
+  // O que se come, bebe e usa tem a sua pauta (17-sons-de-uso.js): cada som na fração do gesto em que a mão faz aquilo.
+  var AO_USAR = { tom: 1 };
+  function soarGesto(antes, agora) {
+    var L = SonsDeUso.tempo(gesto.item, gesto.nome), i;
+    for (i = 0; i < L.length; i++) if (L[i][0] >= antes && L[i][0] < agora) { AO_USAR.tom = L[i][3]; Som.tocar(L[i][1], L[i][2], undefined, undefined, AO_USAR); }
+  }
+  /** O gesto de usar vai aparecer agora mesmo? Então é ele quem soa, e não o inventário. */
+  function vaiMostrar() { return !!J.pronto && Jogo.estado === 'jogando' && J.noChao && !dono && !carregando() && !guardaDaArma() && !(armaAgora.recarregando > 0); }
   /** Os dedos do boneco, em 3ª pessoa: soltos sem nada na mão, em volta do que segura, abertos para pegar. */
   function abrirMaos(dt) {
     var M = J.boneco.mao, g = gesto.k > 0.4 ? gesto.nome : '', I = g ? Coisas.item(gesto.item) : null, a = temArmas(), nua = !a || armaAgora.id === 'maos', bate = a && Armas.batendo, e = a && Armas.duasMaos ? 0.12 : bate && nua ? 0 : 0.8, d = nua && !bate ? 0.8 : 0;
@@ -200,13 +209,15 @@ var Jogador = (function () {
     if (typeof Mundo.aguaEm === 'function' && Mundo.aguaEm(x, z) > y + 0.02) return 'agua';
     var e = typeof Estradas !== 'undefined' && typeof Estradas.tipoEm === 'function' && !(typeof Tunel !== 'undefined' && Tunel.encoberto(x, y, z)) ? Estradas.tipoEm(x, z) : '';
     if (e === 'rodovia' || e === 'rua') return 'asfalto';
-    if (typeof Construcoes !== 'undefined' && Construcoes.dentro && Construcoes.dentro(x, y + 1, z)) return 'madeira';
+    if (typeof Tunel !== 'undefined' && Tunel.coberto(x, y + 1, z)) return 'piso';
+    if (typeof Construcoes !== 'undefined' && Construcoes.dentro && Construcoes.dentro(x, y + 1, z)) { var A = Construcoes.casaEm(x, y + 1, z); return A && A.piso === 'concreto' ? 'piso' : A && A.piso === 'terra' ? 'terra' : 'madeira'; }
     if (e === 'terra') return 'terra';
     var c = typeof Pedacos !== 'undefined' && Pedacos.chaoEm ? Pedacos.chaoEm(x, z, y, 0) : null;
     return c && (c.terra > 0.5 || c.rocha > 0.5) ? 'terra' : 'capim';
   }
   function pisou() {
-    if (typeof Som.passo === 'function' && (Som.passo.length || J.abaixo < 0.5)) Som.passo(chaoEm(J.pos.x, J.pos.y, J.pos.z), J.agachado ? 0.4 : J.correndo ? 1.3 : 1, J.pos.x, J.pos.z);
+    J.pisaEm = chaoEm(J.pos.x, J.pos.y, J.pos.z);
+    if (typeof Som.passo === 'function' && (Som.passo.length || J.abaixo < 0.5)) Som.passo(J.pisaEm, J.agachado ? 0.4 : J.correndo ? 1.3 : 1, J.pos.x, J.pos.z);
     Eventos.emitir('barulho', J.pos.x, J.pos.z, J.correndo ? 14 : J.agachado || J.forca < 0.5 ? 2 : 6, 'passo');
     if (J.fundo > 0.05 || J.nivel > J.pos.y + 0.12) Efeitos.soltar('agua', J.correndo ? 9 : 5, J.pos.x, J.nivel + 0.03, J.pos.z, J.vx * 0.25, 0.9, J.vz * 0.25, J.correndo ? 2.4 : 1.6, 0.9);
     passos++; if (aoPisar) aoPisar(J);
@@ -905,7 +916,7 @@ var Jogador = (function () {
     get sumido() { return J.some; }, get forca() { return J.forca; },
     /** No veículo é sempre 3: quem desenha arma na mão em 1ª pessoa (56-armas) fica quieto. A de lá é `Veiculos.camera`. */
     /** O que as mãos estão fazendo fora da arma: { nome, k (0..1, entra e sai), t, dura, alto, item }. */
-    get gesto() { return gesto; },
+    get gesto() { return gesto; }, get pisaEm() { return J.pisaEm || ''; }, vaiMostrar: vaiMostrar,
     get cam() { return dono || construindo() ? 3 : J.cam; }, get yaw() { return J.yaw; }, get pitch() { return J.pitch; },
     get vx() { return J.vx; }, get vz() { return J.vz; }, get noChao() { return J.noChao; }, 
     /** Fase da passada em radianos: 0 e π são os instantes em que um pé pousa (o ponto mais baixo do balanço). */

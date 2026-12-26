@@ -166,6 +166,10 @@ var SomReceitas = (function () {
     baque(m, s, 210, 700, 0.2, t + 0.5, 0.07);                                                                          // o braço bate depois
     return bolhas(m, s, 6, t + 0.42, 0.4, 420, 900, 0.07);
   };
+  // cada tipo se conhece pela voz antes de se ver: o Inchado borbulha fundo, o Corredor arfa, a Sirene cantarola sem palavra
+  S['inchado-gemido'] = function (m, s, t) { var q = sat(m, s, 2, 0.8); bolhas(m, s, 16, t + 0.2, 1.7, 260, 620, 0.09); return garganta(m, q, t, { f: R(52, 66), d: R(1.9, 2.5), curva: [1, 0.92, 1.08, 0.78], treme: 0.07, F: [[330, 470, 360], [720, 900, 640], [2100, 2200, 2000]], sopro: 0.45, gargarejo: 0.75, ritmo: 13, vol: 0.5, bolhas: 9 }); };
+  S['corredor-arfa'] = function (m, s, t) { for (var i = 0, x = t; i < 4; i++, x += 0.3) { ruido(m, s, 'bandpass', i % 2 ? 1500 : 950, i % 2 ? 1150 : 1300, 1.8, i % 2 ? 0.5 : 0.3, x, 0.06, 0.2); if (i % 2) garganta(m, s, x, { f: R(130, 160), d: 0.24, sobe: 0.2, curva: [1.1, 1, 0.9, 0.8], treme: 0.06, F: [[560, 640, 500], [1300, 1450, 1200], [2600, 2700, 2500]], sopro: 0.9, gargarejo: 0.4, ritmo: 34, vol: 0.24 }); } return t + 1.4; };
+  S['sirene-canta'] = function (m, s, t) { return garganta(m, s, t, { f: R(228, 252), d: R(2.0, 2.4), sobe: 0.3, curva: [1, 1.19, 1.06, 0.89], treme: 0.012, rouco: 0.06, F: [[420, 560, 380], [980, 1150, 900], [2700, 2800, 2650]], G: [1, 0.55, 0.25], sopro: 0.3, gargarejo: 0.09, ritmo: 7, vol: 0.36, bolhas: 3 }); };
   // Sirene: o grito é áspero (a amplitude treme entre 60 e 90 Hz, o que o ouvido lê como perigo) e sobe como sirene
   S['sirene-grito'] = function (m, s, t) {
     var c = m.c, d = 1.95, g = c.createGain(), as = c.createGain(), l = c.createOscillator(), gl = c.createGain(), soma = c.createGain(), f0 = R(470, 520), i;
@@ -268,9 +272,9 @@ var SomReceitas = (function () {
     });
   };
   function volta(f, d) { return Math.max(1, Math.round(f * d)) / d; }
-  S['laco-bordao'] = function (m, s, t, d) {   // acorde grave aberto: cada voz entra e sai no seu tempo
+  S['laco-bordao'] = function (m, s, t, d) {   // mi menor aberto, o tom da viola: cada voz entra e sai no seu tempo
     var c = m.c;
-    [[110, 1, 0, 0.30], [164.8, 2, 0.4, 0.24], [220, 1, 0.55, 0.17], [233.1, 3, 0.75, 0.10], [329.6, 2, 0.1, 0.10]].forEach(function (p) {
+    [[123.5, 1, 0, 0.24], [164.8, 2, 0.4, 0.30], [196, 1, 0.55, 0.16], [246.9, 3, 0.75, 0.10], [329.6, 2, 0.1, 0.10]].forEach(function (p) {
       var g = c.createGain(), f = c.createBiquadFilter(), l = c.createOscillator(), a = c.createGain(), af = c.createGain(), fase = p[2] * 6.2832;
       f.type = 'lowpass'; f.frequency.value = 780; f.Q.value = 0.8; g.gain.value = p[3] * 0.5;
       l.setPeriodicWave(c.createPeriodicWave(new Float32Array([0, Math.sin(fase)]), new Float32Array([0, Math.cos(fase)]), { disableNormalization: true })); l.frequency.value = p[1] / d; a.gain.value = p[3] * 0.42; af.gain.value = 340;
@@ -291,5 +295,8 @@ var SomReceitas = (function () {
     var l2 = c.createOscillator(), a2 = c.createGain(); l2.frequency.value = 2 / d; a2.gain.value = 0.35; g.gain.value = 0.6; l2.connect(a2); a2.connect(g.gain); l2.start(t);
     f.connect(f2); f2.connect(g); g.connect(s);
   };
+  S.pecas = { R: R, env: env, ruido: ruido, nota: nota, sat: sat, modos: modos, graos: graos, bolhas: bolhas, baque: baque, pano: pano, garganta: garganta, ranger: ranger, tiro: tiro, CASA: CASA, FERRO: FERRO, CHAPA: CHAPA, TABUA: TABUA };
   return S;
 })();
+// os sons dos arquivos 16 a 19, feitos com as peças daqui
+[SonsDeArma(SomReceitas.pecas), SonsDeUso(SomReceitas.pecas), SonsDoLugar(SomReceitas.pecas), Viola.SONS].forEach(function (L) { for (var n in L) { SomReceitas[n] = L[n][2]; if (L[n][0]) Som.registrar(n, L[n][0], L[n][1]); } });

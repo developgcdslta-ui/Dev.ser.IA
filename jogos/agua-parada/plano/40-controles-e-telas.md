@@ -774,7 +774,8 @@ Tudo na chave `agua-parada.prefs.v1`, gravado ao sair das Opções ou dos Ajuste
 | | **Mostrar minimapa** (tela cheia) | `minimapa` | sim, não |
 | | **Mostrar medidor de qps** | `medidor` | não, sim |
 | Som | Som | `som` | ligado, desligado |
-| | **Volume geral, efeitos, ambiente, rádio** | `vol`, `volFx`, `volAmb`, `volRadio` | 8 (0 a 10) cada |
+| | Volume geral e música | `vol`, `musica` | 8 (0 a 10) cada. Feitos na 0.17.0 |
+| | **Efeitos, ambiente, rádio** | `volFx`, `volAmb`, `volRadio` | 8 (0 a 10) cada |
 | Acessibilidade | **Tamanho do texto** | `texto` | normal (12 px no mínimo), grande (14 px no mínimo; o HUD da cabine perde o nome da arma e a 2ª linha do rádio vira página) |
 | | **Legendas do rádio** | `legendas` | sim, não |
 | | **Indicador visual de som** (setas na borda para grito de `sirene`, motor, trovão) | `somVisual` | não, sim |

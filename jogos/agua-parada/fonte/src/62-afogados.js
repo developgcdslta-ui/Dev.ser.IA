@@ -21,7 +21,7 @@ var Afogados = (function () {
   var PERTO_MIN = 30, SURGE_DE = 45, SURGE_ATE = 90, LONGE = 130, RAIO = 0.35, DOIS_PI = Math.PI * 2;
   var VISTAS_POR_QUADRO = 6, REAGEM_JUNTOS = 8, CHAMA = 14;
   var GOLPE_SOBE = 0.06, GOLPE_VOLTA = [0.31, 0.35, 0.4], TRONCO = 0, CABECA = 1, PERNAS = 2, MANCA_POR = 1.5;  // a reação de cada parte: sobe e volta (s)
-  var GEME_ATE = 16, PASSO_ATE = 12, BATE_EM = 0.34, OPCOES = { atras: false, tom: 1, atraso: 0 };   // BATE_EM: quando o corpo toca o chão dentro do som 'afogado-queda'
+  var GEME_ATE = 16, PASSO_ATE = 12, BATE_EM = 0.34, OPCOES = { atras: false, tom: 1, atraso: 0, corte: undefined };   // BATE_EM: quando o corpo toca o chão dentro do som 'afogado-queda'
 
   function F() { return new Float32Array(MAX); }
   var X = F(), Z = F(), RUMO = F(), VIDA = F(), FASE = F(), TEMPO = F();
@@ -58,9 +58,11 @@ var Afogados = (function () {
   function som(nome, v, x, z, op) { if (typeof Som !== 'undefined' && typeof Som.tocar === 'function') return Som.tocar(nome, v, x, z, op); return false; }
   // Som de um deles: tom do corpo dele e abafado se há parede no meio. A linha de visão recente serve; sem ela, um
   // raio na hora, dentro do mesmo teto por quadro (nos calmos VE é 0 por falta de teste, não por parede).
+  var VOZ_DELE = { inchado: { 'afogado-gemido': 'inchado-gemido' }, corredor: { 'afogado-gemido': 'corredor-arfa' }, sirene: { 'afogado-gemido': 'sirene-canta' } };
   function voz(nome, v, i, atraso) {
     var T = IDS[TIPO[i]];
-    OPCOES.tom = T === 'inchado' ? 0.8 : T === 'corredor' ? 1.15 : 1; OPCOES.atraso = atraso || 0;
+    var V = VOZ_DELE[T]; if (V && V[nome]) { nome = V[nome]; T = ''; }
+    OPCOES.tom = T === 'inchado' ? 0.8 : T === 'corredor' ? 1.15 : 1; OPCOES.atraso = atraso || 0; OPCOES.corte = T === 'blindado' && nome !== 'afogado-passo' ? 1500 : undefined;   // capacete fechado
     OPCOES.atras = (nome !== 'afogado-passo' || VISTO[i] < 0.6) && tapado(i);
     return som(nome, v, X[i], Z[i], OPCOES);
   }

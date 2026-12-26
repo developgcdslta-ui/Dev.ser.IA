@@ -15,7 +15,7 @@ var IDIOMA = (function () {
 var TXT = {
   'pt-BR': {
     carregando: 'Carregando…', titulo: 'Água Parada', subtitulo: 'Vale do Corisco',
-    novo: 'Novo jogo', continuar: 'Continuar', comoJogar: 'Como jogar', opcoes: 'Opções', som: 'Som', volume: 'Volume', qualidade: 'Qualidade',
+    novo: 'Novo jogo', continuar: 'Continuar', comoJogar: 'Como jogar', opcoes: 'Opções', som: 'Som', volume: 'Volume', musica: 'Música', qualidade: 'Qualidade',
     ligado: 'ligado', desligado: 'desligado', sim: 'sim', nao: 'não', auto: 'automática', alta: 'alta', media: 'média', baixa: 'baixa',
     pausa: 'Pausa', recomecar: 'Recomeçar', menu: 'Menu', confirmar: 'toque de novo para confirmar',
     novoConfirmar: 'apagar a partida? toque de novo',
@@ -77,7 +77,7 @@ var TXT = {
   },
   en: {
     carregando: 'Loading…', subtitulo: 'Corisco Valley',
-    novo: 'New game', continuar: 'Continue', comoJogar: 'How to play', opcoes: 'Options', som: 'Sound', volume: 'Volume', qualidade: 'Quality',
+    novo: 'New game', continuar: 'Continue', comoJogar: 'How to play', opcoes: 'Options', som: 'Sound', volume: 'Volume', musica: 'Music', qualidade: 'Quality',
     ligado: 'on', desligado: 'off', sim: 'yes', nao: 'no', auto: 'auto', alta: 'high', media: 'medium', baixa: 'low',
     pausa: 'Paused', recomecar: 'Restart', menu: 'Menu', confirmar: 'tap again to confirm',
     novoConfirmar: 'erase the saved game? tap again',
@@ -130,7 +130,7 @@ var TXT = {
   },
   es: {
     carregando: 'Cargando…', subtitulo: 'Valle del Corisco',
-    novo: 'Nuevo juego', continuar: 'Continuar', comoJogar: 'Cómo jugar', opcoes: 'Opciones', som: 'Sonido', volume: 'Volumen', qualidade: 'Calidad',
+    novo: 'Nuevo juego', continuar: 'Continuar', comoJogar: 'Cómo jugar', opcoes: 'Opciones', som: 'Sonido', volume: 'Volumen', musica: 'Música', qualidade: 'Calidad',
     ligado: 'sí', desligado: 'no', sim: 'sí', nao: 'no', auto: 'automática', alta: 'alta', media: 'media', baixa: 'baja',
     pausa: 'Pausa', recomecar: 'Reiniciar', menu: 'Menú', confirmar: 'toca otra vez para confirmar',
     novoConfirmar: '¿borrar la partida? toca otra vez',

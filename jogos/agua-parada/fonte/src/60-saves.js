@@ -22,7 +22,7 @@ var Saves = (function () {
   function deLista(v, lista) { return lista.indexOf(v) >= 0 ? v : lista[0]; }
   function prefsPadrao() {
     return {
-      versao: VERSAO, som: true, vol: 8, qualidade: 'auto', sombra: false, medidor: false, camera: 3,
+      versao: VERSAO, som: true, vol: 8, musica: 8, qualidade: 'auto', sombra: false, medidor: false, camera: 3,
       sens: 5, sensMira: 4, inverterY: false, mao: 'direita', manche: 'flutuante', atirar2: false, mirarModo: 'alternar', ima: 'auto',
       dificuldade: 'normal', diasMax: 0, dicas: '',
     };
@@ -34,6 +34,7 @@ var Saves = (function () {
     // Migração: quando VERSAO subir, converta aqui o formato antigo em vez de jogá-lo fora.
     p.som = d.som !== false;
     p.vol = Math.round(num(d.vol, 8, 0, 10));
+    p.musica = Math.round(num(d.musica, 8, 0, 10));
     p.qualidade = deLista(d.qualidade, ['auto', 'alta', 'media', 'baixa']);
     p.sombra = d.sombra === true;
     p.sens = Math.round(num(d.sens, 5, 1, 10));

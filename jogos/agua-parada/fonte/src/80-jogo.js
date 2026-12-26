@@ -426,7 +426,7 @@ var Jogo = (function () {
       if (typeof Palco.sombra !== 'undefined') itens.push(linhaSimNao('sombras', 'sombra', function () { aplicarSombra(); Palco.desenhar(); }));
       itens.push(linhaSimNao('medidor', 'medidor', nada));
       itens.push({ rotulo: t('som'), valor: function () { return t(Som.ligado() ? 'ligado' : 'desligado'); }, mudar: function () { alternarSom(); } });
-      itens.push(linhaNivel('volume', 'vol', 0, function () { Som.volume(prefs.vol); }));
+      itens.push(linhaNivel('volume', 'vol', 0, function () { Som.volume(prefs.vol); }), linhaNivel('musica', 'musica', 0, function () { Som.musica(prefs.musica); }));
       // Dificuldade: livre fora da partida (vale para a próxima); durante, só desce, e pede confirmação.
       if (naPartida) {
         var i = NA_ORDEM.dificuldade.indexOf(Sobrevivencia.dificuldade.nome), n = itens.length;
@@ -445,7 +445,7 @@ var Jogo = (function () {
     novo.diasMax = prefs.diasMax;               // o recorde não é preferência
     prefs = novo;
     if (Som.ligado() !== prefs.som) Som.alternar();
-    Som.volume(prefs.vol);
+    Som.volume(prefs.vol); Som.musica(prefs.musica);
     Palco.escolher(prefs.qualidade); aplicarSombra(); aplicarControles();
     if (viva) Jogador.definirCamera(prefs.camera);
     Saves.gravarPrefs(prefs);
@@ -569,7 +569,7 @@ var Jogo = (function () {
   // ── início ──────────────────────────────────────────────────────────────────────────────
   function iniciar() {
     prefs = Saves.lerPrefs();
-    Som.iniciar(prefs.som, prefs.vol);
+    Som.musica(prefs.musica); Som.iniciar(prefs.som, prefs.vol);
     $('carregando-marca').innerHTML = Telas.letreiro;
     $('carregando-texto').textContent = t('dicas')[Math.floor(Math.random() * t('dicas').length)];
     if (!Palco.criar($('jogo'))) { mostrarErro(t('semWebgl')); return; }
