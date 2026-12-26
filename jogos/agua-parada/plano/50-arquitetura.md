@@ -162,6 +162,7 @@ Jogador.registrarInteracao(fn)          // só o Jogador ouve `interagir`; quem 
 Colisao.livre(x, z, raio) → boolean
 
 Pedacos.aoGerar(fn)   // fn(cx, cz, grupo, sorte): outros módulos povoam o pedaço
+Pedacos.cobrir(cx, cz, m) // m = 128 × 128 (meio metro por ponto, 255 = terra escondida pela pista) ou null: ali o chão só grava a profundidade
 Pedacos.aoDescartar(fn)                 Pedacos.pronto(cx, cz) → boolean
 Pedacos.preparar(x, z)                  // gera de uma vez em volta do ponto (carregar, retomar, teleportar)
 Pedacos.prepararUmPouco(x, z, ms) → quantas tarefas faltam   // a mesma coisa em fatias: é assim que o jogo carrega
