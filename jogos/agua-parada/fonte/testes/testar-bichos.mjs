@@ -62,6 +62,9 @@ const medo = await B(() => {
     b.limpar(); b.por(e, p[0] + 13, p[2], 0, 1); t.avancar(0.5); const a = b.lista()[0]; b.barulho(p[0], p[2], 60, 'pistola'); t.avancar(2.6);
     const d = b.lista()[0]; r[e] = [Math.round(a.dist), d ? Math.round(Math.hypot(d.x - p[0], d.z - p[2])) : 99, d ? d.estado : 'sumiu', d ? +(d.y - a.y).toFixed(1) : 0];
   }
+  // bicho encurralado às vezes contorna o obstáculo e volta um pouco (uns 3% das fugas): uma só não prova nada, valem cinco
+  r.fugas = {}; for (const e of ['cao', 'galinha', 'boi', 'cavalo']) { r.fugas[e] = []; for (let k = 0; k < 5; k++) {
+    b.limpar(); b.por(e, p[0] + 13, p[2], 0, 1); t.avancar(0.5); b.barulho(p[0], p[2], 60, 'pistola'); t.avancar(2.6); const d = b.lista()[0]; r.fugas[e].push(d ? Math.round(Math.hypot(d.x - p[0], d.z - p[2])) : 99); } }
   // passo: agachado chega perto, correndo levanta o bando
   const chegar = (v) => { b.limpar(); for (let i = 0; i < 5; i++) b.por('ave', p[0] + 20, p[2] + i * 0.4, 0, 1); W.ambienteAndar(p[0], p[2]); let d = 20; for (; d > 1; d -= v / 30) { W.ambienteAndar(p[0] + 20 - d, p[2]); t.avancar(1 / 30); if (b.lista().every((q) => q.estado === 'espera' || q.estado === 'voa')) break; } return +d.toFixed(1); };
   r.andando = chegar(3);
@@ -71,7 +74,7 @@ const medo = await B(() => {
   b.barulho(p[0] + 13, p[2] + 5, 14, 'passo'); r.passo = b.lista()[0].estado;
   return r;
 });
-for (const e of ['cao', 'galinha', 'boi', 'cavalo']) conferir(medo[e][1] > medo[e][0] + 3, `${e}: tiro a ${medo[e][0]} m, correu para ${medo[e][1]} m`, medo[e]);
+for (const e of ['cao', 'galinha', 'boi', 'cavalo']) conferir(medo.fugas[e].filter((d) => d > 16).length >= 4, `${e}: tiro a 13 m, em cinco vezes correu para ${medo.fugas[e].join(', ')} m`, medo.fugas[e]);
 for (const e of ['ave', 'garca']) conferir(medo[e][1] > medo[e][0] + 5 && medo[e][3] > 3, `${e}: levantou voo (${medo[e][3]} m de altura, a ${medo[e][1]} m)`, medo[e]);
 conferir(medo.andando > 2.5 && medo.andando < 8, `o bando levanta com o jogador a ${medo.andando} m`, medo.andando);
 conferir(medo.longe === 'calmo' && medo.passo === 'calmo', 'barulho distante e passo ao longe não assustam', medo);

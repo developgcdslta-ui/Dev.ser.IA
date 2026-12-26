@@ -180,13 +180,23 @@ console.log('\n[Opções]');
   conferir(!/Inverter/.test(repetiu), 'direção segurada repete');
   await jogo.botao('r');
   conferir(/Câmera/.test(await foco()), 'R troca de aba');
-  const li = (nome) => pg((n) => [...document.querySelectorAll('#tela li')].findIndex((x) => x.textContent.includes(n)), nome);
+  const li = (nome) => pg((n) => [...document.querySelectorAll('#tela li')].findIndex((x) => n === 'Som' ? /^Som(?!b)/.test(x.textContent) : x.textContent.includes(n)), nome);
   await jogo.pagina.click(`#tela li[data-i="${await li('Qualidade')}"]`);
-  const vol = await jogo.pagina.locator(`#tela li[data-i="${await li('Volume')}"]`).boundingBox();
+  const vol = await jogo.pagina.locator(`#tela li[data-i="${await li('Som')}"]`).boundingBox();
   await jogo.pagina.mouse.click(vol.x + vol.width * 0.62, vol.y + 20);
   await jogo.pagina.click(`#tela li[data-i="${await li('Medidor')}"]`);
   p = await T('prefs');
   conferir(p.qualidade === 'baixa' && p.vol >= 1 && p.vol <= 5 && p.medidor === true, 'pelo toque: qualidade, volume na escala e medidor', p);
+  // som e volume numa linha só: 0 desliga, subir de novo religa; e a aba cabe em duas colunas, sem rótulo quebrado
+  {
+    const linha = await li('Som'), escala = [];
+    for (let i = 0; i < 12 && !/^Som(?!b)/.test(await foco()); i++) await jogo.botao('down');
+    for (let i = 0; i < 12 && (await T('prefs')).som; i++) await jogo.botao('left');
+    escala.push((await T('prefs')).som, (await foco()).trim()); await jogo.botao('right'); await jogo.botao('right'); const q = await T('prefs'); escala.push(q.som, q.vol);
+    conferir(linha >= 0 && escala[0] === false && /0$/.test(escala[1]) && escala[2] === true && escala[3] === 2, 'volume em 0 desliga o som e subir religa', escala);
+    const cabe = await pg(() => { const L = [...document.querySelectorAll('#tela li')].map((l) => l.getBoundingClientRect()); return { linhas: L.length, colunas: new Set(L.map((r) => Math.round(r.left))).size, altura: Math.max(...L.map((r) => r.height)) - Math.min(...L.map((r) => r.height)) }; });
+    conferir(cabe.linhas === 8 && cabe.colunas === 2 && cabe.altura < 3, 'imagem, som e jogo cabem em duas colunas de quatro', cabe);
+  }
     const dif = await li('Dificuldade');
   await jogo.pagina.click(`#tela li[data-i="${dif}"]`);
   const antes = (await vida()).dificuldade; await esperar(560);                  // o segundo toque só vale depois de meio segundo
