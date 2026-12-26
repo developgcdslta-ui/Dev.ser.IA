@@ -333,7 +333,8 @@ const viola = await pg(async () => {
   const S = window.__PULSY_TEST__.som, M = window.__medir, V = S.viola, r = { fora: [] };
   // afinação: cada corda assada, contra a nota que ela diz ter
   for (const [nome, f] of [['viola-grave', 98], ['viola-media', 196], ['viola-aguda', 392]]) for (const b of S.assados[nome]) {
-    const d = b.getChannelData(0), T = b.sampleRate, n = 9600; let melhor = 0, q0 = 0;
+    const d = b.getChannelData(0), T = b.sampleRate, n = Math.min(Math.round(T * 1.5), d.length - 1600); // 1,5 s: a corda é um par, e em 0,6 s o batimento das duas empurrava o pico (8 falhas falsas em 200)
+    let melhor = 0, q0 = 0;
     for (let q = f * 0.97; q < f * 1.03; q += f * 0.0005) { let c = 0, s = 0; for (let i = 0; i < n; i++) { const w = 2 * Math.PI * q * i / T, h = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n); c += d[1600 + i] * h * Math.cos(w); s += d[1600 + i] * h * Math.sin(w); } if (c * c + s * s > melhor) { melhor = c * c + s * s; q0 = q; } }
     r.fora.push([nome, +(1200 * Math.log2(q0 / f)).toFixed(1)]);
   }
