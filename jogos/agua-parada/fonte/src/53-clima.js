@@ -397,7 +397,8 @@ var Clima = (function () {
         '  if ( position.z > 1.5 ) {', // respingo: uma coroa que abre e cai em um quarto de segundo
         '    float f = ( tempo - aPos.w ) * 3.4; a = step( 0.0, f ) * step( f, 1.0 ) * ( 1.0 - f );',
         '    vec3 dir = vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ][ 0 ] );',
-        '    m = aPos.xyz + dir * position.x * ( 0.03 + 0.09 * f ) + vec3( 0.0, position.y * ( 0.05 + 0.09 * sin( min( f, 1.0 ) * 3.1416 ) ), 0.0 );',
+        '    float perto = smoothstep( 0.4, 4.0, distance( aPos.xyz, cameraPosition ) ); perto = 0.3 + 0.7 * perto;', // no capô, visto de dentro, a coroa não vira um V enorme
+        '    m = aPos.xyz + perto * ( dir * position.x * ( 0.03 + 0.09 * f ) + vec3( 0.0, position.y * ( 0.05 + 0.09 * sin( min( f, 1.0 ) * 3.1416 ) ), 0.0 ) ); a *= perto;',
         '    a = min( a * 1.3, 1.0 ) * ( 1.0 - smoothstep( 9.0, 15.0, distance( m, cameraPosition ) ) );',
         '  } else {',
         '    vec3 lado = position.z < 0.5 ? vec3( 7.0, 7.0, 7.0 ) : vec3( 24.0, 15.0, 24.0 );',
