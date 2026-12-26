@@ -598,10 +598,10 @@
           if (t.lado && (A[j] + A[j + 3] + A[j + 6]) * t.lado < 0) continue;
           for (u = 0; u < 9; u++) { f.p.push(A[j + u]); f.n.push(N[j + u]); f.c.push(C2[j + u]); }
           var ln = Math.sqrt(N[j] * N[j] + N[j + 1] * N[j + 1] + N[j + 2] * N[j + 2]), chapa = ln > 6.5, vid = ln > 7.5; if (!chapa || (!t.lado ? N[j + 1] / ln < 0.7 : N[j + 2] / ln > -0.7)) continue;
-          [0, 2, 1].forEach(function (r) { for (u = 0; u < 3; u++) { f.p.push(A[j + r * 3 + u] - N[j + r * 3 + u] / ln * (vid ? e2 + 0.006 : e2)); f.n.push(-N[j + r * 3 + u] / (vid ? 1 : ln)); f.c.push(C2[j + r * 3 + u] * (vid ? 1 : 0.5)); } });
+          [0, 2, 1].forEach(function (r) { for (u = 0; u < 3; u++) { f.p.push(A[j + r * 3 + u] - N[j + r * 3 + u] / ln * (vid ? e2 + 0.014 : e2)); f.n.push(-N[j + r * 3 + u] / (vid ? 1 : ln)); f.c.push(C2[j + r * 3 + u] * (vid ? 1 : 0.5)); } });
         }
         if (!t.lado) { var a0 = meiaEm(D, tz), a2 = meiaEm(D, -2.13), h1 = t.y - 0.05, h2 = alturaEm(D, -2.13, 0) - desce - 0.05; f.h = null; for (u = -1; u <= 1; u += 2) { barra(f, u * a0 * 0.8, h1, tz - 0.05, u * a2 * 0.8, h2, -2.08, 0.06, 0.03, 0x4b4841); barra(f, u * (a0 - 0.02), h1 - 0.02, tz + 0.02, u * (a0 - 0.02), h1 - 0.12, tz - 0.12, 0.02, 0.03, 0x2a2b2b); } barra(f, -a2 * 0.8, h2, -2.08, a2 * 0.8, h2, -2.08, 0.06, 0.03, 0x4b4841); }
-        else { f.h = null; cl(f, t.lado > 0 ? 0.1 : -0.7, 0.72 - desce, -2.578, t.lado > 0 ? 0.7 : -0.1, 1.15 - desce, -2.565, 0x5a564c, 32); }
+        else { f.h = null; cl(f, t.lado > 0 ? 0.1 : -0.7, 0.72 - desce, -2.578, t.lado > 0 ? 0.7 : -0.1, 1.15 - desce, -2.565, 0x5a564c, 32); if (id === 'ambulancia') folha(f, [t.lado * 0.115, 1.275 - desce, -2.575, t.lado * 0.675, 1.275 - desce, -2.575, t.lado * 0.665, 1.8 - desce, -2.575, t.lado * 0.115, 1.8 - desce, -2.575], 0x8a9a98, 0, 0, 1); }
         t.g = K.geometria(f); G.tampas.push(t);
       });
       G.aberta = pic ? G.vao : G.tampas.length ? somar([G.vao].concat(G.tampas.map(function (t) { return virada(t.g, t, t.ang); }))) : null;

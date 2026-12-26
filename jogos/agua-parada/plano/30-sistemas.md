@@ -49,7 +49,7 @@ Sorteio por dia: 35% de chance de chover (0% no dia 1). Dura de 3 a 6 min. 25% d
 | Efeito | Chuva | Tempestade |
 |---|---|---|
 | Jogador sem teto e sem `capa-de-chuva` | `vida` −1,5/min | `vida` −3/min |
-| Jogador com `capa-de-chuva` ou sob telhado | nada | nada |
+| Jogador com `capa-de-chuva`, sob telhado ou dentro de carro fechado | nada | nada |
 | Raio de todo barulho | ×0,7 | ×0,5 |
 | Afogados: velocidade / visão / audição (densidade: linha de chuva de `20-mapa.md`) | ×1,1 / ×0,6 / ×0,7 | ×1,15 / ×0,5 / ×0,5 |
 | Horda (4.5) | 60% de chance | 100% |

@@ -76,6 +76,7 @@ Um arquivo tem **um dono por tarefa**. Quem precisa de algo de outro módulo ped
 | `61-veiculo-visual.js` | `VeiculoVisual` | Desenho, rodas, vidros, luzes e sombra dos dirigíveis | 4 |
 | `63-bichos.js` | `Bichos` | Cão, galinha, boi, cavalo, passarinho e garça, numa malha só. `Bichos.susto(x, z, raio)` | 6 |
 | `64-veiculos.js` | `Veiculos` | Direção arcade, combustível, dano, porta-malas | 4 |
+| `98-carros-abertos.js` | `CarrosAbertos` | A tampa ou as portas de trás do carro parado girando enquanto se vasculha; fora disso não desenha nada | 4 |
 | `65-sombras.js` | `Sombras` | Sombra de contato do jogador e dos Afogados, numa chamada | 2 |
 | `66-base.js` | `Base` | Modo construção, peças do jogador, estruturas funcionais | 5 |
 | `68-saque.js` | `Saque` | Contêineres do mundo e tabelas de saque determinísticas | 3 |

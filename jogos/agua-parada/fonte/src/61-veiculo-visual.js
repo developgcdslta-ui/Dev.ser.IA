@@ -64,7 +64,7 @@ var VeiculoVisual = (function () {
             ' float tr = 0.0; if ( estado.z > 0.0 ) { vec2 c = vLoc.xy - vec2( -0.2, limpador + 0.3 ) + vLoc.z * 0.13; float a = atan( c.y, c.x ), d = length( c ); a += sin( d * 23.0 ) * 0.07; tr = ( 1.0 - smoothstep( 0.0, 0.03 + 0.012 / ( d + 0.05 ), abs( fract( a * 2.07 ) - 0.5 ) ) ) * exp( -d * 1.6 ); tr = max( tr, ( 1.0 - smoothstep( 0.0, 0.05, abs( fract( d * 5.5 + sin( a * 9.0 ) * 0.12 ) - 0.5 ) ) ) * exp( -d * 3.2 ) ); }',
             ' outgoingLight = mix( cr * ( 0.10 + 0.75 * fr ), outgoingLight * 0.34, sujo * 0.8 ) + tr * vec3( 0.32, 0.36, 0.36 ) * estado.z;',
             ' diffuseColor.a = clamp( 0.16 + sujo * sujoDeDentro + fr * 0.45 + tr * 0.6, 0.0, 0.94 );',
-            // chuva, só de dentro: gotas paradas que engordam e somem, e as que escorrem. Onde a palheta passa ficam poucas
+            // chuva, só de dentro e fora da qualidade baixa: gotas paradas que engordam e somem, e as que escorrem. Onde a palheta passa ficam poucas
             ' if ( clima[ 8 ].y > 0.02 && estado.w > 0.5 ) {',
             '  vec2 q = abs( vNl.x ) > 0.6 ? vec2( vLoc.z, vLoc.y ) : vec2( vLoc.x, vLoc.y * 1.5 ); float ch = clima[ 8 ].y, cabe = ( 0.3 + 0.6 * ch ) * ( 1.0 - 0.8 * arco * frente * varre ), g = 0.0, luz = 0.0;',
             '  vec2 c = q * 27.0, i = floor( c ); vec4 r = sorteia( i ); vec2 o = c - i - 0.5 - ( r.xy - 0.5 ) * 0.5; float raio = ( 0.1 + 0.2 * r.z ) * fract( r.w - tempo * ( 0.1 + 0.2 * r.x ) ), d = length( o * vec2( 1.0, 0.85 ) );',
@@ -188,7 +188,7 @@ var VeiculoVisual = (function () {
       _a.makeRotationX(!G.duas && r.x < 0 ? -Q.gira[i] : Q.gira[i]); _m.multiply(_a);
       pecaEm(P, i + 1, _m);
     }
-    S.U.tinta.value.setHex(Q.tinta); S.U.estado.value.set(Q.ferrugem, Q.barro, Q.estrago, Q.primeira ? 1 : 0); S.U.luzes.value.set(Q.farol, Q.freio, Q.painel, Q.re);
+    S.U.tinta.value.setHex(Q.tinta); S.U.estado.value.set(Q.ferrugem, Q.barro, Q.estrago, Q.primeira ? Palco.q.nome === 'baixa' ? 0.4 : 1 : 0); S.U.luzes.value.set(Q.farol, Q.freio, Q.painel, Q.re);
     S.U.limpador.value = Q.id === 'picape' ? 1.08 : 0.9; S.U.sujoDeDentro.value = Q.primeira ? 0.42 : 0.8; S.U.varre.value = Q.limpa || 0;
     S.malha.visible = true; S.malha.matrixWorldNeedsUpdate = true;
     var comVidro = !!G.vidro;
