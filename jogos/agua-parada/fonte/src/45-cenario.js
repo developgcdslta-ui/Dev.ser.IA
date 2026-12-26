@@ -304,7 +304,7 @@ var Cenario = (function () {
       if (interior || b.perto) for (k = b.t0; k < b.t1; k++) { // recipiente: das duas versões (fechada, vasculhada), só uma entra
         var t = T[k];
         if (t.cam !== cam) continue;
-        var e0 = t.aberto ? t.a : t.b, e1 = t.aberto ? t.b : t.c;
+        var e0 = t.aberto ? t.a : t.b, e1 = t.aberto === 2 ? t.c : t.aberto ? t.b : t.c;   // 2 = nenhuma: a tampa está girando em 98-carros-abertos
         for (; v < e0; v++) a[n++] = v;
         v = e1;
       }
@@ -321,7 +321,7 @@ var Cenario = (function () {
     var a = obra.conta[camada], b;
     if (gA) porMatriz(obra, camada, gA, m, op);
     b = obra.conta[camada];
-    if (gB) { porMatriz(obra, camada, gB, m, Object.assign({}, op, { longe: null })); var t = { cam: camada, a: a, b: b, c: obra.conta[camada], aberto: !!C.abertos[r.id] }; obra.trocas.push(t); r.troca = t; } else r.troca = null;
+    if (gB) { porMatriz(obra, camada, gB, m, Object.assign({}, op, { longe: null })); r.troca = { cam: camada, a: a, b: b, c: obra.conta[camada], aberto: C.abertos[r.id] ? 1 : 0 }; obra.trocas.push(r.troca); } else r.troca = null;
     r.obra = obra; r.aberto = !!C.abertos[r.id];
     obra.recips.push(r); C.recips.push(r);
   }
@@ -332,14 +332,18 @@ var Cenario = (function () {
   /** Muda o visual do recipiente `id` agora ou, se ele não existe ainda, quando nascer. */
   function marcar(id, sim) {
     if (sim) C.abertos[id] = 1; else delete C.abertos[id];
-    for (var i = 0; i < C.recips.length; i++) if (C.recips[i].id === id) aplicarMarca(C.recips[i]);
+    id = id.replace(/:m$/, ''); for (var i = 0; i < C.recips.length; i++) if (C.recips[i].id === id) aplicarMarca(C.recips[i]);
   }
   function aplicarMarca(r) {
     r.aberto = !!C.abertos[r.id];
-    if (!r.troca || r.troca.aberto === r.aberto) return;
-    r.troca.aberto = r.aberto;
+    var q = r.meio ? 2 : r.aberto ? 1 : 0, d = C.abertos[r.id + ':m'] ? 1 : 0, mudou = false;
+    if (r.troca && r.troca.aberto !== q) { r.troca.aberto = q; mudou = true; }
+    if (r.desmonte && r.desmonte.aberto !== d) { r.desmonte.aberto = d; mudou = true; }
+    if (!mudou) return;
     if (r.obra && C.sujas.indexOf(r.obra) < 0) C.sujas.push(r.obra); // o índice é refeito no próximo quadro, uma obra por vez
   }
+  /** Tira da malha a tampa do carro `r` enquanto ela gira à parte. */
+  function segurar(r, sim) { r.meio = !!sim; aplicarMarca(r); }
   function limparMarcas() { C.abertos = Object.create(null); for (var i = 0; i < C.recips.length; i++) aplicarMarca(C.recips[i]); }
 
   // ── o que o mapa manda pôr em cada pedaço ──────────────────────────────────────────────────
@@ -414,10 +418,11 @@ var Cenario = (function () {
 
   // Objeto da rua que se vasculha: [tipo, categoria, geometria vasculhada, soma na variação (sem ela, é um acréscimo por cima)]
   var RECIPIENTE = {
-    sedan: ['porta-malas', 'saque-veiculo', 'tampa-malas'], sucata: ['porta-malas', 'saque-veiculo', 'tampa-malas'], picape: ['porta-malas', 'saque-veiculo', null], caminhao: ['porta-malas', 'saque-veiculo', null],
+    sedan: ['porta-malas', 'saque-veiculo', null], sucata: ['porta-malas', 'saque-veiculo', null], picape: ['porta-malas', 'saque-veiculo', null], caminhao: ['porta-malas', 'saque-veiculo', null],
     caixote: ['caixote', 'saque-veiculo', 'caixote', 2], mala: ['mala', 'saque-veiculo', 'mala', 2], 'caixa-cmc': ['caixote', 'saque-veiculo', 'caixa-cmc', 1],
-    van: ['porta-malas', 'saque-veiculo', 'van-aberta'], ambulancia: ['porta-malas', 'saque-hospital', 'ambulancia-aberta'], viatura: ['porta-malas', 'saque-policia', 'viatura-aberta'], onibus: ['mala', 'saque-veiculo', null],
+    van: ['porta-malas', 'saque-veiculo', null], ambulancia: ['porta-malas', 'saque-hospital', null], viatura: ['porta-malas', 'saque-policia', null], onibus: ['mala', 'saque-veiculo', null],
   };
+  // Nos carros, as duas formas do porta-malas e as da frente (inteira e desmontada) vêm de `Malhas.partesDoCarro`.
   // Onde a mão alcança cada veículo, no espaço dele: a traseira.
   var TRASEIRA = { sedan: -1.9, sucata: -1.9, picape: -2.2, caminhao: -3.7, van: -2.7, ambulancia: -2.7, viatura: -2.0, onibus: 4.57 }, DE_LADO = { onibus: -1.05 }; // no ônibus, a mala que ficou no degrau da porta
   // Rentes ao chão ou finos demais para barrar alguém.
@@ -449,7 +454,10 @@ var Cenario = (function () {
     if (R) {
       var tz = TRASEIRA[o.id] || 0, tx = DE_LADO[o.id] || 0, zona = Mundo.zona(o.x, o.z), id = (ZONA[zona] || 'z' + zona) + ':' + o.id + ':' + Math.round(o.x) + ',' + Math.round(o.z);
       var rec = { id: id, tipo: R[0], x: o.x + (tz * se + tx * co) * e, y: y, z: o.z + (tz * co - tx * se) * e, predio: null, zona: zona, categoria: veic ? R[1] : categoriaPerto(o.x, o.z, R[1]), carro: veic ? o : null, raio: veic ? 0.55 : Math.min(b.max.x - b.min.x, b.max.z - b.min.z) / 2 * e };
-      if (R[3] === undefined) { porMatriz(obra, 0, g, mb, op); recipiente(obra, 0, null, R[2] ? geometria(R[2], Malhas.corpos && Malhas.corpos[o.id] ? o.v : 0) : null, mb, op, rec); } else recipiente(obra, 0, g, geometria(R[2], o.v + R[3]), mb, op, rec);
+      var P = veic && Malhas.partesDoCarro(o.id, o.v), D = veic ? P ? P.desmonte : Malhas.desmonteDe(o.id) : null, miudo = D && Object.assign({}, op, { longe: null });
+      if (P) { porMatriz(obra, 0, P.corpo, mb, op); recipiente(obra, 0, P.tras || P.carga, P.aberta, mb, miudo, rec); rec.partes = P; rec.m = mb.clone(); rec.tinta = op.tinta; }
+      else if (R[3] === undefined) { porMatriz(obra, 0, g, mb, op); recipiente(obra, 0, null, R[2] ? geometria(R[2], Malhas.corpos && Malhas.corpos[o.id] ? o.v : 0) : null, mb, op, rec); } else recipiente(obra, 0, g, geometria(R[2], o.v + R[3]), mb, op, rec);
+      if (D) { var ini = obra.conta[0]; if (P && P.frente) porMatriz(obra, 0, P.frente, mb, miudo); var meio = obra.conta[0]; porMatriz(obra, 0, D, mb, miudo); rec.desmonte = { cam: 0, a: ini, b: meio, c: obra.conta[0], aberto: C.abertos[id + ':m'] ? 1 : 0 }; obra.trocas.push(rec.desmonte); }
     } else if (o.id !== 'arvore') porMatriz(obra, 0, g, mb, op);   // árvore: quem desenha é Pedacos (`arvores`)
     if (SEM_CORPO[o.id]) return;
     function pe(lx, lz, r, y0, alt, tipo) { obra.ids.push(Colisao.inserirCirculo(o.x + lx * co + lz * se, o.z - lx * se + lz * co, r, y0, alt, tipo)); }
@@ -753,7 +761,7 @@ var Cenario = (function () {
 
   return {
     arvores: arvores, formaDoMuro: formaDoMuro, get urbanas() { distribuir(); return C.urbanas; }, // lances de tela e de muro alto, para Letreiros
-    fornecer: function (fn) { fornecedores.push(fn); }, fornecerTarde: function (fn) { tardios.push(fn); }, bloco: bloco, por: por, porMatriz: porMatriz, recipiente: recipiente, marcar: marcar, aberto: function (id) { return !!C.abertos[id]; }, cheia: cheia, cerca: porCerca, montado: montado, desistir: tirarRecipientes, get recipientes() { return C.recips; }, leve: leve, geometria: geometria, sombras: sombras,
+    fornecer: function (fn) { fornecedores.push(fn); }, fornecerTarde: function (fn) { tardios.push(fn); }, bloco: bloco, por: por, porMatriz: porMatriz, recipiente: recipiente, marcar: marcar, segurar: segurar, assentando: function (obra) { return C.sujas.indexOf(obra) >= 0; }, aberto: function (id) { return !!C.abertos[id]; }, cheia: cheia, cerca: porCerca, montado: montado, desistir: tirarRecipientes, get recipientes() { return C.recips; }, leve: leve, geometria: geometria, sombras: sombras,
     get obras() { return C.obras.length; }, get pendentes() { return C.fila.length; },
   };
 })();

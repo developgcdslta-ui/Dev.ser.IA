@@ -10,7 +10,7 @@
 (function () {
   var K = Malhas.kit, COR = Malhas.CORES, cl = K.cl, cil = K.cil, barra = K.barra, galho = K.galho, folha = K.folha, torno = K.torno, perfil = K.perfil;
   var PINTURA = 0, FOSCO = 1, METAL = 2, FAROL = 3, LANTERNA = 4, VIDRO = 5, DENTRO = 6, PISCA = 7, MOSTRADOR = 8, RE = 9;
-  var CORPO = 0, VOLANTE = 5, PORTA = 6, PEDAL = 7;   // a carga amarrada: peça 6 nas de duas rodas (não têm porta), 7 na picape (não tem pedal)
+  var CORPO = 0, VOLANTE = 5, PORTA = 6, PEDAL = 7, TAMPA = 8, CAPO = 9, PALHETA = 9;   // a carga amarrada: peça 6 nas de duas rodas (não têm porta), 7 na picape (não tem pedal)
   var ESCURO = 0x17181a, PRETO = 0x232425, TINTA = 0xffffff, PNEU = 0x242424;
 
   function obra(n) { var o = new K.Obra(); o.variacao = 0.014; o.marcas = []; o.nv = n; return o; }
@@ -56,7 +56,9 @@
         for (s = -1; s <= 1; s += 2) {
           var xe = x(e, e.yb), xf = x(f, f.yb), g = 0.13, h0 = D.coroa || 0.034;
           folha(o, [s * xe, e.yb, e.z, s * xf, f.yb, f.z, s * (xf - g), f.yb + h0 * 0.62, f.z, s * (xe - g), e.yb + h0 * 0.62, e.z], TINTA, 0, 1, 0);
+          if (D.tampa[k][2]) de(o, PINTURA, D.tampa[k][2]);
           folha(o, [s * (xe - g), e.yb + h0 * 0.62, e.z, s * (xf - g), f.yb + h0 * 0.62, f.z, 0, f.yb + h0, f.z, 0, e.yb + h0, e.z], TINTA, 0, 1, 0);
+          if (D.tampa[k][2]) de(o, PINTURA);
         }
       }
     }
@@ -64,6 +66,7 @@
     [[E[0], -1], [E[E.length - 1], 1]].forEach(function (q) {
       var e2 = q[0], n = q[1], xb = x(e2, e2.yb), h = D.coroa || 0.034; de(o, PINTURA);
       folha(o, [-x(e2, D.soleira), D.soleira, e2.z, x(e2, D.soleira), D.soleira, e2.z, e2.w, D.vinco, e2.z, -e2.w, D.vinco, e2.z], TINTA, 0, 0, n);
+      if (D.aberto && n < 0) { for (s = -1; s <= 1; s += 2) folha(o, [s * D.aberto, D.vinco, e2.z, s * e2.w, D.vinco, e2.z, s * xb, e2.yb, e2.z, s * D.aberto, e2.yb, e2.z], TINTA, 0, 0, n); return; }   // aí ficam as portas de trás
       folha(o, [-e2.w, D.vinco, e2.z, e2.w, D.vinco, e2.z, xb, e2.yb, e2.z, xb - 0.13, e2.yb + h * 0.62, e2.z, 0, e2.yb + h, e2.z, -xb + 0.13, e2.yb + h * 0.62, e2.z, -xb, e2.yb, e2.z], TINTA, 0, 0, n);
     });
     K.suavizar(o, q0, 0.42);
@@ -164,6 +167,17 @@
     de(o, FOSCO); cl(o, -0.11, C.y1 - 0.09, C.zb - 0.05, 0.11, C.y1 - 0.035, C.zb - 0.03, 0x161616); de(o, VIDRO); cl(o, -0.1, C.y1 - 0.085, C.zb - 0.053, 0.1, C.y1 - 0.04, C.zb - 0.05, 0x3a4448, 32); de(o, FOSCO); barra(o, 0, C.y1 - 0.04, C.zb - 0.035, 0, C.y1, C.zb - 0.03, 0.015, 0.015, 0x161616);
     if (n > 1) for (s = -1; s <= 1; s += 2) { de(o, DENTRO); cl(o, s * 0.33 - 0.17, C.y1 - 0.045, C.zb - 0.1, s * 0.33 + 0.17, C.y1 - 0.02, C.zb + 0.02, 0x9a917a, 63); }
   }
+  /** As duas palhetas, cada uma uma peça, deitadas na base do para-brisa. Devolve o pino de cada uma e a normal do vidro: 61 as faz varrer. */
+  function palhetas(o, C) {
+    var h = C.y1 - 0.01 - C.y0, z = C.zb - C.za, l = Math.sqrt(h * h + z * z), dy = h / l, dz = z / l, P = [], i;
+    [0.32, -0.28].forEach(function (x, k) {
+      var p = [x, C.y0 + dy * 0.03 - dz * 0.016, C.za + dz * 0.03 + dy * 0.016]; P.push(p);
+      if (o.nv < 1) return; de(o, FOSCO, PALHETA + k);
+      function em2(a, b, c) { return [p[0] + a, p[1] + dy * b - dz * c, p[2] + dz * b + dy * c]; }
+      var A = em2(0, 0, 0.006), B = em2(0.24, 0.018, 0.012), D = em2(0.1, 0.01, 0), E = em2(0.43, 0.034, 0); barra(o, A[0], A[1], A[2], B[0], B[1], B[2], 0.012, 0.01, 0x18191a); barra(o, D[0], D[1], D[2], E[0], E[1], E[2], 0.01, 0.014, 0x0c0c0c);
+    });
+    return { pinos: P, normal: [0, -dz, dy] };
+  }
   function retrovisores(o, x, y, z, mat, cor) {
     for (var s = -1; s <= 1; s += 2) { var p = s > 0 ? PORTA : CORPO; de(o, FOSCO, p); barra(o, s * x, y - 0.02, z, s * (x + 0.09), y + 0.03, z, 0.03, 0.03, ESCURO); de(o, mat, p); perfil(o, [s * (x + 0.05), y - 0.005, s * (x + 0.22), y + 0.0, s * (x + 0.225), y + 0.11, s * (x + 0.06), y + 0.125], z - 0.03, z + 0.045, 'z', cor); de(o, VIDRO, p); folha(o, [s * (x + 0.065), y + 0.01, z - 0.033, s * (x + 0.21), y + 0.013, z - 0.033, s * (x + 0.213), y + 0.1, z - 0.033, s * (x + 0.072), y + 0.112, z - 0.033], 0x66757a, 0, 0, -1); }
   }
@@ -212,7 +226,7 @@
   var FEITOS = {
     'sedan': function (o, g) {
       var D = { larg: 0.88, soleira: 0.25, vinco: 0.6, ombro: 0.05, coroa: 0.036, z0: -2.14, z1: 2.1, porta: [-0.2, 0.8], cinta: [[-2.14, 0.86], [-1.36, 0.92], [0.95, 0.9], [1.7, 0.83], [2.1, 0.75]], planta: [[-2.14, 0.1], [-1.85, 0.03], [-1.0, 0], [1.3, 0], [1.8, 0.035], [2.1, 0.12]],
-        arcos: [{ z: -1.3, r: 0.395, y: 0.31 }, { z: 1.32, r: 0.395, y: 0.31 }], tampa: [[-2.14, -1.35], [0.94, 2.1]] };
+        arcos: [{ z: -1.3, r: 0.395, y: 0.31 }, { z: 1.32, r: 0.395, y: 0.31 }], tampa: [[-2.14, -1.35, TAMPA], [0.94, 2.1, o.nv === 0.5 ? CAPO : 0]] };
       var C = { za: 0.98, zb: 0.34, zc: -0.86, zd: -1.42, y0: 0.905, y1: 1.39, w0: 0.79, w1: 0.61, zp: -0.2, zt: -0.04 }, V = { x: 0.36, y: 0.8, z: 0.47, inclina: 0.45, r: 0.185 }, s, i, n = o.nv;
       var L = casco(o, D); cabine(o, g, C);
       parachoque(o, 2.1, 1, 0.31, 0.86, 0.17, FOSCO, 0x3a3c3d); parachoque(o, -2.14, -1, 0.33, 0.86, 0.17, FOSCO, 0x3a3c3d);
@@ -229,18 +243,22 @@
       placa(o, 0.67, -2.146, -1, 0x55); placa(o, 0.4, 2.215, 1, 0x55); friso(o, L, -0.86, 0.88, 0.5, 0.05, 0.012, 0x1d1e1f, FOSCO); retrovisores(o, 0.77, 0.94, 0.72, FOSCO, 0x202122);
       if (n > 1) {
         de(o, FOSCO); // frestas do capô e da tampa, palhetas, antena, escapamento, soleira
-        for (s = -1; s <= 1; s += 2) { folha(o, [s * 0.69, 0.925, 0.98, s * 0.702, 0.925, 0.98, s * 0.648, 0.783, 2.02, s * 0.636, 0.783, 2.02], 0x0c0c0d, 0, 1, 0); folha(o, [s * 0.68, 0.944, -1.4, s * 0.692, 0.944, -1.4, s * 0.62, 0.888, -2.1, s * 0.608, 0.888, -2.1], 0x0c0c0d, 0, 1, 0); barra(o, s * 0.28 - 0.1, 0.935, 0.985, s * 0.28 + 0.28, 0.965, 0.93, 0.01, 0.012, 0x111111); }
+        for (s = -1; s <= 1; s += 2) { folha(o, [s * 0.69, 0.925, 0.98, s * 0.702, 0.925, 0.98, s * 0.648, 0.783, 2.02, s * 0.636, 0.783, 2.02], 0x0c0c0d, 0, 1, 0); folha(o, [s * 0.68, 0.944, -1.4, s * 0.692, 0.944, -1.4, s * 0.62, 0.888, -2.1, s * 0.608, 0.888, -2.1], 0x0c0c0d, 0, 1, 0); }
         folha(o, [-0.64, 0.793, 2.012, 0.64, 0.793, 2.012, 0.64, 0.79, 2.026, -0.64, 0.79, 2.026], 0x0c0c0d, 0, 1, 0.2);
         for (i = 0; i < 5; i++) cl(o, -0.24, 0.944, 1.03 + i * 0.022, 0.24, 0.948, 1.04 + i * 0.022, 0x111111, 4); barra(o, -0.72, 0.9, 1.06, -0.76, 1.5, 0.82, 0.006, 0.006, 0x3a3a3a);
         de(o, METAL); cil(o, -0.5, 0.27, -2.24, 0.03, 0.03, 0.28, 8, 0x6a5445, 'z', 1, 0, 0x0a0a0a); de(o, FOSCO); cl(o, -0.09, 0.79, -2.155, 0.09, 0.81, -2.14, 0x1b1c1d);
       }
+      if (n >= 1) { // porta-malas por dentro e o reforço da tampa
+        de(o, DENTRO); cova(o, D, -2.1, -1.36, 0.5, 0x2a2622); cil(o, 0.3, 0.5, -1.74, 0.25, 0.25, 0.12, n > 1 ? 14 : 8, 0x1e1e1e, 'y', 2); de(o, METAL); cil(o, 0.3, 0.62, -1.74, 0.15, 0.13, 0.01, n > 1 ? 12 : 7, 0x85877f, 'y', 2);
+        de(o, DENTRO, TAMPA); var ma = meiaEm(D, -1.4) * 0.82, mb = meiaEm(D, -2.1) * 0.82, ha = alturaEm(D, -1.4, 0) - 0.045, hb = alturaEm(D, -2.1, 0) - 0.045; for (s = -1; s <= 1; s += 2) barra(o, s * ma, ha, -1.42, s * mb, hb, -2.08, 0.06, 0.03, 0x4b4841); barra(o, -mb, hb, -2.08, mb, hb, -2.08, 0.06, 0.03, 0x4b4841);
+      }
       if (n >= 1) { interior(o, L, C, V, { piso: 0.3 }); banco(o, 0.36, 0.42, -0.14, 0.5, 0.52); banco(o, -0.36, 0.42, -0.14, 0.5, 0.52); banco(o, 0, 0.42, -0.94, 1.3, 0.46); if (n > 1) { de(o, DENTRO); cl(o, -0.72, 0.87, -1.4, 0.72, 0.89, -1.1, 0x2c2822, 4); } }
       return { raio: 0.31, rodas: quatro(0.755, 0.31, 1.32, -1.3), fazRoda: function (r) { rodaDeCarro(r, 0.31, 0.185, 0); }, porta: { x: 0.86, z: 0.8 }, volante: V, quadril: [0.36, 0.475, -0.16], reclina: 0.24, volanteR: 0.18, pes: [[0.44, 0.35, 0.62], [0.24, 0.35, 0.64]],
-        olho: [0.36, 1.235, -0.2], comprimento: 4.36, largura: 1.76, altura: 1.46, malas: -2.15, capo: 2.1, teto: 1.2 };
+        D: D, cab: C, palhetas: palhetas(o, C), tampa: { y: alturaEm(D, -1.36, 0), z: -1.35 }, olho: [0.36, 1.235, -0.2], comprimento: 4.36, largura: 1.76, altura: 1.46, malas: -2.15, capo: 2.1, teto: 1.2 };
     },
     'picape': function (o, g) {
       var D = { larg: 0.95, soleira: 0.38, vinco: 0.76, ombro: 0.04, coroa: 0.03, z0: -2.46, z1: 2.36, porta: [-0.18, 1.02], cinta: [[-2.46, 1.08], [-0.36, 1.08], [1.28, 1.08], [1.9, 1.05], [2.36, 0.99]], planta: [[-2.46, 0.015], [-2.2, 0], [1.7, 0], [2.36, 0.07]],
-        arcos: [{ z: -1.48, r: 0.46, y: 0.4 }, { z: 1.52, r: 0.46, y: 0.4 }], tampa: [[1.27, 2.36]] };
+        arcos: [{ z: -1.48, r: 0.46, y: 0.4 }, { z: 1.52, r: 0.46, y: 0.4 }], tampa: [[1.27, 2.36, o.nv === 0.5 ? CAPO : 0]] };
       var C = { za: 1.3, zb: 0.78, zc: -0.26, zd: -0.34, y0: 1.085, y1: 1.62, w0: 0.88, w1: 0.72, zp: -0.34 }, V = { x: 0.4, y: 1.0, z: 0.78, inclina: 0.55, r: 0.2 }, s, i, n = o.nv, w = 0.79, y = 0.82, t = 1.08;
       var L = casco(o, D); cabine(o, g, C);
       // caçamba
@@ -262,13 +280,13 @@
       }
       placa(o, 0.52, 2.475, 1, 0x2a); placa(o, 0.665, -2.47, -1, 0x2a); retrovisores(o, 0.86, 1.13, 1.0, FOSCO, 0x202122);
       if (n) { de(o, FOSCO); K.moldura(o, [-0.7, 0.7, -2.462, 0.7, 0.7, -2.462, 0.7, 1.03, -2.462, -0.7, 1.03, -2.462], [0.025, 0.08], 0x0c0c0d, 0x0c0c0d, 0.004, 0, 0, -1, true); cl(o, -0.09, 0.93, -2.475, 0.09, 0.965, -2.46, 0x1b1c1d); friso(o, L, -2.0, 1.0, 0.6, 0.045, 0.01, 0x232425, FOSCO); }
-      if (n > 1) { de(o, FOSCO); for (s = -1; s <= 1; s += 2) { folha(o, [s * 0.76, 1.1, 1.3, s * 0.772, 1.1, 1.3, s * 0.72, 1.015, 2.33, s * 0.708, 1.015, 2.33], 0x0c0c0d, 0, 1, 0); barra(o, s * 0.3 - 0.1, 1.115, 1.31, s * 0.3 + 0.3, 1.145, 1.26, 0.01, 0.012, 0x111111); } de(o, METAL); cil(o, -0.62, 0.36, -2.52, 0.034, 0.034, 0.3, 8, 0x6a5445, 'z', 1, 0, 0x0a0a0a); de(o, PINTURA); K.chanfrada(o, -0.28, 1.09, 1.55, 0.28, 1.135, 2.0, 0.03, TINTA); }
+      if (n > 1) { de(o, FOSCO); for (s = -1; s <= 1; s += 2) { folha(o, [s * 0.76, 1.1, 1.3, s * 0.772, 1.1, 1.3, s * 0.72, 1.015, 2.33, s * 0.708, 1.015, 2.33], 0x0c0c0d, 0, 1, 0); } de(o, METAL); cil(o, -0.62, 0.36, -2.52, 0.034, 0.034, 0.3, 8, 0x6a5445, 'z', 1, 0, 0x0a0a0a); de(o, PINTURA); K.chanfrada(o, -0.28, 1.09, 1.55, 0.28, 1.135, 2.0, 0.03, TINTA); }
       if (n >= 1) { interior(o, L, C, V, { piso: 0.44 }); banco(o, 0, 0.6, 0.14, 1.5, 0.56, 0x4d4a42); }
       // o que se guarda na caçamba: caixote, galão e lona
       if (n) { de(o, DENTRO, PEDAL); K.chanfrada(o, 0.18, y + 0.02, -1.72, 0.52, y + 0.34, -1.2, 0.012, 0x7d6540); if (n > 1) for (i = 0; i < 3; i++) for (s = 0; s < 2; s++) cl(o, 0.17, y + 0.05 + i * 0.1, s ? -1.735 : -1.2, 0.53, y + 0.12 + i * 0.1, s ? -1.72 : -1.185, 0x8d7449); de(o, METAL, PEDAL); K.chanfrada(o, -0.5, y + 0.02, -1.62, -0.3, y + 0.42, -1.28, 0.03, 0x8c3226); de(o, FOSCO, PEDAL); cl(o, -0.415, y + 0.42, -1.55, -0.385, y + 0.47, -1.36, 0x1b1c1d); }
       trouxa(o, y + 0.14, -2.05, 0.13, 0.5, y, PEDAL);
       return { carga: PEDAL, raio: 0.385, rodas: quatro(0.81, 0.385, 1.52, -1.48), fazRoda: function (r) { rodaDeCarro(r, 0.385, 0.235, 1); }, porta: { x: 0.93, z: 1.02 }, volante: V, quadril: [0.4, 0.655, 0.12], reclina: 0.16, volanteR: 0.195, pes: [[0.48, 0.49, 0.88], [0.28, 0.49, 0.9]],
-        olho: [0.4, 1.42, 0.1], comprimento: 4.96, largura: 1.9, altura: 1.72, malas: -2.46, capo: 2.36, teto: 1.35 };
+        D: D, cab: C, palhetas: palhetas(o, C), olho: [0.4, 1.42, 0.1], comprimento: 4.96, largura: 1.9, altura: 1.72, malas: -2.46, capo: 2.36, teto: 1.35 };
     },
     'moto': function (o) {
       var n = o.nv, l = n > 1 ? 7 : 5, s, i, F = 0x33373a, q0;
@@ -333,6 +351,79 @@
   };
 
   // Junta as obras numa geometria com `peca` = (parte, matéria).
+  // ── a van e a ambulância: só existem paradas ─────────────────────────────────────────────
+  // A mesma lataria dos que se dirigem até a cinta; dali para cima, caixa alta com o teto de cantos moles. As duas folhas de
+  // trás são a peça TAMPA (a de x > 0 e a de x < 0 giram para lados opostos). op: carga (sem janela), socorro (ambulância).
+  function furgao(o, alt, op) {
+    var D = { larg: 0.97, soleira: 0.36, vinco: 0.74, ombro: 0.02, coroa: 0.045, aberto: 0.785, z0: -2.6, z1: 2.5, porta: [0.42, 1.28], cinta: [[-2.6, 1.16], [1.62, 1.16], [2.1, 1.07], [2.5, 0.92]], planta: [[-2.6, 0.015], [-2.3, 0], [1.8, 0], [2.2, 0.035], [2.5, 0.13]],
+      arcos: [{ z: -1.6, r: 0.43, y: 0.36 }, { z: 1.74, r: 0.43, y: 0.36 }], tampa: [[1.62, 2.5, CAPO]] };
+    var L = casco(o, D), yb = 1.16, yt = alt - 0.17, w0 = 0.928, w1 = 0.855, topo = yt - (op.socorro ? 0.34 : 0.1), BORRACHA = 0x141516, n = o.nv, s, i, k, q0;
+    function sx(y) { return w0 + (w1 - w0) * (y - yb) / (yt - yb); }
+    function zf(y) { return 1.68 - 0.66 * (y - yb) / (yt - yb); }
+    /** Polígono na lateral de cima: P = [z, y, ...], `e` para fora da lata. */
+    function lado(P, s2, e, cor, mat) { var Q = [], j; for (j = 0; j < P.length; j += 2) Q.push(s2 * (sx(P[j + 1]) + e), P[j + 1], P[j]); de(o, mat); folha(o, Q, cor, s2, 0.1, 0); }
+    /** Janela com borracha: o contorno cresce 3 cm a partir do meio. */
+    function janela(P, s2, cor) { var cz = 0, cy = 0, m = P.length / 2, G = [], j; for (j = 0; j < m; j++) { cz += P[j * 2] / m; cy += P[j * 2 + 1] / m; } for (j = 0; j < m; j++) G.push(P[j * 2] + (P[j * 2] > cz ? 0.03 : -0.03), P[j * 2 + 1] + (P[j * 2 + 1] > cy ? 0.03 : -0.03)); lado(G, s2, 0.004, BORRACHA, FOSCO); lado(P, s2, 0.009, cor || 0x141b1f, cor ? DENTRO : VIDRO); }
+    function risco(z, y0, y1, s2) { lado([z - 0.006, y0, z + 0.006, y0, z + 0.006, y1, z - 0.006, y1], s2, 0.004, 0x0c0c0d, FOSCO); }
+    for (s = -1; s <= 1; s += 2) {
+      lado([-2.6, yb, zf(yb), yb, zf(yt), yt, -2.6, yt], s, 0, TINTA, PINTURA);
+      // porta da frente, quebra-vento, coluna do para-brisa
+      janela([0.5, 1.22, 1.22, 1.22, 1.22, 1.36, zf(topo) - 0.12, topo, 0.5, topo], s); janela([1.33, 1.22, zf(1.22) - 0.08, 1.22, 1.33, 1.42], s);
+      de(o, PINTURA); barra(o, s * (w0 - 0.03), yb - 0.03, zf(yb) + 0.02, s * (w1 - 0.03), yt + 0.01, zf(yt) + 0.02, 0.075, 0.06, TINTA);
+      risco(1.28, yb, 1.5, s); risco(0.42, yb, topo + 0.05, s); fresta(o, L, 1.28, 0.42, yb, s); fresta(o, L, 0.42, 0.42, yb, s);
+      de(o, FOSCO); cl(o, s * 0.955 - 0.012, 1.01, 0.5, s * 0.955 + 0.012, 1.05, 0.66, 0x1b1c1d);
+      // porta de correr do lado da calçada, com o trilho; do outro, a tampinha do tanque
+      if (s < 0) { risco(-0.74, yb, topo + 0.05, s); fresta(o, L, -0.74, 0.42, yb, s); de(o, FOSCO); cl(o, -0.962, 1.09, -2.3, -0.92, 1.125, -0.76, 0x101112); cl(o, -0.967, 1.0, 0.22, -0.94, 1.05, 0.36, 0x1b1c1d); }
+      else { de(o, FOSCO); folha(o, [0.957, 0.86, -2.36, 0.957, 0.86, -2.16, 0.951, 1.06, -2.16, 0.951, 1.06, -2.36], 0x0c0c0d, 1, 0, 0); de(o, PINTURA); folha(o, [0.96, 0.867, -2.353, 0.96, 0.867, -2.167, 0.954, 1.053, -2.167, 0.954, 1.053, -2.353], TINTA, 1, 0, 0); }
+      if (op.socorro) janela([-0.6, 1.36, 0.26, 1.36, 0.26, topo, -0.6, topo], s, 0x8a9a98);
+      else if (!op.carga) { janela([-0.6, 1.24, 0.28, 1.24, 0.28, topo, -0.6, topo], s); janela([-2.1, 1.24, -0.92, 1.24, -0.92, topo, -2.1, topo], s); lado([-0.17, 1.24, -0.15, 1.24, -0.15, topo, -0.17, topo], s, 0.013, 0x2a2c2d, FOSCO); }
+      else for (i = 0; i < 2; i++) { var za = i ? -0.6 : -2.36, zb = i ? 0.28 : -0.92; lado([za, 1.27, zb, 1.27, zb, 1.29, za, 1.29], s, 0.004, 0x9b9b9b, PINTURA); lado([za, topo - 0.02, zb, topo - 0.02, zb, topo, za, topo], s, 0.004, 0x8c8c8c, PINTURA); lado([za, 1.27, za + 0.02, 1.27, za + 0.02, topo, za, topo], s, 0.004, 0x9b9b9b, PINTURA); lado([zb - 0.02, 1.27, zb, 1.27, zb, topo, zb - 0.02, topo], s, 0.004, 0x9b9b9b, PINTURA); }
+      // borrachão, retrovisor de haste, farol com pisca embaixo, lanterna em pé
+      de(o, FOSCO); barra(o, s * 0.93, 1.2, 1.5, s * 1.1, 1.24, 1.55, 0.03, 0.03, ESCURO); barra(o, s * 0.91, 1.5, 1.36, s * 1.1, 1.47, 1.53, 0.022, 0.022, ESCURO); K.chanfrada(o, s * 1.12 - 0.085, 1.2, 1.51, s * 1.12 + 0.085, 1.5, 1.58, 0.02, 0x202122); de(o, METAL); folha(o, [s * 1.12 - 0.07, 1.215, 1.507, s * 1.12 + 0.07, 1.215, 1.507, s * 1.12 + 0.07, 1.485, 1.507, s * 1.12 - 0.07, 1.485, 1.507], 0x66757a, 0, 0, -1);
+      farol(o, s * 0.615, 0.725, 2.508, 0.135, 0.085); de(o, PISCA); cl(o, s * 0.615 - 0.147, 0.57, 2.49, s * 0.615 + 0.147, 0.622, 2.52, 0xa86a2c, 63 - 32);
+      de(o, LANTERNA); cl(o, s * 0.86 - 0.055, 0.92, -2.635, s * 0.86 + 0.055, 1.14, -2.59, 0x8a1d16, 63 - 16); de(o, PISCA); cl(o, s * 0.86 - 0.055, 0.82, -2.635, s * 0.86 + 0.055, 0.92, -2.59, 0xa86a2c, 63 - 16); de(o, RE); cl(o, s * 0.86 - 0.055, 0.73, -2.633, s * 0.86 + 0.055, 0.82, -2.59, 0xb9b6a9, 63 - 16);
+    }
+    friso(o, L, -2.56, -2.05, 0.62, 0.07, 0.012, 0x1d1e1f, FOSCO); friso(o, L, -1.15, 1.28, 0.62, 0.07, 0.012, 0x1d1e1f, FOSCO);
+    // teto: fatias de um lado ao outro, que baixam nas duas pontas
+    var X = [-w1, -w1 + 0.045, -w1 + 0.16, -0.42, 0, 0.42, w1 - 0.16, w1 - 0.045, w1], Y = [0, 0.075, 0.13, 0.16, 0.17, 0.16, 0.13, 0.075, 0], Z = [[-2.6, 0.5], [-2.46, 1], [0.7, 1], [0.94, 0.72], [zf(yt) + 0.03, 0.2]];
+    de(o, PINTURA); q0 = o.p.length / 3;
+    for (k = 0; k < 4; k++) for (i = 0; i < 8; i++) folha(o, [X[i], yt + Y[i] * Z[k][1], Z[k][0], X[i + 1], yt + Y[i + 1] * Z[k][1], Z[k][0], X[i + 1], yt + Y[i + 1] * Z[k + 1][1], Z[k + 1][0], X[i], yt + Y[i] * Z[k + 1][1], Z[k + 1][0]], TINTA, X[i] + X[i + 1], 0.8, 0);
+    K.suavizar(o, q0, 0.7); var F = [], T2 = []; for (i = 0; i < 9; i++) { F.push(X[i], yt + Y[i] * 0.2, zf(yt) + 0.03); T2.push(X[i], yt + Y[i] * 0.5, -2.6); }
+    folha(o, F, TINTA, 0, 0, 1); folha(o, T2, TINTA, 0, 0, -1);
+    // para-brisa, borracha, painel atrás dele, palhetas
+    var ya = 1.2, yc = yt - 0.03; de(o, FOSCO); folha(o, [-w0 + 0.03, 1.13, zf(1.13) + 0.028, w0 - 0.03, 1.13, zf(1.13) + 0.028, w1 - 0.02, yt, zf(yt) + 0.028, -w1 + 0.02, yt, zf(yt) + 0.028], BORRACHA, 0, 0.6, 0.8);
+    de(o, VIDRO); folha(o, [-w0 + 0.1, ya, zf(ya) + 0.033, w0 - 0.1, ya, zf(ya) + 0.033, w1 - 0.07, yc, zf(yc) + 0.033, -w1 + 0.07, yc, zf(yc) + 0.033], 0x141b1f, 0, 0.6, 0.8);
+    de(o, FOSCO); for (i = -1; i <= 1; i += 2) barra(o, i * 0.36 - 0.28, 1.19, 1.71, i * 0.36 + 0.24, 1.25, 1.68, 0.014, 0.014, 0x0b0b0b);
+    // frente: grade funda com travessas entre os faróis
+    folha(o, [-0.46, 0.56, 2.506, 0.46, 0.56, 2.506, 0.46, 0.83, 2.506, -0.46, 0.83, 2.506], 0x0c0d0e, 0, 0, 1); for (i = 0; i < 5; i++) cl(o, -0.45, 0.575 + i * 0.052, 2.506, 0.45, 0.592 + i * 0.052, 2.522, 0x2f3133, 63 - 32 - 3); de(o, PINTURA); cl(o, -0.1, 0.57, 2.51, 0.1, 0.82, 2.528, 0xd8d8d8, 63 - 32);
+    parachoque(o, 2.5, 1, 0.34, 0.9, 0.2, FOSCO, 0x3a3c3d); parachoque(o, -2.6, -1, 0.36, 0.93, 0.18, FOSCO, 0x3a3c3d); placa(o, 0.45, 2.632, 1, 0x35); placa(o, 0.63, -2.612, -1, 0x35);
+    // traseira: o quadro em volta do vão e as duas folhas
+    de(o, PINTURA); for (s = -1; s <= 1; s += 2) folha(o, [s * 0.79, yb, -2.6, s * w0, yb, -2.6, s * w1, yt, -2.6, s * 0.77, yt, -2.6], TINTA, 0, 0, -1); folha(o, [-0.79, topo + 0.06, -2.6, 0.79, topo + 0.06, -2.6, 0.77, yt, -2.6, -0.77, yt, -2.6], TINTA, 0, 0, -1);
+    for (s = -1; s <= 1; s += 2) {
+      de(o, FOSCO, TAMPA); folha(o, [0, 0.735, -2.606, s * 0.79, 0.735, -2.606, s * 0.77, topo + 0.06, -2.606, 0, topo + 0.06, -2.606], 0x0c0c0d, 0, 0, -1);
+      de(o, PINTURA, TAMPA); folha(o, [s * 0.006, 0.745, -2.612, s * 0.78, 0.745, -2.612, s * 0.762, topo + 0.05, -2.612, s * 0.006, topo + 0.05, -2.612], TINTA, 0, 0, -1);
+      de(o, FOSCO, TAMPA); folha(o, [s * 0.09, 1.25, -2.616, s * 0.7, 1.25, -2.616, s * 0.685, topo - 0.01, -2.616, s * 0.09, topo - 0.01, -2.616], BORRACHA, 0, 0, -1);
+      de(o, op.socorro ? DENTRO : VIDRO, TAMPA); folha(o, [s * 0.115, 1.275, -2.62, s * 0.675, 1.275, -2.62, s * 0.662, topo - 0.035, -2.62, s * 0.115, topo - 0.035, -2.62], op.socorro ? 0x8a9a98 : 0x141b1f, 0, 0, -1);
+      de(o, METAL, TAMPA); for (i = 0; i < 3; i++) { var yd = [0.8, 1.15, topo - 0.02][i]; cl(o, s * 0.77 - 0.045, yd, -2.632, s * 0.77 + 0.035, yd + 0.05, -2.606, 0x4a4c4c, 63 - 16); }
+      de(o, PINTURA, TAMPA); cl(o, s * 0.4 - 0.29, 1.1, -2.617, s * 0.4 + 0.29, 1.118, -2.61, 0x9b9b9b, 32); cl(o, s * 0.4 - 0.29, 0.8, -2.617, s * 0.4 + 0.29, 0.818, -2.61, 0x9b9b9b, 32);
+    }
+    de(o, FOSCO, TAMPA); cl(o, 0.035, 0.98, -2.645, 0.075, 1.16, -2.61, 0x1b1c1d, 63 - 16); de(o, METAL); cil(o, 0.55, 0.3, -2.72, 0.032, 0.032, 0.25, 7, 0x6a5445, 'z', 1, 0, 0x0a0a0a);
+    if (op.carga) { // bagageiro e a escada que nunca saiu dali
+      de(o, METAL); for (i = 0; i < 3; i++) { k = -2.1 + i * 1.25; barra(o, -0.72, alt + 0.05, k, 0.72, alt + 0.05, k, 0.035, 0.035, 0x3b3e3f); for (s = -1; s <= 1; s += 2) barra(o, s * 0.72, alt - 0.05, k, s * 0.72, alt + 0.06, k, 0.035, 0.035, 0x3b3e3f); }
+      for (s = 0; s < 2; s++) barra(o, 0.12 + s * 0.36, alt + 0.1, -2.35, 0.12 + s * 0.36, alt + 0.1, 0.62, 0.03, 0.06, 0x9a8a5e); for (i = 0; i < 9; i++) barra(o, 0.12, alt + 0.1, -2.15 + i * 0.32, 0.48, alt + 0.1, -2.15 + i * 0.32, 0.025, 0.025, 0x9a8a5e);
+      friso(o, L, -2.57, -2.3, 0.93, 0.11, 0.004, 0x3f6276, FOSCO); friso(o, L, -2.3, 1.75, 0.93, 0.11, 0.004, 0x3f6276, FOSCO);
+    }
+    if (op.socorro) {
+      var R = 0xa5502f; friso(o, L, -2.57, -2.3, 1.02, 0.17, 0.005, R, FOSCO); friso(o, L, -2.3, 1.75, 1.02, 0.17, 0.005, R, FOSCO); de(o, FOSCO); folha(o, [-0.45, 0.88, 2.504, 0.45, 0.88, 2.504, 0.45, 0.925, 2.504, -0.45, 0.925, 2.504], R, 0, 0, 1);
+      for (s = -1; s <= 1; s += 2) { de(o, FOSCO, TAMPA); cl(o, s * 0.4 - 0.38, 0.935, -2.6165, s * 0.4 + 0.375, 1.09, -2.61, R, 32); }
+      // barra de luz: base, duas cúpulas e a sirene no meio; o exaustor e as luzes de canto
+      de(o, FOSCO); K.chanfrada(o, -0.62, alt - 0.02, 0.42, 0.62, alt + 0.05, 0.76, 0.02, 0x33373a); de(o, LANTERNA); for (s = -1; s <= 1; s += 2) K.chanfrada(o, s * 0.4 - 0.2, alt + 0.05, 0.45, s * 0.4 + 0.2, alt + 0.17, 0.73, 0.035, 0x9a3a34); de(o, FOSCO); K.chanfrada(o, -0.17, alt + 0.05, 0.47, 0.17, alt + 0.13, 0.71, 0.02, 0x8b8d88); for (i = 0; i < 4; i++) cl(o, -0.15 + i * 0.08, alt + 0.06, 0.708, -0.1 + i * 0.08, alt + 0.12, 0.716, 0x1a1b1c, 16);
+      de(o, FOSCO); K.chanfrada(o, -0.3, alt - 0.02, -1.5, 0.3, alt + 0.12, -0.9, 0.04, 0x9a978c); de(o, LANTERNA); for (s = -1; s <= 1; s += 2) cl(o, s * 0.7 - 0.07, yt - 0.11, -2.64, s * 0.7 + 0.07, yt - 0.02, -2.59, 0x9a3a34, 63 - 16);
+    }
+    return { raio: 0.36, rodas: quatro(0.845, 0.36, 1.74, -1.6), fazRoda: function (r) { rodaDeCarro(r, 0.36, 0.21, 1); }, D: D, cab: { za: zf(yb), zb: zf(yt), zc: -2.6, zd: -2.6, y1: alt - 0.02, w1: w1 }, alt: alt, vao: topo + 0.05, comprimento: 5.3, largura: 1.94, altura: alt, malas: -2.62, capo: 2.5, porta: { x: 0.95, z: 1.28 } };
+  }
+  var PARADOS = { van: function (o) { return furgao(o, 2.05, {}); }, 'van-carga': function (o) { return furgao(o, 2.05, { carga: 1 }); }, ambulancia: function (o) { return furgao(o, 2.35, { socorro: 1 }); } };
+
   function juntar(obras) {
     var n = 0, i, k, m; for (i = 0; i < obras.length; i++) n += obras[i].p.length / 3;
     var p = new Float32Array(n * 3), nr = new Float32Array(n * 3), c = new Float32Array(n * 3), q = new Float32Array(n * 2), o = 0;
@@ -347,7 +438,7 @@
     return g;
   }
   function dirigivel(id, nivel) {
-    var fazer = FEITOS[id];
+    var fazer = FEITOS[id] || PARADOS[id];
     if (!fazer) return null;
     return K.guardar('dirigivel|' + id + '|' + nivel, function () {
       var o = obra(nivel), g = nivel >= 1 ? obra(nivel) : null, d = fazer(o, g), duas = !!d.duas, L = [o], i;
@@ -374,53 +465,168 @@
     if ((ay * bz - az * by) * (n[j] + n[j + 3] + n[j + 6]) + (az * bx - ax * bz) * (n[j + 1] + n[j + 4] + n[j + 7]) + (ax * by - ay * bx) * (n[j + 2] + n[j + 5] + n[j + 8]) >= 0) return;
     for (k = 3; k < 6; k++) { t = p[j + k]; p[j + k] = p[j + k + 3]; p[j + k + 3] = t; t = n[j + k]; n[j + k] = n[j + k + 3]; n[j + k + 3] = t; t = c[j + k]; c[j + k] = c[j + k + 3]; c[j + k + 3] = t; }
   }
-  function abandonado(id, v) {
-    if (!DE[id] || (id === 'sucata' && v)) return null;                  // a sucata queimada tem a sua forma (37)
-    return K.guardar('abandonado|' + id + '|' + (v || 0), function () {
-      var d = dirigivel(DE[id], 0.5), at = d.corpo.attributes, p = at.position.array, q = at.normal.array, c = at.color.array, m = at.peca.array, n = m.length / 2, o = new K.Obra(), i, k, e, s;
-      var porta = v === 1, sucata = id === 'sucata', policia = id === 'viatura', pic = id === 'picape', desce = d.raio * 0.3, cp = Math.cos(1.05), sp = Math.sin(1.05), H = d.porta, tinta = policia ? K.rgb(0xb9b6aa) : [0.62, 0.61, 0.58], vidro = K.rgb(COR.vidro);
-      o.variacao = 0.03;
+  // Cada um sai em PARTES, para o que se faz nele aparecer:
+  //   corpo · tras (tampa ou portas fechadas) · frente (capô e a roda da frente) · carga (o que a picape leva)
+  //   vao (o porta-malas por dentro) · tampas [{ g, x, y, z, ang, eixo }] (as que giram) · aberta = vao + tampas erguidas
+  //   desmonte (sem motor, capô de pé, o eixo num toco e o aro no chão)
+  var CARGA_DE = { picape: 1 }, MALAS = { sedan: 1, sucata: 1, viatura: 1 }, PORTAS = { van: 1, ambulancia: 1 }, LATA = 0xcdccc8;
+  function alturaEm(D, z, x) { var w = D.larg - em(D.planta, z) - 0.022 - (D.ombro || 0.045), h = D.coroa || 0.034, a = Math.abs(x), y = em(D.cinta, z); return a > w - 0.13 ? y + h * 0.62 * Math.max(0, w - a) / 0.13 : y + h * (0.62 + 0.38 * (1 - a / (w - 0.13))); }
+  function meiaEm(D, z) { return D.larg - em(D.planta, z) - 0.022 - (D.ombro || 0.045) - 0.13; }
+  /** Altura da lata em (x, z) no espaço do veículo: capô, teto ou tampa. null = fora dela ou no vidro inclinado. */
+  function lataEm(G, x, z) {
+    var D = G.D, C = G.cab, a = Math.abs(x); if (!D || z < D.z0 || z > D.z1 || a > meiaEm(D, z) + 0.1) return null;
+    if (z > C.zc && z < C.zb) return a < C.w1 - 0.04 ? C.y1 + 0.02 + 0.055 * (1 - a * a / (C.w1 * C.w1)) : null;
+    for (var i = 0; i < D.tampa.length; i++) if (z > D.tampa[i][0] && z < D.tampa[i][1]) return alturaEm(D, z, x); return null;
+  }
+  Malhas.lataEm = lataEm;
+  /** Caixa vista por cima, sem tampa: o vão do motor ou do porta-malas. As faces olham para dentro. */
+  function cova(o, D, z0, z1, y0, cor) {
+    var a = meiaEm(D, z0), b = meiaEm(D, z1), e = 0.001, ya = alturaEm(D, z0, a) - e, yb = alturaEm(D, z1, b) - e, s, m0 = alturaEm(D, z0, 0), m1 = alturaEm(D, z1, 0);
+    folha(o, [-a, y0, z0, a, y0, z0, b, y0, z1, -b, y0, z1], cor, 0, 1, 0);
+    folha(o, [-a, y0, z0, a, y0, z0, a, ya, z0, 0, m0, z0, -a, ya, z0], cor, 0, 0, 1); folha(o, [-b, y0, z1, b, y0, z1, b, yb, z1, 0, m1, z1, -b, yb, z1], cor, 0, 0, -1);
+    for (s = -1; s <= 1; s += 2) folha(o, [s * a, y0, z0, s * b, y0, z1, s * b, yb, z1, s * a, ya, z0], cor, -s, 0, 0);
+    // a borracha em volta da boca
+    for (s = -1; s <= 1; s += 2) barra(o, s * (a - 0.012), ya - 0.016, z0, s * (b - 0.012), yb - 0.016, z1, 0.02, 0.022, 0x0d0e0f);
+    [[z0, a, ya, m0], [z1, b, yb, m1]].forEach(function (q) { for (var r = -1; r <= 1; r += 2) barra(o, r * q[1], q[2] - 0.016, q[0], 0, q[3] - 0.016, q[0], 0.02, 0.022, 0x0d0e0f); });
+  }
+  function apropriar(g) { g.computeBoundingBox(); g.computeBoundingSphere(); return g; }
+  function virada(g, T, ang) { var m = new THREE.Matrix4().makeTranslation(T.x, T.y, T.z), r = new THREE.Matrix4(); if (T.eixo === 'x') r.makeRotationX(ang); else r.makeRotationY(ang); m.multiply(r); r.makeTranslation(-T.x, -T.y, -T.z); m.multiply(r); return girar(g.clone(), m); }
+  /** O comprimento da normal diz a matéria: gira sem normalizar (`applyMatrix4` da three normaliza). */
+  function girar(g, m) { var p = g.attributes.position.array, q = g.attributes.normal.array, w = new THREE.Vector3(), i; for (i = 0; i < p.length; i += 3) { w.set(p[i], p[i + 1], p[i + 2]).applyMatrix4(m); p[i] = w.x; p[i + 1] = w.y; p[i + 2] = w.z; var e = m.elements, x = q[i], y = q[i + 1], z = q[i + 2]; q[i] = e[0] * x + e[4] * y + e[8] * z; q[i + 1] = e[1] * x + e[5] * y + e[9] * z; q[i + 2] = e[2] * x + e[6] * y + e[10] * z; } return g; }
+  function somar(L) {
+    var n = 0, k, p, q, c, o = 0, g = new THREE.BufferGeometry(); L = L.filter(function (x) { return x && x.attributes.position.count; }); L.forEach(function (x) { n += x.attributes.position.array.length; });
+    p = new Float32Array(n); q = new Float32Array(n); c = new Float32Array(n);
+    for (k = 0; k < L.length; k++) { var A = L[k].attributes; p.set(A.position.array, o); q.set(A.normal.array, o); c.set(A.color.array, o); o += A.position.array.length; }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return apropriar(g);
+  }
+  function emPartes(id, v) {
+    return K.guardar('partes|' + id + '|' + (v || 0), function () {
+      var furg = !!PORTAS[id], d = dirigivel(furg ? (id === 'van' && v ? 'van-carga' : id) : DE[id], 0.5), D = d.D, at = d.corpo.attributes, p = at.position.array, q = at.normal.array, c = at.color.array, m = at.peca.array, n = m.length / 2, B = {}, i, k, e, s, x, y, z, nx, ny, nz;
+      var sucata = id === 'sucata', policia = id === 'viatura', pic = id === 'picape', porta = v === 1 && !furg && !pic, desce = d.raio * 0.3, cp = Math.cos(1.05), sp = Math.sin(1.05), H = d.porta, vidro = K.rgb(COR.vidro), sujo = pic ? 0.85 : furg ? (id === 'ambulancia' && v ? 1.5 : 0.78) : 0.68;
+      var tinta = policia ? K.rgb(0xb9b6aa) : id === 'ambulancia' ? K.rgb(0xc0bcb0) : id === 'van' && v ? K.rgb(0xb0aa98) : [0.62, 0.61, 0.58];
+      ['corpo', 'tras', 'frente', 'carga'].forEach(function (nome) { B[nome] = new K.Obra(); B[nome].variacao = 0.03; });
+      var o = B.corpo;
       for (i = 0; i < n; i += 3) {
-        var parte = Math.round(m[i * 2]), mat = Math.round(m[i * 2 + 1]), zm = (p[i * 3 + 2] + p[i * 3 + 5] + p[i * 3 + 8]) / 3, xm = (p[i * 3] + p[i * 3 + 3] + p[i * 3 + 6]) / 3, ym = (p[i * 3 + 1] + p[i * 3 + 4] + p[i * 3 + 7]) / 3, R = parte > 0 && parte < 5 ? d.rodas[parte - 1] : null, cor = null, tipo = 1;
-        if (sucata && parte === 3) continue;                              // a roda que falta está no chão
-        if (mat === PINTURA) { tipo = 7; if ((sucata || policia) && Math.min(p[i * 3 + 2], p[i * 3 + 5], p[i * 3 + 8]) > 0.93 && q[i * 3 + 1] > 0.7 && Math.max(Math.abs(p[i * 3]), Math.abs(p[i * 3 + 3]), Math.abs(p[i * 3 + 6])) < 0.76) { cor = policia ? AZUL : NOITE; tipo = policia ? 7 : 1; } }
-        else if (mat === VIDRO) { tipo = 8; cor = vidro; if (!policia && (xm < -0.5 && zm > (pic ? 0 : -0.2)) || (sucata && zm < -1)) { cor = NOITE; tipo = 1; } }
+        var parte = Math.round(m[i * 2]), mat = Math.round(m[i * 2 + 1]), zm = (p[i * 3 + 2] + p[i * 3 + 5] + p[i * 3 + 8]) / 3, xm = (p[i * 3] + p[i * 3 + 3] + p[i * 3 + 6]) / 3, R = parte > 0 && parte < 5 ? d.rodas[parte - 1] : null, cor = null, tipo = 1;
+        if (sucata && (parte === 3 || parte === CAPO)) continue;          // a roda que falta está no chão e o capô, de pé
+        var b = parte === TAMPA ? B.tras : parte === CAPO || parte === 1 ? B.frente : pic && parte === PEDAL ? B.carga : o;
+        if (mat === PINTURA) { tipo = 7; if (policia && parte === CAPO) cor = AZUL; }
+        else if (mat === VIDRO) { tipo = 8; cor = vidro; if (!policia && !furg && (xm < -0.5 && zm > (pic ? 0 : -0.2)) || (sucata && zm < -1) || (furg && xm < -0.5 && zm > 0.45 && zm < 1.2)) { cor = NOITE; tipo = 1; } }
         else if (mat === FAROL && xm > 0 !== !!policia) cor = NOITE;
         for (k = i; k < i + 3; k++) {
-          var x = p[k * 3], y = p[k * 3 + 1], z = p[k * 3 + 2], nx = q[k * 3], ny = q[k * 3 + 1], nz = q[k * 3 + 2], a, b, g;
+          x = p[k * 3]; y = p[k * 3 + 1]; z = p[k * 3 + 2]; nx = q[k * 3]; ny = q[k * 3 + 1]; nz = q[k * 3 + 2]; var a, g;
           if (R) { if (R.x < 0) { x = -x; z = -z; nx = -nx; nz = -nz; } if (y < -d.raio * 0.68) { y = -d.raio * 0.68; x *= 1.16; } x += R.x; y += R.y; z += R.z; }
-          else if (porta && parte === PORTA) { a = x - H.x; b = z - H.z; x = H.x + a * cp - b * sp; z = H.z + a * sp + b * cp; a = nx; nx = a * cp - nz * sp; nz = a * sp + nz * cp; }
-          y -= desce; o.p.push(x, y, z); o.n.push(nx * tipo, ny * tipo, nz * tipo);
-          g = 1 - Math.max(0, Math.min(1, (y - 0.06) / (pic ? 0.85 : 0.68) + (K.ruido(x * 2.1 + 9, y * 2, z * 2.1 + 4) - 0.5) * 0.6)); if (mat === VIDRO) g = 0;
-          for (e = 0; e < 3; e++) { a = cor ? cor[e] : c[k * 3 + e] * (mat === PINTURA ? tinta[e] : 1); o.c.push(a + (BARRO[e] * (0.5 + 0.5 * Math.min(1, c[k * 3 + e] * 4)) - a) * g * 0.85); }
+          else if (porta && parte === PORTA) { a = x - H.x; g = z - H.z; x = H.x + a * cp - g * sp; z = H.z + a * sp + g * cp; a = nx; nx = a * cp - nz * sp; nz = a * sp + nz * cp; }
+          y -= desce; b.p.push(x, y, z); b.n.push(nx * tipo, ny * tipo, nz * tipo);
+          g = 1 - Math.max(0, Math.min(1, (y - 0.06) / sujo + (K.ruido(x * 2.1 + 9, y * 2, z * 2.1 + 4) - 0.5) * 0.6)); if (mat === VIDRO) g = 0;
+          for (e = 0; e < 3; e++) { a = cor ? cor[e] : c[k * 3 + e] * (mat === PINTURA ? tinta[e] : 1); b.c.push(a + (BARRO[e] * (0.5 + 0.5 * Math.min(1, c[k * 3 + e] * 4)) - a) * g * 0.85); }
         }
-        virar(o.p, o.n, o.c, o.p.length - 9);
+        virar(b.p, b.n, b.c, b.p.length - 9);
       }
-      var j = 0; o.h = null;
+      for (k in B) B[k].h = null;
       if (porta) { // o vão escuro e o avesso da porta
-        folha(o, [0.8, 0.2, -0.19, 0.8, 0.2, 0.79, 0.74, 0.8, 0.79, 0.74, 0.8, -0.19], 0x141516, 1, 0, 0); folha(o, [0.775, 0.79, -0.2, 0.775, 0.79, 0.9, 0.6, 1.29, 0.3, 0.6, 1.29, -0.05], 0x101112, 1, 0.3, 0); s = -Math.sin(1.05);
+        folha(o, [0.8, 0.2, -0.19, 0.8, 0.2, 0.79, 0.74, 0.8, 0.79, 0.74, 0.8, -0.19], 0x141516, 1, 0, 0); folha(o, [0.775, 0.79, -0.2, 0.775, 0.79, 0.9, 0.6, 1.29, 0.3, 0.6, 1.29, -0.05], 0x101112, 1, 0.3, 0);
         K.transformar(o, H.x - 0.035, -desce, H.z, 0, -1.05, 0); folha(o, [0, 0.27, -0.98, 0, 0.27, -0.02, -0.01, 0.89, -0.02, -0.01, 0.89, -0.98], 0x3a3630, -1, 0, 0); cl(o, -0.06, 0.6, -0.75, -0.01, 0.65, -0.25, 0x232425, 63); K.semTransformar(o);
-      }
-      if (sucata) { // motor à mostra, o capô erguido e a roda largada
-        cl(o, -0.3, 0.6, 1.2, 0.26, 0.82, 1.75, 0x4a4540, 63 - 8); cl(o, -0.2, 0.82, 1.3, 0.14, 0.88, 1.62, 0x5f4a38, 63 - 8); cl(o, 0.36, 0.6, 1.5, 0.62, 0.8, 1.8, 0x2c2d2b, 63 - 8); barra(o, 0.2, 0.84, 1.5, 0.45, 0.8, 1.7, 0.03, 0.03, 0x1c1c1c);
       }
       if (policia) {
         for (s = -1; s <= 1; s += 2) folha(o, [s * 0.888, 0.42, -0.9, s * 0.888, 0.42, 0.9, s * 0.862, 0.76, 0.9, s * 0.862, 0.76, -0.9], 0x2f4356, s, 0, 0);
         cl(o, -0.5, 1.33, -0.42, 0.5, 1.38, -0.14, 0x33373a, 63 - 8); cl(o, -0.48, 1.38, -0.4, -0.04, 1.48, -0.16, v ? 0x4a2a28 : 0x9a3a34, 63 - 8); if (!v) cl(o, 0.04, 1.38, -0.4, 0.48, 1.48, -0.16, 0x3f5f8a, 63 - 8); galho(o, [[-0.55, 1.3, -0.8, 0.012], [-0.55, 1.95, -1.0, 0.006]], 3, ESCURO);
       }
-      if (sucata) {
-        var c0 = o.p.length / 3; K.folhaDupla(o, [-0.72, 0.84, 0.96, 0.72, 0.84, 0.96, 0.66, 1.56, 1.58, -0.66, 1.62, 1.52], 0xc9c6bd, 0, 0.6, -0.7); for (k = c0 * 3; k < o.n.length; k++) o.n[k] *= 7;
-        var ro = [], L = d.rodas[2], ca = Math.cos(0.5), sa = Math.sin(0.5);
-        for (i = 0; i < n; i++) if (Math.round(m[i * 2]) === 3) { x = p[i * 3]; y = p[i * 3 + 1]; z = p[i * 3 + 2]; ro.push(1.42 + y * ca - z * sa, 0.095 - x * (L.x < 0 ? -1 : 1), -1.55 + y * sa + z * ca); }
-        for (i = 0; i < n; i++) if (Math.round(m[i * 2]) === 3) { nx = q[i * 3]; ny = q[i * 3 + 1]; nz = q[i * 3 + 2]; o.n.push(ny * ca - nz * sa, -nx * (L.x < 0 ? -1 : 1), ny * sa + nz * ca); for (e = 0; e < 3; e++) o.c.push(c[i * 3 + e] * 0.7 + BARRO[e] * 0.3); }
-        k = o.p.length; for (i = 0; i < ro.length; i++) o.p.push(ro[i]); for (; k < o.p.length; k += 9) virar(o.p, o.n, o.c, k);
-        var t = new THREE.Matrix4().makeRotationZ(-0.04), w = new THREE.Vector3(); for (i = 0; i < c0; i++) { w.set(o.p[i * 3], o.p[i * 3 + 1], o.p[i * 3 + 2]).applyMatrix4(t); o.p[i * 3] = w.x; o.p[i * 3 + 1] = w.y; }
+
+      // ── a frente aberta: o vão do motor, com ou sem ele ──
+      var fz0 = furg ? 1.7 : pic ? 1.34 : 1.0, fz1 = furg ? 2.42 : pic ? 2.26 : 2.0, fy = furg ? 0.5 : pic ? 0.62 : 0.45;
+      function motor(b2) { var h = alturaEm(D, (fz0 + fz1) / 2, 0) - 0.06, zc = (fz0 + fz1) / 2 - 0.04; cl(b2, -0.24, fy, zc - 0.26, 0.2, h - 0.08, zc + 0.24, 0x4a4540, 63 - 8); cl(b2, -0.18, h - 0.08, zc - 0.2, 0.1, h - 0.01, zc + 0.16, 0x5f4a38, 63 - 8); cl(b2, 0.32, fy, zc, 0.52, h - 0.09, zc + 0.26, 0x2c2d2b, 63 - 8); barra(b2, 0.12, h - 0.04, zc, 0.42, h - 0.1, zc + 0.12, 0.03, 0.03, 0x1c1c1c); }
+      function vaoDoMotor(b2) {
+        cova(b2, D, fz0, fz1, fy, 0x1d1c1a); var w = meiaEm(D, fz1) - 0.05, s2; cl(b2, -w * 0.7, fy, fz1 - 0.09, w * 0.7, alturaEm(D, fz1, w) - 0.06, fz1 - 0.02, 0x34373a, 63 - 8); for (s2 = 0; s2 < 5; s2++) cl(b2, -w * 0.6 + s2 * w * 0.27, fy + 0.03, fz1 - 0.1, -w * 0.6 + s2 * w * 0.27 + 0.05, alturaEm(D, fz1, w) - 0.09, fz1 - 0.088, 0x4b4f50, 16);
+        for (s2 = -1; s2 <= 1; s2 += 2) { cil(b2, s2 * (w - 0.03), fy, (fz0 + fz1) / 2 + 0.05, 0.1, 0.08, alturaEm(D, fz1, w) - fy - 0.02, 7, 0x3b3a37, 'y', 2); }
       }
-      j = K.geometria(o);
-      if (v) j.boundingBox = abandonado(id, 0).boundingBox.clone();        // a porta aberta não conta no corpo
-      return j;
+      function capoDePe(b2, cor2, ang) { // chapa por fora, reforço por dentro, a vareta
+        var a0 = meiaEm(D, fz0) - 0.01, a1 = meiaEm(D, fz1) - 0.01, hy = alturaEm(D, fz0, 0) + 0.01, l = fz1 + 0.05 - fz0, q0 = b2.p.length / 3; K.transformar(b2, 0, hy, fz0 + 0.02, -ang, 0, 0);
+        folha(b2, [-a0, 0, 0, a0, 0, 0, a1, -0.02, l, -a1, -0.02, l], cor2, 0, 1, 0); for (var j = q0 * 3; j < b2.n.length; j++) b2.n[j] *= 7;
+        folha(b2, [-a0, -0.014, 0, a0, -0.014, 0, a1, -0.034, l, -a1, -0.034, l], 0x3a3834, 0, -1, 0); for (var r = -1; r <= 1; r += 2) { barra(b2, r * a0 * 0.86, -0.025, 0.04, r * a1 * 0.86, -0.045, l - 0.04, 0.05, 0.02, 0x4a4741); barra(b2, 0, -0.025, 0.06, r * a1 * 0.8, -0.045, l - 0.06, 0.04, 0.02, 0x4a4741); } barra(b2, -a1 * 0.86, -0.045, l - 0.04, a1 * 0.86, -0.045, l - 0.04, 0.05, 0.02, 0x4a4741);
+        K.semTransformar(b2); barra(b2, -a1 + 0.06, alturaEm(D, fz1, a1) - 0.05, fz1 - 0.06, -a1 + 0.1, hy + Math.sin(ang) * l * 0.72, fz0 + Math.cos(ang) * l * 0.72, 0.012, 0.012, 0x8b8d88);
+      }
+      function baixar(b2, de0) { for (var j = de0 + 1; j < b2.p.length; j += 3) b2.p[j] -= desce; }
+      var corCapo = policia ? 0x2f4356 : id === 'ambulancia' ? 0xc0bcb0 : id === 'van' && v ? 0xb0aa98 : LATA, solta = [];
+      if (sucata) {
+        k = o.p.length; vaoDoMotor(o); capoDePe(o, corCapo, 1.0); baixar(o, k); k = B.frente.p.length; motor(B.frente); baixar(B.frente, k);
+        var L3 = d.rodas[2], ca = Math.cos(0.5), sa = Math.sin(0.5), ro = new K.Obra();
+        for (i = 0; i < n; i++) if (Math.round(m[i * 2]) === 3) { x = p[i * 3]; y = p[i * 3 + 1]; z = p[i * 3 + 2]; s = L3.x < 0 ? -1 : 1; ro.p.push(1.42 + y * ca - z * sa, 0.095 - x * s, -1.55 + y * sa + z * ca); nx = q[i * 3]; ny = q[i * 3 + 1]; nz = q[i * 3 + 2]; ro.n.push(ny * ca - nz * sa, -nx * s, ny * sa + nz * ca); for (e = 0; e < 3; e++) ro.c.push(c[i * 3 + e] * 0.7 + BARRO[e] * 0.3); }
+        for (k = 0; k < ro.p.length; k += 9) virar(ro.p, ro.n, ro.c, k); solta.push(K.geometria(ro));
+      }
+
+      // ── o que se vê depois do desmonte ──
+      var G = { corpo: null, tampas: [], D: D, cab: d.cab, desce: desce }, M = new K.Obra(), rr = d.rodas[0], Y = rr.y; M.variacao = 0.05;
+      if (!sucata) { vaoDoMotor(M); capoDePe(M, corCapo, furg ? 1.25 : 1.02); }
+      galho(M, [[-0.3, fy + 0.02, fz0 + 0.1, 0.018], [-0.12, fy + 0.22, fz0 + 0.3, 0.018], [0.1, fy + 0.06, fz0 + 0.42, 0.018]], 4, 0x141414); galho(M, [[0.34, fy + 0.02, fz1 - 0.2, 0.012], [0.2, fy + 0.2, fz1 - 0.34, 0.012], [0.02, fy + 0.03, fz1 - 0.3, 0.012]], 3, 0x6a3028);
+      // cubo da roda e a pilha que segura o eixo
+      cil(M, rr.x - 0.1, Y, rr.z, 0.13, 0.13, 0.05, 10, 0x5f564c, 'x', 3); cil(M, rr.x - 0.05, Y, rr.z, 0.055, 0.045, 0.05, 7, 0x453f38, 'x', 2);
+      baixar(M, 0); k = Y - desce - 0.1; cl(M, rr.x - 0.42, 0, rr.z - 0.13, rr.x - 0.14, k * 0.52, rr.z + 0.13, 0x77706a, 63); K.chanfrada(M, rr.x - 0.45, k * 0.52, rr.z - 0.09, rr.x - 0.1, k, rr.z + 0.1, 0.012, 0x6b5236);
+      // o aro nu, largado ao lado, e a ponta de fiação
+      K.torno(M, 'y', 11, [[0.015, 1.3, rr.z - 0.5, d.raio * 0.66, d.raio * 0.66, 0x6f706c, 2], [0.13, 1.3, rr.z - 0.5, d.raio * 0.66, d.raio * 0.66, 0x7b7c77, 2], [0.1, 1.3, rr.z - 0.5, d.raio * 0.5, d.raio * 0.5, 0x55524c, 2], [0.12, 1.3, rr.z - 0.5, d.raio * 0.2, d.raio * 0.2, 0x6f706c, 2]], { tampas: 2, suave: 0.5 });
+
+      // ── o porta-malas: por dentro e as folhas que giram ──
+      var V = new K.Obra(), T = [], tz = -1.36; V.variacao = 0.04;
+      if (furg) {
+        var a1 = 0.77, zf2 = -0.9, y1 = d.vao, f1 = 0.62;
+        folha(V, [-a1, f1, -2.59, a1, f1, -2.59, a1, f1, zf2, -a1, f1, zf2], 0x3f3a33, 0, 1, 0); folha(V, [-a1, y1, -2.59, a1, y1, -2.59, a1, y1, zf2, -a1, y1, zf2], 0x55524a, 0, -1, 0); folha(V, [-a1, f1, zf2, a1, f1, zf2, a1, y1, zf2, -a1, y1, zf2], 0x2b2a27, 0, 0, -1);
+        for (s = -1; s <= 1; s += 2) { folha(V, [s * a1, f1, -2.59, s * a1, f1, zf2, s * a1, y1, zf2, s * a1, y1, -2.59], 0x4a463e, -s, 0, 0); for (k = 0; k < 3; k++) cl(V, s * (a1 - 0.025) - 0.025, f1, -2.4 + k * 0.55, s * (a1 - 0.025) + 0.025, y1, -2.35 + k * 0.55, 0x5d584e, 63 - 12); }
+        for (k = 0; k < 5; k++) cl(V, -0.7 + k * 0.32, f1, -2.56, -0.62 + k * 0.32, f1 + 0.012, zf2, 0x4c463d, 8 + 16);
+        cl(V, -a1, f1 - 0.02, -2.63, a1, f1 + 0.02, -2.58, 0x6a6c6a, 63 - 16);
+        if (id === 'ambulancia') { // maca puxada para fora, banco, cilindro e armário
+          K.chanfrada(V, -0.3, 0.86, -3.35, 0.24, 0.96, -1.5, 0.03, 0x8f9a94); K.chanfrada(V, -0.26, 0.96, -1.85, 0.2, 1.05, -1.55, 0.03, 0xb9b8ae); for (s = 0; s < 2; s++) { k = s ? 0.22 : -0.28; barra(V, k, 0.85, -3.5, k, 0.85, -1.5, 0.035, 0.035, 0x8b8d8a); barra(V, k, desce + 0.02, -3.28, k, 0.85, -3.0, 0.03, 0.03, 0x8b8d8a); } barra(V, -0.28, 0.85, -3.48, 0.22, 0.85, -3.48, 0.035, 0.035, 0x8b8d8a);
+          cl(V, 0.42, f1, -2.45, 0.74, f1 + 0.42, -1.1, 0x7d4a40, 63 - 2); cil(V, -0.6, f1, -2.3, 0.09, 0.09, 0.75, 8, 0x4f6b58, 'y', 2); cl(V, -0.76, 1.55, -2.35, -0.5, 1.95, -1.2, 0xa8a69b, 63);
+        } else if (v) { cl(V, -0.7, f1, -2.2, -0.2, f1 + 0.4, -1.6, 0x6b7a72, 63 - 8); K.chanfrada(V, 0.1, f1, -2.4, 0.6, f1 + 0.36, -1.9, 0.015, 0x9a7e58); cil(V, 0.42, f1, -1.5, 0.17, 0.17, 0.5, 9, 0x3f6276, 'y', 2); for (k = 0; k < 3; k++) cil(V, -0.6 + k * 0.1, f1 + 0.42 + k % 2 * 0.02, -2.35, 0.035, 0.035, 1.3, 6, 0xb0aea4, 'z', 3); }
+        else { K.chanfrada(V, -0.62, f1, -2.45, -0.12, f1 + 0.36, -2.05, 0.015, 0x9a7e58); K.chanfrada(V, -0.5, f1 + 0.36, -2.4, -0.16, f1 + 0.62, -2.08, 0.015, 0x8a6f4c); K.chanfrada(V, 0.2, f1, -2.3, 0.62, f1 + 0.26, -1.9, 0.04, 0x6b7a72); K.bolha(V, 0.35, f1 + 0.17, -1.5, 0.28, 0.2, 0.25, 7, 0x6d6040, 0, 1); }
+        T.push({ x: 0.79, y: 0, z: -2.61, ang: -1.8, eixo: 'y', lado: 1 }, { x: -0.79, y: 0, z: -2.61, ang: 1.6, eixo: 'y', lado: -1 });
+      } else if (MALAS[id]) {
+        cova(V, D, -2.1, tz, 0.5, 0x2a2622); k = 0.5; // estepe, saco, macaco
+        cil(V, 0.3, k, -1.72, 0.25, 0.25, 0.13, 11, 0x1e1e1e, 'y', 2); cil(V, 0.3, k + 0.13, -1.72, 0.15, 0.13, 0.01, 9, 0x85877f, 'y', 2); K.chanfrada(V, -0.56, k, -1.95, -0.14, k + 0.24, -1.55, 0.02, policia ? 0x3c4a36 : 0x6b5a45); if (policia) cl(V, -0.44, k + 0.24, -1.78, -0.26, k + 0.26, -1.7, 0xa8a69b, 63 - 8); else K.bolha(V, -0.05, k + 0.1, -1.55, 0.12, 0.11, 0.1, 6, 0x8d8672, 0, 1);
+        T.push({ x: 0, y: alturaEm(D, tz, 0) - 0.01, z: tz + 0.01, ang: 1.12, eixo: 'x', lado: 0 });
+      } else if (pic) { // a lona jogada de lado e o caixote aberto
+        K.chanfrada(V, 0.18, 0.84, -1.72, 0.52, 1.1, -1.2, 0.012, 0x5d4a30); folha(V, [0.21, 1.102, -1.69, 0.49, 1.102, -1.69, 0.49, 1.102, -1.23, 0.21, 1.102, -1.23], 0x17140f, 0, 1, 0); K.bolha(V, -0.1, 0.86, -2.0, 0.42, 0.09, 0.26, 8, 0x7f7049, 0, 1); K.bolha(V, 0.3, 0.86, -2.12, 0.3, 0.07, 0.18, 7, 0x6d6040, 0, 1); K.transformar(V, 0.62, 0.86, -1.1, 0, 0.5, 1.2); cl(V, -0.18, 0, -0.26, 0.18, 0.02, 0.26, 0x7d6540, 63); K.semTransformar(V);
+      }
+      baixar(V, 0);
+
+      var w = new THREE.Matrix4().makeRotationZ(-0.04);
+      function fechar(b2) { if (!b2.p.length) return null; var g2 = K.geometria(b2); return sucata ? girar(g2, w) : g2; }
+      var corpo = fechar(o); if (solta.length) corpo = somar([corpo].concat(solta));
+      G.corpo = corpo; G.tras = fechar(B.tras); G.frente = fechar(B.frente); G.carga = fechar(B.carga); G.vao = fechar(V); G.desmonte = fechar(M);
+      T.forEach(function (t) {
+        t.y -= t.eixo === 'x' ? desce : 0; var P2 = G.tras.attributes, A = P2.position.array, N = P2.normal.array, C2 = P2.color.array, f = new K.Obra(), j, e2 = t.eixo === 'x' ? 0.022 : 0.03, u;
+        for (j = 0; j < A.length; j += 9) {
+          if (t.lado && (A[j] + A[j + 3] + A[j + 6]) * t.lado < 0) continue;
+          for (u = 0; u < 9; u++) { f.p.push(A[j + u]); f.n.push(N[j + u]); f.c.push(C2[j + u]); }
+          var ln = Math.sqrt(N[j] * N[j] + N[j + 1] * N[j + 1] + N[j + 2] * N[j + 2]), chapa = ln > 6.5, vid = ln > 7.5; if (!chapa || (!t.lado ? N[j + 1] / ln < 0.7 : N[j + 2] / ln > -0.7)) continue;
+          [0, 2, 1].forEach(function (r) { for (u = 0; u < 3; u++) { f.p.push(A[j + r * 3 + u] - N[j + r * 3 + u] / ln * (vid ? e2 + 0.006 : e2)); f.n.push(-N[j + r * 3 + u] / (vid ? 1 : ln)); f.c.push(C2[j + r * 3 + u] * (vid ? 1 : 0.5)); } });
+        }
+        if (!t.lado) { var a0 = meiaEm(D, tz), a2 = meiaEm(D, -2.13), h1 = t.y - 0.05, h2 = alturaEm(D, -2.13, 0) - desce - 0.05; f.h = null; for (u = -1; u <= 1; u += 2) { barra(f, u * a0 * 0.8, h1, tz - 0.05, u * a2 * 0.8, h2, -2.08, 0.06, 0.03, 0x4b4841); barra(f, u * (a0 - 0.02), h1 - 0.02, tz + 0.02, u * (a0 - 0.02), h1 - 0.12, tz - 0.12, 0.02, 0.03, 0x2a2b2b); } barra(f, -a2 * 0.8, h2, -2.08, a2 * 0.8, h2, -2.08, 0.06, 0.03, 0x4b4841); }
+        else { f.h = null; cl(f, t.lado > 0 ? 0.1 : -0.7, 0.72 - desce, -2.578, t.lado > 0 ? 0.7 : -0.1, 1.15 - desce, -2.565, 0x5a564c, 32); }
+        t.g = K.geometria(f); G.tampas.push(t);
+      });
+      G.aberta = pic ? G.vao : G.tampas.length ? somar([G.vao].concat(G.tampas.map(function (t) { return virada(t.g, t, t.ang); }))) : null;
+      G.tudo = somar([G.corpo, G.tras, G.frente, G.carga]);
+      if (porta) G.tudo.boundingBox = abandonado(id, 0).boundingBox.clone();   // a porta aberta não conta no corpo
+      G.dispose = function () { ['corpo', 'tras', 'frente', 'carga', 'vao', 'desmonte', 'aberta', 'tudo'].forEach(function (k2) { if (G[k2]) G[k2].dispose(); }); G.tampas.forEach(function (t) { t.g.dispose(); }); };
+      return G;
     });
   }
+  function abandonado(id, v) { return Malhas.temPartes(id, v) ? emPartes(id, v).tudo : null; }
+  Malhas.temPartes = function (id, v) { return !!(DE[id] || PORTAS[id]) && !(id === 'sucata' && v); };   // a sucata queimada tem a sua forma (37)
+  Malhas.partesDoCarro = function (id, v) { return Malhas.temPartes(id, v) ? emPartes(id, v) : null; };
+  // Caminhão e ônibus: a grade sai, fica o buraco com o que sobrou lá dentro, e ela encostada no para-choque.
+  var BOCA = { caminhao: [3.6, 0.92, 1.36, 0.62], onibus: [5.215, 0.66, 1.2, 0.72] };
+  Malhas.desmonteDe = function (id) {
+    var B = BOCA[id]; if (!B) return null;
+    return K.guardar('desmonte|' + id, function () {
+      var o = new K.Obra(), z = B[0], y0 = B[1], y1 = B[2], w = B[3], i, h = y1 - y0; o.variacao = 0.05;
+      folha(o, [-w, y0, z, w, y0, z, w, y1, z, -w, y1, z], 0x0c0c0c, 0, 0, 1); for (i = -1; i <= 1; i += 2) { barra(o, i * w, y0, z, i * w, y1, z, 0.03, 0.03, 0x33363a); barra(o, -w, i < 0 ? y0 : y1, z, w, i < 0 ? y0 : y1, z, 0.03, 0.03, 0x33363a); }
+      cl(o, -w * 0.55, y0 + 0.03, z, -w * 0.1, y1 - 0.12, z + 0.02, 0x4a4540, 16 + 4 + 1 + 2); cil(o, w * 0.45, y0 + h * 0.5, z, 0.13, 0.12, 0.03, 9, 0x5f564c, 'z', 2);
+      galho(o, [[-0.1, y1 - 0.06, z, 0.018], [0.02, y0 + 0.05, z + 0.1, 0.018], [0.2, y0 - 0.12, z + 0.13, 0.016]], 4, 0x141414); galho(o, [[0.3, y1 - 0.05, z, 0.012], [0.36, y0, z + 0.09, 0.012], [0.3, y0 - 0.2, z + 0.13, 0.012]], 3, 0x6a3028);
+      K.transformar(o, 0.5, 0.02, z + 0.62, -0.42, 0.2, 0.04); cl(o, -w, 0, -0.02, w, h, 0.01, 0x5c5f5d, 63); for (i = 0; i < 4; i++) cl(o, -w + 0.05, 0.06 + i * h * 0.22, 0.01, w - 0.05, 0.1 + i * h * 0.22, 0.03, 0x2a2c2e, 63 - 32); K.semTransformar(o);
+      return K.geometria(o);
+    });
+  };
   Malhas.abandonado = abandonado;
   Malhas.dirigivel = dirigivel;
   Malhas.dirigiveis = Object.keys(FEITOS);

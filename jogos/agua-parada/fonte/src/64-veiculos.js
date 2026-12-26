@@ -53,14 +53,14 @@ var Veiculos = (function () {
       vx: 0, vz: 0, vy: 0, giro: 0, dir: 0, arfa: 0, rola: 0, inclina: 0, aInclina: 0, noAr: false, voo: 0, vf: 0, vl: 0, acelera: 0,
       comb: F[4] === 'quebrado' ? D.tanque * 0.1 : ok ? D.tanque * CORES_TANQUE : 0, vida: D.vida * (F[4] === 'quebrado' ? 0.4 : 0.7), falta: F[5].slice(), furado: false, tombado: false, aberto: !F[7], chave: F[7] || '',
       motor: false, partida: 0, engasgo: 0, proxEngasgo: 8, rot: 0, marcha: 0, troca: 0, posto: false, mexido: false, achado: false, caixa: 0, itens: null, espera: 1, solo: 'asfalto', fator: 1, gasto: 1, aderencia: 10, soloEm: 0, re: 0, preso: 0, derrapa: 0, bateu: 0, faisca: 0, poeira: 0, fuma: 0,
-      my: 0, vmy: 0, ma: 0, vma: 0, mr: 0, vmr: 0, pedal: 0, porta: 0, baque: 0, travada: 0, agua: 0, longe: 1e9, cenario: F[4] === 'cenario',
+      my: 0, vmy: 0, ma: 0, vma: 0, mr: 0, vmr: 0, pedal: 0, porta: 0, malas: 0, malasQuer: 0, varre: 0, limpa: 0, baque: 0, travada: 0, agua: 0, longe: 1e9, cenario: F[4] === 'cenario',
     };
     V.G = Malhas.dirigivel(V.id, 2);
     var r = V.carro ? V.G.largura / 2 - 0.03 : 0.27, m = V.G.comprimento / 2 - r, meio = (V.G.capo + V.G.malas) / 2;
     V.raio = r; V.bolas = V.carro ? [meio + m, meio - m, meio] : [meio + m, meio - m, meio];
     // 1,83 = quanto demora o arranco que perde força com a velocidade até passar de 95% da máxima
     V.forca = 1.83 * D.velMax / D.acel;
-    V.Q = { id: V.id, x: 0, y: 0, z: 0, rumo: 0, arfaChao: 0, rolaChao: 0, inclina: 0, corpoY: 0, corpoArfa: 0, corpoRola: 0, dir: 0, guidao: 0, roda: [0, 0, 0, 0], gira: [0, 0, 0, 0], some: [0, 0, 0, 0], porta: 0, pedal: 0, tinta: F[6], ferrugem: 0.3, barro: 0.5, estrago: 0, farol: 0, freio: 0, painel: 0, re: 0, primeira: false, alto: 0 };
+    V.Q = { id: V.id, x: 0, y: 0, z: 0, rumo: 0, arfaChao: 0, rolaChao: 0, inclina: 0, corpoY: 0, corpoArfa: 0, corpoRola: 0, dir: 0, guidao: 0, roda: [0, 0, 0, 0], gira: [0, 0, 0, 0], some: [0, 0, 0, 0], porta: 0, malas: 0, varre: 0, limpa: 0, pedal: 0, tinta: F[6], ferrugem: 0.3, barro: 0.5, estrago: 0, farol: 0, freio: 0, painel: 0, re: 0, primeira: false, alto: 0 };
     return V;
   }
   function pronto(V) { return !V.falta.length && V.vida > 0 && (!V.D.tanque || V.comb > 0); }
@@ -492,7 +492,7 @@ var Veiculos = (function () {
     Q.arfaChao = V.arfa; Q.rolaChao = V.rola; Q.inclina = V.aInclina + (V.inclina - V.aInclina) * a; Q.corpoY = V.my; Q.corpoArfa = V.ma; Q.corpoRola = V.mr;
     if (V.tombado) Q.corpoY = Math.sin(V.inclina) * 0.05;
     Q.dir = V.dir / (1 + V.vf * V.vf / (V.carro ? 260 : 110)); Q.guidao = V.carro ? V.dir * 1.9 / (1 + V.vf * V.vf / 700) : V.dir * 0.62 / (1 + V.vf * V.vf / 40);
-    Q.porta = V.porta; Q.pedal = V.pedal; Q.carga = V.itens && V.itens.length ? 1 : 0;
+    Q.porta = V.porta; Q.malas = suave3(V.malas); Q.varre = V.varre > 0 ? 0.86 * (1 - Math.cos(V.varre)) : 0; Q.limpa = V.limpa; Q.pedal = V.pedal; Q.carga = V.itens && V.itens.length ? 1 : 0;
     // a roda acompanha o chão, a carroceria não
     s = Math.sin(Q.rumo); c = Math.cos(Q.rumo); var sa = Math.sin(V.arfa), so = Math.sin(V.rola);
     for (i = 0; i < 4; i++) { var r = n === 4 ? R[i] : R[i < 2 ? 0 : 1], y = V.noAr ? -0.07 : limitar(Colisao.pisoEm(Q.x + c * r.x + s * r.z, Q.z - s * r.x + c * r.z, Q.y + 0.5) - (Q.y + sa * r.z + so * r.x), -0.09, 0.11); Q.roda[i] = misturar(Q.roda[i], y, 0.5); }
@@ -761,10 +761,33 @@ var Veiculos = (function () {
   function abrirMalas(V) {
     if (!V.aberto && conta(V.chave) < 1) { aviso(t('semChave'), 3); som('macaneta', 0.9, V.x, V.z); return; }
     if (!V.itens) V.itens = V.carro && typeof Saque !== 'undefined' && Saque.conteudo ? Saque.conteudo({ id: 'veiculo-' + V.i, tipo: 'porta-malas', x: V.x, y: V.y, z: V.z, predio: null, categoria: 'saque-veiculo' }) : [];
+    if (V.malasQuer) return;
     V.mexido = true; som('porta-carro', 0.8, V.x, V.z); Eventos.emitir('barulho', V.x, V.z, 5, 'porta');
     // guarda e tira, como o baú da base; pesa no save do veículo e anda com ele
-    Jogo.abrirMochila({ bau: { titulo: t(nomeDasMalas(V)), carga: V.D.carga, itens: V.itens, mudou: function () { for (var i = V.itens.length - 1; i >= 0; i--) if (!(V.itens[i][1] > 0)) V.itens.splice(i, 1); }, fim: function () { som('porta-carro', 0.7, V.x, V.z); } } });
+    if (V.G.tampa) { V.malasQuer = 1; return; }   // a tampa sobe primeiro, à vista: `andarTampa` abre a mochila
+    mostrarMalas(V);
   }
+  function mostrarMalas(V) {
+    Jogo.abrirMochila({ bau: { titulo: t(nomeDasMalas(V)), carga: V.D.carga, itens: V.itens, mudou: function () { for (var i = V.itens.length - 1; i >= 0; i--) if (!(V.itens[i][1] > 0)) V.itens.splice(i, 1); }, fim: function () { som('porta-carro', 0.7, V.x, V.z); V.malasQuer = 0; } } });
+  }
+  /** A tampa do porta-malas sobe em 0,4 s; aberta, mostra o que há; fechada a lista, desce. */
+  function andarTampa(dt) {
+    for (var i = 0; i < frota.length; i++) {
+      var V = frota[i]; if (V.malas === V.malasQuer || !V.G.tampa) continue;
+      V.malas = V.malasQuer ? Math.min(1, V.malas + dt / 0.4) : Math.max(0, V.malas - dt / 0.35); quadro(V, 1);
+      if (V.malas === 1) mostrarMalas(V);
+    }
+  }
+  /** As palhetas varrem enquanto chove no carro ligado; ao parar, terminam a volta e deitam. */
+  function andarPalhetas(V, dt) {
+    var chove = V.motor && V.carro && typeof Clima !== 'undefined' && Clima.chuva > 0.05 && !(typeof Tunel !== 'undefined' && Tunel.coberto(V.x, V.y + 1, V.z));
+    V.limpa = limitar(V.limpa + (chove ? dt : -dt) / 1.2, 0, 1);
+    if (!chove && !V.varre) return;
+    var a = V.varre; V.varre += dt * (Clima.chuva > 0.6 ? 7.2 : 4.6);
+    if (a < Math.PI && V.varre >= Math.PI || V.varre >= TAU) som('limpador', C.cam === 1 ? 0.8 : 0.3, undefined, undefined, V.varre >= TAU ? VOLTA : undefined);
+    if (V.varre >= TAU) V.varre = chove ? V.varre - TAU : 0;
+  }
+  var VOLTA = { tom: 0.86 };
   // Serviço leva tempo: um anel fecha; andar, apanhar ou tocar de novo interrompe.
   function comecarObra(q, V, bomba) {
     var O = obra; O.que = q; O.v = V; O.t = 0; O.feito = 0; O.barulho = 0; O.bomba = bomba; O.x = Jogador.pos.x; O.z = Jogador.pos.z; O.carro = q === 'sifao' || q === 'desmonte' ? oferta.carro : null;
@@ -898,7 +921,7 @@ var Veiculos = (function () {
   }
   var olhada = 0;
   function atualizar(dt) {
-    relogio += dt; olhada -= dt;
+    relogio += dt; olhada -= dt; andarTampa(dt); if (C.v) andarPalhetas(C.v, dt);
     if (obra.que) andarObra(dt);
     if (olhada <= 0) {
       olhada = 0.25; var p = Jogador.pos, i;
@@ -966,7 +989,7 @@ var Veiculos = (function () {
 
   var desenharDeVerdade = null;
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.veiculos = {
-    frota: function () { return frota.map(function (V) { return { i: V.i, id: V.id, x: V.x, y: V.y, z: V.z, rumo: V.rumo, comb: V.comb, vida: V.vida, falta: V.falta.slice(), furado: V.furado, tombado: V.tombado, posto: V.posto, cenario: V.cenario, motor: V.motor, aberto: V.aberto, itens: V.itens ? V.itens.length : -1 }; }); },
+    frota: function () { return frota.map(function (V) { return { i: V.i, id: V.id, x: V.x, y: V.y, z: V.z, rumo: V.rumo, comb: V.comb, vida: V.vida, falta: V.falta.slice(), furado: V.furado, tombado: V.tombado, posto: V.posto, cenario: V.cenario, tampa: V.malas, varre: V.varre, limpa: V.limpa, motor: V.motor, aberto: V.aberto, itens: V.itens ? V.itens.length : -1 }; }); },
     estado: function () { var V = C.v; return V ? { i: V.i, id: V.id, fase: C.fase, x: V.x, y: V.y, z: V.z, rumo: V.rumo, v: vel(V), vf: V.vf, vl: V.vl, dir: V.dir, giro: V.giro, inclina: V.inclina, solo: V.solo, comb: V.comb, vida: V.vida, motor: V.motor, rot: V.rot, marcha: V.marcha, cam: C.cam, noAr: V.noAr, arfa: V.arfa, rola: V.rola, ma: V.ma, mr: V.mr, k: C.k, preso: V.preso, livre: C.livre, porta: V.porta } : null; },
     /** Leva o veículo `i` para (x, z) já pronto para usar. */
     levar: function (i, x, z, rumo, op) { var V = frota[i]; if (V.caixa) { Colisao.remover(V.caixa); V.caixa = 0; } V.x = V.ax = x; V.z = V.az = z; V.y = V.ay = Colisao.pisoEm(x, z, Mundo.altura(x, z) + 1); V.rumo = V.ar = rumo || 0; V.vx = V.vz = V.vf = V.vl = V.giro = 0; V.mexido = V.posto = V.achado = true; V.tombado = false; V.falta = []; V.aberto = true; V.comb = V.D.tanque; V.vida = V.D.vida; V.furado = false; if (op) for (var k in op) V[k] = op[k]; assentar(V, V.x, V.z, V.rumo, V.y); V.y = V.ay = pl.y; V.arfa = pl.arfa; V.rola = pl.rola; V.inclina = V.aInclina = V.carro ? 0 : V.tombado ? 1.32 : 0.1; V.dir = 0; if (V !== C.v) estacionar(V); V.vistoEm = undefined; quadro(V, 1); return true; },
@@ -981,14 +1004,14 @@ var Veiculos = (function () {
     foto: function (a, corpo) { var c = Palco.camera; if (!corpo) Jogador.boneco.mostrar(false); c.position.set(a[0], a[1], a[2]); c.up.set(0, 1, 0); alvo.set(a[3], a[4], a[5]); c.lookAt(alvo); c.fov = a[6] || 45; c.updateProjectionMatrix(); Palco.desenhar(); },
     olhar: function (yaw, pitch) { C.yaw = yaw; C.pitch = pitch; C.solto = -1e9; }, litros: function () { return litros.slice(); }, obra: function () { return obra.que; },
     /** Os carros parados que há por perto: onde estão, quanto têm no tanque e o que já se tirou deles. */
-    parados: function () { return Cenario.recipientes.filter(function (r) { return r.carro && MEDIDA[r.carro.id]; }).map(function (r) { var o = r.carro; return { id: r.id, de: o.id, v: o.v, x: o.x, y: o.y, z: o.z, rumo: o.rumo, escala: o.escala, meia: MEDIDA[o.id], litros: litrosDo(r), t: Saque.vasculhado(r.id + ':t'), m: Saque.vasculhado(r.id + ':m') }; }); }, cargaNaTela: function () { return frota.filter(function (V) { return V.posto && V.G.carga && V.Q.carga; }).length; }, malas: function (i) { return frota[i].itens ? JSON.parse(JSON.stringify(frota[i].itens)) : null; },
+    parados: function () { return Cenario.recipientes.filter(function (r) { return r.carro && MEDIDA[r.carro.id]; }).map(function (r) { var o = r.carro; return { id: r.id, de: o.id, v: o.v, x: o.x, y: o.y, z: o.z, rumo: o.rumo, escala: o.escala, meia: MEDIDA[o.id], litros: litrosDo(r), t: Saque.vasculhado(r.id + ':t'), m: Saque.vasculhado(r.id + ':m'), vista: [r.troca ? r.troca.aberto : -1, r.desmonte ? r.desmonte.aberto : -1] }; }); }, cargaNaTela: function () { return frota.filter(function (V) { return V.posto && V.G.carga && V.Q.carga; }).length; }, malas: function (i) { return frota[i].itens ? JSON.parse(JSON.stringify(frota[i].itens)) : null; },
     /** Alturas do veículo e do corpo, para conferir mão no volante e pé no pedal. */
     corpo: function () { var m = new THREE.Matrix4(), v = new THREE.Vector3(), r = {}, L = Jogador.boneco.lugares, B = Malhas.BONECO, inv = new THREE.Matrix4(); VeiculoVisual.matriz(0, inv); inv.invert(); [['maoE', 6, B.mao], ['maoD', 7, B.mao], ['peE', 8, 0.37], ['peD', 9, 0.37]].forEach(function (q) { m.fromArray(L[q[1]]); v.set(0, -q[2], 0).applyMatrix4(m).applyMatrix4(inv); r[q[0]] = [v.x, v.y, v.z]; }); r.alvo = JSON.parse(JSON.stringify(VeiculoVisual.alvo)); return r; },
   };
 
   return {
     /** O veículo em que se está, ou null: { id, x, y, z, rumo, vida, comb }. */
-    get atual() { return C.v; }, get dirigindo() { return !!C.v && C.fase === 'dirige'; }, get camera() { return C.v ? C.cam : 0; },
+    get atual() { return C.v; }, /** Dentro de um carro de teto e vidro: 0 não, 1 vendo de dentro, 0,4 vendo de fora. */ get abrigo() { return !C.v || !C.v.carro || C.fase === 'cai' ? 0 : C.cam === 1 ? 1 : 0.4; }, get dirigindo() { return !!C.v && C.fase === 'dirige'; }, get camera() { return C.v ? C.cam : 0; },
     entrar: function (i) { return frota[i] ? entrar(frota[i]) : false; }, sair: pedirSair, frota: frota,
     get velocidade() { return C.v ? vel(C.v) : 0; },
   };

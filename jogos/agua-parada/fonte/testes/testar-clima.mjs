@@ -91,6 +91,20 @@ conferir((await info()).programas === programas, `nenhum programa de vídeo novo
 const plano = await pg(() => { const W = window.__PULSY_TEST__.clima, r = { dias: 0, fortes: 0, curta: 9, longa: 0, um: W.sortear(1) }; for (let d = 2; d < 1202; d++) { const p = W.sortear(d); if (!p) continue; r.dias++; if (p.forte) r.fortes++; r.curta = Math.min(r.curta, p.ate - p.de); r.longa = Math.max(r.longa, p.ate - p.de); } return r; });
 conferir(plano.um === null && plano.dias > 360 && plano.dias < 480 && plano.fortes > plano.dias * 0.17 && plano.fortes < plano.dias * 0.33 && plano.curta >= 3 && plano.longa <= 6, `chove em ${(plano.dias / 12).toFixed(0)}% dos dias, de 3 a 6 min, ${(plano.fortes / plano.dias * 100).toFixed(0)}% tempestade; no dia 1, nunca`, plano);
 
+console.log('\n— O que está entre a chuva e o ouvido');
+{
+  const V = (n, ...x) => pg(([n, x]) => window.__PULSY_TEST__.veiculos[n](...x), [n, x]), em = async (x, z) => { await T('teleportar', x, z); await T('avancar', 1.6); return C('ouvir'); };
+  await C('fixar', 13, 1); const rua = await em(-742, 699), casa = await em(-698.5, 520.5);
+  conferir(rua.som.join() === '1,0,0' && rua.exposto && casa.som[1] === 1 && casa.som[0] === 0.3 && !casa.exposto, 'na rua, só a chuva; em casa, a telha por cima', [rua, casa]);
+  const tunel = await em(482, -160); conferir(tunel.som[1] === 0 && tunel.som[2] === 0 && tunel.som[0] < 0.3, 'na galeria não há telhado: só o que entra pela boca', tunel);
+  await T('teleportar', -655, 688); await T('avancar', 1); await V('levar', 2, -655, 692, 1.4, { vida: 210, aberto: true, comb: 20 }); await V('sentar', 2, 1); await V('definir', 2, { motor: true }); await T('avancar', 1.5);
+  const dentroDele = await C('ouvir'), a1 = (await V('frota'))[2]; await T('avancar', 0.3); const a2 = (await V('frota'))[2]; await jogo.capturar('chuva-no-carro.png');
+  conferir(dentroDele.som[2] === 1 && dentroDele.som[0] < 0.3 && !dentroDele.exposto, 'dentro do carro a chuva bate na lata e não molha', dentroDele);
+  conferir(Math.abs(dentroDele.caixa[0] - a1.x) < 0.6 && Math.abs(dentroDele.caixa[1] - a1.z) < 0.6 && dentroDele.latas >= 1, 'nenhum risco cai na cabine, e os respingos estouram na lataria', [dentroDele, a1.x, a1.z]);
+  conferir(a1.limpa > 0.9 && a1.varre !== a2.varre, 'os limpadores trabalham', [a1.varre, a2.varre]); await C('fixar', 13, 0); await T('avancar', 3); const seco2 = (await V('frota'))[2]; conferir(seco2.varre === 0 && seco2.limpa === 0, 'e deitam quando ela para', seco2);
+  await V('sair'); await T('avancar', 2); await T('teleportar', -742, 699); await T('avancar', 0.5);
+}
+
 console.log('\n— Uma chuva inteira, com aviso e eventos');
 await C('fixar', null);
 const vida = await pg(() => {

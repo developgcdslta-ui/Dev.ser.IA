@@ -2,7 +2,7 @@
 // Quem sabe onde o veículo está e o que ele faz é 64-veiculos.js; aqui se recebe um QUADRO pronto e se desenha.
 //
 // Três vagas (três veículos à vista). Cada vaga é uma malha de `Malhas.dirigivel` com material próprio e o mesmo
-// programa de vídeo: 8 matrizes movem as peças (rodas, volante, porta, pedais) no vertex shader. Perto, mais uma
+// programa de vídeo: 11 matrizes movem as peças (rodas, volante, porta, pedais, tampa, palhetas) no vertex shader. Perto, mais uma
 // malha de vidro. As sombras dos três são uma instanciada só, e o clarão dos faróis, uma chamada só de noite.
 var VeiculoVisual = (function () {
   var VAGAS = 3, vagas = [], sombra = null, facho = null, pronto = false;
@@ -12,13 +12,13 @@ var VeiculoVisual = (function () {
   // ── material ─────────────────────────────────────────────────────────────────────────────
   // Sujeira, ferrugem e barro saem da textura do solo na posição da própria peça: nenhuma textura a mais. O brilho é
   // o céu da névoa refletido (`ceuCor`), que muda sozinho com a hora.
-  var VERTICE = 'attribute vec2 peca;\nuniform mat4 pecas[ 8 ];\nuniform vec4 estado;\nvarying vec3 vLoc;\nvarying vec3 vNl;\nvarying vec3 vMat;\n'
+  var VERTICE = 'attribute vec2 peca;\nuniform mat4 pecas[ 11 ];\nuniform vec4 estado;\nvarying vec3 vLoc;\nvarying vec3 vNl;\nvarying vec3 vMat;\n'
     + 'vec3 amassar( vec3 p ) { return vec3( sin( p.y * 7.0 + p.z * 3.1 ), sin( p.x * 5.3 + p.z * 4.7 + 1.0 ), sin( p.x * 6.1 + p.y * 5.0 + 2.0 ) ); }\n';
   var PIXEL = 'uniform vec3 tinta;\nuniform vec4 estado;\nuniform vec4 luzes;\nuniform sampler2D texSolo;\nvarying vec3 vLoc;\nvarying vec3 vNl;\nvarying vec3 vMat;\nfloat brilhoV;\n';
   function vestir(material, U, vidro) {
     material.onBeforeCompile = function (sh) {
       for (var k in U) sh.uniforms[k] = U[k];
-      sh.uniforms.texSolo = { value: Mundo.texSolo };
+      sh.uniforms.texSolo = { value: Mundo.texSolo }; if (vidro) sh.uniforms.tempo = Palco.uniformes(null).tempo;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERTICE)
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n int qual = int( peca.x + 0.5 ); mat4 daPeca = pecas[ qual ];\n vNl = objectNormal;\n'
           + ' if ( estado.z > 0.0 && qual != 1 && qual != 2 && qual != 3 && qual != 4 ) objectNormal += amassar( position * 1.7 ) * estado.z * 0.35;\n objectNormal = mat3( daPeca ) * objectNormal;')
@@ -63,7 +63,16 @@ var VeiculoVisual = (function () {
             ' float arco = max( 1.0 - smoothstep( 0.50, 0.54, length( vLoc.xy - vec2( 0.32, limpador ) ) ), 1.0 - smoothstep( 0.46, 0.5, length( vLoc.xy - vec2( -0.28, limpador ) ) ) ); sujo *= 1.0 - 0.86 * arco * frente;',
             ' float tr = 0.0; if ( estado.z > 0.0 ) { vec2 c = vLoc.xy - vec2( -0.2, limpador + 0.3 ) + vLoc.z * 0.13; float a = atan( c.y, c.x ), d = length( c ); a += sin( d * 23.0 ) * 0.07; tr = ( 1.0 - smoothstep( 0.0, 0.03 + 0.012 / ( d + 0.05 ), abs( fract( a * 2.07 ) - 0.5 ) ) ) * exp( -d * 1.6 ); tr = max( tr, ( 1.0 - smoothstep( 0.0, 0.05, abs( fract( d * 5.5 + sin( a * 9.0 ) * 0.12 ) - 0.5 ) ) ) * exp( -d * 3.2 ) ); }',
             ' outgoingLight = mix( cr * ( 0.10 + 0.75 * fr ), outgoingLight * 0.34, sujo * 0.8 ) + tr * vec3( 0.32, 0.36, 0.36 ) * estado.z;',
-            ' diffuseColor.a = clamp( 0.16 + sujo * sujoDeDentro + fr * 0.45 + tr * 0.6, 0.0, 0.94 );'].join('\n') : '',
+            ' diffuseColor.a = clamp( 0.16 + sujo * sujoDeDentro + fr * 0.45 + tr * 0.6, 0.0, 0.94 );',
+            // chuva, só de dentro: gotas paradas que engordam e somem, e as que escorrem. Onde a palheta passa ficam poucas
+            ' if ( clima[ 8 ].y > 0.02 && estado.w > 0.5 ) {',
+            '  vec2 q = abs( vNl.x ) > 0.6 ? vec2( vLoc.z, vLoc.y ) : vec2( vLoc.x, vLoc.y * 1.5 ); float ch = clima[ 8 ].y, cabe = ( 0.3 + 0.6 * ch ) * ( 1.0 - 0.8 * arco * frente * varre ), g = 0.0, luz = 0.0;',
+            '  vec2 c = q * 27.0, i = floor( c ); vec4 r = sorteia( i ); vec2 o = c - i - 0.5 - ( r.xy - 0.5 ) * 0.5; float raio = ( 0.1 + 0.2 * r.z ) * fract( r.w - tempo * ( 0.1 + 0.2 * r.x ) ), d = length( o * vec2( 1.0, 0.85 ) );',
+            '  if ( r.w < cabe ) { g = 1.0 - smoothstep( raio * 0.7, raio, d ); luz = 0.5 - o.y / max( raio, 0.01 ) * 0.5; }',
+            '  c = vec2( q.x * 11.0, q.y * 2.6 ); i.x = floor( c.x ); r = sorteia( vec2( i.x, 7.0 ) ); c.y += tempo * ( 0.35 + 0.9 * r.x ) + r.y * 9.0; i.y = floor( c.y ); r = sorteia( i ); o = c - i - 0.5; o.x += ( r.z - 0.5 ) * 0.5 + sin( c.y * 5.0 + r.x * 6.0 ) * 0.06;',
+            '  if ( r.w < cabe * 0.55 ) { float cauda = ( 1.0 - smoothstep( 0.03, 0.09, abs( o.x ) ) ) * smoothstep( -0.42, -0.36, o.y ) * ( 1.0 - smoothstep( -0.3, 0.45, o.y ) ); if ( cauda > g ) { luz = 0.45 + 0.4 * smoothstep( -0.3, -0.42, o.y ); g = cauda * 0.8; } }',
+            '  vec3 claro = ceuCor( vec3( 0.0, 0.5, 1.0 ) ); claro *= claro; outgoingLight = mix( outgoingLight, claro * ( 0.35 + 1.0 * luz * luz ), g * 0.8 ); diffuseColor.a = max( diffuseColor.a, g * ( 0.35 + 0.4 * luz ) );',
+            ' }'].join('\n') : '',
           '#endif',
           vidro ? '' : [
             ' if ( mt == 3 ) outgoingLight += vec3( 1.25, 1.02, 0.7 ) * luzes.x * ( vLoc.x > 0.0 && estado.z > 0.5 ? 0.0 : 1.0 );',
@@ -71,15 +80,15 @@ var VeiculoVisual = (function () {
             ' else if ( mt == 8 ) outgoingLight += vec3( 0.14, 0.34, 0.2 ) * luzes.z;',
             ' else if ( mt == 9 ) outgoingLight += vec3( 0.9, 0.86, 0.74 ) * luzes.w;'].join('\n'),
           '}', '#include <opaque_fragment>'].join('\n'));
-      if (vidro) sh.fragmentShader = sh.fragmentShader.replace('float brilhoV;', 'float brilhoV;\nuniform float limpador;\nuniform float sujoDeDentro;');
+      if (vidro) sh.fragmentShader = sh.fragmentShader.replace('float brilhoV;', 'float brilhoV;\nuniform float limpador;\nuniform float sujoDeDentro;\nuniform float varre;\nuniform float tempo;\nvec4 sorteia( vec2 p ) { vec4 q = fract( p.xyxy * vec4( 0.1031, 0.1030, 0.0973, 0.1099 ) ); q += dot( q, q.wzxy + 33.33 ); return fract( ( q.xxyz + q.yzzw ) * q.zywx ); }');
     };
-    material.customProgramCacheKey = function () { return vidro ? 'veiculo-vidro-1' : 'veiculo-1'; };
+    material.customProgramCacheKey = function () { return vidro ? 'veiculo-vidro-2' : 'veiculo-2'; };
     return material;
   }
 
   function criarVaga(k) {
-    var U = { pecas: { value: new Float32Array(8 * 16) }, tinta: { value: new THREE.Color(0xffffff) }, estado: { value: new THREE.Vector4(0, 0, 0, 0) }, luzes: { value: new THREE.Vector4(0, 0, 0, 0) }, limpador: { value: 0.9 }, sujoDeDentro: { value: 0.7 } };
-    for (var i = 0; i < 8; i++) _m.identity().toArray(U.pecas.value, i * 16);
+    var U = { pecas: { value: new Float32Array(11 * 16) }, tinta: { value: new THREE.Color(0xffffff) }, estado: { value: new THREE.Vector4(0, 0, 0, 0) }, luzes: { value: new THREE.Vector4(0, 0, 0, 0) }, limpador: { value: 0.9 }, sujoDeDentro: { value: 0.7 }, varre: { value: 0 } };
+    for (var i = 0; i < 11; i++) _m.identity().toArray(U.pecas.value, i * 16);
     var g = Malhas.dirigivel('sedan', 0), gv = Malhas.dirigivel('sedan', 2);
     var m = new THREE.Mesh(g.corpo, vestir(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), U, false));
     var v = new THREE.Mesh(gv.vidro, vestir(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), U, true));
@@ -136,7 +145,7 @@ var VeiculoVisual = (function () {
   // ── um quadro ────────────────────────────────────────────────────────────────────────────
   // Q = { id, x, y, z, rumo, arfaChao, rolaChao, inclina (deita na curva), corpoY, corpoArfa, corpoRola (molas),
   //   dir (-1..1, + = esquerda), roda [y das 4, em relação ao chão do veículo], gira [ângulo das 4], some [1 = falta a roda],
-  //   porta 0..1, pedal (rad), tinta, ferrugem, barro, estrago, farol, freio, painel, re, primeira }
+  //   porta 0..1, malas 0..1 (tampa), varre (ângulo das palhetas), limpa 0..1 (há quanto elas trabalham), pedal (rad), tinta, ferrugem, barro, estrago, farol, freio, painel, re, primeira }
   function pecaEm(P, k, M) { M.toArray(P, k * 16); }
   function giroNoEixo(px, py, pz, inclina, ang, saida) { // gira `ang` em torno do eixo que sai de (px,py,pz) inclinado `inclina` para trás
     saida.makeTranslation(px, py, pz); _b.makeRotationX(-inclina); saida.multiply(_b); _b.makeRotationY(ang); saida.multiply(_b);
@@ -163,6 +172,12 @@ var VeiculoVisual = (function () {
     _m.makeTranslation(G.porta ? G.porta.x : 0, 0, G.porta ? G.porta.z : 0); _a.makeRotationY(-1.15 * Q.porta); _m.multiply(_a); _a.makeTranslation(G.porta ? -G.porta.x : 0, 0, G.porta ? -G.porta.z : 0); _m.multiply(_a); _m.premultiply(corpoM); pecaEm(P, 6, _m);
     if (G.pedivela) { pedalM.makeTranslation(0, G.pedivela.y, G.pedivela.z); _a.makeRotationX(Q.pedal); pedalM.multiply(_a); _a.makeTranslation(0, -G.pedivela.y, -G.pedivela.z); pedalM.multiply(_a); } else pedalM.identity();
     _m.multiplyMatrices(corpoM, pedalM); pecaEm(P, 7, _m);
+    // tampa do porta-malas: dobradiça junto do vidro; palhetas: giram no plano do para-brisa
+    if (G.tampa && Q.malas > 0) { _m.makeTranslation(0, G.tampa.y, G.tampa.z); _a.makeRotationX(1.12 * Q.malas); _m.multiply(_a); _a.makeTranslation(0, -G.tampa.y, -G.tampa.z); _m.multiply(_a); _m.premultiply(corpoM); pecaEm(P, 8, _m); } else pecaEm(P, 8, corpoM);
+    for (i = 0; i < 2; i++) {
+      if (!G.palhetas || !(Q.varre > 0)) { pecaEm(P, 9 + i, corpoM); continue; }
+      var pi = G.palhetas.pinos[i]; _v.fromArray(G.palhetas.normal); _m.makeTranslation(pi[0], pi[1], pi[2]); _a.makeRotationAxis(_v, Q.varre); _m.multiply(_a); _a.makeTranslation(-pi[0], -pi[1], -pi[2]); _m.multiply(_a); _m.premultiply(corpoM); pecaEm(P, 9 + i, _m);
+    }
     if (G.carga) pecaEm(P, G.carga, Q.carga ? corpoM : NADA);
     for (i = 0; i < 4; i++) {
       r = G.rodas[G.duas ? (i < 2 ? 0 : 1) : i];
@@ -174,7 +189,7 @@ var VeiculoVisual = (function () {
       pecaEm(P, i + 1, _m);
     }
     S.U.tinta.value.setHex(Q.tinta); S.U.estado.value.set(Q.ferrugem, Q.barro, Q.estrago, Q.primeira ? 1 : 0); S.U.luzes.value.set(Q.farol, Q.freio, Q.painel, Q.re);
-    S.U.limpador.value = Q.id === 'picape' ? 1.08 : 0.9; S.U.sujoDeDentro.value = Q.primeira ? 0.42 : 0.8;
+    S.U.limpador.value = Q.id === 'picape' ? 1.08 : 0.9; S.U.sujoDeDentro.value = Q.primeira ? 0.42 : 0.8; S.U.varre.value = Q.limpa || 0;
     S.malha.visible = true; S.malha.matrixWorldNeedsUpdate = true;
     var comVidro = !!G.vidro;
     S.vidro.visible = comVidro; if (comVidro) { S.vidro.matrix.copy(S.M); S.vidro.matrixWorldNeedsUpdate = true; }

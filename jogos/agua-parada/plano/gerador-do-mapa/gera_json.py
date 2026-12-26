@@ -47,6 +47,16 @@ CASAS = [
  ('casa-terrea', -406, 198, 3, 5), ('casa-terrea', -406, 178, 3, 1), ('casa-terrea', -406, 156, 3, 4),
 ]
 
+def vans(objetos):
+    """Uma van em cada quatro é a de carga da CMC (variação 1). O lugar não muda: dele sai o nome de cada uma no save."""
+    n = 0
+    for o in objetos:
+        if o[0] == 'van':
+            n += 1
+            if n % 4 == 0 and len(o) > 5: o[5] = 1
+    return objetos
+
+
 def reta(a, b, x):
     (ax, az), (bx, bz) = P[a], P[b]
     return az + (bz - az) * (x - ax) / (bx - ax)
@@ -282,7 +292,7 @@ def main():
         pois=pois, casas=[list(c) for c in CASAS],
         lotes=[dict(id=l, tipo='base', ret=[x - w // 2, x + w // 2, z - h // 2, z + h // 2]) for (l, x, z, w, h) in LOTES],
         predios=SANTA_AURORA.predios + DISTRITO.predios, cascas=SANTA_AURORA.cascas + DISTRITO.cascas,
-        objetos=[list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA] + [list(o) for o in HISTORIA_DO_DISTRITO + TUNEL] + QUARENTENA.objetos + SERRA.objetos + CAMPO.objetos + cidades.quintais(CASAS)[0], cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA + CERCAS_DO_TUNEL] + QUARENTENA.cercas + SERRA.cercas + [list(c) for c in PERIMETRO] + CAMPO.cercas,
+        objetos=vans([list(o) for o in OBJETOS] + SANTA_AURORA.objetos + DISTRITO.objetos + [list(o) for o in HISTORIA] + [list(o) for o in HISTORIA_DO_DISTRITO + TUNEL] + QUARENTENA.objetos + SERRA.objetos + CAMPO.objetos + cidades.quintais(CASAS)[0]), cercas=[list(c) for c in CERCAS] + SANTA_AURORA.cercas + DISTRITO.cercas + [list(c) for c in CERCAS_DA_HISTORIA + CERCAS_DO_TUNEL] + QUARENTENA.cercas + SERRA.cercas + [list(c) for c in PERIMETRO] + CAMPO.cercas,
         batido=cidades.BATIDO + cidades.quintais(CASAS)[1], campanha=QUARENTENA.predios + SERRA.predios + CAMPO.predios,   # depois das cascas: a ordem dos prédios das cidades não muda (dela saem mobília e cor)
         postes=[list(p) for p in POSTES] + SANTA_AURORA.postes + DISTRITO.postes + QUARENTENA.postes + SERRA.postes, chao=[list(c) for c in CHAO] + SANTA_AURORA.chao + DISTRITO.chao + [list(c) for c in CHAO_DA_HISTORIA] + QUARENTENA.chao + SERRA.chao)
     assert all(a in idx and b in idx for a, b, _, _ in TRECHOS)

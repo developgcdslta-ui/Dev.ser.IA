@@ -449,9 +449,6 @@
     if (v) { folha(o, [0.87, 0.36, -0.2, 0.87, 0.36, 0.84, 0.88, 0.92, 0.84, 0.88, 0.92, -0.2], ESCURO, 1, 0, 0); em(o, 0.88, 0, 0.84, 0, -1.15, 0, function () { cl(o, -0.03, 0.36, -1.02, 0.03, 0.92, 0, A); moldura(o, [0.02, 0.92, -1.0, 0.02, 0.92, 0, -0.06, 1.4, -0.4, -0.06, 1.4, -0.95], [0.07, 0.1], A, ESCURO, 0.01, 1, 0, 0); lado(o, 0.034, 1, -0.98, 0.42, -0.04, 0.78, B); }); }
     galho(o, [[-0.55, 1.42, -0.8, 0.012], [-0.55, 2.0, -1.0, 0.006]], 3, ESCURO); cl(o, -0.2, 0.42, -2.29, 0.2, 0.52, -2.28, COR.brancoSujo, 32);
   }, lata(0.2), function () { return caixaVeiculo(0.86, 2.2, 1.45); });
-  reg('viatura-aberta', 1, function (o) { // o porta-malas erguido, por cima da carroceria
-    dupla(o, [-0.68, 0.95, -1.47, 0.68, 0.95, -1.47, 0.64, 1.5, -1.95, -0.64, 1.5, -1.95], 0xb3b0a4, 0, 0.6, -0.8); folha(o, [-0.66, 0.945, -1.5, 0.66, 0.945, -1.5, 0.62, 0.875, -2.1, -0.62, 0.875, -2.1], ESCURO, 0, 1, -0.1); cl(o, -0.4, 0.86, -1.95, 0.05, 0.98, -1.65, 0x3a4a3a, 63 - 8); dupla(o, [0.1, 0.9, -2.08, 0.42, 0.9, -2.08, 0.4, 0.62, -2.2, 0.14, 0.58, -2.2], 0xb0862f, 0, 0.3, -1);
-  }, null);
   // Carro queimado até a lata: 0 sentado no aro, 1 tombado de lado.
   reg('carro-queimado', 2, function (o, v, L) {
     function lataVelha() {
@@ -464,38 +461,23 @@
     if (!L) for (var i = 0; i < 5; i++) { var a = i * 1.3, r = 1.25 + acaso(i) * 0.5; folha(o, [Math.cos(a) * r - 0.3, 0.012, Math.sin(a) * r * 1.5, Math.cos(a) * r, 0.013, Math.sin(a) * r * 1.5 - 0.25, Math.cos(a) * r + 0.35, 0.012, Math.sin(a) * r * 1.5 + 0.1, Math.cos(a) * r, 0.013, Math.sin(a) * r * 1.5 + 0.3], 0x23201d, 0, 1, 0); }
   }, function () { return { tom: 0.16, escala: 0.5, umido: 0.5, corUmida: 0x2a2521, forcaUmida: 0.6, ferrugem: 0.5, oc: 0.5, forca: 0.8, chao: true }; }, function (v) { return v ? [['c', 0.05, 0, 0.75, 2.2, -1, 1.7, 'veiculo']] : caixaVeiculo(0.86, 2.2, 1.35); });
 
-  function furgao(o, L, cor, alt, op) { // van e ambulância: a mesma lata, com teto de altura `alt`
+  // Van e ambulância: daqui sai só a forma de LONGE e o corpo da colisão. As de perto, com as portas que abrem, são de 55.
+  function furgao(o, cor, alt, op) {
     K.lata(o, cor, 0xa5502f, 0x3f6276); o.tipos[0x8a9a98] = 8;
     casco(o, { soleira: 0.34, arcos: [[1.72, 0.42, 0.78], [-1.6, 0.42, 0.78]], cinta: [[-2.62, 1.18], [1.55, 1.18], [1.95, 1.1], [2.62, 0.86]], teto: [[-2.62, alt - 0.04], [-2.4, alt], [0.95, alt], [1.95, 1.1], [1.96, 0]], larg: [[-2.62, 0.95], [1.95, 0.97], [2.62, 0.84]], recuo: 0.12, alto: 1.0,
-      vidros: op.vidros, para: [[0.96, 1.94]] }, cor, L);
-    para(o, 2.62, 1, 0.88, 0.36, 0.56, 0x3f4345); para(o, -2.62, -1, 0.9, 0.38, 0.54, 0x3f4345); rodas4(o, 0.86, 0.33, 1.72, -1.6, 0.36, 0.22, L, 0x7a6a5a);
-    if (L) return;
-    frente(o, 2.626, 1, -0.45, 0.6, 0.45, 0.8, ESCURO);
-    for (var s = -1; s <= 1; s += 2) { cl(o, s * 0.64 - 0.14, 0.62, 2.6, s * 0.64 + 0.14, 0.8, 2.635, s > 0 ? COR.luz : ESCURO, 16 + 1 + 2 + 4); cl(o, s * 0.86 - 0.07, 0.75, -2.66, s * 0.86 + 0.07, 1.15, -2.62, COR.lanterna, 32 + 1 + 2 + 4); barra(o, s * 0.96, 1.25, 1.6, s * 1.18, 1.35, 1.66, 0.05, 0.05, ESCURO); cl(o, s * 1.18 - 0.09, 1.2, 1.63, s * 1.18 + 0.09, 1.48, 1.7, ESCURO); lado(o, s * 0.972, s, 0.56, 0.4, 0.58, 1.18, ESCURO); lado(o, s * 0.972, s, 1.5, 0.8, 1.52, 1.18, ESCURO); lado(o, s * 0.962, s, -0.62, 0.42, -0.6, 1.95, ESCURO); lado(o, s * 0.976, s, 0.62, 0.98, 0.78, 1.02, COR.metalEscuro); }
-    if (!op.aberta) { frente(o, -2.625, -1, -0.01, 0.55, 0.01, alt - 0.15, ESCURO); for (s = -1; s <= 1; s += 2) moldura(o, [s * 0.1, 1.3, -2.626, s * 0.78, 1.3, -2.626, s * 0.72, alt - 0.3, -2.63, s * 0.1, alt - 0.3, -2.63], [0.08, 0.08], cor, op.vidro || COR.vidro, 0.012, 0, 0, -1); cl(o, 0.04, 0.95, -2.66, 0.1, 1.2, -2.625, COR.metalEscuro, 63 - 16); }
+      vidros: op.vidros, para: [[0.96, 1.94]] }, cor, 1);
+    para(o, 2.62, 1, 0.88, 0.36, 0.56, 0x3f4345); para(o, -2.62, -1, 0.9, 0.38, 0.54, 0x3f4345); rodas4(o, 0.86, 0.33, 1.72, -1.6, 0.36, 0.22, 1, 0x7a6a5a);
+    frente(o, 2.626, 1, -0.76, 0.58, 0.76, 0.82, ESCURO); for (var s = -1; s <= 1; s += 2) frente(o, -2.627, -1, s * 0.4 - 0.29, alt - 0.75, s * 0.4 + 0.29, alt - (alt > 2.2 ? 0.5 : 0.28), op.vidro || COR.vidro);
   }
-  function portasDeTras(o, alt, cor, carga) { // folhas abertas e o escuro lá dentro, por cima do furgão fechado
-    frente(o, -2.64, -1, -0.8, 0.56, 0.8, alt - 0.14, 0x1c1e1d); for (var s = -1; s <= 1; s += 2) { dupla(o, [s * 0.86, 0.54, -2.65, s * 1.2, 0.54, -3.32, s * 1.18, alt - 0.14, -3.3, s * 0.82, alt - 0.14, -2.65], cor, s, 0, -0.5); folha(o, [s * 1.0, 1.35, -2.94, s * 1.16, 1.35, -3.24, s * 1.14, alt - 0.32, -3.22, s * 0.98, alt - 0.32, -2.92], COR.vidro, s, 0, 0.5); }
-    cl(o, -0.8, 0.54, -2.75, 0.8, 0.6, -2.63, COR.metalEscuro, 63 - 16); carga();
-  }
-  // Van de carga: 0 azul-clara, 1 bege com logotipo da CMC.
-  reg('van', 2, function (o, v, L) {
-    furgao(o, L, v ? 0xb0aa98 : 0xcfccc3, 2.05, { vidros: L ? [[0.6, 1.7]] : (v ? [[0.62, 1.7]] : [[-1.9, -0.7], [-0.55, 0.5], [0.62, 1.7]]) });
-    if (v && !L) for (var s = -1; s <= 1; s += 2) folha(o, [s * 0.973, 0.86, -2.5, s * 0.973, 0.86, 1.2, s * 0.973, 0.98, 1.2, s * 0.973, 0.98, -2.5], 0x3f6276, s, 0, 0);
-  }, lata(0.34), function () { return caixaVeiculo(0.96, 2.68, 2.05); });
-  reg('van-aberta', 2, function (o, v) { portasDeTras(o, 2.05, v ? 0xb0aa98 : 0xa3a49c, function () { cl(o, -0.6, 0.6, -2.95, -0.1, 0.95, -2.62, 0x9a7e58, 63 - 8); cl(o, 0.1, 0.6, -2.8, 0.55, 0.85, -2.62, 0x6b7a72, 63 - 8); }); }, null);
+  // Van: 0 de passeio, 1 de carga, bege, com a faixa da CMC.
+  reg('van', 2, function (o, v) { furgao(o, v ? 0xb0aa98 : 0xcfccc3, 2.05, { vidros: v ? [[0.6, 1.7]] : [[-2.1, 0.28], [0.6, 1.7]] }); if (v) for (var s = -1; s <= 1; s += 2) folha(o, [s * 0.973, 0.8, -2.5, s * 0.973, 0.8, 1.2, s * 0.973, 0.92, 1.2, s * 0.973, 0.92, -2.5], 0x3f6276, s, 0, 0); }, lata(0.34), function () { return caixaVeiculo(0.96, 2.68, 2.05); });
   // Ambulância do município: 0 fechada, 1 suja de barro até a janela.
-  reg('ambulancia', 2, function (o, v, L) {
-    var A = 0xc0bcb0, R = 0xa5502f, s, i;
-    furgao(o, L, A, 2.35, { vidros: L ? [[0.6, 1.7]] : [[-0.5, 0.4, 0x8a9a98], [0.62, 1.7]], vidro: 0x8a9a98 });
-    for (s = -1; s <= 1; s += 2) folha(o, [s * 0.974, 0.88, -2.55, s * 0.985, 0.88, 1.9, s * 0.985, 1.08, 1.9, s * 0.974, 1.08, -2.55], R, s, 0, 0);
-    cl(o, -0.6, 2.35, 0.45, 0.6, 2.4, 0.8, 0x3c4043, 63 - 8); cl(o, -0.58, 2.4, 0.48, 0.58, 2.52, 0.77, 0x9a3a34, 63 - 8); if (L) return;
-    cl(o, -0.35, 2.35, -1.6, 0.35, 2.5, -0.9, 0x9a978c, 63 - 8); for (i = 0; i < 2; i++) cl(o, i ? 0.7 : -0.85, 2.2, -2.68, i ? 0.85 : -0.7, 2.32, -2.6, 0x9a3a34, 63 - 16);
-    folha(o, [-0.5, 1.0, 2.36, 0.5, 1.0, 2.36, 0.48, 0.93, 2.56, -0.48, 0.93, 2.56], R, 0, 1, 0.3);
+  reg('ambulancia', 2, function (o) {
+    var R = 0xa5502f, s;
+    furgao(o, 0xc0bcb0, 2.35, { vidros: [[-0.6, 0.26, 0x8a9a98], [0.6, 1.7]], vidro: 0x8a9a98 });
+    for (s = -1; s <= 1; s += 2) folha(o, [s * 0.974, 0.83, -2.55, s * 0.985, 0.83, 1.9, s * 0.985, 1.0, 1.9, s * 0.974, 1.0, -2.55], R, s, 0, 0);
+    cl(o, -0.6, 2.33, 0.45, 0.6, 2.38, 0.76, 0x3c4043, 63 - 8); cl(o, -0.58, 2.38, 0.48, 0.58, 2.48, 0.73, 0x9a3a34, 63 - 8); cl(o, -0.3, 2.33, -1.5, 0.3, 2.43, -0.9, 0x9a978c, 63 - 8);
   }, function (v) { return lata(0.2, v ? 1.5 : 0.7); }, function () { return caixaVeiculo(0.97, 2.68, 2.35); });
-  reg('ambulancia-aberta', 1, function (o) { portasDeTras(o, 2.35, 0xc0bcb0, function () { // maca puxada para fora
-    chanfrada(o, -0.3, 0.75, -3.5, 0.3, 0.86, -2.66, 0.03, 0x8f9a94); for (var s = -1; s <= 1; s += 2) { barra(o, s * 0.28, 0.73, -3.7, s * 0.28, 0.73, -2.66, 0.035, 0.035, COR.metal); fita(o, s * 0.28, 0, -3.45, s * 0.28, 0.73, -3.2, 0.035, COR.metal, s, 0, 0); } cl(o, 0.4, 0.6, -2.85, 0.75, 0.9, -2.62, 0x9a4a3e, 63 - 8);
-  }); }, null);
 
   function cabineCaminhao(o, L, cor) { // z de 1,45 a 3,55
     casco(o, { soleira: 0.62, arcos: [[2.45, 0.6, 1.15]], cinta: [[1.45, 1.65], [3.55, 1.6]], teto: [[1.45, 2.58], [3.18, 2.58], [3.55, 1.6]], larg: [[1.45, 1.13], [3.55, 1.1]], recuo: 0.12, alto: 0.95, vidros: [[2.0, 3.3]], para: [[3.19, 3.54]] }, cor, L);

@@ -439,6 +439,24 @@ var Clima = (function () {
     if (A.cobertura && !Construcoes.dentro(x, Construcoes.piso(melhor) + 1, z)) { c[0] = melhor.x + (4.7 - melhor.hz) * melhor.s; c[1] = melhor.z + (4.7 - melhor.hz) * melhor.c; c[2] = 8; c[3] = 4.7; } else if (A.cobertura && E.debaixo) { c[0] = melhor.x + (4.7 - melhor.hz) * melhor.s; c[1] = melhor.z + (4.7 - melhor.hz) * melhor.c; c[2] = 8; c[3] = 4.7; } else { c[0] = melhor.x + lx * melhor.c + lz * melhor.s; c[1] = melhor.z - lx * melhor.s + lz * melhor.c; c[2] = w - 0.02; c[3] = h - 0.02; }
     c[4] = melhor.c; c[5] = melhor.s; c[6] = Construcoes.piso(melhor) + 3 * A.plantas.length * (A.pe || 1) + (A.cobertura ? 1.7 : 0.6);
   }
+  // Dentro do carro quem barra a chuva é a cabine dele, que anda: a caixa é refeita a cada quadro.
+  function cabineNaChuva() {
+    if (typeof Veiculos === 'undefined' || !Veiculos.abrigo || E.debaixo) return;
+    var V = Veiculos.atual, Q = V.Q, G = V.G, c = C.u.casa.value, s = Math.sin(Q.rumo), k = Math.cos(Q.rumo), m = (G.cab.za + G.cab.zd) / 2;
+    C.casa = null; c[0] = Q.x + s * m; c[1] = Q.z + k * m; c[2] = G.cab.w0; c[3] = (G.cab.za - G.cab.zd) / 2; c[4] = k; c[5] = s; c[6] = Q.y + G.altura;
+  }
+  // Carros ao alcance dos respingos: a gota que cairia debaixo deles estoura no capô, no teto ou na tampa.
+  var LATAS = [];
+  function lataria(x, z, y, rumo, G, desce) { LATAS.push({ x: x, z: z, y: y - desce, s: Math.sin(rumo), c: Math.cos(rumo), G: G }); }
+  function latasPerto(x, z) {
+    LATAS.length = 0; var L = Cenario.recipientes, i, V = typeof Veiculos !== 'undefined' ? Veiculos.atual : null;
+    if (V && V.carro && Veiculos.velocidade < 3) lataria(V.x, V.z, V.y, V.rumo, V.G, 0);
+    for (i = 0; i < L.length && LATAS.length < 5; i++) { var r = L[i], o = r.carro; if (r.partes && Math.abs(o.x - x) < 13 && Math.abs(o.z - z) < 13) lataria(o.x, o.z, Mundo.altura(o.x, o.z) + 0.02, o.rumo, r.partes, r.partes.desce); }
+  }
+  function naLata(x, z) {
+    for (var i = 0; i < LATAS.length; i++) { var q = LATAS[i], dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > 9) continue; var h = Malhas.lataEm(q.G, dx * q.c - dz * q.s, dx * q.s + dz * q.c); if (h !== null) return q.y + h + 0.01; }
+    return null;
+  }
   function respingar(cam, dt) {
     var a = C.a.array, t = C.t, quer = Math.min(RESPINGOS * 3.2 * dt * E.chuva + E.sobraPingo, 16), n = Math.floor(quer), de = C.prox, k2, i;
     E.sobraPingo = quer - n;
@@ -448,7 +466,7 @@ var Clima = (function () {
     for (i = 0; i < n; i++) {
       var g = Math.random() * 6.283, r = 1 + Math.sqrt(Math.random()) * 7.5, x = cam.x + fx * 4.5 + Math.cos(g) * r, z = cam.z + fz * 4.5 + Math.sin(g) * r, y = Mundo.altura(x, z), o = (de + i) * 24, ag = typeof Agua !== 'undefined' ? Agua.nivel(x, z) : null;
       if (typeof Tunel !== 'undefined' && Tunel.encoberto(x, cam.y - 1, z)) y = Mundo.topo(x, z); else if (ag !== null && ag > y) y = ag; else if (Estradas.ocupa(x, z, 0)) y += 0.04;
-      if (Construcoes.dentro(x, y + 1, z) || (typeof Estruturas !== 'undefined' && Estruturas.coberto(x, y + 1, z)) || (typeof Tunel !== 'undefined' && Tunel.coberto(x, y + 1, z))) y = -1e4;
+      if (Construcoes.dentro(x, y + 1, z) || (typeof Estruturas !== 'undefined' && Estruturas.coberto(x, y + 1, z)) || (typeof Tunel !== 'undefined' && Tunel.coberto(x, y + 1, z))) y = -1e4; else if (LATAS.length) { var lt = naLata(x, z); if (lt !== null) y = lt; }
       for (k2 = 0; k2 < 6; k2++) { a[o + k2 * 4] = x; a[o + k2 * 4 + 1] = y; a[o + k2 * 4 + 2] = z; a[o + k2 * 4 + 3] = t; }
     }
     C.prox = (de + n) % RESPINGOS;
@@ -473,11 +491,25 @@ var Clima = (function () {
   }
 
   // ── som: trechos longos que se emendam (as receitas estão em 24-som-clima.js) ──────────────
-  var TOM = { tom: 1 };
+  var TOM = { tom: 1 }, COBRE = { fora: 1, telha: 0, lata: 0, grave: 1 };
+  /** O que está entre a chuva e o ouvido: nada, telha, zinco, a lata do carro ou a rocha. Cada laje no caminho abafa o telhado. */
+  function ouvirChuva(o) {
+    var p = Jogador.pos, carro = typeof Veiculos !== 'undefined' ? Veiculos.abrigo : 0; o.fora = 1; o.telha = o.lata = 0; o.grave = 1;
+    if (typeof Tunel !== 'undefined' && Tunel.coberto(p.x, p.y + 1, p.z)) { o.fora = 0.3 * (1 - limitar(Tunel.dentro(p.x, p.z), 0, 1)); return; }   // na galeria só chega o que entra pela boca
+    if (E.dentro > 0.5) {
+      var c = C.casa, A = c && Construcoes.dentro(p.x, p.y + 1, p.z) ? c.A : null, acima = A ? Math.max(0, A.plantas.length - 1 - Math.floor((p.y - Construcoes.piso(c) + 0.3) / (3 * (A.pe || 1)))) : 0, k = Math.pow(0.42, acima);
+      o.fora = 0.3; if (A && A.chapa) { o.lata = k * 0.9; o.grave = 0.74; } else o.telha = k; return;
+    }
+    if (carro) { o.fora = 1 - 0.72 * carro; o.lata = carro; }
+  }
   function soar(dt) {
     E.somEm -= dt;
     if (E.somEm > 0) return;
-    if (E.chuva > 0.03) { TOM.tom = 0.94 + Math.random() * 0.12; E.somEm = 2.3; Som.tocar('chuva', (0.35 + 0.75 * E.chuva) * (E.dentro > 0.5 ? 0.3 : 1), undefined, undefined, TOM); if (E.dentro > 0.5) Som.tocar('chuva-telhado', 0.35 + 0.8 * E.chuva, undefined, undefined, TOM); } else if (E.estado === 'aviso') { E.somEm = 5 + Math.random() * 5; Som.tocar('vento-chuva', 0.4 + 0.6 * E.fechado); } else E.somEm = 0.5;
+    if (E.chuva > 0.03) {
+      TOM.tom = 0.94 + Math.random() * 0.12; E.somEm = 2.3; ouvirChuva(COBRE); var q = 0.35 + 0.8 * E.chuva;
+      Som.tocar('chuva', (0.35 + 0.75 * E.chuva) * COBRE.fora, undefined, undefined, TOM); if (COBRE.telha > 0.02) Som.tocar('chuva-telhado', q * COBRE.telha, undefined, undefined, TOM);
+      if (COBRE.lata > 0.02) { TOM.tom *= COBRE.grave; Som.tocar('chuva-lata', q * COBRE.lata, undefined, undefined, TOM); }
+    } else if (E.estado === 'aviso') { E.somEm = 5 + Math.random() * 5; Som.tocar('vento-chuva', 0.4 + 0.6 * E.fechado); } else E.somEm = 0.5;
   }
 
   // ── o passo ────────────────────────────────────────────────────────────────────────────────
@@ -506,8 +538,8 @@ var Clima = (function () {
       E.breu = E.debaixo && Construcoes.escuridao ? Construcoes.escuridao(p.x, p.y + 1, p.z) : 0;   // galpão às escuras: a lanterna acende de dia
       if (typeof Tunel !== 'undefined' && Tunel.coberto(p.x, p.y + 1, p.z)) { E.debaixo = true; E.breu = Tunel.dentro(p.x, p.z); }
       E.temLanterna = E.lanternaTeste !== undefined ? E.lanternaTeste : typeof Inventario !== 'undefined' && Inventario.conta('lanterna') > 0;
-      E.exposto = E.chuva > 0.05 && !E.debaixo && !(typeof Inventario !== 'undefined' && Inventario.vestido('capa-de-chuva'));
-      if (E.chuva > 0) casaPerto(p.x, p.z);
+      E.exposto = E.chuva > 0.05 && !E.debaixo && !(typeof Veiculos !== 'undefined' && Veiculos.abrigo) && !(typeof Inventario !== 'undefined' && Inventario.vestido('capa-de-chuva'));
+      if (E.chuva > 0) { if (!(typeof Veiculos !== 'undefined' && Veiculos.abrigo)) casaPerto(p.x, p.z); latasPerto(p.x, p.z); }
       avisar(r.hora, r.dia);
     }
     var m = E.chuva > 0 ? 1 : 0, casa = E.debaixo ? 1 : 0;
@@ -527,7 +559,7 @@ var Clima = (function () {
     if (!chove) return;
     C.t = (t0 / 1000 - 0.02) % 3600;
     var q = Palco.q.nome; C.malha.geometry.setDrawRange(0, RESPINGOS * 6 + (q === 'alta' ? RISCOS : q === 'media' ? 680 : 360) * 3);
-    if (Jogo.estado === 'jogando') respingar(cam, dt);
+    cabineNaChuva(); if (Jogo.estado === 'jogando') respingar(cam, dt);
   }
 
   // Os materiais de outros arquivos que escrevem cor de tela ou luz própria aprendem aqui a hora e a lanterna.
@@ -581,6 +613,8 @@ var Clima = (function () {
     },
     raio: function (dist, instante) { relampejar(dist); E.raioVe = true; if (Number.isFinite(instante)) { E.raio = E.raioForca; E.raioT = 0; E.sujo = true; } return E.trovaoEm; },
     lanterna: function (sim) { E.lanternaTeste = E.temLanterna = sim; }, faltou: function () { return faltou; }, sortear: sortear, avancar: avancar,
+    /** Como a chuva se ouve daqui e onde ela não cai: [fora, telha, lata], a caixa e quantas latarias por perto. */
+    ouvir: function () { ouvirChuva(COBRE); return { som: [COBRE.fora, COBRE.telha, COBRE.lata], grave: COBRE.grave, caixa: Array.from(C.u.casa.value), latas: LATAS.length, exposto: E.exposto }; },
     estado: function () { return { hora: Jogo.relogio.hora, dia: Jogo.relogio.dia, fase: E.fase, chuva: E.chuva, estado: E.estado, falta: E.falta, fechado: E.fechado, molhado: E.molhado, escuro: E.escuro, dentro: E.dentro, exposto: E.exposto, lanterna: E.lanterna, luzes: L.lista.concat(L.donas.filter(Boolean)).map(function (l) { return [l.tipo, Math.round(l.x), Math.round(l.y * 10) / 10, Math.round(l.z), l.agora]; }), triLuzes: L.malha.geometry.drawRange.count / 3, vagas: [L.vaga[0].i, L.vaga[1].i], triChuva: C.malha.geometry.drawRange.count / 3, visiveis: [L.malha.visible, C.malha.visible] }; },
     listas: function () { return { clima: Array.from(Palco.clima), nevoa: Array.from(Palco.nevoa), ceu: Array.from(Palco.ceuDados.value) }; },
   };

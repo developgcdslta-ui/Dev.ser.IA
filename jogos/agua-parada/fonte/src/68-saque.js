@@ -222,10 +222,11 @@ var Saque = (function () {
   function comecar(que, alvo) {
     B.que = que; B.alvo = alvo; B.t = 0; B.dura = que === 'poco' ? 1.6 : TEMPO[alvo.tipo] || 2;
     B.x = Jogador.pos.x; B.z = Jogador.pos.z; B.barulho = 0; B.som = 0;
-    Entrada.desligar('correr');
+    Entrada.desligar('correr'); if (alvo.partes) CarrosAbertos.abrir(alvo);
   }
   function parar(avisa) {
     if (!B.que) return;
+    if (B.alvo && B.alvo.partes) CarrosAbertos.fechar(B.alvo);
     B.que = ''; B.alvo = null; Hud.progresso(-1);
     if (avisa) som('cancelar', 0.7);
   }
@@ -330,7 +331,7 @@ var Saque = (function () {
     var L = Construcoes.recipientes(), cara = L.length ? L.length + L[0].id + L[L.length - 1].id : '';
     if (cara === marcados) return;             // nenhum prédio nasceu nem sumiu
     marcados = cara;
-    L.forEach(function (r) { Construcoes.marcarVasculhado(r.id, !!S.abertos[chave(r.id)]); });
+    L.forEach(function (r) { Construcoes.marcarVasculhado(r.id, !!S.abertos[chave(r.id)]); if (r.desmonte) Construcoes.marcarVasculhado(r.id + ':m', !!S.abertos[chave(r.id + ':m')]); });
   }
   var marcarEm = 0;
   Sistemas.registrar({
@@ -385,7 +386,7 @@ var Saque = (function () {
     get abertos() { return S.contaAbertos; }, get fazendo() { return B.que; },
     vasculhado: function (id) { return !!S.abertos[chave(id)]; },
     /** Guarda no save que isto já foi feito aqui (o tanque e o motor dos carros parados: 64-veiculos.js). */
-    marcar: function (id) { S.abertos[chave(id)] = 1; }, resumo: resumo,
+    marcar: function (id) { S.abertos[chave(id)] = 1; if (/:m$/.test(id)) Construcoes.marcarVasculhado(id, true); }, resumo: resumo,
     /** Há móveis para vasculhar no mundo de agora? (os objetivos do começo pulam o passo se não houver) */
     haRecipientes: function () { return lista().length > 0; },
   };

@@ -31,6 +31,17 @@
     for (var i = 0; i < 90; i++) { var x = B * 0.5 + Math.random() * (D - B), v = Math.min(1, Math.min(x, D - x) / B); gota(m, s, R(480, 1500), 6, R(0.12, 0.5) * v, t + x, R(0.015, 0.05)); }
     return t + D;
   };
+  // Chapa fina em cima da cabeça (teto de carro, telha de zinco): estala seco e a lata canta por baixo.
+  SomReceitas['chuva-lata'] = function (m, s, t) {
+    var c = m.c, f = c.createBiquadFilter(), g = c.createBiquadFilter(), i, x, v; f.type = 'peaking'; f.frequency.value = R(300, 360); f.Q.value = 1.6; f.gain.value = 8; g.type = 'peaking'; g.frequency.value = R(840, 980); g.Q.value = 2.2; g.gain.value = 6; f.connect(g); g.connect(s);
+    manta(m, f, 'lowpass', 420, 0.5, 0.26, t, D, B); manta(m, f, 'bandpass', 1500, 0.5, 0.07, t, D, B);
+    for (i = 0; i < 150; i++) { x = B * 0.5 + Math.random() * (D - B); v = Math.min(1, Math.min(x, D - x) / B); gota(m, f, R(260, 900), 4, R(0.12, 0.55) * v, t + x, R(0.02, 0.06)); if (i % 2) gota(m, f, R(1800, 4200), 2, R(0.04, 0.2) * v, t + x, R(0.003, 0.009)); }
+    return t + D;
+  };
+  SomReceitas.limpador = function (m, s, t) { // a borracha arrasta no vidro molhado e bate no fim
+    var g = manta(m, s, 'bandpass', R(520, 640), 1.4, 0.34, t, 0.42, 0.12), i; g.gain.setTargetAtTime(0.12, t + 0.2, 0.08); manta(m, s, 'bandpass', 2300, 2.5, 0.05, t + 0.05, 0.3, 0.1);
+    for (i = 0; i < 6; i++) gota(m, s, R(900, 1300), 9, 0.1, t + 0.1 + i * 0.035, 0.03); gota(m, s, 190, 3, 0.7, t + 0.4, 0.07); return t + 0.5;
+  };
   function ribombo(m, s, t, P) {
     var c = m.c, w = c.createWaveShaper(), curva = new Float32Array(257), i, k = c.createGain();
     for (i = 0; i < 257; i++) curva[i] = Math.tanh(3.2 * (i / 128 - 1));
@@ -50,7 +61,7 @@
 
   // nome: [alcance, volume, prioridade, duração, barramento, taxa] e quantas variantes assar
   var FICHAS = {
-    chuva: [[1e9, 0.5, 1, 3.1, 'ambiente', 16000], 2], 'chuva-telhado': [[1e9, 1.0, 1, 3.1, 'ambiente', 12000], 2],
+    chuva: [[1e9, 0.5, 1, 3.1, 'ambiente', 16000], 2], 'chuva-telhado': [[1e9, 1.0, 1, 3.1, 'ambiente', 12000], 2], 'chuva-lata': [[1e9, 0.9, 1, 3.1, 'ambiente', 11025], 2], limpador: [[1e9, 0.42, 1, 0.55, 'fx', 11025], 1],
     trovao: [[1e9, 0.62, 3, 4.2, undefined, 12000], 2], 'trovao-longe': [[1e9, 0.6, 2, 4.4, undefined, 8000], 2], 'vento-chuva': [[1e9, 0.5, 1, 3.6, 'ambiente', 12000], 1],
   };
   if (typeof Som.registrar === 'function') for (var n in FICHAS) Som.registrar(n, FICHAS[n][0], FICHAS[n][1]);
