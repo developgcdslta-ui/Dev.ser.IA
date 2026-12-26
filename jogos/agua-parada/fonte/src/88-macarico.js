@@ -26,7 +26,7 @@ var Macarico = (function () {
     var K = Malhas.kit, op = { tom: 0.06, escala: 0.05, ferrugem: 0.12, corFerrugem: 0x6b4630, oc: 0.04, forca: 0.5 }, o, m, H = Malhas.maos(), L = [];
     S.brilho = []; o = new K.Obra(); o.variacao = 0.02; tocha(o, 7); S.geo = { longe: acabar(o, op) };
     o = new K.Obra(); o.variacao = 0.02; tocha(o, 12); L.push(acabar(o, op));
-    m = H.direitaCabo.clone(); m.rotateX(-0.06); L.push(m); m = H.manga.clone(); m.rotateX(0.62); m.rotateY(0.3); m.translate(0.03, 0.075, 0.02); L.push(m);
+    m = H.direitaCabo.clone(); ['mexe1', 'mexe2', 'normal2'].forEach(function (n) { m.deleteAttribute(n); }); m.rotateX(-0.06); L.push(m);   // aqui a mão não solta o cabo: os dedos ficam parados m = H.manga.clone(); m.rotateX(0.62); m.rotateY(0.3); m.translate(0.03, 0.075, 0.02); L.push(m);
     S.geo.perto = Malhas.fundir(L); L.forEach(function (g) { g.dispose(); });
     S.malha = new THREE.Mesh(S.geo.longe, Malhas.material('personagem')); S.malha.name = 'macarico-na-mao'; S.malha.matrixAutoUpdate = false; S.malha.frustumCulled = false; S.malha.visible = false;
     S.malha.onBeforeRender = function (r) { if (S.malha.geometry === S.geo.perto) r.getContext().depthRange(0, 0.05); };

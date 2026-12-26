@@ -1072,7 +1072,8 @@ var Armas = (function () {
       faixa.setDrawRange(0, t0 + dado * (faixa.attributes.position.count - t0) / Coisas.VOLTAS);
       _w.makeRotationX(-Math.PI / 2); _w.setPosition(0, -Malhas.BONECO.mao + 0.02, 0.006); _r.multiplyMatrices(B[7], _w); if (dado > 0 || t0) mostra3(X, faixa, _r);
     } else if (nome === 'colher') {
-      _v.set(0, -Malhas.BONECO.mao, 0.012).applyMatrix4(B[7]); _r.makeRotationFromEuler(_e.set(0.1, Jogador.rumo + Math.PI, -0.1, 'YXZ')).setPosition(_v.x, _v.y, _v.z); mostra3(X, Coisas.malha(id, 'colher', 0), _r);
+      var q = rumoABoca(nome, C, u);                      // da lata para o rosto: a ponta vira junto
+      _v.set(0, -Malhas.BONECO.mao - 0.03, 0.02).applyMatrix4(B[7]); _r.makeRotationFromEuler(_e.set(0.1 + 0.45 * q, Jogador.rumo + Math.PI + 0.5 + 1.6 * q, 0, 'YXZ')).setPosition(_v.x, _v.y, _v.z); mostra3(X, Coisas.malha(id, 'colher', 0), _r);
     }
   }
   function mostra3(m, geo, matriz) { mostra(m, geo, matriz); m.onBeforeRender = nada; m.onAfterRender = nada; }
@@ -1089,7 +1090,8 @@ var Armas = (function () {
       M.visible = !some; L.visible = !some && !!c.esquerda && (!vista.C || !!vista.C.duas || vista.solta > 0.02); V.visible = !some && (!!c.movel || !!vista.C && L.visible);
       var k = Math.tan(cam.fov * GRAU / 2) / FOV_ARMA * (cam.aspect < 1.25 ? 0.8 : 1);
       _m.makeScale(k, k, 1).premultiply(cam.matrixWorld);
-      if (vista.coisa > 0.5 && !some) { porCoisa(); calcularBoca(); return; }
+      if (vista.coisa > 0.5 && !some && Jogador.gesto.k > 0.5 && Coisas.CAMINHO[Jogador.gesto.nome]) {   // morrer e carregar zeram o gesto antes de `animar`
+         porCoisa(); calcularBoca(); return; }
       _e.set(p[3], p[4], p[5], 'YXZ'); _n.makeRotationFromEuler(_e); _n.setPosition(p[0], p[1], p[2]);
       M.matrix.multiplyMatrices(_m, _n);
       if (L.visible) {

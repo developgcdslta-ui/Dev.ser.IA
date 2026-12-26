@@ -88,11 +88,14 @@ for (const metade of [0, 1]) if (parte(metade ? 4 : 2)) {
     L.zerar('pistola'); L.usar('lata-de-feijao'); L.passo(1); r.comendo = L.A.malhas().some((q) => /lata\|/.test(q.forma));
     const antes = L.A.estado().pente; L.G.onButton('a', true); r.quadros = -1; for (let i = 0; i < 20; i++) { L.t.avancar(1 / 30); if (r.quadros < 0 && L.A.malhas().some((q) => q.forma === 'arma')) r.quadros = i + 1; } L.G.onButton('a', false); r.antes = antes; r.depois = L.A.estado().pente;
     L.passo(1); r.sobra = L.A.malhas().some((q) => /lata\|/.test(q.forma));
+    // tirado do lugar no meio da refeição (morrer, carregar): sem erro, e a arma está lá
+    L.usar('rapadura'); L.passo(1); try { L.t.teleportar(-740, 660); L.passo(0.3); r.muda = L.A.malhas().some((q) => q.forma === 'arma'); } catch (e) { r.muda = String(e.message); }
     // porta e coisa do chão: a mão esquerda vai lá, a arma fica
     for (const nome of ['porta', 'pegar']) for (const id of ['pistola', 'facao']) { L.zerar(id); L.T.gesticular(nome, 0.7, 1); let alto = -9, arma = true; for (let i = 0; i < 22; i++) { L.t.avancar(1 / 30); const M = L.A.malhas(), e = M.find((q) => q.nome === 'mao-esquerda'); if (e && Math.abs(e.tela[0]) < 1) alto = Math.max(alto, e.tela[1]); arma = arma && M.some((q) => q.forma === 'arma'); } r[nome + id] = [+alto.toFixed(2), arma]; }
     return r;
   });
   conferir(f.comendo && f.quadros > 0 && f.quadros <= 6 && f.depois < f.antes && !f.sobra, 'atirou no meio da comida: a arma volta na hora e o item some', f);
+  conferir(f.muda === true, 'levado a outro lugar no meio da refeição: a arma volta, sem erro', f);
   conferir(['portapistola', 'portafacao', 'pegarpistola', 'pegarfacao'].every((k) => f[k][0] > -1.8 && f[k][1]), 'a mão esquerda vai à maçaneta e ao chão sem largar a arma', f);
 }
 
