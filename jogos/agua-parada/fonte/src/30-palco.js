@@ -416,13 +416,13 @@ var Palco = (function () {
   }
 
   /** Troca só um retângulo de uma textura RG já enviada. false = ela ainda não está na placa: mande inteira. */
-  function remendar(tex, x, y, l, a, dados) {
+  function remendar(tex, x, y, l, a, dados, umCanal) {
     var R = P.renderer, w = R && !P.perdido && R.properties.get(tex).__webglTexture, gl, st;
     if (!w) return false;
     gl = R.getContext(); st = R.state;
     st.bindTexture(gl.TEXTURE_2D, w);
     [[gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_ALIGNMENT, 1]].forEach(function (q) { if (st.pixelStorei) st.pixelStorei(q[0], q[1]); else gl.pixelStorei(q[0], q[1]); });
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, l, a, gl.RG, gl.UNSIGNED_BYTE, dados);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, l, a, umCanal ? gl.RED : gl.RG, gl.UNSIGNED_BYTE, dados);
     st.unbindTexture();
     return true;
   }
@@ -485,7 +485,7 @@ var Palco = (function () {
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.autoQ = function (ms, emAtaque) { julgar(ms, !!emAtaque); return P.q.nome; };
   return {
-    direcaoSol: direcaoSol, NEVOA_GLSL: NEVOA_GLSL, LUZES_GLSL: LUZES_GLSL,
+    direcaoSol: direcaoSol, NEVOA_GLSL: NEVOA_GLSL, LUZES_GLSL: LUZES_GLSL, TUNEL_GLSL: TUNEL_GLSL,
     // o clima escreve aqui (veja 53-clima.js)
     nevoa: nevoa.value, clima: clima.value, tunel: tunel.value, ceuDados: ceuDados, luzes: luzes, apontar: apontar, alcance: alcance, LUZ: LUZ,
     uniformes: uniformes, preparar: preparar, aoDesenhar: aoDesenhar, sombra: sombra,

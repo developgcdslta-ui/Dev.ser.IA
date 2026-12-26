@@ -1012,9 +1012,47 @@ var Estradas = (function () {
    * não gasta a conta da terra. Na praça da matriz era metade da tela pintada duas vezes. Confere de meio em meio metro.
    */
   var TP = 128, tapado = new Uint8Array(TP * TP), altoDoPiso = new Float32Array(TP * TP), furava = 0, lisas = [];   // lisas: só para os testes
+  var escondida = new Uint8Array(TP * TP), mascara = new Uint8Array(TP * TP), altoDaPista = new Float32Array(TP * TP);
+  /**
+   * Meio metro por meio metro, onde a pista opaca esconde a terra (Pedacos.cobrir). Vale para toda estrada: do desenho dela só conta
+   * o miolo, que é opaco com certeza; da beira roída para fora a terra aparece. Terra acima da pista (barranco, morro do túnel) ou
+   * bem abaixo dela (ponte) continua pintada.
+   */
+  function esconderTerra(cx, cz, d, g) {
+    var L = Pedacos.TAM, q = TP / L, x0 = cx * L, z0 = cz * L, i, n = 0, t, beira = [53, 30, 39];
+    escondida.fill(0); mascara.fill(0);
+    function varrer(ax, az, bx, bz, ex, ez, ya, yb, yc, fn) {
+      ax = (ax - x0) * q - 0.5; az = (az - z0) * q - 0.5; bx = (bx - x0) * q - 0.5; bz = (bz - z0) * q - 0.5; ex = (ex - x0) * q - 0.5; ez = (ez - z0) * q - 0.5;
+      var D = (bx - ax) * (ez - az) - (bz - az) * (ex - ax); if (Math.abs(D) < 1e-6) return;
+      var j1 = Math.min(TP - 1, Math.floor(Math.max(az, bz, ez))), i0 = Math.max(0, Math.ceil(Math.min(ax, bx, ex))), i1 = Math.min(TP - 1, Math.floor(Math.max(ax, bx, ex)));
+      for (var j = Math.max(0, Math.ceil(Math.min(az, bz, ez))); j <= j1; j++) for (var k = i0; k <= i1; k++) {
+        var u = ((k - ax) * (ez - az) - (j - az) * (ex - ax)) / D, v = ((bx - ax) * (j - az) - (bz - az) * (k - ax)) / D;
+        if (u >= -1e-4 && v >= -1e-4 && u + v <= 1.0001) fn(j * TP + k, u, v, ya + (yb - ya) * u + (yc - ya) * v);
+      }
+    }
+    for (i = 0; i < d.cortes[2]; i += 3) {
+      var a = d.i[i], b = d.i[i + 1], c = d.i[i + 2], pa = d.a[a * 4]; if (pa > 6 || d.c[a * 4 + 3] < 254 || d.c[b * 4 + 3] < 254 || d.c[c * 4 + 3] < 254) continue;
+      var e0 = 0, e1 = 1, ua = d.u[a * 2], ub = d.u[b * 2] - ua, uc = d.u[c * 2] - ua;
+      if (pa < 1) { // atlas das estradas: a faixa da coluna em que este triângulo cai
+        var m = (ua + ub / 3 + uc / 3) * TL; for (t = 0; t < 3; t++) if (m >= AT[t].x && m <= AT[t].x + AT[t].l) break;
+        if (t > 2) continue; e0 = (AT[t].x + beira[t]) / TL; e1 = (AT[t].x + AT[t].l - beira[t]) / TL;
+      }
+      varrer(d.p[a * 3], d.p[a * 3 + 2], d.p[b * 3], d.p[b * 3 + 2], d.p[c * 3], d.p[c * 3 + 2], d.p[a * 3 + 1], d.p[b * 3 + 1], d.p[c * 3 + 1], function (w, u, v, y) {
+        if (pa < 1) { var uv = ua + ub * u + uc * v; if (uv < e0 || uv > e1) return; }
+        if (!mascara[w]) { mascara[w] = 1; altoDaPista[w] = y; n++; } else if (y > altoDaPista[w]) altoDaPista[w] = y;
+      });
+    }
+    if (n < 60) { Pedacos.cobrir(cx, cz, null); return; }
+    var ix = g.index.array, P = g.attributes.position.array;
+    for (i = 0; i < ix.length; i += 3) {
+      a = ix[i] * 3; b = ix[i + 1] * 3; c = ix[i + 2] * 3;
+      varrer(P[a], P[a + 2], P[b], P[b + 2], P[c], P[c + 2], P[a + 1], P[b + 1], P[c + 1], function (w, u, v, y) { if (mascara[w]) { y -= altoDaPista[w]; if (y < 0 && y > -0.3) escondida[w] = 255; } });
+    }
+    Pedacos.cobrir(cx, cz, escondida);
+  }
+  function chaoDe(grupo) { for (var i = 0; i < grupo.children.length; i++) if (grupo.children[i].name === 'chao') return grupo.children[i].geometry; return null; }
   function taparChao(cx, cz, d, grupo) {
-    var g = null, i, j, k, n = 0, L = Pedacos.TAM, q = TP / L, x0 = cx * L, z0 = cz * L, lim = d.cortes[2];
-    for (i = 0; i < grupo.children.length; i++) if (grupo.children[i].name === 'chao') g = grupo.children[i].geometry;
+    var g = chaoDe(grupo), i, j, k, n = 0, L = Pedacos.TAM, q = TP / L, x0 = cx * L, z0 = cz * L, lim = d.cortes[2];
     if (!g) return;
     tapado.fill(0);
     for (i = 0; i < lim; i += 3) {
@@ -1061,11 +1099,12 @@ var Estradas = (function () {
   function aoGerar(cx, cz, grupo) {
     if (!E.pronto) preparar();
     var l = E.fatias.get(chave(cx, cz)) || NENHUMA, sombras = typeof Cenario !== 'undefined' ? Cenario.sombras(cx, cz) : NENHUMA;
+    if (!l.length) Pedacos.cobrir(cx, cz, null);
     if (!l.length && !sombras.length) return;
     if (!E.material) pintar();
     var d = malhaDoPedaco(l, sombras);
     if (!d.i.length) return;
-    if (grupo) taparChao(cx, cz, d, grupo);
+    if (grupo) { taparChao(cx, cz, d, grupo); if (l.length) esconderTerra(cx, cz, d, chaoDe(grupo)); }
     alojar({ cx: cx, cz: cz, dados: d, de: 0, n: 0, vista: false, esfera: new THREE.Box3().setFromArray(d.p).getBoundingSphere(new THREE.Sphere()) });
   }
   function aoDescartar(cx, cz) {
@@ -1084,6 +1123,13 @@ var Estradas = (function () {
   });
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.estradas = {
+    /** Num quadrado de 80 m: pontos de terra escondida, os que não têm pista em cima, e quanto do eixo das estradas está coberto. */
+    terraEscondida: function (x0, z0) {
+      var W = window.__PULSY_TEST__.pedacos, x, z, n = 0, soltos = 0, eixo = 0, coberto = 0;
+      for (z = z0 - 40; z < z0 + 40; z += 0.5) for (x = x0 - 40; x < x0 + 40; x += 0.5) if (W.escondida(x + 0.25, z + 0.25)) { n++; if (!ocupa(x + 0.25, z + 0.25, 0.3) && !pavimento(x + 0.25, z + 0.25, 0)) soltos++; }
+      E.trechos.forEach(function (t) { for (var s = 8; s < t.L - 8; s += 1) { x = t.a.x + t.ux * s; z = t.a.z + t.uz * s; if (Math.abs(x - x0) < 40 && Math.abs(z - z0) < 40) { eixo++; if (W.escondida(x, z)) coberto++; } } });
+      return [n, soltos, eixo ? coberto / eixo : -1];
+    },
     resumo: function () { var tri = 0; for (var i = 0; i < E.ativas.length; i++) tri += E.ativas[i].dados.i.length / 3; return { nos: Object.keys(E.nos).length, trechos: E.trechos.length, patamares: E.patamares.length, malhas: E.ativas.length, triangulos: tri }; },
     trechos: function () { return E.trechos.map(function (t) { return { a: [t.a.x, t.a.z], b: [t.b.x, t.b.z], L: t.L, tipo: NOMES[t.tipo], larg: t.larg }; }); },
     malhas: function () { return E.ativas.map(function (a) { return { cx: a.cx, cz: a.cz, p: Array.from(a.dados.p) }; }); },

@@ -190,7 +190,7 @@ var Toque = (function () {
     // cada um na sua camada: sem isto, o passo do anel repinta o painel inteiro (no S10+, 30 em vez de 60 quadros ao recarregar)
     + '#toque .botao.rec .anel,#toque .t-municao .anel,#toque .t-municao .anel i{will-change:transform}'
     // comendo, bebendo ou se curando em 1ª pessoa, a barra sai da frente do item; os botões continuam valendo
-    + '.t-atalho,.t-municao{transition:opacity .18s}body.com-item #toque .t-atalho,body.com-item #toque .t-municao{opacity:.12}'
+    + '#toque .t-atalho,#toque .t-municao{will-change:opacity}.t-atalho,.t-municao{transition:opacity .18s}body.com-item #toque .t-atalho,body.com-item #toque .t-municao{opacity:.12}'
     + '.t-atirar2{position:absolute;left:calc(16px*var(--k) + env(safe-area-inset-left));top:calc(160px*var(--k));width:calc(56px*var(--k));height:calc(56px*var(--k));border-radius:50%;padding:0;'
     + 'border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.28);color:#fff;touch-action:none}.t-atirar2.apertado{border-color:#fff;transform:scale(1.08)}'
     + '.t-folga{position:absolute;inset:-9px;border-radius:50%}';

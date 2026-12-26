@@ -293,6 +293,12 @@ await pg(() => window.ir(-700, 540));
   conferir(f > 0.05 && f <= 0.6, `na praça da matriz a terra que furava o piso baixou (até ${f.toFixed(2)} m)`, f);
   // na 0.17.0, 15 cm de terra lisa por 32 m ao longo da guia sul: a célula era dada por coberta e o piso acabava antes da beira
   const tira = await jogo.pg(() => { const E = window.__PULSY_TEST__.estradas; return [[4, 2], [3, 2], [5, 2], [4, 1], [6, 2]].map((q) => E.tiraLisa(q[0], q[1])); });
+  // na 0.18.0 cada ponto da pista pagava o sombreador da terra e o do asfalto: no S10+ quente, 43 quadros em vez de 60
+  const some = await jogo.pg(() => [[-655, 688], [285, 150], [482, -60], [-590, 258]].map(([x, z]) => { const t = window.__aguaParada.teste; t.teleportar(x, z); t.avancar(2); return window.__PULSY_TEST__.estradas.terraEscondida(x, z).map((v) => +v.toFixed(2)); }));
+  conferir(some.every((q) => q[0] > 1000 && q[2] > 0.85), 'debaixo da pista a terra não é pintada, na rodovia, na cidade e na Vila', some);
+  conferir(some.every((q) => q[1] === 0), 'e onde não há pista ela nunca some', some);
+  const morro = await jogo.pg(() => { const t = window.__aguaParada.teste; t.teleportar(480, -130); t.avancar(2); let n = 0; for (let z = -205; z < -160; z += 0.5) for (let x = 476; x < 484; x += 0.5) if (window.__PULSY_TEST__.pedacos.escondida(x, z)) n++; return n; });
+  conferir(morro === 0, 'nem no morro, por cima do túnel', morro);
   conferir(tira[0] && tira[0][1] > 200 && tira.every((q) => !q || q[0] < 0.3), 'e nenhuma tira de terra lisa sobra na beira do piso', tira);
 }
 

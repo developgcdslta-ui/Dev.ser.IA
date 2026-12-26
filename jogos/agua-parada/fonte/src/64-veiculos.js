@@ -842,9 +842,10 @@ var Veiculos = (function () {
   // ── painel na tela ───────────────────────────────────────────────────────────────────────
   var P = { el: null, vel: null, comb: null, dano: null, posto: { v: -1, c: -1, d: -1, sair: '' }, t: 0, sair: null, forte: null };
   var CSS = '#painel-veiculo{position:absolute;left:50%;bottom:calc(12px*var(--k) + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;align-items:center;gap:calc(11px*var(--k));height:calc(62px*var(--k));padding:0 calc(13px*var(--k));background:linear-gradient(rgba(10,17,15,.5),rgba(10,17,15,.78));border-bottom:3px solid var(--placa)}'
-    + 'body.no-veiculo #painel-veiculo{display:flex}body.no-veiculo #mira,body.veiculo-caindo #mira,body.veiculo-caindo #toque .botao{display:none}body.no-veiculo #barulho{top:auto;bottom:calc(80px*var(--k) + env(safe-area-inset-bottom))}body.veiculo-dentro #barulho{left:calc(140px*var(--k));top:calc(132px*var(--k));bottom:auto}'
+    + 'body.no-veiculo #painel-veiculo{display:flex}body.no-veiculo #mira,body.veiculo-caindo #mira,body.veiculo-caindo #toque .botao{display:none}body.no-veiculo #barulho{top:auto;bottom:calc(80px*var(--k) + env(safe-area-inset-bottom))}body.veiculo-dentro #barulho{left:calc(208px*var(--k));top:calc(132px*var(--k));bottom:auto}'
     // por dentro o painel do carro é a vista: o da tela vai para baixo das barras
     + 'body.veiculo-dentro #painel-veiculo{left:calc(12px*var(--k) + env(safe-area-inset-left));top:calc(62px*var(--k));bottom:auto;transform:none}'
+    + 'body.veiculo-dentro #estados{top:calc(132px*var(--k))}body.veiculo-dentro #estados.com-botao{top:calc(184px*var(--k))}body.veiculo-dentro #toque .t-enfaixar{top:calc(132px*var(--k))}'   // o que se sente vai para baixo do painel
     + '#painel-veiculo .v{display:flex;flex-direction:column;align-items:flex-end;min-width:calc(56px*var(--k));line-height:.9;font-variant-numeric:tabular-nums}#painel-veiculo .v b{font-size:calc(34px*var(--k));font-weight:800}#painel-veiculo .v small{font-size:max(12px,12px*var(--k));opacity:.75}'
     + '#painel-veiculo .m{display:grid;grid-template-columns:auto calc(74px*var(--k));align-items:center;gap:calc(5px*var(--k)) calc(7px*var(--k));font-size:max(12px,12px*var(--k))}#painel-veiculo .m i{position:relative;height:calc(9px*var(--k));background:rgba(6,12,10,.6);border:1px solid rgba(240,233,212,.45);overflow:hidden}'
     + '#painel-veiculo .m i::before{content:"";position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--q,0));background:var(--c)}#painel-veiculo .m i::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),rgba(6,12,10,.6) calc(25% - 1px) 25%)}'
@@ -989,6 +990,7 @@ var Veiculos = (function () {
 
   var desenharDeVerdade = null;
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.veiculos = {
+    cena: function () { return Palco.cena; },
     frota: function () { return frota.map(function (V) { return { i: V.i, id: V.id, x: V.x, y: V.y, z: V.z, rumo: V.rumo, comb: V.comb, vida: V.vida, falta: V.falta.slice(), furado: V.furado, tombado: V.tombado, posto: V.posto, cenario: V.cenario, tampa: V.malas, varre: V.varre, limpa: V.limpa, motor: V.motor, aberto: V.aberto, itens: V.itens ? V.itens.length : -1 }; }); },
     estado: function () { var V = C.v; return V ? { i: V.i, id: V.id, fase: C.fase, x: V.x, y: V.y, z: V.z, rumo: V.rumo, v: vel(V), vf: V.vf, vl: V.vl, dir: V.dir, giro: V.giro, inclina: V.inclina, solo: V.solo, comb: V.comb, vida: V.vida, motor: V.motor, rot: V.rot, marcha: V.marcha, cam: C.cam, noAr: V.noAr, arfa: V.arfa, rola: V.rola, ma: V.ma, mr: V.mr, k: C.k, preso: V.preso, livre: C.livre, porta: V.porta } : null; },
     /** Leva o veículo `i` para (x, z) já pronto para usar. */

@@ -52,7 +52,7 @@ button{font:inherit;color:inherit;margin:0}
 #estados span{display:none;align-items:center;gap:5px;height:calc(26px*var(--k));padding:0 calc(9px*var(--k)) 0 calc(6px*var(--k));background:rgba(10,17,15,.68);border-left:3px solid var(--perigo);font-size:max(12px,13px*var(--k));white-space:nowrap}
 #estados span.visivel{display:flex}
 #estados .ic{font-size:calc(17px*var(--k));color:var(--perigo)}
-#ocupado{position:absolute;left:50%;top:50%;width:calc(74px*var(--k));height:calc(74px*var(--k));margin:calc(-37px*var(--k)) 0 0 calc(-37px*var(--k));display:none}
+#ocupado{will-change:transform;position:absolute;left:50%;top:50%;width:calc(74px*var(--k));height:calc(74px*var(--k));margin:calc(-37px*var(--k)) 0 0 calc(-37px*var(--k));display:none}
 #ocupado.visivel{display:block}
 #ocupado svg.volta{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:rgba(8,14,12,.5);stroke-width:5}
 #ocupado circle+circle{fill:none;stroke:var(--placa);stroke-dasharray:201;stroke-dashoffset:201}
@@ -131,6 +131,8 @@ font-size:calc(14px*var(--k));line-height:1.2;text-align:center;opacity:0;transi
 @keyframes golpe-b{0%{opacity:.95}100%{opacity:0}}
 body.parado #danos,body.parado #mira,body.parado #barulho,body.parado #aviso,body.parado #regiao-placa{visibility:hidden}
 body.em-tela #hud,body.em-tela #seguir,body.em-tela #toque,body.em-tela #medidor{visibility:hidden}
+/* folha por cima do jogo (mochila, papel, diário): some sem refazer estilo nem pintura, senão ao fechar o painel inteiro é pintado de novo e o jogo engasga */
+body.em-folha #hud,body.em-folha #seguir,body.em-folha #toque,body.em-folha #medidor{opacity:0}
 #medidor{position:absolute;left:calc(12px + env(safe-area-inset-left));top:64px;display:none;font:600 12px/1.35 ui-monospace,monospace;color:var(--creme);background:rgba(6,12,10,.6);padding:5px 8px;border-radius:4px;white-space:pre}
 body.canhoto #medidor{left:auto;right:12px}
 

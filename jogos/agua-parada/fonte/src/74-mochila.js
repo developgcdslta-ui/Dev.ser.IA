@@ -924,6 +924,15 @@ var Mochila = (function () {
   }
   window.addEventListener('keydown', protegido(function (ev) { if (M.aberta && !ev.repeat && (ev.code === 'Tab' || ev.code === 'KeyI')) { ev.preventDefault(); fechar(); } }, 'mochila'));
 
+  /** Na carga, as duas folhas passam quase transparentes pela tela: a primeira van aberta não paga estilo, letra e desenho de uma vez. */
+  function ensaiar(sim) {
+    if (!e.grade || M.aberta) return;
+    if (sim) {
+      M.fonte = { tipo: 'caixote', itens: [['lata-de-feijao', 1], ['atadura', 2]] }; preencherSaque(); M.fonte = null;
+      M.sel = ''; M.aba = 0; M.foco = 0; preencher(); el.className = 'camada aberta mochila saque';
+    } else { el.className = 'camada oculta'; e.achados.innerHTML = ''; }
+    el.style.opacity = sim ? '.012' : ''; el.style.pointerEvents = sim ? 'none' : ''; el.style.zIndex = sim ? '99' : '';
+  }
   Sistemas.registrar({ nome: 'mochila', ordem: 74, iniciar: montar });
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.mochila = {
@@ -934,5 +943,5 @@ var Mochila = (function () {
     pedir: function (f) { Jogo.abrirMochila(f); }, diario: temDiario,
   };
 
-  return { abrir: abrir, fechar: fechar, esconder: esconder, botao: botao, get aberta() { return M.aberta; } };
+  return { ensaiar: ensaiar, abrir: abrir, fechar: fechar, esconder: esconder, botao: botao, get aberta() { return M.aberta; } };
 })();

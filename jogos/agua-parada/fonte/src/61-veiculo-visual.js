@@ -3,9 +3,9 @@
 //
 // Três vagas (três veículos à vista). Cada vaga é uma malha de `Malhas.dirigivel` com material próprio e o mesmo
 // programa de vídeo: 11 matrizes movem as peças (rodas, volante, porta, pedais, tampa, palhetas) no vertex shader. Perto, mais uma
-// malha de vidro. As sombras dos três são uma instanciada só, e o clarão dos faróis, uma chamada só de noite.
+// malha de vidro; visto de dentro, um vidro à parte, bem mais leve. As sombras dos três são uma instanciada só, e o clarão dos faróis, uma chamada só de noite.
 var VeiculoVisual = (function () {
-  var VAGAS = 3, vagas = [], sombra = null, facho = null, pronto = false;
+  var VAGAS = 3, vagas = [], sombra = null, facho = null, dentro = null, pronto = false;
   var _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _b = new THREE.Matrix4(), NADA = new THREE.Matrix4().makeScale(0, 0, 0);
   var _v = new THREE.Vector3();
 
@@ -15,10 +15,11 @@ var VeiculoVisual = (function () {
   var VERTICE = 'attribute vec2 peca;\nuniform mat4 pecas[ 11 ];\nuniform vec4 estado;\nvarying vec3 vLoc;\nvarying vec3 vNl;\nvarying vec3 vMat;\n'
     + 'vec3 amassar( vec3 p ) { return vec3( sin( p.y * 7.0 + p.z * 3.1 ), sin( p.x * 5.3 + p.z * 4.7 + 1.0 ), sin( p.x * 6.1 + p.y * 5.0 + 2.0 ) ); }\n';
   var PIXEL = 'uniform vec3 tinta;\nuniform vec4 estado;\nuniform vec4 luzes;\nuniform sampler2D texSolo;\nvarying vec3 vLoc;\nvarying vec3 vNl;\nvarying vec3 vMat;\nfloat brilhoV;\n';
+  var TRINCA = ' float tr = 0.0; if ( estado.z > 0.0 ) { vec2 c = vLoc.xy - vec2( -0.2, limpador + 0.3 ) + vLoc.z * 0.13; float a = atan( c.y, c.x ), d = length( c ); a += sin( d * 23.0 ) * 0.07; tr = ( 1.0 - smoothstep( 0.0, 0.03 + 0.012 / ( d + 0.05 ), abs( fract( a * 2.07 ) - 0.5 ) ) ) * exp( -d * 1.6 ); tr = max( tr, ( 1.0 - smoothstep( 0.0, 0.05, abs( fract( d * 5.5 + sin( a * 9.0 ) * 0.12 ) - 0.5 ) ) ) * exp( -d * 3.2 ) ); }';
   function vestir(material, U, vidro) {
     material.onBeforeCompile = function (sh) {
       for (var k in U) sh.uniforms[k] = U[k];
-      sh.uniforms.texSolo = { value: Mundo.texSolo }; if (vidro) sh.uniforms.tempo = Palco.uniformes(null).tempo;
+      sh.uniforms.texSolo = { value: Mundo.texSolo }; 
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERTICE)
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n int qual = int( peca.x + 0.5 ); mat4 daPeca = pecas[ qual ];\n vNl = objectNormal;\n'
           + ' if ( estado.z > 0.0 && qual != 1 && qual != 2 && qual != 3 && qual != 4 ) objectNormal += amassar( position * 1.7 ) * estado.z * 0.35;\n objectNormal = mat3( daPeca ) * objectNormal;')
@@ -61,18 +62,9 @@ var VeiculoVisual = (function () {
             // vidro: poeira nos cantos, o arco limpo do limpador no para-brisa, trinca nos quebrados
             ' vec4 g = texture2D( texSolo, vLoc.xy * vec2( 0.5, 0.8 ) + vLoc.z * 0.3 ); float frente = step( 0.4, vNl.z ), sujo = 0.12 + 0.62 * smoothstep( 0.25, 0.85, g.a ) + 0.12 * g.g;',
             ' float arco = max( 1.0 - smoothstep( 0.50, 0.54, length( vLoc.xy - vec2( 0.32, limpador ) ) ), 1.0 - smoothstep( 0.46, 0.5, length( vLoc.xy - vec2( -0.28, limpador ) ) ) ); sujo *= 1.0 - 0.86 * arco * frente;',
-            ' float tr = 0.0; if ( estado.z > 0.0 ) { vec2 c = vLoc.xy - vec2( -0.2, limpador + 0.3 ) + vLoc.z * 0.13; float a = atan( c.y, c.x ), d = length( c ); a += sin( d * 23.0 ) * 0.07; tr = ( 1.0 - smoothstep( 0.0, 0.03 + 0.012 / ( d + 0.05 ), abs( fract( a * 2.07 ) - 0.5 ) ) ) * exp( -d * 1.6 ); tr = max( tr, ( 1.0 - smoothstep( 0.0, 0.05, abs( fract( d * 5.5 + sin( a * 9.0 ) * 0.12 ) - 0.5 ) ) ) * exp( -d * 3.2 ) ); }',
+            TRINCA,
             ' outgoingLight = mix( cr * ( 0.10 + 0.75 * fr ), outgoingLight * 0.34, sujo * 0.8 ) + tr * vec3( 0.32, 0.36, 0.36 ) * estado.z;',
-            ' diffuseColor.a = clamp( 0.16 + sujo * sujoDeDentro + fr * 0.45 + tr * 0.6, 0.0, 0.94 );',
-            // chuva, só de dentro e fora da qualidade baixa: gotas paradas que engordam e somem, e as que escorrem. Onde a palheta passa ficam poucas
-            ' if ( clima[ 8 ].y > 0.02 && estado.w > 0.5 ) {',
-            '  vec2 q = abs( vNl.x ) > 0.6 ? vec2( vLoc.z, vLoc.y ) : vec2( vLoc.x, vLoc.y * 1.5 ); float ch = clima[ 8 ].y, cabe = ( 0.3 + 0.6 * ch ) * ( 1.0 - 0.8 * arco * frente * varre ), g = 0.0, luz = 0.0;',
-            '  vec2 c = q * 27.0, i = floor( c ); vec4 r = sorteia( i ); vec2 o = c - i - 0.5 - ( r.xy - 0.5 ) * 0.5; float raio = ( 0.1 + 0.2 * r.z ) * fract( r.w - tempo * ( 0.1 + 0.2 * r.x ) ), d = length( o * vec2( 1.0, 0.85 ) );',
-            '  if ( r.w < cabe ) { g = 1.0 - smoothstep( raio * 0.7, raio, d ); luz = 0.5 - o.y / max( raio, 0.01 ) * 0.5; }',
-            '  c = vec2( q.x * 11.0, q.y * 2.6 ); i.x = floor( c.x ); r = sorteia( vec2( i.x, 7.0 ) ); c.y += tempo * ( 0.35 + 0.9 * r.x ) + r.y * 9.0; i.y = floor( c.y ); r = sorteia( i ); o = c - i - 0.5; o.x += ( r.z - 0.5 ) * 0.5 + sin( c.y * 5.0 + r.x * 6.0 ) * 0.06;',
-            '  if ( r.w < cabe * 0.55 ) { float cauda = ( 1.0 - smoothstep( 0.03, 0.09, abs( o.x ) ) ) * smoothstep( -0.42, -0.36, o.y ) * ( 1.0 - smoothstep( -0.3, 0.45, o.y ) ); if ( cauda > g ) { luz = 0.45 + 0.4 * smoothstep( -0.3, -0.42, o.y ); g = cauda * 0.8; } }',
-            '  vec3 claro = ceuCor( vec3( 0.0, 0.5, 1.0 ) ); claro *= claro; outgoingLight = mix( outgoingLight, claro * ( 0.35 + 1.0 * luz * luz ), g * 0.8 ); diffuseColor.a = max( diffuseColor.a, g * ( 0.35 + 0.4 * luz ) );',
-            ' }'].join('\n') : '',
+            ' diffuseColor.a = clamp( 0.16 + sujo * 0.8 + fr * 0.45 + tr * 0.6, 0.0, 0.94 );'].join('\n') : '',
           '#endif',
           vidro ? '' : [
             ' if ( mt == 3 ) outgoingLight += vec3( 1.25, 1.02, 0.7 ) * luzes.x * ( vLoc.x > 0.0 && estado.z > 0.5 ? 0.0 : 1.0 );',
@@ -80,14 +72,76 @@ var VeiculoVisual = (function () {
             ' else if ( mt == 8 ) outgoingLight += vec3( 0.14, 0.34, 0.2 ) * luzes.z;',
             ' else if ( mt == 9 ) outgoingLight += vec3( 0.9, 0.86, 0.74 ) * luzes.w;'].join('\n'),
           '}', '#include <opaque_fragment>'].join('\n'));
-      if (vidro) sh.fragmentShader = sh.fragmentShader.replace('float brilhoV;', 'float brilhoV;\nuniform float limpador;\nuniform float sujoDeDentro;\nuniform float varre;\nuniform float tempo;\nvec4 sorteia( vec2 p ) { vec4 q = fract( p.xyxy * vec4( 0.1031, 0.1030, 0.0973, 0.1099 ) ); q += dot( q, q.wzxy + 33.33 ); return fract( ( q.xxyz + q.yzzw ) * q.zywx ); }');
+      if (vidro) sh.fragmentShader = sh.fragmentShader.replace('float brilhoV;', 'float brilhoV;\nuniform float limpador;\n');
     };
-    material.customProgramCacheKey = function () { return vidro ? 'veiculo-vidro-2' : 'veiculo-2'; };
+    material.customProgramCacheKey = function () { return vidro ? 'veiculo-vidro-3' : 'veiculo-2'; };
     return material;
   }
 
+  // ── o vidro visto de dentro ──────────────────────────────────────────────────────────────
+  // Em 1ª pessoa ele ocupa boa parte da tela: com o material de fora (luz, névoa e céu refletido em cada ponto) o S10+ quente
+  // caía de 60 para 37 quadros. Aqui luz, reflexo, tom e cor de noite saem prontos dos CANTOS, já em cor de tela, e o ponto só faz
+  // poeira, arco do limpador, trinca e gotas. Uma malha só: há um jogador.
+  function texturaDeGotas() { // 16 × 16 gotas de 16 pontos: distância ao meio, altura dentro dela, tamanho e sorte
+    var N = 256, K = 16, d = new Uint8Array(N * N * 4), r = Sorte.de(61, 7), i, j, x, y;
+    for (j = 0; j < K; j++) for (i = 0; i < K; i++) {
+      var ox = (r() - 0.5) * 0.42, oy = (r() - 0.5) * 0.42, tam = r() * 255, sorte = r() * 255;
+      for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) {
+        var u = (x + 0.5) / 16 - 0.5 - ox, v = (y + 0.5) / 16 - 0.5 - oy, o = ((j * 16 + y) * N + i * 16 + x) * 4;
+        d[o] = Math.min(255, Math.sqrt(u * u + v * v * 0.72) * 510); d[o + 1] = Math.max(0, Math.min(255, (0.5 - v) * 255)); d[o + 2] = tam; d[o + 3] = sorte;
+      }
+    }
+    var tx = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.UnsignedByteType); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.magFilter = tx.minFilter = THREE.LinearFilter; tx.needsUpdate = true;
+    return tx;
+  }
+  function criarDentro() {
+    var m = new THREE.ShaderMaterial({
+      name: 'veiculo-vidro-dentro', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: true, toneMapped: false, vertexColors: true,
+      uniforms: Palco.uniformes({ pecas: { value: null }, tinta: { value: null }, estado: { value: null }, limpador: { value: 0.9 }, varre: { value: 0 }, exposicao: { value: Palco.LUZ.exposicao }, texSolo: { value: Mundo.texSolo }, gotas: { value: texturaDeGotas() } }),
+      vertexShader: ['#include <common>', VERTICE, 'uniform vec3 tinta; uniform vec3 luzSol; uniform vec3 luzCeu; uniform vec3 luzChao; uniform vec3 solDir;',
+        'varying vec3 vSujo; varying vec3 vReflexo; varying vec3 vClaro; varying vec2 vFrOlho; varying vec2 vQ;', '#include <fog_pars_vertex>',
+        THREE.ShaderChunk.tonemapping_pars_fragment, 'uniform float fogNear; uniform float fogFar; uniform vec4 clima[ 9 ];', Palco.NEVOA_GLSL, Palco.LUZES_GLSL, Palco.TUNEL_GLSL,
+        'vec3 naTela( vec3 c ) { c = ACESFilmicToneMapping( c ); return mix( pow( c, vec3( 0.41666 ) ) * 1.055 - 0.055, c * 12.92, vec3( lessThanEqual( c, vec3( 0.0031308 ) ) ) ); }',
+        'void main() {', ' int qual = int( peca.x + 0.5 ); mat4 daPeca = pecas[ qual ]; vec3 objectNormal = normal; vNl = normal; vLoc = position; vMat = vec3( peca.y, 0.0, peca.x );',
+        ' vec3 transformed = position; if ( estado.z > 0.0 && ( qual == 0 || qual == 6 ) ) { objectNormal += amassar( position * 1.7 ) * estado.z * 0.35; objectNormal = mat3( daPeca ) * objectNormal; transformed -= objectNormal * estado.z * 0.05 * ( 0.4 + smoothstep( 0.6, 1.9, position.z ) ) * max( amassar( position ).x + amassar( position ).y * 0.6, 0.0 ); } else objectNormal = mat3( daPeca ) * objectNormal;',
+        ' transformed = ( daPeca * vec4( transformed, 1.0 ) ).xyz; vec4 mvPosition = modelViewMatrix * vec4( transformed, 1.0 ); gl_Position = projectionMatrix * mvPosition;',
+        '#include <fog_vertex>',
+        ' vec3 vW = normalize( vNevoa ), n = normalize( mat3( modelMatrix ) * objectNormal ), aqui = cameraPosition + vNevoa; if ( dot( n, vW ) > 0.0 ) n = -n;',
+        ' vec3 rW = reflect( vW, n ), cr = ceuCor( vec3( rW.x, max( rW.y, 0.02 ), rW.z ) ); cr *= cr; cr *= rW.y < 0.0 ? 0.28 : ( 0.45 + 0.55 * smoothstep( 0.0, 0.25, rW.y ) );',
+        ' float fr = 1.0 - max( -dot( vW, n ), 0.0 ); fr *= fr; fr *= fr;',
+        ' vec2 nt = noTunel( aqui ); vec3 cor = color.rgb * ( peca.y < 0.5 ? tinta : vec3( 1.0 ) ), luz = ( luzSol * max( dot( n, solDir ), 0.0 ) * nt.y + mix( luzChao, luzCeu, n.y * 0.5 + 0.5 ) * nt.x ) * ( 1.0 - 0.18 * clima[ 0 ].x ) + luzesDePerto( aqui, n );',
+        ' vSujo = naTela( ( cor * luz + cr * ( 0.07 + 0.55 * fr ) ) * 0.34 ); vReflexo = naTela( cr * ( 0.10 + 0.75 * fr ) );',
+        ' vec3 claro = ceuCor( vec3( 0.0, 0.5, 1.0 ) ); vClaro = naTela( claro * claro ) * sqrt( nt.x );',
+        ' vFrOlho = vec2( fr, clima[ 8 ].w * ( 1.0 - smoothstep( 0.02, 0.3, acesoAqui ) ) );',
+        ' vQ = abs( normal.x ) > 0.6 ? position.zy : vec2( position.x, position.y * 1.5 );', '}'].join('\n').replace(/toneMappingExposure/g, 'exposicao'),
+      fragmentShader: ['uniform vec4 estado; uniform float limpador; uniform float varre; uniform float tempo; uniform vec4 clima[ 9 ]; uniform sampler2D texSolo; uniform sampler2D gotas;',
+        'varying vec3 vLoc; varying vec3 vNl; varying vec3 vSujo; varying vec3 vReflexo; varying vec3 vClaro; varying vec2 vFrOlho; varying vec2 vQ;',
+        'void main() {',
+        ' vec4 t = texture2D( texSolo, vLoc.xy * vec2( 0.5, 0.8 ) + vLoc.z * 0.3 ); float frente = step( 0.4, vNl.z ), arco = 0.0, sujo = 0.12 + 0.62 * smoothstep( 0.25, 0.85, t.a ) + 0.12 * t.g;',
+        ' if ( frente > 0.5 ) { arco = max( 1.0 - smoothstep( 0.50, 0.54, length( vLoc.xy - vec2( 0.32, limpador ) ) ), 1.0 - smoothstep( 0.46, 0.5, length( vLoc.xy - vec2( -0.28, limpador ) ) ) ); sujo *= 1.0 - 0.86 * arco; }',
+        ' vec3 c = mix( vReflexo, vSujo, sujo * 0.8 ); float a = 0.16 + sujo * 0.42 + vFrOlho.x * 0.45;',
+        TRINCA, ' if ( estado.z > 0.0 ) { c = mix( c, max( c, vec3( 0.58, 0.62, 0.62 ) ), min( tr * estado.z, 1.0 ) ); a += tr * 0.6; }',
+        ' a = min( a, 0.94 );',
+        // chuva: gotas paradas que engordam e somem, e as que escorrem. Onde a palheta passa ficam poucas
+        ' if ( clima[ 8 ].y > 0.02 && estado.w > 0.5 ) {',
+        '  float ch = clima[ 8 ].y, cabe = ( 0.3 + 0.6 * ch ) * ( 1.0 - 0.8 * arco * varre ), g = 0.0, luz = 0.0;',
+        '  vec4 r = texture2D( gotas, vQ * 1.6875 ); float raio = ( 0.2 + 0.4 * r.b ) * fract( r.a - tempo * ( 0.1 + 0.2 * r.b ) );',
+        '  if ( r.a < cabe ) { g = 1.0 - smoothstep( raio * 0.7, raio, r.r ); luz = 0.5 + ( r.g - 0.5 ) / max( raio, 0.02 ); }',
+        '  vec2 k = vec2( vQ.x * 11.0, vQ.y * 2.6 ), i; i.x = floor( k.x ); vec2 s = fract( i.x * vec2( 0.75487767, 0.56984029 ) ); k.y += tempo * ( 0.35 + 0.9 * s.x ) + s.y * 9.0; i.y = floor( k.y );',
+        '  s = fract( s.yx * 7.31 + i.y * vec2( 0.61803399, 0.75487767 ) );',
+        '  if ( s.x < cabe * 0.55 ) { vec2 o = k - i - 0.5; o.x += ( s.y - 0.5 ) * 0.5 + sin( k.y * 5.0 + s.y * 6.0 ) * 0.06; float cauda = ( 1.0 - smoothstep( 0.03, 0.09, abs( o.x ) ) ) * smoothstep( -0.42, -0.36, o.y ) * ( 1.0 - smoothstep( -0.3, 0.45, o.y ) ); if ( cauda > g ) { luz = 0.45 + 0.4 * smoothstep( -0.3, -0.42, o.y ); g = cauda * 0.8; } }',
+        '  c = mix( c, vClaro * ( 0.6 + 0.5 * luz ), g * 0.8 ); a = max( a, g * ( 0.35 + 0.4 * luz ) );',
+        ' }',
+        ' float lu = dot( c, vec3( 0.3, 0.59, 0.11 ) ); c = mix( c, lu * vec3( 0.80, 1.0, 1.32 ), vFrOlho.y * ( 1.0 - smoothstep( 0.4, 0.7, lu ) ) );',
+        ' gl_FragColor = vec4( c, a );', '}'].join('\n'),
+    });
+    dentro = new THREE.Mesh(vagas[0].vidro.geometry, m); dentro.name = 'veiculo-vidro-dentro'; dentro.matrixAutoUpdate = false; dentro.visible = false; dentro.renderOrder = 3; dentro.frustumCulled = false; dentro.userData.semSombra = true;
+    dentro.material.uniforms.pecas.value = vagas[0].U.pecas.value; dentro.material.uniforms.tinta.value = vagas[0].U.tinta.value; dentro.material.uniforms.estado.value = vagas[0].U.estado.value;
+    Palco.cena.add(dentro);
+  }
+
   function criarVaga(k) {
-    var U = { pecas: { value: new Float32Array(11 * 16) }, tinta: { value: new THREE.Color(0xffffff) }, estado: { value: new THREE.Vector4(0, 0, 0, 0) }, luzes: { value: new THREE.Vector4(0, 0, 0, 0) }, limpador: { value: 0.9 }, sujoDeDentro: { value: 0.7 }, varre: { value: 0 } };
+    var U = { pecas: { value: new Float32Array(11 * 16) }, tinta: { value: new THREE.Color(0xffffff) }, estado: { value: new THREE.Vector4(0, 0, 0, 0) }, luzes: { value: new THREE.Vector4(0, 0, 0, 0) }, limpador: { value: 0.9 } };
     for (var i = 0; i < 11; i++) _m.identity().toArray(U.pecas.value, i * 16);
     var g = Malhas.dirigivel('sedan', 0), gv = Malhas.dirigivel('sedan', 2);
     var m = new THREE.Mesh(g.corpo, vestir(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), U, false));
@@ -138,7 +192,7 @@ var VeiculoVisual = (function () {
 
   function iniciar() {
     for (var i = 0; i < VAGAS; i++) vagas.push(criarVaga(i));
-    criarSombra(); criarFacho();
+    criarDentro(); criarSombra(); criarFacho();
     pronto = true;
   }
 
@@ -189,9 +243,13 @@ var VeiculoVisual = (function () {
       pecaEm(P, i + 1, _m);
     }
     S.U.tinta.value.setHex(Q.tinta); S.U.estado.value.set(Q.ferrugem, Q.barro, Q.estrago, Q.primeira ? Palco.q.nome === 'baixa' ? 0.4 : 1 : 0); S.U.luzes.value.set(Q.farol, Q.freio, Q.painel, Q.re);
-    S.U.limpador.value = Q.id === 'picape' ? 1.08 : 0.9; S.U.sujoDeDentro.value = Q.primeira ? 0.42 : 0.8; S.U.varre.value = Q.limpa || 0;
+    S.U.limpador.value = Q.id === 'picape' ? 1.08 : 0.9; 
     S.malha.visible = true; S.malha.matrixWorldNeedsUpdate = true;
     var comVidro = !!G.vidro;
+    if (comVidro && Q.primeira) { // de dentro, o vidro leve no lugar do outro
+      var W = dentro.material.uniforms; dentro.geometry = S.vidro.geometry; W.pecas.value = S.P; W.tinta.value = S.U.tinta.value; W.estado.value = S.U.estado.value; W.limpador.value = S.U.limpador.value; W.varre.value = Q.limpa || 0;
+      dentro.matrix.copy(S.M); dentro.matrixWorldNeedsUpdate = true; dentro.visible = true; comVidro = false;
+    }
     S.vidro.visible = comVidro; if (comVidro) { S.vidro.matrix.copy(S.M); S.vidro.matrixWorldNeedsUpdate = true; }
     // sombra no chão, deitada na ladeira dele
     _m.copy(S.M); if (G.duas) { _m.makeTranslation(Q.x, Q.y, Q.z); _a.makeRotationY(Q.rumo); _m.multiply(_a); _a.makeRotationX(-Q.arfaChao); _m.multiply(_a); }
@@ -200,7 +258,7 @@ var VeiculoVisual = (function () {
     return S;
   }
   var usadas = 0;
-  function comecar() { usadas = 0; for (var i = 0; i < VAGAS; i++) { vagas[i].malha.visible = vagas[i].vidro.visible = false; sombra.setMatrixAt(i, NADA); } facho.visible = false; }
+  function comecar() { usadas = 0; for (var i = 0; i < VAGAS; i++) { vagas[i].malha.visible = vagas[i].vidro.visible = false; sombra.setMatrixAt(i, NADA); } facho.visible = dentro.visible = false; }
   function terminar() { sombra.count = usadas; sombra.visible = usadas > 0; sombra.instanceMatrix.needsUpdate = true; }
   /** Acende o leque do chão e os halos para a vaga `k` (já desenhada com o quadro Q). */
   function acender(k, Q, forca, trava) {
@@ -286,6 +344,7 @@ var VeiculoVisual = (function () {
 
   function descartar() {
     vagas.forEach(function (S) { Palco.cena.remove(S.malha); Palco.cena.remove(S.vidro); S.malha.material.dispose(); S.vidro.material.dispose(); }); vagas.length = 0;
+    if (dentro) { Palco.cena.remove(dentro); dentro.material.uniforms.gotas.value.dispose(); dentro.material.dispose(); dentro = null; }
     [sombra, facho].forEach(function (m) { if (!m) return; Palco.cena.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); if (m.dispose) m.dispose(); }); sombra = facho = null; pronto = false;
   }
   return { VAGAS: VAGAS, iniciar: iniciar, comecar: comecar, desenhar: desenhar, terminar: terminar, acender: acender, alvo: alvo, sentar: sentar, ponto: ponto, matriz: matriz, volanteEm: volanteEm, noGuidao: noGuidao, descartar: descartar,

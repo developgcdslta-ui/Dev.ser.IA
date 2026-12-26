@@ -169,7 +169,7 @@ var Jogo = (function () {
     Inventario.cancelarUso();
     Entrada.soltarTudo();
     Sistemas.aoPausar(true);
-    document.body.classList.add('em-tela');
+    document.body.classList.add('em-folha');
     Som.mundo(0.35);
     Mochila.abrir(fonte, fecharMochila);
   }
@@ -180,14 +180,14 @@ var Jogo = (function () {
     if (!vinha && estado !== 'jogando') return false;
     if (Mochila.aberta) Mochila.esconder();
     if (folha) { var velha = folha; folha = null; velha.some(); }
-    if (!vinha) { Inventario.cancelarUso(); Entrada.soltarTudo(); Sistemas.aoPausar(true); document.body.classList.add('em-tela'); Som.mundo(0.35); }
+    if (!vinha) { Inventario.cancelarUso(); Entrada.soltarTudo(); Sistemas.aoPausar(true); document.body.classList.add('em-folha'); Som.mundo(0.35); }
     estado = 'mochila'; folha = f;
     f.abre(function () { if (folha === f) { folha = null; fecharMochila(); } });
     return true;
   }
   function fecharMochila() {
     if (estado !== 'mochila') return;
-    document.body.classList.remove('em-tela');
+    document.body.classList.remove('em-folha');
     desdeSave = Math.max(desdeSave, SALVAR_A_CADA - 8);   // mexeu no que tem: grava logo
     retomarLaco();
     Hud.refazer();
@@ -195,10 +195,10 @@ var Jogo = (function () {
   /** Fecha sem voltar ao jogo: quem chama já vai mostrar outra tela. */
   function semMochila() {
     pedeMochila = null; pedeFolha = null;
-    if (folha) { var f = folha; folha = null; f.some(); document.body.classList.remove('em-tela'); }
+    if (folha) { var f = folha; folha = null; f.some(); document.body.classList.remove('em-folha'); }
     if (!Mochila.aberta) return;
     Mochila.esconder();
-    document.body.classList.remove('em-tela');
+    document.body.classList.remove('em-folha');
   }
 
   // ── partida ─────────────────────────────────────────────────────────────────────────────
@@ -260,7 +260,7 @@ var Jogo = (function () {
   }
   // Volta a rodar. O botão que retomou só vale de novo depois de solto: não vira tiro nem pulo.
   function retomarLaco() {
-    document.body.classList.remove('parado');
+    document.body.classList.remove('parado', 'em-folha');
     estado = 'jogando';
     Entrada.exigirSoltar();
     Som.pausar(false); Som.mundo(1);
@@ -617,7 +617,7 @@ var Jogo = (function () {
     depois(function () { montarVale(mais); });
   }
 
-  function ensaio(sim) { try { Leitura.ensaiar(sim ? ['oficial', 1] : null); Diario.ensaiar(sim); if (!sim) Leitura.ensaiarResto(); } catch (e) { if (window.console) console.warn('[ensaio]', e && e.message); } }
+  function ensaio(sim) { try { Leitura.ensaiar(sim ? ['oficial', 1] : null); Diario.ensaiar(sim); Mochila.ensaiar(sim); if (!sim) Leitura.ensaiarResto(); } catch (e) { if (window.console) console.warn('[ensaio]', e && e.message); } }
   // O resto da carga (Sistemas.deixar) anda uma tarefa por vez com o título, a mochila ou a pausa na tela; jogando, só com o jogador parado.
   var quieto = { x: 0, z: 0, n: 0 };
   function adiantar() {

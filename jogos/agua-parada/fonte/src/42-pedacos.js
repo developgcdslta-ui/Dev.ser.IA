@@ -138,15 +138,15 @@ var Pedacos = (function () {
     m.name = 'chao';
     m.onBeforeCompile = function (sh) {
       sh.uniforms.texSolo = { value: Mundo.texSolo };
-      sh.uniforms.texSombra = { value: S.tex }; sh.uniforms.tempo = U.tempo;
+      sh.uniforms.texSombra = { value: S.tex }; sh.uniforms.texTampa = { value: S.tampa }; sh.uniforms.tempo = U.tempo;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec4 solo;\nvarying vec4 vSolo;\nvarying vec2 vXZ;\nvarying float vAlt;\nvarying float vTapado;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTapado = step( 1.5, solo.w );\nvSolo = vec4( solo.xyz, solo.w - 2.0 * vTapado );\nvXZ = position.xz;\nvAlt = position.y;');
       sh.fragmentShader = molhar(sh.fragmentShader, '0.12', '0.5')
-        .replace('#include <common>', '#include <common>\nuniform float tempo;\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nvarying vec4 vSolo;\nvarying vec2 vXZ;\nvarying float vAlt;\nvarying float vTapado;')
+        .replace('#include <common>', '#include <common>\nuniform float tempo;\nuniform sampler2D texSolo;\nuniform sampler2D texSombra;\nuniform sampler2D texTampa;\nvarying vec4 vSolo;\nvarying vec2 vXZ;\nvarying float vAlt;\nvarying float vTapado;')
         // debaixo do piso da cidade ninguém vê a terra: só a profundidade interessa (44-estradas marca os cantos)
         .replace('void main() {', [
-          'void main() {', ' if ( vTapado > 0.999 ) {',
+          'void main() {', ' if ( vTapado > 0.999 || texture2D( texTampa, vXZ * ' + (1 / (TAM * LADO)).toFixed(8) + ' ).r > 0.998 ) {',
           '  gl_FragColor = vec4( pow( ' + v3(LIN.batida) + ' * min( clima[ 1 ].rgb * 0.8, vec3( 1.6 ) ), vec3( 0.4545 ) ), 1.0 );', // na quina do piso, ao longe, escapa um fio de um ponto: cor média e névoa
           '  if ( dot( vNevoa, vNevoa ) > 150.0 ) {', '#include <fog_fragment>', '  }',
           '  return;', ' }'].join('\n'))
@@ -188,7 +188,7 @@ var Pedacos = (function () {
         ].join('\n'))
         .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
     };
-    m.customProgramCacheKey = function () { return 'chao-5'; };
+    m.customProgramCacheKey = function () { return 'chao-6'; };
     return m;
   }
 
@@ -208,6 +208,20 @@ var Pedacos = (function () {
     S.tex.magFilter = S.tex.minFilter = THREE.LinearFilter;
     S.tex.generateMipmaps = false; S.sujos = []; S.mandar = [];
     S.tex.needsUpdate = true;
+    S.dadosTampa = new Uint8Array(S.L * S.L); S.comTampa = [];
+    S.tampa = new THREE.DataTexture(S.dadosTampa, S.L, S.L, THREE.RedFormat, THREE.UnsignedByteType);
+    S.tampa.wrapS = S.tampa.wrapT = THREE.RepeatWrapping; S.tampa.magFilter = S.tampa.minFilter = THREE.LinearFilter; S.tampa.generateMipmaps = false; S.tampa.needsUpdate = true;
+  }
+  /**
+   * Onde o asfalto esconde a terra: `m` = 128 × 128 (meio metro por ponto, 255 = escondida) do pedaço, ou null. Ali o chão só
+   * grava a profundidade. A estrada é um decalque: sem isto cada ponto dela pagava os dois sombreadores (no S10+, 43 em vez de 60 quadros).
+   */
+  function cobrir(cx, cz, m) {
+    var x0 = volta(cx) * S.T, z0 = volta(cz) * S.T, k = volta(cz) * LADO + volta(cx), j;
+    if (!m && !S.comTampa[k]) return;
+    S.comTampa[k] = !!m; if (!m) m = S.semTampa || (S.semTampa = new Uint8Array(S.T * S.T));
+    for (j = 0; j < S.T; j++) S.dadosTampa.set(m.subarray(j * S.T, (j + 1) * S.T), (z0 + j) * S.L + x0);
+    if (!Palco.remendar(S.tampa, x0, z0, S.T, S.T, m, true)) S.tampa.needsUpdate = true;
   }
   // O mapa inteiro tem 800 KB: na placa só entra o quadro que mudou, dois por vez. Muitos de uma vez (carga, salto), vai tudo.
   function sujar(cx, cz) { S.sujo = true; var k = volta(cz) * 64 + volta(cx); if (S.sujos.indexOf(k) < 0) S.sujos.push(k); }
@@ -817,6 +831,7 @@ var Pedacos = (function () {
     if (!pintarAlgum(1.5)) gerarAlgum(ORC_MS);
   }
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.pedacos = {
+    escondida: function (x, z) { return S.dadosTampa[Math.floor(volta(Math.floor(z / TAM)) * S.T + (z / TAM - Math.floor(z / TAM)) * S.T) * S.L + Math.floor(volta(Math.floor(x / TAM)) * S.T + (x / TAM - Math.floor(x / TAM)) * S.T)] > 0; },
     pronto: function (x, z) { return pronto(Math.floor(x / TAM), Math.floor(z / TAM)); },
     /** Liga a medida e devolve as fatias (ms) desde a última chamada. */
     fatias: function () { var m = medir || []; medir = []; return m; },
@@ -824,7 +839,7 @@ var Pedacos = (function () {
 
   return {
     TAM: TAM, VAGAS: VAGAS,
-    aoGerar: function (fn) { aoGerarFns.push(fn); },
+    aoGerar: function (fn) { aoGerarFns.push(fn); }, cobrir: cobrir,
     aoDescartar: function (fn) { aoDescartarFns.push(fn); },
     pronto: pronto,
     preparar: preparar, prepararUmPouco: prepararUmPouco, vagaDe: vagaDe, naVista: naVista, enviar: enviar,
