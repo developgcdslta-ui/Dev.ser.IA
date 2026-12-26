@@ -216,7 +216,7 @@ var Cenario = (function () {
             if (t.pe !== null) { var s2 = (P[o + 1] - t.pe) * 1.6; if (s2 < 1) tom *= 0.72 + 0.28 * (s2 < 0 ? 0 : s2); }
           } else if (fora && (ax * t.dx + az * t.dz) / l > 0.5) tom *= t.dentro;
           else if (t.pe !== null) { var s = (P[o + 1] - t.pe) * 1.6; if (s < 1) tom *= 0.72 + 0.28 * (s < 0 ? 0 : s); }
-          var sup = nx * nx + ny * ny + nz * nz; if (t.tinta && sup > 42 && sup < 56) { cr *= t.tinta[0]; cg *= t.tinta[1]; cb *= t.tinta[2]; } // lataria: a cor é de cada carro
+          var sup = nx * nx + ny * ny + nz * nz; if (sup > 78 && sup < 94 && Math.abs(ay / l) > 0.7 && Math.abs(t.a) < Math.abs(t.c)) sup = sup > 86 ? 81 : 90.25; /* tampo virado um quarto de volta: o veio vira junto */ if (t.tinta && sup > 42 && sup < 56) { cr *= t.tinta[0]; cg *= t.tinta[1]; cb *= t.tinta[2]; } // lataria: a cor é de cada carro
           var cp = sup > 2 ? 127 * (1.1 - 0.1 * Math.sqrt(sup)) : 127; // o tipo de superfície vai no comprimento (Malhas: grão)
           N[o] = Math.round(mx * cp); N[o + 1] = Math.round(my * cp); N[o + 2] = Math.round(mz * cp);
           K[o] = meia(cr * tom); K[o + 1] = meia(cg * tom); K[o + 2] = meia(cb * tom);
@@ -228,7 +228,7 @@ var Cenario = (function () {
       if (!cam) continue; // a versão leve entra no mesmo vetor
       var g = new THREE.BufferGeometry();
       var aN = new THREE.BufferAttribute(N, 3, true), aC = new THREE.Float16BufferAttribute(K, 3), aosPoucos = ate < 1e14;
-      g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', aN);
       g.computeBoundingSphere();
       g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(n) : new Uint16Array(n), 1)); g.setDrawRange(0, 0);
       var malha = new THREE.Mesh(g, Malhas.material('cenario'));
@@ -238,15 +238,16 @@ var Cenario = (function () {
       obra.grupo.add(malha);
       if (cam === 1) obra.dentro = malha; else obra.fora = malha;
       // Com o jogo andando, a posição vai à placa de vídeo num quadro e o resto no outro: a malha já está na cena, desenhando
-      // nada. Os três juntos (até 2 MB) eram o engasgo da entrada da Vila.
-      if (aosPoucos) { malha.visible = true; malha.frustumCulled = false; obra.passosEnvio.push([malha, aN, aC], [malha, null, null]); }
-      else { g.setAttribute('normal', aN); g.setAttribute('color', aC); }
+      // nada. Os três juntos (até 2 MB) eram o engasgo da entrada da Vila. A normal vai com a posição: malha sem normal faz o three
+      // trocar o sombreador do material pelo facetado, e o forro e o piso do cenário inteiro piscavam enquanto um pedaço nascia.
+      if (aosPoucos) { malha.visible = true; malha.frustumCulled = false; obra.passosEnvio.push([malha, aC], [malha, null]); }
+      else g.setAttribute('color', aC);
       obra.vert = 0; obra.dados = null;
       if (agora() > ate) return false;
     }
     while (obra.passosEnvio.length) {
       var en = obra.passosEnvio.shift();
-      if (en[1]) { en[0].geometry.setAttribute('normal', en[1]); en[0].geometry.setAttribute('color', en[2]); if (ate < 1e14) return false; } else { en[0].visible = false; en[0].frustumCulled = true; }
+      if (en[1]) { en[0].geometry.setAttribute('color', en[1]); if (ate < 1e14) return false; } else { en[0].visible = false; en[0].frustumCulled = true; }
     }
     for (var b = 0; b < obra.blocos.length; b++) { var bb = obra.blocos[b], prox = obra.blocos[b + 1]; bb.fim = prox ? prox.ini : obra.conta; bb.t1 = prox ? prox.t0 : obra.trocas.length; }
     obra.itens = null; obra.pronta = true;

@@ -1096,6 +1096,53 @@ var Estradas = (function () {
       if (voto[i]) S.array[i * 4 + 3] += 2;
     }
   }
+  // Debaixo de casa não há estrada, pátio nem mancha de sombra: por serem malhas largas, de cantos longe um do outro, passavam até
+  // 40 cm acima do piso, e um terço das casas tinha uma placa de terra escura no meio da sala. Aqui se tira o que fura o piso.
+  function vazar(d, casas) {
+    var N = [], nv = d.p.length / 3, novo = { p: [], n: [], u: [], c: [], a: [] }, W = { p: 3, n: 4, u: 2, c: 4, a: 4 }, cortes = [0], mexeu = false, q, i, c, k, lado;
+    function canto(v) { // um canto do triângulo, ou um dos já criados
+      var o = v < nv ? d : novo, b = v < nv ? v : v - nv; return [o.p[b * 3], o.p[b * 3 + 2], v, o.p[b * 3 + 1]];
+    }
+    function meio(A, B, t) {
+      var id = nv + novo.p.length / 3, x, j; for (x in W) { var oa = A[2] < nv ? d[x] : novo[x], ob = B[2] < nv ? d[x] : novo[x], ka = (A[2] < nv ? A[2] : A[2] - nv) * W[x], kb = (B[2] < nv ? B[2] : B[2] - nv) * W[x]; for (j = 0; j < W[x]; j++) novo[x].push(x === 'a' && (j === 0 || j === 2) ? oa[ka + j] : oa[ka + j] + (ob[kb + j] - oa[ka + j]) * t); }
+      return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, id, A[3] + (B[3] - A[3]) * t];
+    }
+    function dist(P, h) { var ex = P[0] - h[0], ez = P[1] - h[1], x = ex * h[4] - ez * h[5], z = ex * h[5] + ez * h[4]; return (lado < 2 ? (lado ? -x : x) - h[2] : (lado === 3 ? -z : z) - h[3]); } // > 0: fora por este lado
+    function leque(P, saida) { // o filete que sobra debaixo de uma parede não se desenha
+      var ar = 0, j; for (j = 1; j < P.length - 1; j++) ar += Math.abs((P[j][0] - P[0][0]) * (P[j + 1][1] - P[0][1]) - (P[j + 1][0] - P[0][0]) * (P[j][1] - P[0][1])) / 2; if (ar < 0.06) return;
+      for (j = 1; j < P.length - 1; j++) saida.push([P[0], P[j], P[j + 1]]); }
+    for (q = 0; q < 3; q++) {
+      for (i = d.cortes[q]; i < d.cortes[q + 1]; i += 3) {
+        var T = [[canto(d.i[i]), canto(d.i[i + 1]), canto(d.i[i + 2])]], t0 = T[0], x0 = Math.min(t0[0][0], t0[1][0], t0[2][0]), x1 = Math.max(t0[0][0], t0[1][0], t0[2][0]), z0 = Math.min(t0[0][1], t0[1][1], t0[2][1]), z1 = Math.max(t0[0][1], t0[1][1], t0[2][1]);
+        for (c = 0; c < casas.length && T.length; c++) {
+          var h = casas[c], r = h[2] + h[3]; if (x1 < h[0] - r || x0 > h[0] + r || z1 < h[1] - r || z0 > h[1] + r) continue;
+          var S = [];
+          for (k = 0; k < T.length; k++) {
+            var P = T[k], longe = false;
+            for (lado = 0; lado < 4 && !longe; lado++) longe = dist(P[0], h) > -1e-3 && dist(P[1], h) > -1e-3 && dist(P[2], h) > -1e-3;
+            if (longe) { S.push(P); continue; }
+            var guarda = novo.p.length, S0 = S.length;
+            for (lado = 0; lado < 4 && P.length > 2; lado++) {
+              var F = [], D = [], j;
+              for (j = 0; j < P.length; j++) { var A = P[j], B = P[(j + 1) % P.length], da = dist(A, h), db = dist(B, h); (da > 0 ? F : D).push(A); if (da > 0 !== db > 0) { var M = meio(A, B, da / (da - db)); F.push(M); D.push(M); } }
+              if (F.length > 2) leque(F, S); P = D;
+            }
+            var fura = false; if (P.length > 2) for (j = 0; j < P.length; j++) if (P[j][3] > h[6]) fura = true;
+            if (!fura) { S.length = S0; S.push(T[k]); for (var x in W) novo[x].length = guarda / 3 * W[x]; } else mexeu = true; // não entrou na casa, ou passa por baixo do piso: fica inteiro
+          }
+          T = S;
+        }
+        for (k = 0; k < T.length; k++) N.push(T[k][0][2], T[k][1][2], T[k][2][2]);
+      }
+      cortes.push(N.length);
+    }
+    if (!mexeu || nv + novo.p.length / 3 > 65535) return d;
+    // joga fora os vértices que ficaram sem uso (o miolo das manchas)
+    var usa = new Int32Array(nv + novo.p.length / 3).fill(-1), n = 0, R = { cortes: cortes, i: new Uint16Array(N.length) }, y;
+    for (i = 0; i < N.length; i++) { if (usa[N[i]] < 0) usa[N[i]] = n++; R.i[i] = usa[N[i]]; }
+    for (y in W) { R[y] = new d[y].constructor(n * W[y]); for (i = 0; i < usa.length; i++) if (usa[i] >= 0) for (k = 0; k < W[y]; k++) R[y][usa[i] * W[y] + k] = i < nv ? d[y][i * W[y] + k] : novo[y][(i - nv) * W[y] + k]; }
+    return R;
+  }
   function aoGerar(cx, cz, grupo) {
     if (!E.pronto) preparar();
     var l = E.fatias.get(chave(cx, cz)) || NENHUMA, sombras = typeof Cenario !== 'undefined' ? Cenario.sombras(cx, cz) : NENHUMA;
@@ -1105,6 +1152,7 @@ var Estradas = (function () {
     var d = malhaDoPedaco(l, sombras);
     if (!d.i.length) return;
     if (grupo) { taparChao(cx, cz, d, grupo); if (l.length) esconderTerra(cx, cz, d, chaoDe(grupo)); }
+    if (typeof Construcoes !== 'undefined' && Construcoes.pisosEm) { var casas = Construcoes.pisosEm(cx, cz); if (casas.length) d = vazar(d, casas); if (!d.i.length) return; }
     alojar({ cx: cx, cz: cz, dados: d, de: 0, n: 0, vista: false, esfera: new THREE.Box3().setFromArray(d.p).getBoundingSphere(new THREE.Sphere()) });
   }
   function aoDescartar(cx, cz) {

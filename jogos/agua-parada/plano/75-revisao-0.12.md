@@ -14,7 +14,7 @@ Feita em 24 e 25/12/2026. A nota de **antes** é de cinco revisões independente
 | Telas e textos | 6,5 | 7,5 | Sem mapa; português misturado com inglês e espanhol | Mapa desenhado no Diário, placa de lugar, faixa atrás do objetivo, aviso de aparelho em pé, só português |
 | Paisagem | 7 | 7,5 | Rocha esticada, capim flutuando | Corrigidos |
 | Construções por fora | 5 | 7 | Casas lisas | Rachadura, tijolo à mostra, veneziana, mancha de umidade |
-| Construções por dentro | 4 | 6 | Parede de cor chapada | Textura, objetos de parede. Ainda faltam móveis com mais detalhe |
+| Construções por dentro | 4 | 6 | Parede de cor chapada | Textura, objetos de parede. Na 0.19.0: móveis com material próprio (madeira, pano, esmalte), cortina, tapete, lâmpada e azulejo; o chão não fura mais o piso. Ainda falta a luz das paredes ao lado das janelas |
 | Personagem e Afogados | 6 | 6,5 | Pescoço comprido, papo da Sirene de outra cor | Corrigidos. O rosto segue simples |
 | Armas e animação | 6,5 | 6,5 | — | Quase nada: fica para a próxima |
 | História (ordem dos passos) | 3,5 | 8 | Dava para pular capítulos a pé | Rio com correnteza, cerca na crista, objetivos presos ao capítulo |

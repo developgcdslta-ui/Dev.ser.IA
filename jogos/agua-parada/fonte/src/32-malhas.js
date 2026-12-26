@@ -64,19 +64,39 @@ var Malhas = (function () {
   // dentro de casa a normal guardada aponta para o céu, ver 45-cenario `copiar`). O COMPRIMENTO da normal diz o que a face
   // é, e a luz usa só a direção (na malha montada, 1 − 0,1 por tipo): 1 qualquer coisa, 2 taco, 3 ladrilho de duas cores, 4 cerâmica, 5 cimento, 6 parede pintada,
   // 7 lataria (ferrugem, escorrido, tinta queimada e o céu refletido), 8 vidro de carro abandonado (pó, trinca e reflexo).
+  // De meio em meio: 4,5 azulejo de parede; 8,5 liso (esmalte, fórmica, inox); 9 madeira com o veio em pé (ou ao longo de Z, no
+  // que é deitado) e 9,5 com o veio deitado (ou ao longo de X); 10 tecido. Quem é madeira e quem é pano sai da COR (`FEITO_DE`).
   function grao(sh) {
     sh.uniforms.texGrao = { value: typeof Mundo !== 'undefined' ? Mundo.texSolo : null };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrao;\nvarying float vTipo;')
       .replace('#include <project_vertex>', ['#include <project_vertex>',
         '{ vec4 gP = vec4( transformed, 1.0 ); float gN = length( normal );',
         '#ifdef USE_INSTANCING', ' gP = instanceMatrix * gP;', '#endif',
-        ' vGrao = ( modelMatrix * gP ).xyz; vTipo = gN > 1.4 ? gN : 1.0 + floor( ( 1.0 - gN ) * 10.0 + 0.5 ); }'].join('\n'));
+        ' vGrao = ( modelMatrix * gP ).xyz; vTipo = gN > 1.4 ? gN : 1.0 + floor( ( 1.0 - gN ) * 20.0 + 0.5 ) * 0.5; }'].join('\n'));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texGrao;\nvarying vec3 vGrao;\nvarying float vTipo;\nfloat gBrilho = 0.0;')
       .replace('#include <color_fragment>', ['#include <color_fragment>', '{',
         ' vec3 gA = abs( cross( dFdx( vGrao ), dFdy( vGrao ) ) ); vec2 gU = gA.y > max( gA.x, gA.z ) ? vGrao.xz : gA.x > gA.z ? vGrao.zy : vGrao.xy; float gV = gA.y > max( gA.x, gA.z ) ? 0.0 : 1.0;',
         ' vec4 g1 = texture2D( texGrao, gU * 0.83 ), g2 = texture2D( texGrao, gU * vec2( 0.13, 0.13 - 0.07 * gV ) + 0.37 );',
         ' float gF = 1.0 + ( g1.g - 0.5 ) * 0.2 + ( g2.a - 0.5 ) * 0.42;',
-        ' if ( vTipo > 6.5 ) {',
+        ' if ( vTipo > 8.25 ) {', // o que há dentro de casa. `gP2` = quanto de pó junta: em cima do que é deitado
+        '  float gD = clamp( 1.0 - max( fwidth( gU.x ), fwidth( gU.y ) ) * 14.0, 0.0, 1.0 ), gP2 = ( 1.0 - gV ) * smoothstep( 0.36, 0.66, g2.a * 0.7 + g1.a * 0.3 ), gB = 0.0;',
+        '  if ( vTipo > 9.75 ) {', // pano: a trama de perto, o amassado e a mancha de quem dormiu ali
+        '   vec2 gQ = gU * 155.0; float gT = sin( gQ.x * 6.2832 ) * sin( gQ.y * 6.2832 ), gL = clamp( 1.0 - max( fwidth( gQ.x ), fwidth( gQ.y ) ) * 2.2, 0.0, 1.0 );',
+        '   vec4 g3 = texture2D( texGrao, gU * 0.42 + 0.21 ); gF = 1.0 + gT * 0.16 * gL + ( g1.g - 0.5 ) * 0.22 * gD + ( g3.a - 0.5 ) * 0.5 - 0.26 * smoothstep( 0.6, 0.72, g3.a ) * ( 1.0 - smoothstep( 0.74, 0.86, g3.a ) );',
+        '  } else if ( vTipo > 8.75 ) {', // madeira: veio comprido, poro fino, um nó aqui e ali
+        '   vec2 gW = vTipo > 9.25 ? gU.yx : gU; float v1 = texture2D( texGrao, gW * vec2( 1.9, 0.12 ) + 0.17 ).a, v2 = texture2D( texGrao, gW * vec2( 7.0, 0.36 ) ).g;',
+        '   vec2 gI = floor( gW * vec2( 2.3, 0.9 ) ), gC = ( fract( gW * vec2( 2.3, 0.9 ) ) - 0.5 ) * vec2( 0.44, 1.1 ); float gT = fract( sin( gI.x * 12.98 + gI.y * 78.23 ) * 4375.5 ), gR = length( gC * vec2( 1.0, 0.42 ) + ( gT - 0.5 ) * 0.1 );',
+        '   float no = step( 0.62, gT ) * ( 1.0 - smoothstep( 0.012, 0.085, gR ) ), an = sin( ( gW.x * 34.0 + v1 * 9.0 + no * 5.0 ) * 2.2 );',
+        '   gF = 1.0 + ( v1 - 0.5 ) * 0.62 + ( ( v2 - 0.5 ) * 0.42 + an * 0.07 - no * 0.3 ) * gD + ( g2.a - 0.5 ) * 0.22; gB = 0.3;',
+        '   diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.08, 0.98, 0.86 ), clamp( ( v1 - 0.4 ) * 2.0, 0.0, 1.0 ) );',
+        '  } else {', // liso: quase nada de grão, a mão suja e o escorrido
+        '   float es = texture2D( texGrao, vec2( gU.x * 1.7, gU.y * 0.14 ) + 0.4 ).b * gV; gF = 1.0 + ( g2.a - 0.5 ) * 0.2 - 0.2 * smoothstep( 0.6, 0.85, es ) + ( g1.g - 0.5 ) * 0.05 * gD; gB = 0.75;',
+        '  }',
+        '  float gM = dot( diffuseColor.rgb, vec3( 0.34, 0.5, 0.16 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.12, 1.03, 0.86 ) * ( gM * 1.05 + 0.035 ), gP2 * 0.42 );',
+        '#ifdef USE_FOG', // verniz e esmalte: de raspão clareiam. A normal vem da face (a guardada, dentro de casa, é uma só)
+        '  float gK = 1.0 - abs( dot( normalize( vNevoa ), normalize( cross( dFdx( vGrao ), dFdy( vGrao ) ) ) ) ); gF *= 1.0 + gB * gK * gK * gK * ( 1.0 - gP2 );',
+        '#endif',
+        ' } else if ( vTipo > 6.5 ) {',
         '  vec4 g3 = texture2D( texGrao, gU * 0.31 + 0.13 ), g4 = texture2D( texGrao, gU * 1.7 + 0.4 ); gF = 1.0;',
         '  if ( vTipo < 7.5 ) {', // ferrugem: chapa nua no meio, a tinta estufada em volta; em pé, a água escorre por baixo dela
         '   float fe = g3.a * 0.72 + g3.b * 0.46 + ( g4.b - 0.5 ) * 0.36 + ( g2.a - 0.5 ) * 0.5, li = 0.87, nu = smoothstep( li, li + 0.05, fe );',
@@ -94,7 +114,12 @@ var Malhas = (function () {
         '  }',
         ' } else if ( vTipo > 1.5 ) {',
         '  float gD = clamp( 1.0 - max( fwidth( gU.x ), fwidth( gU.y ) ) * 9.0, 0.0, 1.0 );', // longe, a junta some antes de cintilar
-        '  if ( vTipo < 2.5 ) {', // taco: réguas de 14 cm, cada uma de um tom, com o veio ao comprido
+        '  if ( vTipo > 4.25 && vTipo < 4.75 ) {', // azulejo de 15 cm: junta encardida, um trincado, um que caiu
+        '   vec2 gI = floor( gU / 0.15 ), gC = fract( gU / 0.15 ) - 0.5, gQ = abs( gC ), gJ = max( fwidth( gU ) / 0.15, 0.012 ); float gT = fract( sin( gI.x * 12.98 + gI.y * 78.23 ) * 4375.5 ), ju = max( smoothstep( 0.475 - gJ.x, 0.475 + gJ.x, gQ.x ) * min( 1.0, 0.09 / gJ.x ), smoothstep( 0.475 - gJ.y, 0.475 + gJ.y, gQ.y ) * min( 1.0, 0.09 / gJ.y ) ), ca = step( 0.955, gT );',
+        '   float tr = step( 0.85, gT ) * ( 1.0 - ca ) * ( 1.0 - smoothstep( 0.008, 0.03, abs( gC.x + gC.y * ( gT * 9.0 - 8.3 ) + ( g1.g - 0.5 ) * 0.12 ) ) );',
+        '   gF = 1.0 + ( gT - 0.5 ) * 0.09 + ( g2.a - 0.5 ) * 0.3 - ( ju * 0.4 + tr * 0.3 ) * mix( 0.25, 1.0, gD ) + ( 1.0 - ju ) * 0.12 * smoothstep( 0.1, 0.5, gC.y - gC.x ) * gD;',
+        '   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.78, 0.7, 0.58 ), max( ca, smoothstep( 0.55, 0.8, g2.b ) * 0.4 ) );',
+        '  } else if ( vTipo < 2.5 ) {', // taco: réguas de 14 cm, cada uma de um tom, com o veio ao comprido
         '   float gL = floor( gU.x / 0.14 ), gC = gU.y / 1.1 + fract( gL * 0.37 ) * 7.0; vec2 gQ = vec2( fract( gU.x / 0.14 ), fract( gC ) );',
         '   float gT = fract( sin( gL * 12.98 + floor( gC ) * 78.23 ) * 4375.5 ), gW = texture2D( texGrao, vec2( gU.x * 2.9 + gT, gU.y * 0.17 ) ).a;',
         '   gF = 1.0 + ( g2.a - 0.5 ) * 0.5 + ( ( gT - 0.5 ) * 0.3 + ( gW - 0.5 ) * 0.5 - 0.42 * max( 1.0 - smoothstep( 0.0, 0.09, min( gQ.x, 1.0 - gQ.x ) ), 1.0 - smoothstep( 0.0, 0.012, min( gQ.y, 1.0 - gQ.y ) ) ) ) * gD;',
@@ -111,6 +136,18 @@ var Malhas = (function () {
         ' vec3 cr = ceuCor( vec3( rW.x, max( rW.y, 0.02 ), rW.z ) ); cr *= cr * ( rW.y < 0.0 ? 0.28 : ( 0.45 + 0.55 * smoothstep( 0.0, 0.25, rW.y ) ) );',
         ' outgoingLight += cr * gBrilho * ( 0.07 + 0.55 * fr );', '}', '#endif', '#include <opaque_fragment>'].join('\n'));
   }
+  // De que é feito, pela cor pedida na malha: vale para tudo o que passa por `registrar` (35) e pelas peças de prédio.
+  var FEITO_DE = Object.create(null);
+  function feitoDe(tipo, cores) { cores.forEach(function (c) { FEITO_DE[c] = tipo; }); }
+  // O sentido do veio de cada triângulo de madeira: o do lado mais comprido da tábua.
+  function veio(o, i) {
+    var a = i * 3, k, m = [1e9, 1e9, 1e9], M = [-1e9, -1e9, -1e9], ny = Math.abs(o.n[a + 1]);
+    for (k = 0; k < 9; k++) { m[k % 3] = Math.min(m[k % 3], o.p[a + k]); M[k % 3] = Math.max(M[k % 3], o.p[a + k]); }
+    var x = M[0] - m[0], y = M[1] - m[1], z = M[2] - m[2], t = (ny > 0.7 ? x > z : Math.max(x, z) > y * 1.1) ? 9.5 : 9;
+    for (k = 0; k < 9; k++) o.n[a + k] *= t;
+  }
+  /** Tudo o que entrou na obra desde o vértice `i0` (de 0 em diante, em `o.p`) é de madeira. */
+  function madeirar(o, i0) { for (var i = i0 / 3; i < o.p.length / 3; i += 3) veio(o, i); }
   /** Marca as normais que entraram na obra desde `i0` com o tipo de superfície do grão. */
   function superficie(o, i0, tipo) { for (var i = i0; i < o.n.length; i++) o.n[i] *= tipo; }
   function material(familia) {
@@ -577,6 +614,7 @@ var Malhas = (function () {
       o.c[j] *= f; o.c[j + 1] *= f; o.c[j + 2] *= f;
     }
     if (op.oc) ocluir(o.p, o.n, o.c, op.oc, op.forca === undefined ? 0.75 : op.forca, !!op.chao);
+    if (H && !T && o.geral) for (i = 0; i < n; i += 3) { k = op.feito || FEITO_DE[H[i]]; if (k === 9) veio(o, i); else if (k) for (var kk = i * 3; kk < i * 3 + 9; kk++) o.n[kk] *= k; }
     if (T) for (i = 0; i < n; i++) if ((k = T[H[i]])) { o.n[i * 3] *= k; o.n[i * 3 + 1] *= k; o.n[i * 3 + 2] *= k; }
   }
 
@@ -751,9 +789,9 @@ var Malhas = (function () {
       }
       return;
     }
-    var L = tipo === 'placa' ? [0, 0.6, 1.49, 1.51, 2.5, 3] : [0, 0.12, UMIDO, 2.5, 3], XS = [x0], n;
+    var L = tipo === 'placa' ? [0, 0.6, 1.49, 1.51, 2.5, 3] : [0, 0.12, UMIDO, 2.1, 3], XS = [x0], n; // 2,1 é o alto dos vãos: a luz pintada muda de tom na mesma altura na parede toda
     // `agua` na paleta (m acima do piso): a enchente parou ali. A parede ganha uma fiada nessa altura.
-    if (p.agua) L = p.agua < 2.9 ? [0, Math.min(0.12, p.agua * 0.5), p.agua, p.agua + 0.035, p.agua < 2.3 ? 2.5 : 2.95, 3] : [0, 0.12, 1.5, 2.5, 3];
+    if (p.agua) L = p.agua < 2.9 ? [0, Math.min(0.12, p.agua * 0.5), p.agua, p.agua + 0.035, p.agua < 1.9 ? 2.1 : p.agua < 2.3 ? 2.5 : 2.95, 3] : [0, 0.12, 1.5, 2.1, 3];
     if (x1 - x0 > 0.9) { XS.push(0.62, 1.3); }
     XS.push(x1);
     function alt(j, x) { var y = L[j]; if (y === UMIDO) y = linhaUmida(x); return y < y0 ? y0 : (y > y1 ? y1 : y); }
@@ -796,9 +834,10 @@ var Malhas = (function () {
   // Batente: moldura de madeira em volta de um vão, saliente dos dois lados e forrando a espessura.
   function batente(o, x0, y0, x1, y1, cor, comBase) {
     var e = E + 0.03, l = 0.07;
-    cl(o, x0 - l, y0, -e, x0, y1 + l, e, cor, 63 - 8);
-    cl(o, x1, y0, -e, x1 + l, y1 + l, e, cor, 63 - 8);
-    cl(o, x0, y1, -e, x1, y1 + l, e, cor, 4 + 8 + 16 + 32);
+    var s = 0.012;                                    // sobra para dentro do vão: rente a ele, a quina da parede piscava em pontos brancos
+    cl(o, x0 - l, y0, -e, x0 + s, y1 + l, e, cor, 63 - 8);
+    cl(o, x1 - s, y0, -e, x1 + l, y1 + l, e, cor, 63 - 8);
+    cl(o, x0, y1 - s, -e, x1, y1 + l, e, cor, 4 + 8 + 16 + 32);
     if (comBase) cl(o, x0 - l - 0.03, y0 - 0.06, -e - 0.04, x1 + l + 0.03, y0, e + 0.04, comBase);
   }
   // Caco: escuro no canto preso ao caixilho e clareando para a ponta solta, com um fio de luz na borda.
@@ -844,10 +883,11 @@ var Malhas = (function () {
     // x = GRADE.portaX.
     'porta': function (o, p) {
       var l = GRADE.portaLargura, h = GRADE.portaAltura, e = 0.025, s;
-      cl(o, 0.005, 0.02, -e, l - 0.005, h - 0.01, e, p.escuro, 1 + 2 + 4 + 8);
+      var a = -0.012, b = l + 0.012;                  // a folha entra um dedo no batente: a fresta de 5 mm piscava com a luz de fora
+      cl(o, a, 0.02, -e, b, h - 0.01, e, p.escuro, 1 + 2 + 4 + 8);
       for (s = -1; s <= 1; s += 2) {
-        moldura(o, [0.005, 0.02, s * e, l - 0.005, 0.02, s * e, l - 0.005, 0.98, s * e, 0.005, 0.98, s * e], [0.15, 0.17], p.base, p.escuro, 0.018, 0, 0, s);
-        moldura(o, [0.005, 0.98, s * e, l - 0.005, 0.98, s * e, l - 0.005, h - 0.01, s * e, 0.005, h - 0.01, s * e], [0.15, 0.13], p.base, p.escuro, 0.018, 0, 0, s);
+        moldura(o, [a, 0.02, s * e, b, 0.02, s * e, b, 0.98, s * e, a, 0.98, s * e], [0.15, 0.17], p.base, p.escuro, 0.018, 0, 0, s);
+        moldura(o, [a, 0.98, s * e, b, 0.98, s * e, b, h - 0.01, s * e, a, h - 0.01, s * e], [0.15, 0.13], p.base, p.escuro, 0.018, 0, 0, s);
         cl(o, l - 0.115, 0.92, s > 0 ? e : -e - 0.008, l - 0.055, 1.1, s > 0 ? e + 0.008 : -e, COR.metalEscuro, s > 0 ? 16 : 32);
         cil(o, l - 0.085, 1.03, s > 0 ? e : -e - 0.055, s > 0 ? 0.012 : 0.026, s > 0 ? 0.026 : 0.012, 0.055, 5, COR.metal, 'z', s > 0 ? 2 : 1);
       }
@@ -958,8 +998,9 @@ var Malhas = (function () {
   var LAMA = rgb(0x7d6a4c);
   function acabarPeca(o, id, p) {
     var i, n = o.p.length / 3, um = rgb(COR.limo), parede = id.indexOf('parede') === 0 || id === 'meia-parede', chapa = p.tipo === 'chapa', fe = rgb(COR.ferrugem), k;
+    var pau = p.tipo === 'tabua';
     if (id === 'porta' || id === 'pilar' || id === 'escada' || id === 'portao' || id === 'cerca') {
-      acabar(o, { tom: 0.09, escala: 0.6, umido: id === 'escada' ? 0 : 0.35, forcaUmida: 0.45, ferrugem: chapa ? 0.4 : 0, oc: id === 'porta' ? 0.12 : 0.3, forca: 0.8, chao: id !== 'porta' });
+      acabar(o, { feito: pau || (id === 'porta' && !chapa) ? 9 : 0, tom: 0.09, escala: 0.6, umido: id === 'escada' ? 0 : 0.35, forcaUmida: 0.45, ferrugem: chapa ? 0.4 : 0, oc: id === 'porta' ? 0.12 : 0.3, forca: 0.8, chao: id !== 'porta' });
       return;
     }
     for (i = 0; i < n; i++) {
@@ -972,7 +1013,7 @@ var Malhas = (function () {
           if (y < p.agua + 0.01) { k = p.agua < 2.9 && y > p.agua - 0.02 ? 0.8 : 0.66 + 0.12 * Math.max(0, 1 - y / 0.6); var la = LAMA; for (var e2 = 0; e2 < 3; e2++) o.c[j + e2] += (la[e2] * (y > p.agua - 0.02 ? 0.62 : 0.95) - o.c[j + e2]) * k; }
         } else if (y < hu + 0.02) { k = 0.62 * Math.min(1, Math.max(0, (hu - y) / (hu - 0.1))) + 0.04; for (var e = 0; e < 3; e++) o.c[j + e] += (um[e] * 0.75 - o.c[j + e]) * k; }
         if (chapa && y < 0.61) { k = y < 0.1 ? 0.7 : 0.12 + 0.3 * acaso3(Math.round(x * 4) % 8, 3, z > 0 ? 1 : 0); for (e = 0; e < 3; e++) o.c[j + e] += (fe[e] - o.c[j + e]) * k; }
-        if (y > 2.5) f *= 1 - 0.38 * (y - 2.5) / 0.5;
+        if (y > 2.2) f *= 1 - 0.34 * (y - 2.2) / 0.8;
         if (y < 0.02) f *= 0.7;
       } else if (id === 'empena') f *= 0.68 + 0.32 * Math.min(1, y / (0.25 * 2)) * 0.8;
       else if (id === 'fundacao') f *= y < -0.29 && y > -0.36 ? 0.75 : 1;
@@ -980,6 +1021,7 @@ var Malhas = (function () {
       o.c[j] *= f; o.c[j + 1] *= f; o.c[j + 2] *= f;
     }
     if (id === 'parede-janela' || id === 'parede-porta') ocluirVao(o, id === 'parede-porta');
+    if (o.h && id !== 'telhado' && !chapa) for (i = 0; i < n; i += 3) if (pau || FEITO_DE[o.h[i]] === 9 || (o.h[i] === p.detalhe && p.tipo !== 'placa' && id !== 'empena')) veio(o, i); // batente, caixilho, tábua do piso e do forro
   }
   // Escurece a parede encostada no batente (sombra de contato do vão).
   function ocluirVao(o, porta) {
@@ -999,7 +1041,7 @@ var Malhas = (function () {
     var nome = typeof paleta === 'string' ? paleta : (paleta ? null : 'madeira');
     var chave = nome ? 'peca|' + id + '|' + nome + '|' + vao + '|' + v : null;
     if (chave && cache[chave]) return cache[chave];
-    var o = new Obra(), p = paletaDe(paleta);
+    var o = new Obra(), p = paletaDe(paleta); o.h = []; o.geral = true;
     o.variacao = p.tipo === 'tabua' || id === 'telhado' || id === 'piso' ? 0.13 : (p.tipo === 'chapa' ? 0.05 : 0.02);
     fazer(o, p, { vao: vao, variacao: v });
     acabarPeca(o, id, p);
@@ -1023,6 +1065,6 @@ var Malhas = (function () {
     // ferramentas para os outros arquivos da fábrica (não são para os sistemas do jogo)
     kit: { Obra: Obra, transformar: transformar, semTransformar: semTransformar, face: face, cx: cx, cl: cl, perfil: perfil, cil: cil, barra: barra,
       bolha: bolha, torno: torno, galho: galho, chanfrada: chanfrada, moldura: moldura, folha: folha, folhaDupla: folhaDupla, suavizar: suavizar,
-      acabar: acabar, superficie: superficie, geometria: geometria, acaso: acaso, ruido: ruido, rgb: rgb, guardar: guardar },
+      acabar: acabar, superficie: superficie, madeirar: madeirar, feitoDe: feitoDe, geometria: geometria, acaso: acaso, ruido: ruido, rgb: rgb, guardar: guardar },
   };
 })();

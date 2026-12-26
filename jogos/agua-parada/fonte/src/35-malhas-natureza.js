@@ -20,7 +20,7 @@
     var v = Number.isFinite(variacao) ? Math.abs(Math.floor(variacao)) % R.n : 0;
     return K.guardar('objeto|' + id + '|' + v, function () {
       var o = new Obra(), a = typeof R.acabar === 'function' ? R.acabar(v) : R.acabar;
-      o.variacao = 0.04;
+      o.variacao = 0.04; if (!o.h) { o.h = []; o.geral = true; }
       R.fazer(o, v);
       if (a) K.acabar(o, a);
       if (o.copa) return comCopa(o);

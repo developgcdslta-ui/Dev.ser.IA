@@ -15,6 +15,8 @@
   var PANO = { tom: 0.12, escala: 0.3, oc: 0.2, forca: 0.6, chao: true };
   var M1 = 0x7a6144, M2 = 0x5c4730, M3 = 0x8f7552, CINZA = 0x7f8784, CINZA2 = 0x5d6564, ESMALTE = 0xbdbcb0, PRETO = 0x232527, INOX = 0x9aa3a4, FORMICA = 0xa9a08a;
 
+  K.feitoDe(8.5, [ESMALTE, INOX, FORMICA, 0xb8b4a4, 0xa8a494, 0xb5b3a6, 0xbdbbae, 0x9c9a88, 0xa8a48e, 0x7c8178, 0x8d918c, 0x4d5a55, 0x5b6a64, 0x59707c]);
+  K.feitoDe(10, [0x5f7060, 0x7a5a50, 0x86645a, 0x6b7d6b, 0xa39c86, 0xb5b09e, 0x6f7f86, 0x64737a, 0x7a6a78, 0x5f7480, 0x9a8a6a, 0x8a5a4c, 0x6a7a60]);
   // móvel(id, variações, guarda, fazer, acabamento, semCorpo): registra a malha e diz à montagem como tratá-la
   function movel(id, n, guarda, fazer, acab, semCorpo) { K.registrar(id, n, fazer, acab); Construcoes.movel(id, guarda, semCorpo); }
   function pernas(o, x, z, y1, l, cor) { for (var i = 0; i < 4; i++) { var a = (i & 1 ? 1 : -1) * x, b = (i & 2 ? 1 : -1) * z; cl(o, a - l, 0, b - l, a + l, y1, b + l, cor, 1 + 2 + 16 + 32); } }
@@ -382,14 +384,13 @@
     for (k = 0; k < An.S.length; k++) { fim[k] = A.salaPadrao || 'sala'; onde[k] = 'resto'; for (i = 0; i < An.S[k].j.length; i++) if (!a && 'VWRQAG P'.indexOf(An.S[k].j[i].t) >= 0) onde[k] = 'vista'; if (A.hall) onde[k] = 'vista'; }
     (A.salas && A.salas[a] || []).forEach(function (s) { fim[sala[s[1] * nx + s[0]]] = s[2]; });
     for (var c in furos) { k = c.split(','); k = sala[k[1] * nx + +k[0]]; if (onde[k] === 'resto') onde[k] = 'poco'; } for (c in sobe) { k = c.split(','); k = sala[k[1] * nx + +k[0]]; if (onde[k] === 'resto') onde[k] = 'poco'; }
-    function acab(k) { var f = ACAB[fim[k]], g = D && D.salas && D.salas.indexOf(fim[k]) >= 0 ? D : null; return { parede: (g && g.parede) || f.parede || cor, barra: g && g.barra !== undefined ? g.barra : f.barra, rod: f.rod, piso: (g && g.piso) || f.piso }; }
+    function acab(k) { var f = ACAB[fim[k]], g = D && D.salas && D.salas.indexOf(fim[k]) >= 0 ? D : null; return { parede: (g && g.parede) || f.parede || cor, barra: g && g.barra !== undefined ? g.barra : f.barra, azulejo: fim[k] === 'cozinha' || fim[k] === 'banheiro' || fim[k] === 'hospital', rod: f.rod, piso: (g && g.piso) || f.piso }; }
     function face(o, h, f, H, rodape) { // a face +Z do painel, com o buraco h
       function faixa(x0, x1, y0, y1) {
         if (x1 - x0 < 0.02 || y1 - y0 < 0.02) return;
         var Y = [y0], b = f.barra ? f.barra[0] : 0, w;
-        if (y0 < 0.11 && y1 > 0.13) Y.push(0.12); if (b > y0 + 0.13 && b < y1 - 0.02) Y.push(b); if (H > 3.1 && y0 < 2.9 && y1 > 3.2) Y.push(2.4); Y.push(y1);
-        var n0 = o.n.length; for (w = 0; w < Y.length - 1; w++) folha(o, [x0, Y[w], ESP, x1, Y[w], ESP, x1, Y[w + 1], ESP, x0, Y[w + 1], ESP], Y[w + 1] < 0.13 ? f.rod : Y[w + 1] <= b + 0.001 ? f.barra[1] : f.parede, 0, 0, 1);
-        K.superficie(o, n0, 6);
+        if (y0 < 0.11 && y1 > 0.13) Y.push(0.12); if (b > y0 + 0.13 && b < y1 - 0.02) Y.push(b); if (A.alas) { if (H > 3.1 && y0 < 2.9 && y1 > 3.2) Y.push(2.4); } else if (y0 < 1.9 && y1 > 2.3) Y.push(2.1); /* o alto dos vãos, na parede toda: sem ele a luz pintada mudava em degrau ao lado da porta */ Y.push(y1);
+        var n0 = o.n.length, az = f.azulejo && b ? 1 : 0; for (w = 0; w < Y.length - 1; w++) folha(o, [x0, Y[w], ESP, x1, Y[w], ESP, x1, Y[w + 1], ESP, x0, Y[w + 1], ESP], Y[w + 1] < 0.13 ? f.rod : Y[w + 1] <= b + 0.001 ? f.barra[1] : f.parede, 0, 0, 1), K.superficie(o, n0, az && Y[w + 1] <= b + 0.001 ? 4.5 : 6), n0 = o.n.length;
       }
       if (!h) return faixa(0, 2, 0, H);
       faixa(0, h[0], 0, H); faixa(h[1], 2, 0, H); faixa(h[0], h[1], 0, h[2]); faixa(h[0], h[1], h[3], H);
@@ -404,7 +405,7 @@
         else if (t === 'H') folha(o, [0, 0, 0.09, 2, 0, 0.09, 2, 3, 0.09, 0, 3, 0.09], A.portaoDentro || 0x6a5f58, 0, 0, 1), H > 3.1 && folha(o, [0, 3, ESP, 2, 3, ESP, 2, H, ESP, 0, H, ESP], acab(k).parede, 0, 0, 1);
         else face(o, h, acab(k), H);
         if (!fora && s && h && (t === 'P' || t === 'V')) { // guarnição de madeira
-          var g = A.guarnicao || 0x6a4f36; cl(o, h[0] - 0.07, 0, -0.13, h[0], h[3] + 0.07, 0.13, g, 1 + 2 + 16 + 32); cl(o, h[1], 0, -0.13, h[1] + 0.07, h[3] + 0.07, 0.13, g, 1 + 2 + 16 + 32); cl(o, h[0], h[3], -0.13, h[1], h[3] + 0.07, 0.13, g, 8 + 16 + 32);
+          var g = A.guarnicao || 0x6a4f36, g0 = o.p.length, S = 0.012 /* sobra para dentro do vão: rente a ele, a quina da parede piscava em pontos brancos */; cl(o, h[0] - 0.07, 0, -0.13, h[0] + S, h[3] + 0.07, 0.13, g, 1 + 2 + 16 + 32); cl(o, h[1] - S, 0, -0.13, h[1] + 0.07, h[3] + 0.07, 0.13, g, 1 + 2 + 16 + 32); cl(o, h[0], h[3] - S, -0.13, h[1], h[3] + 0.07, 0.13, g, 4 + 8 + 16 + 32); K.madeirar(o, g0);
         } else if (!fora && s && t === 'G') cl(o, 0, h[3], -ESP, 2, h[3] + 0.02, ESP, 0x8a8576, 8);
         K.semTransformar(o);
       }
