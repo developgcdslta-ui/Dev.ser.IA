@@ -662,6 +662,8 @@
     k = T[1]; galho(o, [[k[0], k[1], k[2], k[3] * 0.92]].concat(T.slice(2)), n, pele, { suave: 1.2, tampas: 2 }); de(4);
     // costura, do lado de cima
     folha(o, [-0.024, 0.0192, -0.04, -0.021, 0.0196, -0.04, -0.019, 0.0172, -0.072, -0.022, 0.0168, -0.072], COSTURA, 0, 1, 0); folha(o, [0.021, 0.0196, -0.04, 0.024, 0.0192, -0.04, 0.022, 0.0168, -0.072, 0.019, 0.0172, -0.072], COSTURA, 0, 1, 0);
+    // tira do punho: não vai na mão que leva a manga à parte, que gira por cima dela e deixava dois retalhos
+    if (o.tira) K.torno(o, 'z', 9, [[0.006, 0, 0, 0.0275, 0.0215, COSTURA, 2.7], [-0.006, 0, 0, 0.0295, 0.0215, COSTURA, 2.7]], { tampas: 0, suave: 1 });
     K.semTransformar(o);
   }
   /**
@@ -673,7 +675,7 @@
     var P = [A, null, B], G = [], i, k, q, n, j;
     function meio(a, b) { return a.map(function (v, z) { return typeof v === 'number' ? (v + b[z]) / 2 : meio(v, b[z]); }); }
     P[1] = [meio(A[0], B[0]), meio(A[1], B[1]), ((A[2] || 0) + (B[2] || 0)) / 2];
-    for (i = 0; i < 3; i++) { var o = new Obra(); o.variacao = 0.012; o.h = []; o.d = []; o.v = []; mao(o, M, P[i][0], P[i][1], P[i][2] || 0); G.push(o); }
+    for (i = 0; i < 3; i++) { var o = new Obra(); o.variacao = 0.012; o.h = []; o.d = []; o.v = []; o.tira = !!resto; mao(o, M, P[i][0], P[i][1], P[i][2] || 0); G.push(o); }
     o = G[0]; n = o.p.length / 3; if (resto) resto(o); while (o.d.length < o.p.length / 3) o.d.push(-1);
     K.acabar(o, { tom: 0.06, escala: 0.04, oc: 0.03, forca: 0.55 }); marcar(o);
     var g = K.geometria(o), t = o.p.length / 3, m1 = new Float32Array(t * 4), m2 = new Float32Array(t * 3), n2 = new Float32Array(t * 3);
