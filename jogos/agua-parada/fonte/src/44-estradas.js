@@ -959,7 +959,7 @@ var Estradas = (function () {
       if (antes) antes.call(m, sh, r);
       sh.uniforms.pisos = { value: T.textura() };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aux;\nvarying vec4 vAux;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAux = aux;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray pisos;\nvarying vec4 vAux;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#define SAI_NA_NEVOA\nuniform highp sampler2DArray pisos;\nvarying vec4 vAux;')
         .replace('#include <map_fragment>', [
           'float piso = vAux.x, cobre = vColor.a, junta = 0.0;', // `junta`: a água da chuva corre na sarjeta e enche a cova do piso
           'if ( piso < 0.5 ) diffuseColor *= texture2D( map, vMapUv );',
@@ -967,7 +967,7 @@ var Estradas = (function () {
           '  vec4 q = texture( pisos, vec3( vMapUv, piso - 1.0 ) );',
           '  if ( piso > 6.5 ) diffuseColor *= q;',
           '  else {',
-          '    vec4 ma = texture2D( texSolo, vXZ * 0.029 );',
+          '    vec4 ma = textureLod( texSolo, vXZ * 0.029, nivel - 5.11 );',
           '    float e = vAux.y * 0.0625, man = smoothstep( 0.25, 0.75, ma.a ), fino = texture2D( texSolo, vXZ * 0.37 ).a;',
           '    vec3 c = q.rgb * ( 0.8 + 0.4 * man );',
           '    junta = ( 0.5 - q.a ) * 0.22 + ( piso < 1.5 ? 0.16 * ( 1.0 - smoothstep( 0.3, 0.9, e ) ) : 0.0 );',
@@ -994,10 +994,10 @@ var Estradas = (function () {
           '    if ( cobre < 0.996 ) cobre = smoothstep( 0.36, 0.5, cobre + ( fino - 0.5 ) * 0.9 * ( 1.0 - cobre ) );', // borda roída, não esfumada
           '  }',
           '}'].join('\n'))
-        .replace('texture2D( texSolo, vXZ * 0.17 ).a * 0.35;', 'texture2D( texSolo, vXZ * 0.17 ).a * 0.35 + junta;')
+        .replace('nivel - 2.56 ).a * 0.35;', 'nivel - 2.56 ).a * 0.35 + junta;')
         .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb * 2.0;\ndiffuseColor.a *= cobre;');
     };
-    m.customProgramCacheKey = function () { return 'estradas-pisos-1'; };
+    m.customProgramCacheKey = function () { return 'estradas-pisos-2'; };
   }
   function pintar() {
     if (E.material) return;

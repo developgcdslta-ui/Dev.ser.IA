@@ -76,6 +76,7 @@ var Palco = (function () {
     '}',
     'vec3 nevoaCor( vec3 d ) {',
     '  vec3 c = ceuCor( d );',
+    '  if ( d.y <= -0.004 || d.y >= 0.36 ) return c;', // fora dessa faixa não há serra: é quase todo o chão
     '  float n = 0.5 - 0.5 * d.z / max( length( d.xz ), 0.001 );',
     '  float s = smoothstep( 0.1, 0.62, n ) * smoothstep( -0.004, 0.055, d.y ) * ( 1.0 - smoothstep( 0.16, 0.36, d.y ) );',
     '  vec3 serra = mix( nevoa[ 5 ], nevoa[ 1 ] * 0.8, smoothstep( 0.0, 0.9, dot( d.xz, nevoa[ 0 ].xz ) * 1.15 ) );', // do lado do sol, a serra é dourada
@@ -155,8 +156,13 @@ var Palco = (function () {
       '   gl_FragColor.rgb = mix( gl_FragColor.rgb, lu * vec3( 0.80, 1.0, 1.32 ), clima[ 8 ].w * ( 1.0 - smoothstep( 0.02, 0.3, acesoAqui ) ) * ( 1.0 - smoothstep( 0.4, 0.7, lu ) ) );', '  }',
       '  if ( clima[ 0 ].y > 0.004 ) {', // neblina baixa: enche a baixada e deixa a copa e o telhado de fora
       '   float b = 1.0 - smoothstep( -0.5, clima[ 0 ].w, cameraPosition.y + vNevoa.y - clima[ 0 ].z );',
-      '   nf = max( nf, b * clima[ 0 ].y * ( 1.0 - exp( -nd * 0.03 ) ) );', '  }',
-      '  gl_FragColor.rgb = mix( gl_FragColor.rgb, nevoaCor( vNevoa / max( nd, 0.001 ) ) * noTunel( cameraPosition + vNevoa ).x, nf );', ' }', '#endif'].join('\n');
+      '   nf = max( nf, b * clima[ 0 ].y * ( 1.0 - exp( -nd * 0.03 ) ) - 0.012 );', '  }', // o que sobra abaixo disso não se vê, e o ponto de perto fica sem conta de névoa
+      '  if ( nf > 0.0 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, nevoaCor( vNevoa / max( nd, 0.001 ) ) * noTunel( cameraPosition + vNevoa ).x, nf );', ' }', '#endif'].join('\n');
+    // Além do alcance da vista tudo termina na cor da névoa: o ponto sai já com ela, sem textura, luz nem molhado (na tempestade
+    // a vista fecha em 60 m e o chão de longe é o mais caro da tela). Folha e estrada saem depois do recorte, que decide o alfa.
+    var NO_FIM = ' if ( dot( vNevoa, vNevoa ) >= fogFar * fogFar ) { gl_FragColor = vec4( nevoaCor( normalize( vNevoa ) ) * noTunel( cameraPosition + vNevoa ).x, diffuseColor.a ); return; }';
+    C.clipping_planes_fragment += '\n#if defined( LAMBERT ) && defined( USE_FOG ) && defined( OPAQUE ) && ! defined( USE_ALPHATEST )\n' + NO_FIM + '\n#endif';
+    C.alphatest_fragment += '\n#if defined( LAMBERT ) && defined( USE_FOG ) && ( defined( USE_ALPHATEST ) || defined( SAI_NA_NEVOA ) )\n' + NO_FIM + '\n#endif';
     // O valor é um Float32Array: o three clona os uniforms por material, mas guarda ESTE por referência.
     for (var nome in THREE.ShaderLib) {
       var u = THREE.ShaderLib[nome].uniforms;

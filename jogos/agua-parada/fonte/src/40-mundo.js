@@ -229,44 +229,48 @@ var Mundo = (function () {
         '  vec3 s = nevoa[ 0 ];',
         '  vec3 c = ceuCor( vec3( d.x, max( alt, 0.0 ), d.z ) );',
         '  float sol = max( dot( d, s ), 0.0 ), nuvem = 0.0, fechado = ceuDados[ 1 ].w;',
-        '  if ( ceuDados[ 0 ].w > 0.01 && alt > 0.0 ) {', // estrelas: uma por casa de uma malha no teto, poucas e desiguais
+        //   a Serra do Corisco no horizonte: alta ao norte, baixa nos lados, some ao sul (e a emenda do ângulo com ela).
+        //   Vem primeiro: atrás dela não há estrela nem nuvem para calcular, e acima do teto dela (a1, a2 e a3 em 1) não há serra
+        '  float m1 = 0.0, m2 = 0.0, h1 = 1.0, h2 = 1.0, cova = 0.0, peso = smoothstep( 0.08, 0.95, 0.5 - 0.5 * d.z / max( length( d.xz ), 0.001 ) );',
+        '  if ( peso > 0.06 && alt < peso * 0.312 + 0.0057 ) {',
+        '    float az = atan( d.x, -d.z );',
+        '    float a1 = r( vec2( az * 0.16 + 0.1, 0.23 ) ), a2 = r( vec2( az * 0.62, 0.71 ) ) + 0.35 * r( vec2( az * 2.3, 0.35 ) ), a3 = r( vec2( az * 0.23 + 0.6, 0.47 ) );',
+        '    h1 = peso * ( 0.02 + 0.19 * a1 + 0.075 * a2 ) + 0.004;',
+        '    h2 = peso * ( 0.0 + 0.12 * a3 + 0.035 * a2 + 0.012 * r( vec2( az * 7.0, 0.9 ) ) ) + 0.004;',
+        '    float w = 0.0016, existe = smoothstep( 0.06, 0.4, peso );', // sem isto sobra um risco no horizonte sul
+        '    m1 = smoothstep( h1 + w, h1 - w, alt ) * existe; m2 = smoothstep( h2 + w, h2 - w, alt ) * existe;',
+        '    cova = r( vec2( az * 1.3, alt * 3.0 ) );', // encostas e vales na silhueta
+        '  }',
+        '  float livre = 1.0 - max( m1, m2 );',
+        '  if ( ceuDados[ 0 ].w > 0.01 && alt > 0.0 && livre > 0.0 ) {', // estrelas: uma por casa de uma malha no teto, poucas e desiguais
         '    vec2 q = d.xz / ( 0.35 + alt ) * 34.0, casa = floor( q ), k = fract( sin( vec2( dot( casa, vec2( 127.1, 311.7 ) ), dot( casa, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 );',
         '    float brilha = fract( k.x * 57.0 + k.y * 13.0 ), raio = 0.05 + 0.085 * brilha * brilha * brilha;',
         '    float ponto = smoothstep( raio, raio * 0.25, length( fract( q ) - 0.2 - 0.6 * k ) ) * step( 0.56, k.x );',
         '    float via = r( d.xz * 0.21 + 0.4 ) * ( 1.0 - smoothstep( 0.0, 0.34, abs( dot( d, normalize( vec3( 0.55, 0.42, -0.72 ) ) ) ) ) );', // e um rastro leitoso
         '    c += ( vec3( 0.78, 0.86, 1.0 ) * ponto * ( 0.25 + 0.75 * brilha ) * ( 0.8 + 0.2 * sin( tempo * ( 1.5 + 3.0 * k.y ) + k.x * 40.0 ) ) + vec3( 0.075, 0.09, 0.13 ) * smoothstep( 0.3, 0.8, via ) ) * ceuDados[ 0 ].w * smoothstep( 0.04, 0.3, alt );',
         '  }',
-        '  if ( alt > 0.015 ) {',
+        '  if ( alt > 0.015 && livre > 0.0 ) {',
         //   duas camadas de ruído num teto plano; a terceira leitura, um passo na direção do sol, dá o volume
         '    vec2 uv = d.xz / ( alt + 0.2 ) * 0.085;',
         '    vec2 v = vec2( 0.0011, -0.0006 ) * tempo;',
         '    float fino = r( uv * 3.1 - v * 1.7 + 0.37 );',
         '    float n = r( uv + v ) * 0.62 + fino * 0.27 + r( uv * 9.7 + v * 2.0 + 0.11 ) * 0.11;',
-        '    float n2 = r( uv + v + normalize( s.xz ) * 0.03 ) * 0.62 + fino * 0.27 + 0.055;',
         '    nuvem = smoothstep( 0.42 - 0.34 * fechado, 0.68 - 0.26 * fechado, n ) * smoothstep( 0.03, 0.24, alt );',
+        '    if ( nuvem > 0.0 ) {',
+        '    float n2 = r( uv + v + normalize( s.xz ) * 0.03 ) * 0.62 + fino * 0.27 + 0.055;',
         '    float claro = clamp( 0.42 + ( n - n2 ) * 2.6, 0.0, 1.0 );',
         '    vec3 cn = mix( ceuDados[ 0 ].rgb, ceuDados[ 1 ].rgb, claro );',
         '    cn += nevoa[ 4 ] * pow( sol, 7.0 ) * ( 0.32 - 0.2 * nuvem );',
         '    cn += ceuDados[ 2 ].w * vec3( 0.16, 0.2, 0.27 ) * pow( max( dot( d, ceuDados[ 4 ].xyz ), 0.0 ), 24.0 ) * ( 1.0 - 0.5 * nuvem );', // a lua acende a beira da nuvem
         '    cn += clima[ 8 ].z * vec3( 0.5, 0.55, 0.66 ) * ( 0.25 + claro ) * ( 0.35 + 0.65 * pow( max( dot( d.xz, vec2( sin( ceuDados[ 5 ].x ), -cos( ceuDados[ 5 ].x ) ) ), 0.0 ), 3.0 ) );', // relâmpago dentro dela
-        '    c = mix( c, cn, nuvem * mix( 0.82, 0.96, fechado ) );',
+        '    c = mix( c, cn, nuvem * mix( 0.82, 0.96, fechado ) ); }',
         '  }',
-        //   a Serra do Corisco no horizonte: alta ao norte, baixa nos lados, some ao sul (e a emenda do ângulo com ela)
-        '  float norte = 0.5 - 0.5 * d.z / max( length( d.xz ), 0.001 );',
-        '  float az = atan( d.x, -d.z );',
-        '  float a1 = r( vec2( az * 0.16 + 0.1, 0.23 ) ), a2 = r( vec2( az * 0.62, 0.71 ) ) + 0.35 * r( vec2( az * 2.3, 0.35 ) ), a3 = r( vec2( az * 0.23 + 0.6, 0.47 ) );',
-        '  float peso = smoothstep( 0.08, 0.95, norte );',
-        '  float h1 = peso * ( 0.02 + 0.19 * a1 + 0.075 * a2 ) + 0.004;',
-        '  float h2 = peso * ( 0.0 + 0.12 * a3 + 0.035 * a2 + 0.012 * r( vec2( az * 7.0, 0.9 ) ) ) + 0.004;',
-        '  float w = 0.0016;',
-        '  float m1 = smoothstep( h1 + w, h1 - w, alt ), m2 = smoothstep( h2 + w, h2 - w, alt );',
-        '  float existe = smoothstep( 0.06, 0.4, peso ); m1 *= existe; m2 *= existe;', // sem isto sobra um risco no horizonte sul
-        '  vec3 base = nevoaCor( d );',
-        '  float frio = 1.0 - 0.75 * smoothstep( 0.0, 0.9, dot( d.xz, s.xz ) * 1.15 );', // do lado do sol a serra não fica azul
-        '  float cova = r( vec2( az * 1.3, alt * 3.0 ) );', // encostas e vales na silhueta
-        '  c = mix( c, mix( base, ceuDados[ 2 ].rgb, 0.75 * smoothstep( 0.15, 0.9, alt / h1 ) * ( 0.8 + 0.4 * cova ) * frio ), m1 );',
-        '  c = mix( c, mix( base, ceuDados[ 3 ].rgb, 0.5 * smoothstep( 0.45, 1.0, alt / h2 ) * ( 0.8 + 0.4 * cova ) * frio ), m2 );',
-        '  float livre = 1.0 - max( m1, m2 );',
+        '  if ( livre < 1.0 ) {',
+        '    vec3 base = nevoaCor( d );',
+        '    float frio = 1.0 - 0.75 * smoothstep( 0.0, 0.9, dot( d.xz, s.xz ) * 1.15 );', // do lado do sol a serra não fica azul
+        '    c = mix( c, mix( base, ceuDados[ 2 ].rgb, 0.75 * smoothstep( 0.15, 0.9, alt / h1 ) * ( 0.8 + 0.4 * cova ) * frio ), m1 );',
+        '    c = mix( c, mix( base, ceuDados[ 3 ].rgb, 0.5 * smoothstep( 0.45, 1.0, alt / h2 ) * ( 0.8 + 0.4 * cova ) * frio ), m2 );',
+        '  }',
         '  float disco = smoothstep( 0.99925, 0.99955, sol ) * ( 1.0 - nuvem * 0.75 ) * livre * ceuDados[ 3 ].w;',
         '  c += ceuDados[ 6 ].rgb * pow( sol, 260.0 ) * 0.16 * livre * ceuDados[ 3 ].w;',
         '  if ( ceuDados[ 2 ].w > 0.01 ) {', // lua quase cheia: mares, borda macia e dois halos

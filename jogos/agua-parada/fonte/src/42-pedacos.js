@@ -100,13 +100,16 @@ var Pedacos = (function () {
     'reflectedLight.directDiffuse = ( reflectedLight.directDiffuse - dePerto ) * ( 1.0 - som.r * 0.94 * clima[ 8 ].x ) * ( 1.0 - som.g * 0.25 ) * ( 1.0 - 0.26 * clima[ 0 ].x ) + dePerto;',
     'reflectedLight.indirectDiffuse *= ( 1.0 - som.g * 0.55 ) * ( 1.0 - 0.26 * clima[ 0 ].x );',
   ].join('\n');
+  // Mancha larga e ondinha leem a textura do solo pela leitura simples, no nível que a área do ponto pede (9: ela tem 512 de lado).
+  // A anisotrópica, com o chão de lado, só nelas custava 1/5 do quadro na tempestade.
+  var NIVEL = 'vec2 gx = dFdx( vXZ ), gy = dFdy( vXZ ); float nivel = 0.5 * log2( max( abs( gx.x * gy.y - gx.y * gy.x ), 1e-9 ) ) + 9.0;';
   // Chão molhado: escurece (acima) e devolve o céu, mais nas depressões e quanto mais de lado se olha. É a mesma
   // conta da água de 47, sem o fundo: o céu é a própria função da névoa.
   var MOLHADO = [
     'if ( clima[ 0 ].x > 0.004 ) {',
     '  vec3 dm = vNevoa / max( length( vNevoa ), 0.001 );',
-    '  float cova = texture2D( texSolo, vXZ * 0.031 ).a * 0.65 + texture2D( texSolo, vXZ * 0.17 ).a * 0.35;',
-    '  vec2 tr = texture2D( texSolo, vXZ * 0.63 + vec2( 0.0, tempo * 0.11 * clima[ 8 ].y ) ).rg - 0.5;',
+    '  float cova = textureLod( texSolo, vXZ * 0.031, nivel - 5.01 ).a * 0.65 + textureLod( texSolo, vXZ * 0.17, nivel - 2.56 ).a * 0.35;',
+    '  vec2 tr = textureLod( texSolo, vXZ * 0.63 + vec2( 0.0, tempo * 0.11 * clima[ 8 ].y ), nivel - 0.67 ).rg - 0.5;',
     '  float Fm = 1.0 - clamp( -dm.y, 0.0, 1.0 ); Fm *= Fm;',
     '  float poca = smoothstep( 0.62 - 0.2 * clima[ 0 ].x, 0.72 - 0.14 * clima[ 0 ].x, cova );',
     '  vec3 rm = normalize( vec3( dm.x + tr.x * 0.16, max( -dm.y, 0.0 ) + 0.03 + abs( tr.y ) * 0.12, dm.z + tr.y * 0.16 ) );',
@@ -126,9 +129,9 @@ var Pedacos = (function () {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vXZ;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;');
       sh.fragmentShader = molhar(sh.fragmentShader, '0.52', '0.4').replace('#include <common>', '#include <common>\nuniform sampler2D texSombra;\nuniform sampler2D texSolo;\nuniform float tempo;\nvarying vec2 vXZ;')
-        .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
+        .replace('#include <map_fragment>', NIVEL + '\n#include <map_fragment>').replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
     };
-    material.customProgramCacheKey = function () { return 'recebe-sombra-2'; };
+    material.customProgramCacheKey = function () { return 'recebe-sombra-3'; };
     return material;
   }
 
@@ -155,7 +158,7 @@ var Pedacos = (function () {
           'vec2 xr = vec2( 0.8 * vXZ.x + 0.6 * vXZ.y, -0.6 * vXZ.x + 0.8 * vXZ.y );',
           'vec4 d1 = texture2D( texSolo, vXZ * 0.41 );',
           'vec4 d2 = texture2D( texSolo, xr * 0.093 );',
-          'float man = texture2D( texSolo, vXZ * 0.0103 ).a * 0.6 + texture2D( texSolo, xr * 0.037 ).a * 0.4;',
+          NIVEL, 'float man = textureLod( texSolo, vXZ * 0.0103, nivel - 6.6 ).a * 0.6 + textureLod( texSolo, xr * 0.037, nivel - 4.76 ).a * 0.4;',
           'float mei = d2.a - 0.5;',
           'float pPalha = smoothstep( 0.40, 0.66, man + vSolo.z + mei * 0.25 );',
           'float pTerra = smoothstep( 0.66, 0.80, man + vSolo.y + mei * 0.6 + ( d1.g - d1.r ) * 0.22 );',
@@ -188,7 +191,7 @@ var Pedacos = (function () {
         ].join('\n'))
         .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
     };
-    m.customProgramCacheKey = function () { return 'chao-6'; };
+    m.customProgramCacheKey = function () { return 'chao-7'; };
     return m;
   }
 

@@ -23,6 +23,19 @@ let e = await C('estado');
 conferir(e.dia === 1 && e.hora >= 16.5 && e.hora < 16.8 && e.estado === 'limpo' && e.escuro === 0, 'partida nova: 16:30 do dia 1, céu limpo', e);
 conferir((await C('faltou')).length === 0, 'todo material que escreve cor própria aprendeu a hora', await C('faltou'));
 
+// O que deixa a tempestade leve na placa: se um trecho mudar de texto, a troca não acha o lugar e o peso volta calado.
+await T('teleportar', -650, 689); await T('avancar', 0.4);
+const fontes = await pg(() => {
+  const gl = document.getElementById('jogo').getContext('webgl2'), usar = gl.useProgram, L = new Set();
+  gl.useProgram = function (p) { if (p) L.add(p); return usar.call(gl, p); };
+  window.__PULSY_TEST__.ambienteCores(); delete gl.useProgram;
+  return Array.from(L).map((p) => gl.getAttachedShaders(p).map((s) => gl.getShaderSource(s)).filter((t) => /gl_FragColor|pc_fragColor/.test(t)).join('')).filter((t) => /texSombra/.test(t) && /LAMBERT/.test(t))
+    .map((t) => ({ estrada: /sampler2DArray pisos/.test(t), fim: /vNevoa \) >= fogFar/.test(t), leve: (t.match(/textureLod\( texSolo/g) || []).length, junta: /0\.35 \+ junta;/.test(t), grossa: /texture2D\( texSolo, vXZ \* 0\.(031|17|63)/.test(t) }));
+});
+const chao = fontes.filter((f) => !f.estrada), pista = fontes.filter((f) => f.estrada);
+conferir(chao.length > 0 && chao.every((f) => f.fim && f.leve === 5 && !f.grossa), 'o chão sai na névoa e lê o molhado pela leitura simples', fontes);
+conferir(pista.length > 0 && pista.every((f) => f.fim && f.leve === 4 && !f.grossa && f.junta), 'a estrada também, e a água ainda corre na sarjeta', fontes);
+
 console.log('\n— Relógio');
 const h0 = (await C('estado')).hora;
 await T('avancar', 30);
