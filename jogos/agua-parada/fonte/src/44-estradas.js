@@ -1098,7 +1098,15 @@ var Estradas = (function () {
   }
   // Debaixo de casa não há estrada, pátio nem mancha de sombra: por serem malhas largas, de cantos longe um do outro, passavam até
   // 40 cm acima do piso, e um terço das casas tinha uma placa de terra escura no meio da sala. Aqui se tira o que fura o piso, e o que está inteiro debaixo dele.
-  function vazar(d, casas) {
+  function vazar(d, todas) {
+    // só as casas que encostam no retângulo da malha, cada uma com a caixa dela alinhada ao mapa: na cidade são umas 100 em volta
+    var casas = [], P0 = d.p, u, bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;
+    for (u = 0; u < P0.length; u += 3) { if (P0[u] < bx0) bx0 = P0[u]; if (P0[u] > bx1) bx1 = P0[u]; if (P0[u + 2] < bz0) bz0 = P0[u + 2]; if (P0[u + 2] > bz1) bz1 = P0[u + 2]; }
+    for (u = 0; u < todas.length; u++) {
+      var H = todas[u]; if (H.length < 11) { var ca = Math.abs(H[4]), sa = Math.abs(H[5]), ex0 = H[2] * ca + H[3] * sa, ez0 = H[2] * sa + H[3] * ca; H.push(H[0] - ex0, H[0] + ex0, H[1] - ez0, H[1] + ez0); }
+      if (H[8] >= bx0 && H[7] <= bx1 && H[10] >= bz0 && H[9] <= bz1) casas.push(H);
+    }
+    if (!casas.length) return d;
     var N = [], nv = d.p.length / 3, novo = { p: [], n: [], u: [], c: [], a: [] }, W = { p: 3, n: 4, u: 2, c: 4, a: 4 }, cortes = [0], mexeu = false, q, i, c, k, lado;
     function canto(v) { // um canto do triângulo, ou um dos já criados
       var o = v < nv ? d : novo, b = v < nv ? v : v - nv; return [o.p[b * 3], o.p[b * 3 + 2], v, o.p[b * 3 + 1]];
@@ -1113,16 +1121,19 @@ var Estradas = (function () {
       for (j = 1; j < P.length - 1; j++) saida.push([P[0], P[j], P[j + 1]]); }
     for (q = 0; q < 3; q++) {
       for (i = d.cortes[q]; i < d.cortes[q + 1]; i += 3) {
-        var T = [[canto(d.i[i]), canto(d.i[i + 1]), canto(d.i[i + 2])]], t0 = T[0], x0 = Math.min(t0[0][0], t0[1][0], t0[2][0]), x1 = Math.max(t0[0][0], t0[1][0], t0[2][0]), z0 = Math.min(t0[0][1], t0[1][1], t0[2][1]), z1 = Math.max(t0[0][1], t0[1][1], t0[2][1]);
-        for (c = 0; c < casas.length && T.length; c++) {
-          var h = casas[c], r = h[2] + h[3]; if (x1 < h[0] - r || x0 > h[0] + r || z1 < h[1] - r || z0 > h[1] + r) continue;
+        var ia = d.i[i] * 3, ib = d.i[i + 1] * 3, ic = d.i[i + 2] * 3, x0 = Math.min(P0[ia], P0[ib], P0[ic]), x1 = Math.max(P0[ia], P0[ib], P0[ic]), z0 = Math.min(P0[ia + 2], P0[ib + 2], P0[ic + 2]), z1 = Math.max(P0[ia + 2], P0[ib + 2], P0[ic + 2]);
+        for (c = 0; c < casas.length; c++) if (x1 >= casas[c][7] && x0 <= casas[c][8] && z1 >= casas[c][9] && z0 <= casas[c][10]) break;
+        if (c === casas.length) { N.push(d.i[i], d.i[i + 1], d.i[i + 2]); continue; } // quase todos: não encosta em casa nenhuma
+        var T = [[canto(d.i[i]), canto(d.i[i + 1]), canto(d.i[i + 2])]], alto = Math.max(P0[ia + 1], P0[ib + 1], P0[ic + 1]);
+        for (; c < casas.length && T.length; c++) {
+          var h = casas[c]; if (x1 < h[7] || x0 > h[8] || z1 < h[9] || z0 > h[10]) continue;
           var S = [];
           for (k = 0; k < T.length; k++) {
             var P = T[k], longe = false, debaixo = true;
             for (lado = 0; lado < 4 && debaixo; lado++) debaixo = dist(P[0], h) < 1e-3 && dist(P[1], h) < 1e-3 && dist(P[2], h) < 1e-3;
             if (debaixo) { mexeu = true; continue; } // inteiro debaixo de um piso: ninguém vê
             for (lado = 0; lado < 4 && !longe; lado++) longe = dist(P[0], h) > -1e-3 && dist(P[1], h) > -1e-3 && dist(P[2], h) > -1e-3;
-            if (longe) { S.push(P); continue; }
+            if (longe || alto <= h[6]) { S.push(P); continue; } // fora da casa, ou todo abaixo do piso
             var guarda = novo.p.length, S0 = S.length;
             for (lado = 0; lado < 4 && P.length > 2; lado++) {
               var F = [], D = [], j;
@@ -1146,6 +1157,7 @@ var Estradas = (function () {
     return R;
   }
   function aoGerar(cx, cz, grupo) {
+    obra.d = obra.terra = null;
     if (!E.pronto) preparar();
     var l = E.fatias.get(chave(cx, cz)) || NENHUMA, sombras = typeof Cenario !== 'undefined' ? Cenario.sombras(cx, cz) : NENHUMA;
     if (!l.length) Pedacos.cobrir(cx, cz, null);
@@ -1153,14 +1165,21 @@ var Estradas = (function () {
     if (!E.material) pintar();
     var d = malhaDoPedaco(l, sombras);
     if (!d.i.length) return;
-    if (grupo) { taparChao(cx, cz, d, grupo); if (l.length) esconderTerra(cx, cz, d, chaoDe(grupo)); }
+    if (grupo) taparChao(cx, cz, d, grupo);
+    obra.d = d; obra.terra = l.length && grupo ? chaoDe(grupo) : null;
+  }
+  // Três etapas de `finalizar`, uma por vez no orçamento do quadro: a malha, a terra que fica escondida e o recorte das casas.
+  var obra = { d: null, terra: null };
+  function mascararTerra(cx, cz) { if (obra.d && obra.terra) esconderTerra(cx, cz, obra.d, obra.terra); }
+  function recortar(cx, cz) {
+    var d = obra.d; obra.d = obra.terra = null; if (!d) return;
     if (typeof Construcoes !== 'undefined' && Construcoes.pisosEm) { var casas = Construcoes.pisosEm(cx, cz); if (casas.length) d = vazar(d, casas); if (!d.i.length) return; }
     alojar({ cx: cx, cz: cz, dados: d, de: 0, n: 0, vista: false, esfera: new THREE.Box3().setFromArray(d.p).getBoundingSphere(new THREE.Sphere()) });
   }
   function aoDescartar(cx, cz) {
     for (var i = E.ativas.length - 1; i >= 0; i--) if (E.ativas[i].cx === cx && E.ativas[i].cz === cz) { E.ativas.splice(i, 1); U.marca = -1; }
   }
-  Pedacos.aoGerar(aoGerar);
+  Pedacos.aoGerar(aoGerar); Pedacos.aoGerar(mascararTerra); Pedacos.aoGerar(recortar);
   Pedacos.aoDescartar(aoDescartar);
 
   Sistemas.registrar({

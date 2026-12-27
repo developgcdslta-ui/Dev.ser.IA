@@ -57,5 +57,20 @@ r = await j.pg(() => { // a estrada, o pátio, a mancha de sombra e a terra não
           for (let lx = -P.hx + 0.2; lx < P.hx - 0.1; lx += 0.5) for (let lz = -P.hz + 0.2; lz < P.hz - 0.1; lz += 0.5) { const X = P.x + lx * c + lz * s, Z = P.z - lx * s + lz * c; if (X < x0 || X > x1 || Z < z0 || Z > z1) continue; const a = ((v[1][2] - v[2][2]) * (X - v[2][0]) + (v[2][0] - v[1][0]) * (Z - v[2][2])) / D, b = ((v[2][2] - v[0][2]) * (X - v[2][0]) + (v[0][0] - v[2][0]) * (Z - v[2][2])) / D; if (a < 0 || b < 0 || a + b > 1) continue; const y = a * v[0][1] + b * v[1][1] + (1 - a - b) * v[2][1] - P.piso; if (y > 0.004) ruim[P.id] = Math.max(ruim[P.id] || 0, +y.toFixed(3)); } } } }); }
   return { n, ruim }; });
 conferir(r.n > 60 && !Object.keys(r.ruim).length, `nem estrada nem terra atravessa o piso das casas (${r.n} prédios)`, r.ruim);
+r = await j.pg(() => { // de noite a madeira escura sumia no preto: a tinta da porta sobe quando a luz cai, sem passar do ponto
+  const W = window.__PULSY_TEST__, t = window.__aguaParada.teste, p = W.predios.lista().find((q) => q.id === 'casa-1'), R = {}; t.teleportar(p.x, p.z); t.avancar(1); W.cenario.terminar();
+  for (const h of [12, 22]) { W.clima.fixar(h, 0); for (let k = 0; k < 5; k++) t.avancar(0.4); const d = W.comodos.cena().children.find((m) => m.name === 'portas-dentro'); let s = 0; for (let i = 0; i < d.count; i++) s += d.instanceColor.array[i * 3 + 1]; R[h] = s / d.count; } W.clima.fixar(12, 0); return R; });
+conferir(r[22] > r[12] * 1.5 && r[22] < r[12] * 2.2, 'à noite a porta de dentro não some no preto', r);
+r = await j.pg(() => { // a luz pintada não dá degrau na emenda do painel de janela com o liso
+  const W = window.__PULSY_TEST__, t = window.__aguaParada.teste, R = { n: 0, pior: 0 };
+  for (const id of ['igreja-da-vila', 'casa-1', 'casa-do-sitio']) { const p = W.predios.lista().find((q) => q.id === id), c = Math.cos(p.rumo), s = Math.sin(p.rumo), H = {}; t.teleportar(p.x, p.z); t.avancar(1); W.cenario.terminar(); t.avancar(0.3); W.comodos.cena().updateMatrixWorld(true);
+    W.comodos.cena().traverseVisible((m) => { if (!m.isMesh || m.isInstancedMesh || m.name !== 'cenario' || !m.geometry.attributes.color) return; const g = m.geometry, q = g.attributes.position, K = g.attributes.color, e = m.matrixWorld.elements;
+      for (let i = 0; i < q.count; i++) { const dx = q.getX(i) + e[12] - p.x, dz = q.getZ(i) + e[14] - p.z, y = q.getY(i) + e[13] - p.piso; if (Math.abs(dx) > 12 || Math.abs(dz) > 12 || y < 0.05 || y > 3) continue; const lx = dx * c - dz * s, lz = dx * s + dz * c, quina = (v) => Math.abs(v / 2 - Math.round(v / 2)) < 0.004; if (!quina(lx + p.hx) && !quina(lz + p.hz)) continue; const k = lx.toFixed(2) + ',' + lz.toFixed(2); (H[k] = H[k] || []).push([y, K.getX(i)]); } });
+    for (const k in H) { const L = H[k], um = L.filter((v) => Math.abs(v[0] - 1) < 0.003), em = (y) => L.filter((v) => Math.abs(v[0] - y) < 0.003).map((v) => v[1]); if (!um.length || !em(2.1).length || !em(0.12).length) continue; // beira de janela: as fiadas que o painel liso tem
+      // o painel liso dobra em fiadas que dependem da marca da enchente: serve qualquer par (abaixo, acima) que passe reto pelo vértice
+      const B = L.filter((v) => v[0] < 0.99), A = L.filter((v) => v[0] > 1.01);
+      for (const u of um) { let d = 9; for (const x of B) for (const z of A) d = Math.min(d, Math.abs(u[1] - (x[1] + (z[1] - x[1]) * (1 - x[0]) / (z[0] - x[0])))); R.n++; if (d > R.pior) { R.pior = d; R.onde = [id, k, u[1]]; } } } }
+  return R; });
+conferir(r.n > 20 && r.pior < 0.03, `a parede não muda de tom na emenda ao lado da janela (${r.n} vértices)`, r);
 conferir(!j.erros().length, 'nenhum erro no console', j.erros().slice(0, 3));
 await j.fechar(); terminar('Cômodos');

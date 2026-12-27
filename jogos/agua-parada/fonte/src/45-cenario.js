@@ -183,6 +183,7 @@ var Cenario = (function () {
   // Normal em 3 bytes e cor em meia precisão (a cor passa de 1 perto da janela): o vértice cai de 36 para 21 bytes.
   var f32 = new Float32Array(1), b32 = new Uint32Array(f32.buffer);
   function meia(v) { if (!(v > 6.2e-5)) return 0; f32[0] = v; var h = (b32[0] - 0x38000000 + 0x1000) >> 13; return h > 0x7bff ? 0x7bff : h; }
+  function inteira(h) { b32[0] = h ? (h << 13) + 0x38000000 : 0; return f32[0]; }
   var ETAPAS = [0, 2, 1]; // de fora (perto e leve, na mesma malha), depois o interior
   function copiar(obra, ate) {
     while (obra.etapa < 3) {
@@ -220,6 +221,10 @@ var Cenario = (function () {
           var cp = sup > 2 ? 127 * (1.1 - 0.1 * Math.sqrt(sup)) : 127; // o tipo de superfície vai no comprimento (Malhas: grão)
           N[o] = Math.round(mx * cp); N[o + 1] = Math.round(my * cp); N[o + 2] = Math.round(mz * cp);
           K[o] = meia(cr * tom); K[o + 1] = meia(cg * tom); K[o + 2] = meia(cb * tom);
+        }
+        if (t.g.beiras) for (i = 0; i < t.g.beiras.length; i++) { // a fiada que o painel vizinho não tem vale a média das duas que os dois têm: sem degrau de luz na emenda
+          var W = t.g.beiras[i], v0 = (obra.vert + W[0]) * 3, v1 = (obra.vert + W[1]) * 3, v2 = (obra.vert + W[2]) * 3;
+          for (var kc = 0; kc < 3; kc++) K[v0 + kc] = meia(inteira(K[v1 + kc]) * (1 - W[3]) + inteira(K[v2 + kc]) * W[3]);
         }
         obra.vert += m / 3; obra.sub = 0; obra.item++;
         if (agora() > ate) return false;

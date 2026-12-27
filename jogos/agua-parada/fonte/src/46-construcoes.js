@@ -372,8 +372,9 @@ var Construcoes = (function () {
     for (i = -1; i < 2; i++) for (j = -1; j < 2; j++) {
       var l = B.porPedaco.get(chave(cx + i, cz + j)); if (!l) continue;
       for (k = 0; k < l.length; k++) {
-        var p = l[k], A = p.A, w = A.nx * CEL / 2, h = A.nz * CEL / 2, lx = (A.ox || 0) + w - p.hx, lz = (A.oz || 0) + h - p.hz;
-        r.push([p.x + lx * p.c + lz * p.s, p.z - lx * p.s + lz * p.c, w + 0.07, h + 0.07, p.c, p.s, piso(p) - 0.002]); // até o meio da parede: entre casas coladas não sobra filete
+        var p = l[k]; if (p.recorte) { r.push(p.recorte); continue; }
+        var A = p.A, w = A.nx * CEL / 2, h = A.nz * CEL / 2, lx = (A.ox || 0) + w - p.hx, lz = (A.oz || 0) + h - p.hz;
+        r.push(p.recorte = [p.x + lx * p.c + lz * p.s, p.z - lx * p.s + lz * p.c, w + 0.07, h + 0.07, p.c, p.s, piso(p) - 0.002]); // até o meio da parede: entre casas coladas não sobra filete
       }
     }
     return r;
@@ -424,6 +425,7 @@ var Construcoes = (function () {
     }
     var r = new THREE.BufferGeometry();
     r.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); r.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); r.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    if (id === 'parede-janela') r.beiras = Malhas.kit.beirasDe(r, pal);
     return (B.pecas[k] = r);
   }
   // Tom médio das faces de uma peça que olham para o lado dado: as versões de longe usam a cor da de perto.
@@ -598,7 +600,7 @@ var Construcoes = (function () {
       var a2 = qual / 100 | 0, q = P[a2].S[qual % 100], ly = y - a2 * alto, ceu = 0, sol = 0, i2;
       for (i2 = 0; i2 < q.j.length; i2++) {
         var J = q.j[i2], dx = J.x - lx, dy = J.y - ly, dz = J.z - lz, d2 = dx * dx + dy * dy + dz * dz, dd = Math.sqrt(d2) || 1, cj2 = -(dx * J.nx + dz * J.nz) / dd, cs = (dx * ax + dy * NY + dz * az) / dd;
-        if (cj2 > 0) { cs = cs * 0.75 + 0.25; if (cs > 0) ceu += J.w * (0.25 + 0.75 * cj2) * cs / (d2 + 1.1); }
+        if (cj2 > 0) { cs = cs * 0.75 + 0.25; if (cs > 0) ceu += J.w * (0.25 + 0.75 * cj2) * (cj2 < 0.16 ? cj2 * 6.25 : 1) * cs / (d2 + 1.1); } // a parede da própria janela não recebe luz dela: some aos poucos, senão um painel ficava claro e o vizinho não
         if (J.sol) { dx = J.bx - lx; dy = 0.05 - ly; dz = J.bz - lz; d2 = dx * dx + dy * dy + dz * dz; dd = Math.sqrt(d2) || 1; cs = (dx * ax + dy * NY + dz * az) / dd * 0.7 + 0.3; if (cs > 0) sol += J.sol * cs / (d2 + 1.3); }
       }
       ceu *= 3; sol *= 2.4;
@@ -1123,6 +1125,9 @@ var Construcoes = (function () {
   function desenharPortas() {
     if (!B.malhaPortas) criarPortas();
     var m = B.malhaPortas, d = B.portasDentro, n = 0, nd = 0;
+    // A luz que vem do chão cai mais que a das paredes ao anoitecer, e a madeira escura sumia no preto: compensa pela hora.
+    if (!B.luzChao) B.luzChao = Palco.uniformes({}).luzChao.value;
+    var lc = B.luzChao, hora = limitar(1.3 * Math.sqrt(0.161 / Math.max(0.004, lc[0] * 0.3 + lc[1] * 0.59 + lc[2] * 0.11)), 1.3, 2.4);
     for (var i = 0; i < B.portas.length && n < MAX_PORTAS && nd < MAX_PORTAS; i++) {
       var q = B.portas[i];
       if (q.d2 > PERTO * PERTO) break; // a lista está em ordem de distância
@@ -1131,7 +1136,7 @@ var Construcoes = (function () {
       else { mt.makeRotationY(q.rumo + q.ang + (q.treme > 0 ? Math.sin(q.treme * 70) * q.treme * 0.22 : 0)); mt.setPosition(q.hx, q.y, q.hz); }
       if (q.fora || q.casa.A.hall) { m.setMatrixAt(n, mt); corI.setRGB(q.tom, q.tom * q.fria, q.tom * q.fria * q.fria); m.setColorAt(n, corI); n++; continue; }
       if (!q.luz) q.luz = luzEm(q.x, q.y + 1.2, q.z) * CLARO_DA_PORTA * (0.85 + q.tom * 0.5);
-      d.setMatrixAt(nd, mt); corI.setRGB(q.luz * 0.8, q.luz, q.luz * 1.3); d.setColorAt(nd, corI); nd++;
+      var qz = q.luz * hora; d.setMatrixAt(nd, mt); corI.setRGB(qz * 0.8, qz, qz * 1.3); d.setColorAt(nd, corI); nd++;
     }
     d.count = nd; d.visible = nd > 0; if (nd) { d.instanceMatrix.needsUpdate = true; d.instanceColor.needsUpdate = true; }
     m.count = n; m.visible = n > 0;

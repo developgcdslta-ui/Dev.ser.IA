@@ -764,6 +764,13 @@ var Malhas = (function () {
   // As manchas somem perto das bordas da célula: peças vizinhas casam sem emenda visível.
   var E = GRADE.espessura / 2;
   var UMIDO = 0.55;                                  // altura média da mancha de umidade
+  // Alturas dos vértices de uma parede lisa. 2,1 é o alto dos vãos: a luz pintada muda de tom na mesma altura na parede toda.
+  // `agua` na paleta (m acima do piso): a enchente parou ali. A parede ganha uma fiada nessa altura.
+  function fiadas(p) {
+    if (p.tipo === 'chapa') return [0, 0.6, 3]; if (p.tipo === 'tabua') return [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3];
+    if (p.agua) return p.agua < 2.9 ? [0, Math.min(0.12, p.agua * 0.5), p.agua, p.agua + 0.035, p.agua < 1.9 ? 2.1 : p.agua < 2.3 ? 2.5 : 2.95, 3] : [0, 0.12, 1.5, 2.1, 3];
+    return p.tipo === 'placa' ? [0, 0.6, 1.49, 1.51, 2.5, 3] : [0, 0.12, UMIDO, 2.1, 3];
+  }
   function linhaUmida(x) { return UMIDO + 0.17 * Math.sin(Math.PI * x) + 0.09 * Math.sin(Math.PI * 3 * x); } // casa em x = 0 e x = 2
 
   // Um lado (lado = 1 em +Z, −1 em −Z) de um pedaço retangular de parede.
@@ -789,9 +796,7 @@ var Malhas = (function () {
       }
       return;
     }
-    var L = tipo === 'placa' ? [0, 0.6, 1.49, 1.51, 2.5, 3] : [0, 0.12, UMIDO, 2.1, 3], XS = [x0], n; // 2,1 é o alto dos vãos: a luz pintada muda de tom na mesma altura na parede toda
-    // `agua` na paleta (m acima do piso): a enchente parou ali. A parede ganha uma fiada nessa altura.
-    if (p.agua) L = p.agua < 2.9 ? [0, Math.min(0.12, p.agua * 0.5), p.agua, p.agua + 0.035, p.agua < 1.9 ? 2.1 : p.agua < 2.3 ? 2.5 : 2.95, 3] : [0, 0.12, 1.5, 2.1, 3];
+    var L = fiadas(p), XS = [x0], n;
     if (x1 - x0 > 0.9) { XS.push(0.62, 1.3); }
     XS.push(x1);
     function alt(j, x) { var y = L[j]; if (y === UMIDO) y = linhaUmida(x); return y < y0 ? y0 : (y > y1 ? y1 : y); }
@@ -1033,6 +1038,22 @@ var Malhas = (function () {
     }
   }
 
+  // Painel de janela: os vértices da beira numa altura que o painel liso não tem, e os vizinhos de baixo e de cima que ele tem:
+  // [vértice, o de baixo, o de cima, quanto do de cima]. O 45-cenario usa para a luz pintada não dar degrau na emenda.
+  function beirasDe(g, p) {
+    var P = g.attributes.position.array, N = g.attributes.normal.array, L = fiadas(p), r = [], n = P.length / 3, i, k;
+    function tem(y) { for (var j = 0; j < L.length; j++) if (Math.abs(L[j] - y) < 0.003) return true; return false; }
+    for (i = 0; i < n; i++) {
+      var x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = -1, b = -1; if ((x > 0.002 && x < 1.998) || Math.abs(Math.abs(z) - E) > 0.002 || Math.abs(N[i * 3 + 1]) > Math.abs(N[i * 3 + 2]) || tem(y)) continue;
+      for (k = 0; k < n; k++) {
+        var yk = P[k * 3 + 1]; if (Math.abs(P[k * 3] - x) > 0.002 || Math.abs(P[k * 3 + 2] - z) > 0.002 || !tem(yk) || N[k * 3 + 2] * N[i * 3 + 2] <= 0) continue;
+        if (yk < y) { if (a < 0 || yk > P[a * 3 + 1]) a = k; } else if (b < 0 || yk < P[b * 3 + 1]) b = k;
+      }
+      if (a >= 0 && b >= 0) r.push([i, a, b, (y - P[a * 3 + 1]) / (P[b * 3 + 1] - P[a * 3 + 1])]);
+    }
+    return r;
+  }
+
   function peca(id, paleta, opcoes) {
     var fazer = PECAS[id];
     if (!fazer) return null;
@@ -1063,7 +1084,7 @@ var Malhas = (function () {
     variacoesPeca: function (id) { return PECAS[id] ? VARIA_PECA[id] || 1 : 0; },
     triangulos: triangulos, descartar: descartar,
     // ferramentas para os outros arquivos da fábrica (não são para os sistemas do jogo)
-    kit: { Obra: Obra, transformar: transformar, semTransformar: semTransformar, face: face, cx: cx, cl: cl, perfil: perfil, cil: cil, barra: barra,
+    kit: { beirasDe: function (g, paleta) { return beirasDe(g, paletaDe(paleta)); }, Obra: Obra, transformar: transformar, semTransformar: semTransformar, face: face, cx: cx, cl: cl, perfil: perfil, cil: cil, barra: barra,
       bolha: bolha, torno: torno, galho: galho, chanfrada: chanfrada, moldura: moldura, folha: folha, folhaDupla: folhaDupla, suavizar: suavizar,
       acabar: acabar, superficie: superficie, madeirar: madeirar, feitoDe: feitoDe, geometria: geometria, acaso: acaso, ruido: ruido, rgb: rgb, guardar: guardar },
   };

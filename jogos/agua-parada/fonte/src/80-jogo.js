@@ -619,9 +619,11 @@ var Jogo = (function () {
 
   function ensaio(sim) { try { Leitura.ensaiar(sim ? ['oficial', 1] : null); Diario.ensaiar(sim); Mochila.ensaiar(sim); if (!sim) Leitura.ensaiarResto(); } catch (e) { if (window.console) console.warn('[ensaio]', e && e.message); } }
   // O resto da carga (Sistemas.deixar) anda uma tarefa por vez com o título, a mochila ou a pausa na tela; jogando, só com o jogador parado.
-  var quieto = { x: 0, z: 0, n: 0 };
+  // Espera a tela assentar: uma tarefa dessas no meio da entrada da mochila fazia a folha engasgar.
+  var quieto = { x: 0, z: 0, n: 0, e: '', desde: 0 };
   function adiantar() {
-    var p = Jogador.pos, espera = 70, anda = !pausado() && estado !== 'erro';
+    if (estado !== quieto.e) { quieto.e = estado; quieto.desde = performance.now(); }
+    var p = Jogador.pos, espera = 70, anda = !pausado() && estado !== 'erro' && performance.now() - quieto.desde > 500;
     if (estado === 'jogando') { quieto.n = Math.hypot(p.x - quieto.x, p.z - quieto.z) < 0.02 ? quieto.n + 1 : 0; quieto.x = p.x; quieto.z = p.z; espera = 400; anda = anda && quieto.n > 3; }
     if (!anda) espera = 400; else if (!Sistemas.umaDeixada()) return;
     setTimeout(adiantar, espera);

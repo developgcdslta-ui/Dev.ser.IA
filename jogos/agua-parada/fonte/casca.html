@@ -99,7 +99,7 @@ font-size:calc(14px*var(--k));line-height:1.2;text-align:center;opacity:0;transi
 #regiao{display:block;font-size:calc(25px*var(--k));line-height:1.1;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 #regiao-placa::after{content:"";display:block;width:calc(64px*var(--k));height:3px;margin:calc(5px*var(--k)) auto 0;background:var(--placa)}
 #mira{position:absolute;left:50%;top:50%;width:0;height:0;color:var(--creme)}
-#mira .ponto-mira{position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:currentColor;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+#mira .ponto-mira{position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:currentColor;box-shadow:0 0 0 1px rgba(0,0,0,.55);will-change:opacity} /* camada sua: some a cada busca, e levava junto a pintura da bússola */
 #mira .traco{position:absolute;left:-1px;top:-9px;width:2px;height:9px;transform-origin:1px 9px;background:currentColor;box-shadow:0 0 0 1px rgba(0,0,0,.45);will-change:transform}
 #mira.escondida .ponto-mira,#mira.escondida .traco{display:none}
 #mira.so-ponto .traco{display:none}
@@ -132,6 +132,7 @@ font-size:calc(14px*var(--k));line-height:1.2;text-align:center;opacity:0;transi
 body.parado #danos,body.parado #mira,body.parado #barulho,body.parado #aviso,body.parado #regiao-placa{visibility:hidden}
 body.em-tela #hud,body.em-tela #seguir,body.em-tela #toque,body.em-tela #medidor{visibility:hidden}
 /* folha por cima do jogo (mochila, papel, diário): some sem refazer estilo nem pintura, senão ao fechar o painel inteiro é pintado de novo e o jogo engasga */
+#hud,#seguir,#toque,#medidor{will-change:opacity} /* guardam a pintura enquanto a mochila está aberta: sem isto, fechar repintava a tela toda */
 body.em-folha #hud,body.em-folha #seguir,body.em-folha #toque,body.em-folha #medidor{opacity:0}
 #medidor{position:absolute;left:calc(12px + env(safe-area-inset-left));top:64px;display:none;font:600 12px/1.35 ui-monospace,monospace;color:var(--creme);background:rgba(6,12,10,.6);padding:5px 8px;border-radius:4px;white-space:pre}
 body.canhoto #medidor{left:auto;right:12px}

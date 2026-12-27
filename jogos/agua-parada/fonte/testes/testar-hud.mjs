@@ -282,5 +282,16 @@ const pr = await T('prefs');
 conferir(pr.sens === 5 && pr.vol === 8 && pr.qualidade === 'auto' && pr.camera === 1 && pr.mao === 'direita' && pr.dificuldade === 'dura' && pr.diasMax === 9 && pr.som === false, 'valor inválido vira o padrão; o que é válido fica', pr);
 await esperar(450);
 await jogo.capturar('titulo.png');
+
+// ── fechar a mochila não repinta o painel ───────────────────────────────────────────────────
+console.log('\n[Camadas do painel]');
+{ // no S10+, cada camada de tela cheia repintada custava uns 30 ms: fechar perdia de 5 a 9 quadros
+  await jogo.botao('a'); await jogo.estado(['jogando'], 8000); const cdp = await jogo.pagina.context().newCDPSession(jogo.pagina); let L = []; cdp.on('LayerTree.layerTreeDidChange', (e) => { if (e.layers) L = e.layers; });
+  await cdp.send('DOM.enable'); await cdp.send('LayerTree.enable'); await esperar(1200);
+  const pintura = async () => { const r = {}; for (const l of L) { if (!l.drawsContent || !l.backendNodeId || l.width * l.height < 9e4) continue; const d = await cdp.send('DOM.describeNode', { backendNodeId: l.backendNodeId }), a = d.node.attributes || [], id = a[a.indexOf('id') + 1]; if (/^(hud|toque)$/.test(id)) r[id] = l.paintCount; } return r; };
+  const antes = await pintura(); await jogo.pagina.keyboard.press('i'); const abriu = await jogo.estado(['mochila'], 4000); await esperar(900);
+  await jogo.pagina.keyboard.press('i'); const fechou = await jogo.estado(['jogando'], 4000); await esperar(900); const depois = await pintura();
+  conferir(abriu === 'mochila' && fechou === 'jogando' && antes.hud > 0 && depois.hud === antes.hud && depois.toque === antes.toque, 'fechar a mochila não repinta o painel nem os botões', { abriu, fechou, antes, depois });
+}
 await jogo.fechar();
 terminar('testar-hud');
