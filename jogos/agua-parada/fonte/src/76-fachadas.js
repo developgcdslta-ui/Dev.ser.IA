@@ -45,7 +45,7 @@ var Fachadas = (function () {
         for (k = 0; k < 26; k++) som(ac() * W, H - ac() * ac() * 60, 2, 1 + ac() * 3, 0.2, '#46351f');
       } else { degrade(0, 0, W, 16, 0.2, 0, '30,26,20'); som(0, H - 3, W, 3, 0.1); }
     }
-    function trinca(x0, y0, n) { g.strokeStyle = 'rgba(40,32,24,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); for (var j = 0; j < n; j++) { x0 += (ac() - 0.5) * 16; y0 += 6 + ac() * 12; g.lineTo(x0, y0); } g.stroke(); }
+    function trinca(x0, y0, n) { g.strokeStyle = 'rgba(40,32,24,.2)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x0, y0); for (var j = 0; j < n; j++) { x0 += (ac() - 0.5) * 16; y0 += 6 + ac() * 12; g.lineTo(x0, y0); } g.stroke(); }
     function tijolos(x0, y0, w, h, junta) { // fiadas de tijolo à vista, cor própria
       ret(x0, y0, w, h, junta || '#7d7060');
       for (var r = 0, yy = y0; yy < y0 + h; yy += 9, r++) for (var xx = x0 - (r % 2 ? 10 : 0); xx < x0 + w; xx += 20) { var t = Math.floor(ac() * 26), a = Math.max(x0, xx), b = Math.min(x0 + w, xx + 18.5); if (b > a) { g.fillStyle = 'rgb(' + (134 + t) + ',' + (84 + t * 0.7 | 0) + ',' + (62 + t * 0.5 | 0) + ')'; g.fillRect(a, yy, b - a, Math.min(7.6, y0 + h - yy)); } }
@@ -207,8 +207,16 @@ var Fachadas = (function () {
     var t = F.tex = new THREE.DataTexture(F.dados, TL, TA, THREE.RGBAFormat, THREE.UnsignedByteType);
     t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
     var m = F.material = new THREE.MeshLambertMaterial({ map: t, vertexColors: true }); m.name = 'fachadas';
-    m.onBeforeCompile = function (s) {
-      s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 tx = texture2D( map, vMapUv ); diffuseColor.rgb = tx.rgb * mix( vec3( 1.0 ), vColor.rgb, tx.a );').replace('#include <color_fragment>', '');
+    m.onBeforeCompile = function (s) { // de perto, onde a cor é a do prédio (tx.a), o mesmo reboco das casas em que se entra
+      s.uniforms.texGrao = { value: Mundo.texSolo };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrao;\nvarying float vLonge;').replace('#include <project_vertex>', '#include <project_vertex>\nvGrao = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vLonge = -mvPosition.z;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texGrao;\nvarying vec3 vGrao;\nvarying float vLonge;').replace('#include <map_fragment>', ['vec4 tx = texture2D( map, vMapUv ); diffuseColor.rgb = tx.rgb * mix( vec3( 1.0 ), vColor.rgb, tx.a ); {',
+        ' float gQ = smoothstep( 0.8, 1.0, tx.a ) * clamp( 1.6 - vLonge * 0.06, 0.0, 1.0 );', // some entre 10 e 27 m: dali em diante o desenho do atlas basta
+        ' if ( gQ > 0.0 ) { vec3 gA = abs( cross( dFdx( vGrao ), dFdy( vGrao ) ) ); vec2 gU = gA.x > gA.z ? vGrao.zy : vGrao.xy;',
+        '  vec4 g1 = texture2D( texGrao, gU * 0.83 ), g4 = texture2D( texGrao, gU * 0.29 + 0.11 );', // duas leituras só: a mancha e o escorrido já estão no atlas
+        '  float gM = g4.a * 0.86 + 0.04 + ( g1.a - 0.5 ) * 0.3 + 0.07 * sin( vGrao.x * 0.061 + 1.3 ) * sin( vGrao.z * 0.053 ), gS = smoothstep( 0.665, 0.68, gM ), gV = step( gA.y, max( gA.x, gA.z ) );',
+        '  vec3 cN = mix( diffuseColor.rgb, vec3( 0.33, 0.3, 0.25 ) * ( 0.8 + g1.g * 0.4 ), gS * 0.7 ) * ( 1.0 + ( g1.g - 0.5 ) * 0.24 - 0.25 * smoothstep( 0.635, 0.665, gM ) * ( 1.0 - gS ) );',
+        '  diffuseColor.rgb = mix( diffuseColor.rgb, cN, gQ * gV ); } }'].join('\n')).replace('#include <color_fragment>', '');
     };
     return m;
   }

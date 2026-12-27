@@ -251,14 +251,15 @@
   function beirada(lado, k, LX, LZ) { return lado === 0 ? [k * 2, 0, 0] : lado === 1 ? [k * 2 + 2, LZ, 2] : lado === 2 ? [0, k * 2 + 2, 1] : [LX, k * 2, -1]; }
   function pano(o, x0, x1, y0, y1, z, T, lado) { // reboco com o barrado (ou o pé úmido) separado
     if (x1 - x0 < 0.01 || y1 - y0 < 0.01) return;
-    var b = T.terreo ? (T.barra ? T.barra[0] : 0.5) : 0, Y = b > y0 + 0.02 && b < y1 - 0.02 ? [y0, b, y1] : [y0, y1], i;
+    var b = T.terreo ? (T.barra ? T.barra[0] : 0.5) : 0, Y = b > y0 + 0.02 && b < y1 - 0.02 ? [y0, b, y1] : [y0, y1], i, n0 = o.n.length;
     for (i = 0; i < Y.length - 1; i++) folha(o, [x0, Y[i], z, x1, Y[i], z, x1, Y[i + 1], z, x0, Y[i + 1], z], T.barra && Y[i + 1] <= b + 0.001 ? T.barra[1] : T.base, 0, 0, lado);
+    K.superficie(o, n0, 5.5);
   }
   // Umidade que sobe do chão, escorrido embaixo do que é saliente e manchas largas
   function sujar(o, T, sem) {
     for (var i = 0; i < o.p.length; i += 3) {
       var x = o.p[i], y = o.p[i + 1], z = o.p[i + 2], f = 1 + 0.22 * (K.ruido(x * 0.9 + sem * 3.7, y * 0.7 + sem, z + 5) - 0.5), k = T.terreo ? (y < 0.03 ? 0.62 : y < 0.6 ? 0.16 : 0) : 0;
-      if (y > 2.95 && T.ultimo) f *= 0.74; else if (y > 2.95) f *= 0.88;
+      if (T.chapa) f = 1; else if (y > 2.95 && T.ultimo) f *= 0.74; else if (y > 2.95 && T.H < 3.1) f *= 0.88; // acima de 3 m a parede continua (painelAlto): sem faixa escura no meio
       if (o.p[i + 2] < -ESP - 0.005 && !T.terreo) f *= 1.02;
       for (var e = 0; e < 3; e++) o.c[i + e] = (o.c[i + e] + (LIMO[e] * 0.7 - o.c[i + e]) * k) * f;
     }
@@ -275,17 +276,19 @@
     if (feitio === 2) { K.folhaDupla(o, [x0, y0, 0, x0 + 0.34, y0, 0, x0, y0 + 0.5, 0], 0x6f8891, 0, 0, -1); K.folhaDupla(o, [x1, y1, 0, x1 - 0.3, y1, 0, x1, y1 - 0.42, 0], 0x6f8891, 0, 0, -1); }
     if (feitio === 1) folha(o, [x0, y0, 0.028, x0 + (x1 - x0) * 0.4, y0, 0.028, x0 + (x1 - x0) * 0.3, y1, 0.028, x0, y1, 0.028], 0x8f866f, 0, 0, -1); // cortina
   }
+  // Chapa em pé: um plano só. A onda, a emenda e a ferrugem saem do material (Malhas: superfície 6,5).
+  function lata(o, x0, x1, y0, y1, z, cor) { var n0 = o.n.length; folha(o, [x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z], cor, 0, 0, -1); K.superficie(o, n0, 6.5); }
   // Um painel de fora: tipo de aresta, tema e sorte `v`. T = { k, base, claro, escuro, esq, barra, terreo, ultimo, mold, vene, grade, chapa, rolo, H }
   function painelFora(t, T, v) {
     return guardada('u|' + t + '|' + T.k + (T.terreo ? 't' : 'a') + (T.ultimo ? 'u' : '') + '|' + v, function () {
       var o = new K.Obra(), z = -ESP, H = 3, h = furo(t, T.H), i, s; o.variacao = 0.004;
       if (t === 'H') { // portão de chapa fechado
-        for (i = 0; i < 5; i++) folha(o, [i * 0.4, 0.04, z - (i % 2 ? 0.05 : 0), (i + 1) * 0.4, 0.04, z - (i % 2 ? 0 : 0.05), (i + 1) * 0.4, H, z - (i % 2 ? 0 : 0.05), i * 0.4, H, z - (i % 2 ? 0.05 : 0)], i % 2 ? T.portao : T.portao2 || T.portao, 0, 0, -1);
+        lata(o, 0, 2, 0.04, H, z - 0.025, T.portao);
         cl(o, 0, 1.4, z - 0.09, 2, 1.52, z - 0.04, T.escuro, 4 + 8 + 32); cl(o, 0, 0.1, z - 0.09, 2, 0.24, z - 0.04, T.escuro, 4 + 8 + 32); if (v % 2) cl(o, 1.8, 0.95, z - 0.12, 1.88, 1.25, z - 0.05, PRETO, 1 + 2 + 32);
         sujar(o, T, v); return K.geometria(o);
       }
-      if (!h && T.chapa) { // telha metálica em pé: faixas de dois tons e a ferrugem subindo
-        for (i = 0; i < 5; i++) { var za = z - (i % 2 ? 0.05 : 0), zb = z - (i % 2 ? 0 : 0.05), c0 = i % 2 ? T.base : T.claro; folha(o, [i * 0.4, 0.55, za, i * 0.4 + 0.4, 0.55, zb, i * 0.4 + 0.4, H, zb, i * 0.4, H, za], c0, 0, 0, -1); if (!T.barra) folha(o, [i * 0.4, 0, za, i * 0.4 + 0.4, 0, zb, i * 0.4 + 0.4, 0.55, zb, i * 0.4, 0.55, za], (i + v) % 3 ? 0x7a5a48 : 0x6e5548, 0, 0, -1); }
+      if (!h && T.chapa) { // telha metálica em pé, com o pé enferrujado ou a mureta
+        lata(o, 0, 2, 0.55, H, z, T.claro); if (!T.barra) { i = o.c.length; lata(o, 0, 2, 0, 0.55, z, T.claro); var fer = K.rgb(0x6e5040), cla = K.rgb(T.claro); for (; i < o.c.length; i += 3) { s = o.p[i + 1] < 0.1 ? 0.9 : 0; for (var e3 = 0; e3 < 3; e3++) o.c[i + e3] = cla[e3] + (fer[e3] - cla[e3]) * s; } }
         if (T.barra) cl(o, 0, 0, z - 0.06, 2, 0.55, z, T.barra[1], 4 + 32); // mureta
         sujar(o, T, v); return K.geometria(o);
       }
@@ -335,10 +338,10 @@
   function painelAlto(t, T, alto) {
     return guardada('ualto|' + t + '|' + T.k + '|' + alto, function () {
       var o = new K.Obra(), z = -ESP, h = alto - 3, i, y0 = Math.max(0.25, h - 1.35), y1 = h - 0.45; o.variacao = 0.02;
-      function faixa(a, b) { if (T.chapa) for (i = 0; i < 5; i++) folha(o, [i * 0.4, a, z - (i % 2 ? 0.05 : 0), i * 0.4 + 0.4, a, z - (i % 2 ? 0 : 0.05), i * 0.4 + 0.4, b, z - (i % 2 ? 0 : 0.05), i * 0.4, b, z - (i % 2 ? 0.05 : 0)], i % 2 ? T.base : T.claro, 0, 0, -1); else folha(o, [0, a, z, 2, a, z, 2, b, z, 0, b, z], T.base, 0, 0, -1); }
+      function faixa(a, b) { if (T.chapa) lata(o, 0, 2, a, b, z, T.claro); else { var n0 = o.n.length; folha(o, [0, a, z, 2, a, z, 2, b, z, 0, b, z], T.base, 0, 0, -1); K.superficie(o, n0, 5.5); } }
       if (t === 'B') { faixa(0, y0); faixa(y1, h); folha(o, [0, y0, 0.0, 2, y0, 0.0, 2, y1, 0.0, 0, y1, 0.0], 0x3f535b, 0, 0, -1); for (i = 0; i < 3; i++) cl(o, i * 0.66, y0, -0.05, i * 0.66 + 0.04, y1, 0.03, T.metal, 16 + 32); cl(o, 0, y0 - 0.05, -0.17, 2, y0, z, T.metal, 4 + 8 + 32); K.folhaDupla(o, [0.7, y0 + 0.05, -0.22, 1.3, y0 + 0.05, -0.22, 1.3, y1 - 0.1, -0.02, 0.7, y1 - 0.1, -0.02], 0x55707a, 0, 0.4, -1); }
       else faixa(0, h);
-      for (i = 0; i < o.p.length; i += 3) { var f = 1 + 0.2 * (K.ruido(o.p[i] + 3, o.p[i + 1] + 9, 1) - 0.5); if (o.p[i + 1] > h - 0.02) f *= 0.8; o.c[i] *= f; o.c[i + 1] *= f; o.c[i + 2] *= f; }
+      for (i = 0; i < o.p.length; i += 3) { var f = T.chapa ? 1 : 1 + 0.2 * (K.ruido(o.p[i] + 3, o.p[i + 1] + 9, 1) - 0.5); if (o.p[i + 1] > h - 0.02) f *= 0.8; o.c[i] *= f; o.c[i + 1] *= f; o.c[i + 2] *= f; }
       return K.geometria(o);
     });
   }
@@ -349,6 +352,7 @@
       for (i = 0; i < n; i++) for (j = 0; j < 3; j++) folha(o, [0, Y[j], z(i), 0, Y[j], z(i + 1), 0, Y[j + 1], z(i + 1), 0, Y[j + 1], z(i)], T.base, -1, 0, 0);
       if (telha) folha(o, [0, alto, -ESP, 0, alto, LZ + ESP, 0, alto + telha, LZ / 2], T.base, -1, 0, 0);
       for (i = 0; i < o.p.length; i += 3) { var y = o.p[i + 1], f = 0.78 + 0.34 * K.ruido(o.p[i + 2] * 0.5, y * 0.4, 3) - (y > alto - 0.1 ? 0.14 : 0), k = y < 0.05 ? 0.55 : 0; for (j = 0; j < 3; j++) { var c = b[j] * 0.45 + cz[j] * 0.55; o.c[i + j] = (c + (LIMO[j] * 0.7 - c) * k) * f; } }
+      K.superficie(o, 0, 5.5);
       if (T.pint) { // reclame antigo pintado na empena, já quase sem cor: faixa, moldura e um círculo
         var c0 = [0x7f8f92, 0x9a7f6c, 0x86917c][T.pint % 3], c1 = [0xa39c86, 0x8a9294, 0xa8947a][T.pint % 3], e0 = LZ * 0.52; folha(o, [-0.004, alto * 0.42, e0, -0.004, alto * 0.42, e0 + 3.4, -0.004, alto * 0.88, e0 + 3.4, -0.004, alto * 0.88, e0], c0, -1, 0, 0); folha(o, [-0.008, alto * 0.5, e0, -0.008, alto * 0.5, e0 + 3.4, -0.008, alto * 0.58, e0 + 3.4, -0.008, alto * 0.58, e0], c1, -1, 0, 0); folha(o, [-0.008, alto * 0.62, e0 + 1.7, -0.008, alto * 0.73, e0 + 2.3, -0.008, alto * 0.84, e0 + 1.7, -0.008, alto * 0.73, e0 + 1.1], c1, -1, 0, 0);
       }
@@ -484,6 +488,7 @@
         if (H > 3.01) { var alto = A.cima ? A.cima[qual][k] || '#' : '#'; if (alto !== '-') X.por(0, painelAlto(alto, T, H), B[0], y + 3, B[1], B[2], SEM); }
       }
     }
+    if (T.chapa && !A.hall) X.mais(function () { for (var i = 0; i < 4; i++) X.box(0, i & 1 ? LX + 0.04 : -0.04, 0, i & 2 ? LZ + 0.04 : -0.04, 0.2, andares * H, 0.2, T.escuro); }); // cantoneira: fecha a quina das duas chapas
     // os fundos não têm enfeite
     function fundos(Ta) { return Ta.fund || (Ta.fund = Object.assign({}, Ta, { k: Ta.k + 'f', mold: 3, vene: 0, barra: X.F.barrado ? null : Ta.barra })); }
     function vaos(a2) { // colisão das paredes e as portas
@@ -613,7 +618,7 @@
     var LX = X.LX, LZ = X.LZ, i, c = X.A.colado, yy = y === undefined ? X.topo : y; X.box(0, LX / 2, yy - 0.02, LZ / 2, LX - (c ? 0 : 0), 0.08, LZ, 0x77756c, { longe: null, tom: 0.9 }); X.caixa(LX / 2, LZ / 2, LX / 2 + (c ? 0 : ESP), LZ / 2 + ESP, yy - 0.14, 0.2, 'laje');
     X.por(0, geo('uplat|' + [LX, LZ, c || 0, T.k].concat(alt).join('|'), null, function (o) { // platibanda: rua, avesso e o capeamento
       var m = c ? 0 : ESP, x0 = -m, x1 = LX + m, z0 = -ESP, z1 = LZ + ESP, e = 0.18, k = 0.05;
-      function lado(xa, za, xb, zb, nx, nz, h, cor) { var ix = -nx * e, iz = -nz * e, ox = nx * (c && nx ? 0 : k), oz = nz * k; folha(o, [xa, 0, za, xb, 0, zb, xb, h, zb, xa, h, za], cor, nx, 0, nz); folha(o, [xa + ix, 0.04, za + iz, xb + ix, 0.04, zb + iz, xb + ix, h, zb + iz, xa + ix, h, za + iz], T.escuro, -nx, 0, -nz); folha(o, [xa + ox, h + 0.07, za + oz, xb + ox, h + 0.07, zb + oz, xb + ix * 1.25, h + 0.07, zb + iz * 1.25, xa + ix * 1.25, h + 0.07, za + iz * 1.25], T.claro, 0, 1, 0); folha(o, [xa + ox, h - 0.02, za + oz, xb + ox, h - 0.02, zb + oz, xb + ox, h + 0.07, zb + oz, xa + ox, h + 0.07, za + oz], T.claro, nx, 0, nz); }
+      function lado(xa, za, xb, zb, nx, nz, h, cor) { var ix = -nx * e, iz = -nz * e, ox = nx * (c && nx ? 0 : k), oz = nz * k; var n0 = o.n.length; folha(o, [xa, 0, za, xb, 0, zb, xb, h, zb, xa, h, za], cor, nx, 0, nz); K.superficie(o, n0, 5.5); folha(o, [xa + ix, 0.04, za + iz, xb + ix, 0.04, zb + iz, xb + ix, h, zb + iz, xa + ix, h, za + iz], T.escuro, -nx, 0, -nz); folha(o, [xa + ox, h + 0.07, za + oz, xb + ox, h + 0.07, zb + oz, xb + ix * 1.25, h + 0.07, zb + iz * 1.25, xa + ix * 1.25, h + 0.07, za + iz * 1.25], T.claro, 0, 1, 0); folha(o, [xa + ox, h - 0.02, za + oz, xb + ox, h - 0.02, zb + oz, xb + ox, h + 0.07, zb + oz, xa + ox, h + 0.07, za + oz], T.claro, nx, 0, nz); }
       if (alt[0]) lado(x0, z0, x1, z0, 0, -1, alt[0], T.base); if (alt[1]) lado(x0, z1, x1, z1, 0, 1, alt[1], T.base); if (alt[2]) lado(x0, z0, x0, z1, -1, 0, alt[2], T.base); if (alt[3]) lado(x1, z0, x1, z1, 1, 0, alt[3], T.base);
       for (var q = 0; q < 4; q++) { var h0 = alt[0], h1 = alt[q < 2 ? 2 : 3]; if (q % 2 || h0 <= h1 || !h1) continue; var X0 = q < 2 ? x0 : x1, d = q < 2 ? -1 : 1; folha(o, [X0, h1, z0, X0, h1, z0 + e, X0, h0, z0 + e, X0, h0, z0], T.base, d, 0, 0); } // o topo mais alto da frente, visto de lado
     }), 0, yy, 0, 0, SEM);
@@ -824,7 +829,7 @@
   function longarinas(X, H, lados) { // perfis deitados que seguram a chapa, vistos por dentro
     X.por(1, geo('ulongar|' + H + '|' + lados, null, function (o) { var LX = X.LX, LZ = X.LZ, C = 0x5a6463, k, y; for (k = 0; k < Math.floor((H - 3.2) / 1.3); k++) { y = 3.35 + k * 1.3; cl(o, 0, y, 0.1, LX, y + 0.12, 0.22, C, 4 + 8 + 16); cl(o, 0, y, LZ - 0.22, LX, y + 0.12, LZ - 0.1, C, 4 + 8 + 32); if (lados) { cl(o, 0.1, y, 0, 0.22, y + 0.12, LZ, C, 1 + 4 + 8); cl(o, LX - 0.22, y, 0, LX - 0.1, y + 0.12, LZ, C, 2 + 4 + 8); } } }), 0, 0, 0, 0, { luz: X.L, longe: null, agua: null });
   }
-  function empenaMetal(X, T, LZ, y, sobe, so) { for (var s = 0; s < 2; s++) if (so === undefined || so === s) X.por(0, geo('uempmetal|' + LZ + '|' + T.k, null, function (o) { for (var d = 0; d < 2; d++) for (var i = 0; i < 4; i++) { var a = i * LZ / 8, b = (i + 1) * LZ / 8, f = function (t) { return sobe * t / (LZ / 2); }, Z = function (t) { return d ? LZ - t : t; }; folha(o, [-0.02, 0, Z(a), -0.02, 0, Z(b), -0.02, f(b), Z(b), -0.02, f(a), Z(a)], (i + d) % 2 ? T.base : T.claro, -1, 0, 0); folha(o, [0, 0, Z(a), 0, 0, Z(b), 0, f(b), Z(b), 0, f(a), Z(a)], (i + d) % 2 ? 0x353c3d : 0x3a4243, 1, 0, 0); } }), s ? X.LX : 0, y, s ? LZ : 0, s ? 2 : 0, SEM); }
+  function empenaMetal(X, T, LZ, y, sobe, so) { for (var s = 0; s < 2; s++) if (so === undefined || so === s) X.por(0, geo('uempmetal|' + LZ + '|' + T.k, null, function (o) { for (var d = 0; d < 2; d++) for (var i = 0; i < 4; i++) { var a = i * LZ / 8, b = (i + 1) * LZ / 8, f = function (t) { return sobe * t / (LZ / 2); }, Z = function (t) { return d ? LZ - t : t; }; var n0 = o.n.length; folha(o, [-0.02, 0, Z(a), -0.02, 0, Z(b), -0.02, f(b), Z(b), -0.02, f(a), Z(a)], T.claro, -1, 0, 0); K.superficie(o, n0, 6.5); folha(o, [0, 0, Z(a), 0, 0, Z(b), 0, f(b), Z(b), 0, f(a), Z(a)], (i + d) % 2 ? 0x353c3d : 0x3a4243, 1, 0, 0); } }), s ? X.LX : 0, y, s ? LZ : 0, s ? 2 : 0, SEM); }
   OF.empenaMetal = empenaMetal;   // para os galpões de 90-malhas-serra.js
 
   // supermercado: 24 × 16, marquise corrida e o salão das gôndolas
@@ -843,7 +848,7 @@
         ['gancheira', 16, 14.6, 0, 0, { g: 0 }], ['freezer', 14.6, 15.4, 2],
         ['escrivaninha', 19.4, 15.3, 2], ['computador', 19.4, 15.3, 2, 0, { y: 0.76, g: 0 }], ['cofre', 23.2, 12.8, 3, 0, { v: 1, vazio: 1 }], ['arquivo', 18.45, 13.6, 1], ['cadeira-simples', 20.0, 14.2, 0], ['papeis', 21.4, 13.6, 0]]),
     cobrir: function (X, T) {
-      lajeAlta(X, T, [0.35, 0.4, 0.4, 0.4]); X.box(0, 12, 3.86, -0.07, 12, 1.75, 0.24, T.base); X.box(0, 12, 5.61, -0.07, 12.2, 0.1, 0.34, T.escuro); caixaDagua(X, 20, X.topo + 0.06, 12.5); caixaDagua(X, 17.6, X.topo + 0.06, 12.5);
+      lajeAlta(X, T, [0.35, 0.4, 0.4, 0.4]); X.box(0, 12, 3.86, -0.07, 12, 1.75, 0.24, T.base, { longe: null, pele: 5.5 }); X.box(0, 12, 5.61, -0.07, 12.2, 0.1, 0.34, T.escuro); caixaDagua(X, 20, X.topo + 0.06, 12.5); caixaDagua(X, 17.6, X.topo + 0.06, 12.5);
       X.peca('uexaustor', 5, X.topo + 0.06, 10, 0, function (o) { for (var i = 0; i < 2; i++) { cl(o, i * 2, 0, 0, i * 2 + 1.4, 0.9, 1.4, 0x8b9190, FUNDO); cil(o, i * 2 + 0.7, 0.9, 0.7, 0.45, 0.4, 0.12, 8, 0x4b5251, 'y', 3); } });
     },
     fachada: function (X, T) {
@@ -999,7 +1004,7 @@
 
   // ── a matriz: três naves, torre com relógio parado e sino, a que se sobe ───────────────────
   var MZ = { base: 0xc4bca8, escuro: 0x8d8674, claro: 0xd8d1be, detalhe: 0x55483a, telhado: 0x8a5238 };
-  function paredeLivre(o, x0, z0, x1, z1, y0, y1, cor, nx, nz, faixas) { for (var i = 0; i < faixas; i++) { var a = y0 + (y1 - y0) * i / faixas, b = y0 + (y1 - y0) * (i + 1) / faixas; folha(o, [x0, a, z0, x1, a, z1, x1, b, z1, x0, b, z0], cor, nx, 0, nz); } }
+  function paredeLivre(o, x0, z0, x1, z1, y0, y1, cor, nx, nz, faixas) { var n0 = o.n.length; for (var i = 0; i < faixas; i++) { var a = y0 + (y1 - y0) * i / faixas, b = y0 + (y1 - y0) * (i + 1) / faixas; folha(o, [x0, a, z0, x1, a, z1, x1, b, z1, x0, b, z0], cor, nx, 0, nz); } K.superficie(o, n0, 5.5); }
   function torre(X) {
     var T = 4, y1 = 9.6, y2 = 12.3, i;
     X.peca('umztorre', 0, 0, 0, 0, function (o) { // fuste, cunhais, frisos, câmara do sino e a agulha
@@ -1138,7 +1143,7 @@
     moveis: null,
     cobrir: function (X, T) { telhaMetal(X, 20, 16, 6, 1.9, 0.5, 0.35, true); empenaMetal(X, T, 16, 6, 1.9); for (var i = 0; i < 2; i++) X.peca('uexaustorg', 4 + i * 11, 6.9, 4, 0, function (o) { cil(o, 0, 0, 0, 0.28, 0.28, 0.6, 7, 0x6d7473, 'y', 0); cil(o, 0, 0.6, 0, 0.42, 0.3, 0.4, 8, 0x8b9190, 'y', 3); }); },
     fachada: function (X, T) {
-      X.box(0, 6, 3.02, -0.18, 4.6, 0.2, 0.2, T.escuro); X.peca('ucorredica', 0, 0, 0, 0, function (o) { for (var i = 0; i < 5; i++) folha(o, [8.05 + i * 0.4, 0.05, -0.16 - (i % 2 ? 0.05 : 0), 8.45 + i * 0.4, 0.05, -0.16 - (i % 2 ? 0 : 0.05), 8.45 + i * 0.4, 3, -0.16 - (i % 2 ? 0 : 0.05), 8.05 + i * 0.4, 3, -0.16 - (i % 2 ? 0.05 : 0)], i % 2 ? T.portao : 0x5d7a88, 0, 0, -1); }); X.caixa(9.05, -0.18, 1, 0.08, 0, 3, 'metal');
+      X.box(0, 6, 3.02, -0.18, 4.6, 0.2, 0.2, T.escuro); X.peca('ucorredica', 0, 0, 0, 0, function (o) { lata(o, 8.05, 10.05, 0.05, 3, -0.18, T.portao); cl(o, 8.05, 0.05, -0.2, 8.13, 3, -0.15, T.escuro, 1 + 2 + 32); cl(o, 9.97, 0.05, -0.2, 10.05, 3, -0.15, T.escuro, 1 + 2 + 32); cl(o, 8.05, 1.4, -0.21, 10.05, 1.5, -0.17, T.escuro, 4 + 8 + 32); }); X.caixa(9.05, -0.18, 1, 0.08, 0, 3, 'metal');
       X.box(0, 18, 2.55, -0.6, 3.6, 0.1, 1.0, 0x7d8583); arCondicionado(X, 19.2, 3.4);
       for (var i = 0; i < 2; i++) { X.box(0, i ? 8.2 : 3.8, 0, -0.5, 0.22, 1.1, 0.22, 0xb59a45); X.caixa(i ? 8.2 : 3.8, -0.5, 0.12, 0.12, -1, 2.1, 'metal'); } cano(X, 0.4, 6);
     },

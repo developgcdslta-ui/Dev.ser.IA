@@ -35,7 +35,7 @@ var Construcoes = (function () {
     { base: 0xc6c1b2, escuro: 0x8a857a, claro: 0xdad5c8, detalhe: 0x3f5a6e, telhado: 0x935a3c },
     { base: 0xa9a183, escuro: 0x767056, claro: 0xc8c1a5, detalhe: 0x4a4a3e, telhado: 0x85503a },
   ];
-  var TABUA = { tipo: 'tabua', base: 0x6b5236, escuro: 0x4a3826, claro: 0x7d6344, detalhe: 0x3a2e22, telhado: 0x7a4a34 };
+  var TABUA = { tipo: 'tabua', base: 0x73614c, escuro: 0x625240, claro: 0x807059, detalhe: 0x3a2e22, telhado: 0x7a4a34 };
   var OFICINA = { base: 0x9c978a, escuro: 0x55606a, claro: 0xb3ae9f, detalhe: 0x4a4338, telhado: 0x6f7476 };
 
   // O que diferencia cada fachada: nome (texto do letreiro), cor (REBOCO), barrado (faixa pintada até 0,95 m),
@@ -709,7 +709,7 @@ var Construcoes = (function () {
     var pal = A.paleta || REBOCO[p.cor % REBOCO.length], base = A.paleta ? p.arq : 'r' + p.cor, andares = A.plantas.length, pe = A.pe || 1;
     p.y = y0;
     var LX = nx * CEL, LZ = nz * CEL, topo = andares * pe * ANDAR, L = iluminar(p);
-    var MEIA = Math.PI / 2, opFora = {}, opDentro = { luz: L, agua: null }, opPiso = { luz: L }, SO_PERTO = { longe: null }, passos = [];
+    var MEIA = Math.PI / 2, opFora = {}, opDentro = { luz: L, agua: null }, opPiso = { luz: L }, SO_PERTO = { longe: null }, passos = [], PELE = pal.tipo === 'tabua' ? 0 : pal.tipo === 'chapa' ? 6.5 : 5.5, REBOCADA = { longe: null, pele: PELE };
     // a paleta com a linha da cheia naquele andar: cada altura é outra peça guardada
     function molhada(nivel) { var h = Math.round((H - nivel * ANDAR) * 100) / 100; if (h < 0.12) return [pal, base]; if (h > 3) h = 3; var k = base + '~' + h; return [B.molhadas[k] || (B.molhadas[k] = Object.assign({}, pal, { agua: h })), k]; }
     if (!A.casca) { Cenario.bloco(obra, p.x, p.z, Math.min(p.hx, p.hz)); if (p.urbano) obra.blocos[obra.blocos.length - 1].casa = p; }
@@ -722,7 +722,7 @@ var Construcoes = (function () {
     // uma aresta: (lx, lz) = começo; aoLongoDeZ; (dx, dz) = lado de dentro, só nas paredes de fora
     function aresta(t, lx, lz, deZ, y, fora, dx, dz, nivel, inteira) {
       var q = deZ ? -1 : 0, op = opDentro, w = GP.portaLargura, px = GP.portaX, M = molhada(nivel), pl2 = M[0], nome = M[1];
-      if (fora) { op = opFora[dx + '|' + dz + '|' + nivel]; if (!op) op = opFora[dx + '|' + dz + '|' + nivel] = { dx: dx * p.c + dz * p.s, dz: -dx * p.s + dz * p.c, dentro: 0.6, luz: L, agua: null, pe: nivel ? null : y0 }; }
+      if (fora) { op = opFora[dx + '|' + dz + '|' + nivel]; if (!op) op = opFora[dx + '|' + dz + '|' + nivel] = { dx: dx * p.c + dz * p.s, dz: -dx * p.s + dz * p.c, dentro: 0.6, luz: L, agua: null, pe: nivel ? null : y0, pele: PELE }; }
       var cam = fora ? 0 : 1, id = t === '#' ? 'parede' : t === 'J' ? 'parede-janela' : t === 'M' ? 'meia-parede' : 'parede-porta', tab = fora && t === 'J' && tampada(p, nivel, lx, lz, deZ);
       var sp = t === 'P' ? sorte() : 0, escancarada = t === 'P' && !CENARIOS[p.id] && sp < 0.22 || t === 'P' && p.id === 'casa-do-sitio' && lz === 0; // de longe, porta aberta é vão escuro
       if (fora) op = Object.assign({ longe: paredeLonge(escancarada ? 'V' : t, pl2, nome, deZ ? (dx > 0 ? 1 : -1) : (dz > 0 ? -1 : 1), tab) }, op);
@@ -779,7 +779,7 @@ var Construcoes = (function () {
       if (!n) { for (j = 0; j <= nz; j++) corrida(pl, false, 0, j, nx, y); for (i = 0; i <= nx; i++) corrida(pl, true, i, 0, nz, y); }
       // cantos: de longe, o pilar vira as duas faces de fora, que fecham a quina entre as paredes
       var mad = p.arq === 'galpao', pp = mad ? 'madeira' : F.barrado && !y ? Object.assign({}, pal, { escuro: F.barrado }) : pal, np = mad ? '' : base + (F.barrado && !y ? 'b' + F.barrado : '');
-      for (i = 0; i < 4; i++) por(0, peca('pilar', pp, np), i & 1 ? LX : 0, y, i & 2 ? LZ : 0, 0, { tom: 0.92, luz: L, canto: 1, dentro: 0.6, dx: ((i & 1 ? -1 : 1) * p.c + (i & 2 ? -1 : 1) * p.s) * 0.7071, dz: (-(i & 1 ? -1 : 1) * p.s + (i & 2 ? -1 : 1) * p.c) * 0.7071, pe: y ? null : y0, longe: pilarLonge(pp, np, i) });
+      for (i = 0; i < 4; i++) por(0, peca('pilar', pp, np), i & 1 ? LX : 0, y, i & 2 ? LZ : 0, 0, { tom: 0.92, luz: L, canto: 1, pele: mad ? 0 : 5.5, dentro: 0.6, dx: ((i & 1 ? -1 : 1) * p.c + (i & 2 ? -1 : 1) * p.s) * 0.7071, dz: (-(i & 1 ? -1 : 1) * p.s + (i & 2 ? -1 : 1) * p.c) * 0.7071, pe: y ? null : y0, longe: pilarLonge(pp, np, i) });
       if (n) return;
       if (!a) por(1, assoalho(LX, LZ, A.piso, H > 0.1), 0, 0, 0, 0, { luz: L, agua: null });
       else for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) if (!escadaEm(A, a, i, j)) por(1, peca('piso', A.piso), i * CEL, y, j * CEL, 0, opPiso);
@@ -806,7 +806,7 @@ var Construcoes = (function () {
       if (A.teto === 'telhado') {
         var alt = LZ * 0.25;
         for (i = 0; i < nx; i++) por(0, peca('telhado', pal, base, nz), i * CEL, topo, 0, 0, { tom: 0.94 + sorte() * 0.1, luz: pe > 1 ? L : null, teto: 1, dentro: 0.99, longe: i ? null : telhadoLonge(LX, LZ, pal, base) });
-        por(0, peca('empena', pal, base, nz), 0, topo, 0, 0, SO_PERTO); por(0, peca('empena', pal, base, nz), LX, topo, 0, 0, SO_PERTO);
+        por(0, peca('empena', pal, base, nz), 0, topo, 0, 0, REBOCADA); por(0, peca('empena', pal, base, nz), LX, topo, 0, 0, REBOCADA);
         caixa(LX / 2, LZ / 4 - 0.15, LX / 2 + 0.1, LZ / 4 + 0.15, topo - 0.12, alt + 0.24, 'telhado', alt + 0.15);
         caixa(LX / 2, LZ * 0.75 + 0.15, LX / 2 + 0.1, LZ / 4 + 0.15, topo - 0.12, alt + 0.24, 'telhado', alt + 0.15, true);
       } else {
@@ -814,7 +814,7 @@ var Construcoes = (function () {
         por(0, bloco(LX, 0.08, LZ, 0x77756c), LX / 2, topo - 0.02, LZ / 2, 0, { tom: 0.9 });
         for (i = 0; i < 4; i++) { // platibanda
           var h2 = i === 0 ? 0.85 : 0.5, eX = i < 2;
-          por(0, bloco(1, 1, 1, pal.base), eX ? LX / 2 : (i === 2 ? 0 : LX), topo, eX ? (i ? LZ : 0) : LZ / 2, 0, { tom: 0.95 }, eX ? LX + 0.24 : 0.22, h2, eX ? 0.22 : LZ + 0.2);
+          por(0, bloco(1, 1, 1, pal.base), eX ? LX / 2 : (i === 2 ? 0 : LX), topo, eX ? (i ? LZ : 0) : LZ / 2, 0, { tom: 0.95, pele: 5.5 }, eX ? LX + 0.24 : 0.22, h2, eX ? 0.22 : LZ + 0.2);
           por(0, bloco(1, 1, 1, pal.claro), eX ? LX / 2 : (i === 2 ? 0 : LX), topo + h2, eX ? (i ? LZ : 0) : LZ / 2, 0, { tom: 0.85 }, eX ? LX + 0.34 : 0.32, 0.07, eX ? 0.32 : LZ + 0.3);
           caixa(eX ? LX / 2 : (i === 2 ? 0 : LX), eX ? (i ? LZ : 0) : LZ / 2, eX ? LX / 2 + 0.12 : 0.12, eX ? 0.12 : LZ / 2, topo, h2, 'parede');
         }
@@ -943,7 +943,7 @@ var Construcoes = (function () {
   // Torre, cruz e degraus da igreja (a nave é um prédio como os outros).
   function torre(p, por, caixa, pal) {
     var b = pal.base, i, T = -1.4;
-    por(0, bloco(2.6, 8.6, 2.6, b), 1.3, -0.6, T, 0, { pe: p.y }); caixa(1.3, T, 1.3, 1.3, -1, 9.2, 'parede');
+    por(0, bloco(2.6, 8.6, 2.6, b), 1.3, -0.6, T, 0, { pe: p.y, pele: 5.5 }); caixa(1.3, T, 1.3, 1.3, -1, 9.2, 'parede');
     por(0, bloco(2.9, 0.18, 2.9, pal.claro), 1.3, 5.6, T, 0, null); por(0, bloco(2.95, 0.22, 2.95, pal.claro), 1.3, 7.95, T, 0, null);
     for (i = 0; i < 4; i++) por(0, bloco(1, 1, 1, 0x1a1916), 1.3 + (i === 0 ? -1.3 : i === 1 ? 1.3 : 0), 6.15, T + (i === 2 ? -1.3 : i === 3 ? 1.3 : 0), 0, null, i < 2 ? 0.02 : 0.9, 1.35, i < 2 ? 0.9 : 0.02);
     por(0, B.pecas.ponta || (B.pecas.ponta = Malhas.colocada(Malhas.cilindro(2.05, 0.04, 2.4, 4, 0x8a4f38), 0, 0, 0, 0).rotateY(Math.PI / 4)), 1.3, 8.15, T, 0, null);

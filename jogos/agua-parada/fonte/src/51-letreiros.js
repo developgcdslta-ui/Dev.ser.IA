@@ -319,7 +319,7 @@ var Letreiros = (function () {
       var A = p.A, f = p.F || {}, ox = (A.ox || 0) - p.hx, oz = (A.oz || 0) - p.hz, y0 = Construcoes.piso(p), s = Sorte.de(Mundo.semente, 47, p.i);
       M.makeRotationY(p.rumo).setPosition(p.x + ox * p.c + oz * p.s, y0, p.z - ox * p.s + oz * p.c);
       function em(qual, lx, y, lz, w, h, tom, giro, longe) { tinta(qual, lx, y, lz, Math.PI, w, h, tom, longe, -(giro || 0)); }
-      var chave = f.nome || p.uso || '', nome = chave, n = LOJAS[nome] ? LOJAS[nome].length : 0;
+      var chave = f.nome || p.uso || (p.arq === 'quartel' ? 'bombeiros' : A.letreiroEm && ONDE[p.arq] ? p.arq : ''), nome = chave, n = LOJAS[nome] ? LOJAS[nome].length : 0;
       if (n) { // o nome cuja loja mais próxima está mais longe: duas padarias da mesma quadra nunca são a mesma
         var ja = conta[chave] || (conta[chave] = []), bom = 0, dist = -1, g, w;
         for (g = 0; g < n; g++) { var qg = (Mundo.semente + g) % n, d = 1e9; for (w = 0; w < ja.length; w++) if (ja[w][0] === qg) d = Math.min(d, Math.hypot(ja[w][1] - p.x, ja[w][2] - p.z)); if (d > dist + 0.5) { dist = d; bom = qg; } }

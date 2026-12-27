@@ -135,6 +135,7 @@ var Pele = (function () {
   }
 
   // Muro baixo de quintal, em lances de 4 m: 0 rebocado, 1 caído, 2 com o tijolo à mostra, 3 com cobogó em cima.
+  Malhas.kit.feitoDe(5.5, [0xa79d88, 0x8b816d]);
   Malhas.regUrbana('muro', 4, function (o, v, L) {
     var k = Malhas.kit, C = 0xa79d88, D = 0x8b816d, i, j, s, ac = k.acaso, bl = k.cl, fo = k.folha; o.variacao = 0.02;
     if (L) { if (v === 1) { bl(o, -2.11, -0.6, -0.1, -1.1, 0.62, 0.1, C, 8 + 16 + 32); bl(o, 1.2, -0.6, -0.1, 2.02, 0.5, 0.1, C, 8 + 16 + 32); } else bl(o, -2.11, -0.6, -0.1, 2.02, 1.16, 0.1, C, 8 + 16 + 32); return; }

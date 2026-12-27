@@ -161,7 +161,7 @@ var Cenario = (function () {
   function porMatriz(obra, camada, g, m, op) {
     var e = m.elements;
     obra.itens[camada].push({ g: g, a: e[0], b: e[4], c: e[8], x: e[12], d: e[1], e: e[5], f: e[9], y: e[13], h: e[2], i: e[6], j: e[10], z: e[14],
-      luz: op && op.luz ? op.luz : null, canto: !!(op && op.canto), teto: !!(op && op.teto), sala: op && op.sala !== undefined ? op.sala : -1, agua: op && op.agua !== undefined ? op.agua : obra.agua, tinta: op && op.tinta ? op.tinta : null, tom: op && op.tom ? op.tom : 1, dx: op && op.dx ? op.dx : 0, dz: op && op.dz ? op.dz : 0, dentro: op && op.dentro ? op.dentro : 1, pe: op && Number.isFinite(op.pe) ? op.pe : null });
+      luz: op && op.luz ? op.luz : null, canto: !!(op && op.canto), teto: !!(op && op.teto), sala: op && op.sala !== undefined ? op.sala : -1, agua: op && op.agua !== undefined ? op.agua : obra.agua, tinta: op && op.tinta ? op.tinta : null, pele: op && op.pele ? op.pele * op.pele : 0, tom: op && op.tom ? op.tom : 1, dx: op && op.dx ? op.dx : 0, dz: op && op.dz ? op.dz : 0, dentro: op && op.dentro ? op.dentro : 1, pe: op && Number.isFinite(op.pe) ? op.pe : null });
     obra.conta[camada] += g.attributes.position.count;
     if (camada || obra.grupoUrbano || (op && op.longe === null)) return; // longe: null = some; geometria = usa essa; nada = faz a leve
     var l = obra.itens[0], t = Object.assign({}, l[l.length - 1]);
@@ -218,6 +218,7 @@ var Cenario = (function () {
           } else if (fora && (ax * t.dx + az * t.dz) / l > 0.5) tom *= t.dentro;
           else if (t.pe !== null) { var s = (P[o + 1] - t.pe) * 1.6; if (s < 1) tom *= 0.72 + 0.28 * (s < 0 ? 0 : s); }
           var sup = nx * nx + ny * ny + nz * nz; if (sup > 78 && sup < 94 && Math.abs(ay / l) > 0.7 && Math.abs(t.a) < Math.abs(t.c)) sup = sup > 86 ? 81 : 90.25; /* tampo virado um quarto de volta: o veio vira junto */ if (t.tinta && sup > 42 && sup < 56) { cr *= t.tinta[0]; cg *= t.tinta[1]; cb *= t.tinta[2]; } // lataria: a cor é de cada carro
+          if (t.pele && sup < 2 && Math.abs(my) < 0.3 && mx !== SEM_SOL[0]) sup = t.pele; // a parede da rua: reboco de chuva ou chapa ondulada. Por dentro, não
           var cp = sup > 2 ? 127 * (1.1 - 0.1 * Math.sqrt(sup)) : 127; // o tipo de superfície vai no comprimento (Malhas: grão)
           N[o] = Math.round(mx * cp); N[o + 1] = Math.round(my * cp); N[o + 2] = Math.round(mz * cp);
           K[o] = meia(cr * tom); K[o + 1] = meia(cg * tom); K[o + 2] = meia(cb * tom);

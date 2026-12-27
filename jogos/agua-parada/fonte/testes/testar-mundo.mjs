@@ -242,6 +242,8 @@ await pg(() => window.ir(-700, 540));
     for (const s of l.filter((q) => ['mercado', 'farmacia', 'policia', 'escola', 'padaria', 'borracharia', 'oficina', 'posto', 'vila'].includes(q.qual))) { window.ir(s.x + s.nx * 8, s.z + s.nz * 8); const h = C.raio(s.x + s.nx * 0.2, s.y, s.z + s.nz * 0.2, s.nx, 0, s.nz, 5, {}); if (h && h.tipo !== 'terreno') tapado.push([s.qual, h.tipo, +h.dist.toFixed(1)]); }
     return { n: l.length, nomes: [...new Set(l.map((q) => q.qual))].length, fraco, tapado, baixos: l.filter((q) => q.y - q.h / 2 < window.altura(q.x, q.z) + 0.3).map((q) => q.qual) };
   });
+  const faltam = await jogo.pg(() => { const l = window.__PULSY_TEST__.letreiros.lista(); return ['supermercado', 'hospital', 'rodoviaria', 'bombeiros'].filter((q) => !l.some((s) => s.qual === q)); }).catch((e) => [String(e)]);
+  conferir(!faltam.length, 'supermercado, hospital, rodoviária e bombeiros têm o nome na fachada' + (faltam.length ? ': faltam ' + faltam.join(', ') : ''));
   conferir(r.n > 40 && r.nomes >= 18 && !r.fraco.length && !r.tapado.length && !r.baixos.length, `${r.n} letreiros e avisos legíveis: contraste de 3 ou mais e nada na frente`, r);
 }
 

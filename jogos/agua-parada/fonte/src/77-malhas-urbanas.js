@@ -803,6 +803,7 @@
     K.perfil(o, [-0.065, -0.05, 0.065, -0.05, 0.05, 0.05, -0.05, 0.05], -0.4, 2.45, 'y', C, C, null, 0); K.perfil(o, [-0.05, 2.38, 0.05, 2.45, 0.42, 2.84, 0.36, 2.89], -0.04, 0.04, 'x', C);
   }, CONC, null, 1);
   // Lance de 4 m de muro de fábrica, 2,6 m: 0 inteiro, 1 com o reboco caído, 2 com o alto quebrado, 3 no chão (dá para passar).
+  K.feitoDe(5.5, [0x9b9587, 0x8d877a]);
   reg('muro-alto', 4, function (o, v, L) {
     var C = 0x9b9587, D = 0x86806f, B = 0x8d877a, i, k, s;
     cl(o, -2.13, -0.6, -0.13, -1.87, v === 3 ? 1.6 : 2.68, 0.13, D, 63 - 8);

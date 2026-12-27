@@ -77,3 +77,14 @@ As notas são de quem fez. Falta: medir no aparelho. Em 3ª pessoa os dedos abre
 | Música | 3 | 7 | Viola caipira: moda do título, pedaços soltos no vale, a do pouso na base, e a corda abafada na perseguição |
 
 As notas são de quem fez, e **ninguém ouviu**: foi tudo medido (volume, espectro, afinação, tempo do eco). O ouvido do dono é que decide.
+
+## Construções por fora (0.20.0)
+
+| Área | Na 0.19.3 | Na 0.20.0 | O que mudou |
+|---|---|---|---|
+| Galpões | 5 | 8,5 | Chapa ondulada com relevo de luz, emenda e ferrugem; sem fresta na quina |
+| Casas e prédios em que se entra | 7 | 8,5 | Reboco com escorrido, tinta solta e trinca |
+| Fachadas fechadas do centro | 7 | 8 | Tinta solta e grão de perto; as trincas desenhadas ficaram mais leves |
+| Letreiros | 7,5 | 8,5 | Supermercado, hospital, rodoviária e bombeiros ganharam o nome |
+
+As notas são de quem fez. Falta: medir no aparelho, linha da cheia reta demais nas casas da Vila, e o caminhão-pipa parado, que ainda é tosco.
