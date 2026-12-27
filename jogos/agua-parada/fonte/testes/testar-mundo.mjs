@@ -289,6 +289,16 @@ await pg(() => window.ir(-700, 540));
   conferir(passou.length === 0, 'o jogo inteiro cabe nos tetos de cada qualidade, no pior giro de seis lugares', passou);
 }
 
+// A marca da enchente: a beira torta é do material, e só vale para o que a cheia da Vila tocou (a normal vem um tico mais curta).
+{
+  const m = await jogo.pg(() => { const W = window.__PULSY_TEST__, t = window.__aguaParada.teste, R = [];
+    for (const [x, z] of [[-498, 258], [285, 150]]) { t.teleportar(x, z); t.avancar(2); W.cenario.terminar(); t.avancar(0.1); let sim = 0, nao = 0;
+      W.comodos.cena().traverse((o) => { if (!o.isMesh || !o.material || o.material.name !== 'malhas-cenario') return; const N = o.geometry.attributes.normal, P = o.geometry.attributes.position; if (!N || !P || !(N.array instanceof Int8Array)) return;
+        for (let i = 0; i < N.count; i += 3) { const px = P.getX(i) + o.matrixWorld.elements[12], pz = P.getZ(i) + o.matrixWorld.elements[14]; if (Math.hypot(px - x, pz - z) > 40) continue; const g = (1 - Math.hypot(N.getX(i), N.getY(i), N.getZ(i))) * 20; if (g > -0.4 && g - Math.floor(g + 0.5) > 0.14) sim++; else nao++; } });
+      R.push([sim, nao]); } return R; }).catch((e) => [String(e)]);
+  conferir(m.length === 2 && m[0][0] > 500 && m[0][1] < m[0][0] * 0.02 && m[1][0] === 0 && m[1][1] > 500, 'a marca torta da enchente está em tudo o que a cheia tocou na Vila, e em nada da cidade', m);
+}
+
 // O piso da praça é liso e a terra tem ondas: onde ela furava o piso, a malha desenhada baixa (na 0.14.0 sobrava uma faixa de uma cor só).
 {
   const f = await jogo.pg(() => { const t = window.__aguaParada.teste, E = window.__PULSY_TEST__.estradas; t.teleportar(-700, 560); t.avancar(1); E.furava(); t.teleportar(285, 150); t.avancar(2); return E.furava(); });

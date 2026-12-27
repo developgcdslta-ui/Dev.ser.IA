@@ -87,4 +87,15 @@ As notas são de quem fez, e **ninguém ouviu**: foi tudo medido (volume, espect
 | Fachadas fechadas do centro | 7 | 8 | Tinta solta e grão de perto; as trincas desenhadas ficaram mais leves |
 | Letreiros | 7,5 | 8,5 | Supermercado, hospital, rodoviária e bombeiros ganharam o nome |
 
-As notas são de quem fez. Falta: medir no aparelho, linha da cheia reta demais nas casas da Vila, e o caminhão-pipa parado, que ainda é tosco.
+As notas são de quem fez. Falta medir no aparelho.
+
+## Caminhões e marca da enchente (0.21.0)
+
+| Área | Na 0.20.0 | Na 0.21.0 | O que mudou |
+|---|---|---|---|
+| Caminhão-pipa | 5 | 8,5 | Rodas redondas, tanque com cintas e corrimão, cabine com porta e grade, peças embaixo |
+| Ônibus | 7 | 8 | Rodas, frisos, chapas, limpadores, placa e vidro de trás |
+| Caminhão de lona | 7,5 | 8 | Corda, lona de tecido, tábua com veio, frestas da porta |
+| Marca da enchente na Vila | 6 | 8,5 | Beira torta, risco escuro e as linhas de quando a água baixou, por fora e por dentro |
+
+As notas são de quem fez. Falta medir no aparelho.

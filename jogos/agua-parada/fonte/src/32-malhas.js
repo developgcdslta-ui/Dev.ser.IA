@@ -75,18 +75,30 @@ var Malhas = (function () {
     '   gF = 1.0 + ( g1.g - 0.5 ) * 0.24 * gD + ( g2.a - 0.5 ) * 0.36 - 0.4 * tr;',
     '   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.33, 0.3, 0.25 ) * ( 0.8 + g1.g * 0.4 ), gS * 0.7 ); gF -= 0.25 * smoothstep( 0.635, 0.665, gM ) * ( 1.0 - gS );',
     '   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.62, 0.6, 0.5 ), es * 0.7 );'].join('\n');
+  // A marca da enchente. O barro pintado no vértice acaba numa régua (y = 1,3 no mundo todo); aqui ele sobe dela até uma beira torta,
+  // com o risco escuro de onde a água parou e, embaixo, os riscos de quando foi baixando. Quem tomou a cheia (45, `marca`) vem com a
+  // normal um tico mais curta (0,014) do que o tipo pede: `vCheia`. Reboco da rua: a cor do barro é a mesma do vértice; o resto, pelo tom que a face já tem.
+  var MARCA = [
+    ' float cA = vTipo > 4.25 && vTipo < 4.75 ? 1.0 : 0.0; if ( vCheia > 0.5 && gV > 0.5 && vGrao.y < 1.72 && vGrao.y > 0.52 - cA * 9.0 ) {', // cA: azulejo, que o vértice deixou limpo: uma película de barro até o chão
+    '  float cL = texture2D( texGrao, vec2( gU.x * 0.105, 0.37 ) ).a, cR = texture2D( texGrao, vec2( gU.x * 0.9, gU.y * 0.05 + 0.7 ) ).a, cH = 1.36 + clamp( cL - 0.36, 0.0, 0.34 ) * 0.62 + ( cR - 0.5 ) * 0.1 + ( g1.a - 0.5 ) * 0.05, cY = vGrao.y - cH, cN = max( fwidth( vGrao.y ), 0.007 );',
+    '  float cB = ( 1.0 - smoothstep( -0.012 - cN, 0.012 + cN, cY ) ) * max( smoothstep( 1.27, 1.325, vGrao.y ), cA * ( 0.55 + g2.a * 0.7 ) ), cP = vTipo > 5.25 && vTipo < 5.75 ? 1.0 : 0.0;',
+    '  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.195, 0.138, 0.069 ) * mix( dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) ) * 3.6, 1.0, cP ), cB * mix( 0.42, 0.66, cP ) );',
+    '  float cG = 0.011 / cN; cG = min( cG, 1.0 ); diffuseColor.rgb *= 1.0 - ( 0.3 * exp( -pow( ( cY + 0.012 ) / ( 0.012 + cN ), 2.0 ) ) + 0.17 * exp( -pow( ( cY + 0.21 + ( g2.a - 0.5 ) * 0.1 ) / ( 0.009 + cN ), 2.0 ) ) + 0.13 * exp( -pow( ( cY + 0.44 - ( cL - 0.5 ) * 0.2 ) / ( 0.009 + cN ), 2.0 ) ) ) * cG;',
+    '  diffuseColor.rgb *= 1.0 - 0.13 * smoothstep( 0.48, 0.7, cR ) * step( cY, 0.0 ) * smoothstep( 0.52, 1.1, vGrao.y );',
+    ' }'].join('\n');
   function grao(sh) {
     sh.uniforms.texGrao = { value: typeof Mundo !== 'undefined' ? Mundo.texSolo : null };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrao;\nvarying float vTipo;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrao;\nvarying float vTipo;\nvarying float vCheia;')
       .replace('#include <project_vertex>', ['#include <project_vertex>',
         '{ vec4 gP = vec4( transformed, 1.0 ); float gN = length( normal );',
         '#ifdef USE_INSTANCING', ' gP = instanceMatrix * gP;', '#endif',
-        ' vGrao = ( modelMatrix * gP ).xyz; vTipo = gN > 1.4 ? gN : 1.0 + floor( ( 1.0 - gN ) * 20.0 + 0.5 ) * 0.5; }'].join('\n'));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texGrao;\nvarying vec3 vGrao;\nvarying float vTipo;\nfloat gBrilho = 0.0;\nvec3 gTorce = vec3( 0.0 );')
+        ' vGrao = ( modelMatrix * gP ).xyz; vTipo = gN > 1.4 ? gN : 1.0 + floor( ( 1.0 - gN ) * 20.0 + 0.5 ) * 0.5; gN = ( 1.0 - gN ) * 20.0; vCheia = gN > -0.4 && gN - floor( gN + 0.5 ) > 0.14 ? 1.0 : 0.0; }'].join('\n'));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texGrao;\nvarying vec3 vGrao;\nvarying float vTipo;\nvarying float vCheia;\nfloat gBrilho = 0.0;\nvec3 gTorce = vec3( 0.0 );')
       .replace('#include <color_fragment>', ['#include <color_fragment>', '{',
         ' vec3 gA = abs( cross( dFdx( vGrao ), dFdy( vGrao ) ) ); vec2 gU = gA.y > max( gA.x, gA.z ) ? vGrao.xz : gA.x > gA.z ? vGrao.zy : vGrao.xy; float gV = gA.y > max( gA.x, gA.z ) ? 0.0 : 1.0;',
         ' vec4 g1 = texture2D( texGrao, gU * 0.83 ), g2 = texture2D( texGrao, gU * vec2( 0.13, 0.13 - 0.07 * gV ) + 0.37 );',
         ' float gF = 1.0 + ( g1.g - 0.5 ) * 0.2 + ( g2.a - 0.5 ) * 0.42;',
+        MARCA,
         ' if ( vTipo > 8.25 ) {', // o que há dentro de casa. `gP2` = quanto de pó junta: em cima do que é deitado
         '  float gD = clamp( 1.0 - max( fwidth( gU.x ), fwidth( gU.y ) ) * 14.0, 0.0, 1.0 ), gP2 = ( 1.0 - gV ) * smoothstep( 0.36, 0.66, g2.a * 0.7 + g1.a * 0.3 ), gB = 0.0;',
         '  if ( vTipo > 9.75 ) {', // pano: a trama de perto, o amassado e a mancha de quem dormiu ali
@@ -1034,8 +1046,8 @@ var Malhas = (function () {
       if (DE_CELULA[id] && id !== 'telhado') borda *= Math.sin(Math.PI * Math.max(0, Math.min(2, z)) / 2);
       if (parede) {
         var hu = linhaUmida(Math.max(0, Math.min(2, x)));
-        if (p.agua) { // barro até a linha, mais escuro bem na linha e no pé; acima, limpo
-          if (y < p.agua + 0.01) { k = p.agua < 2.9 && y > p.agua - 0.02 ? 0.8 : 0.66 + 0.12 * Math.max(0, 1 - y / 0.6); var la = LAMA; for (var e2 = 0; e2 < 3; e2++) o.c[j + e2] += (la[e2] * (y > p.agua - 0.02 ? 0.62 : 0.95) - o.c[j + e2]) * k; }
+        if (p.agua) { // barro até a linha e mais escuro no pé; a beira torta e o risco de onde parou são do material (MARCA)
+          if (y < p.agua + 0.01) { k = 0.66 + 0.12 * Math.max(0, 1 - y / 0.6); var la = LAMA; for (var e2 = 0; e2 < 3; e2++) o.c[j + e2] += (la[e2] * 0.95 - o.c[j + e2]) * k; }
         } else if (y < hu + 0.02) { k = 0.62 * Math.min(1, Math.max(0, (hu - y) / (hu - 0.1))) + 0.04; for (var e = 0; e < 3; e++) o.c[j + e] += (um[e] * 0.75 - o.c[j + e]) * k; }
         if (chapa && y < 0.61) { k = y < 0.1 ? 0.7 : 0.12 + 0.3 * acaso3(Math.round(x * 4) % 8, 3, z > 0 ? 1 : 0); for (e = 0; e < 3; e++) o.c[j + e] += (fe[e] - o.c[j + e]) * k; }
         if (y > 2.2) f *= 1 - 0.34 * (y - 2.2) / 0.8;
