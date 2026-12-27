@@ -843,6 +843,8 @@ var Pedacos = (function () {
   return {
     TAM: TAM, VAGAS: VAGAS,
     aoGerar: function (fn) { aoGerarFns.push(fn); }, cobrir: cobrir,
+    /** A geometria do chão do pedaço: undefined = não existe, null = ainda nascendo. */
+    chaoVivo: function (cx, cz) { var o = P.ativos[chave(cx, cz)]; return !o ? undefined : pronto(cx, cz) ? o.malha.geometry : null; },
     aoDescartar: function (fn) { aoDescartarFns.push(fn); },
     pronto: pronto,
     preparar: preparar, prepararUmPouco: prepararUmPouco, vagaDe: vagaDe, naVista: naVista, enviar: enviar,

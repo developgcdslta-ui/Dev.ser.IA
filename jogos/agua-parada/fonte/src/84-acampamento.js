@@ -71,7 +71,7 @@
     X.mais(function () { X.por(0, geo(k + 'dentro|' + v, { tom: 0.1, escala: 1.1, oc: 0.4, forca: 0.4 }, function (o) { lona(o, A, v, true); }), 0, 0, 0, 0, op); });
     X.mais(function () { X.por(0, geo(k + 'armacao', { tom: 0.14, escala: 0.5 }, function (o) { armacao(o, A); }), 0, 0, 0, 0, op); });
     var Q = SALAS[p.uso] || SALAS['']; Q = Construcoes.moveisEm(p, Q[p.feitio % Q.length]);
-    for (var i = 0; i < Q.length; i += 7) (function (i0) { X.mais(function () { if (!i0) Cenario.bloco(X.obra, p.x, p.z, r, 'andar'); X.mobiliar(Q, i0, i0 + 7); }); })(i);
+    for (var i = 0; i < Q.length; i += 2) (function (i0) { X.mais(function () { if (!i0) Cenario.bloco(X.obra, p.x, p.z, r, 'andar'); X.mobiliar(Q, i0, i0 + 2); }); })(i);
   }
   function planta(nx, nz, fundo) { var L = [], i, meio = nx % 2 ? (nx - 1) / 2 : -1, f = '+', j; for (i = 0; i < nx; i++) f += (i === meio || (meio < 0 && (i === nx / 2 - 1 || i === nx / 2)) ? 'V' : '#') + '+'; L.push(f); for (j = 1; j < nz * 2; j++) L.push(j % 2 ? ((j >> 1) % 2 ? 'J' : '#') + Array(nx * 2).join(' ') + ((j >> 1) % 2 ? 'J' : '#') : Array(nx + 1).join('+ ') + '+'); L.push(fundo ? '+' + Array(nx + 1).join('#+') : f); return L; }
   function tenda(id, nx, nz, H, S, pal, saque, op) { var A = Object.assign({ nx: nx, nz: nz, pe: H / 3, queda: S, tenda: 1, plantas: [planta(nx, nz, op && op.fundoFechado)], teto: 'tenda', piso: 'madeira', paleta: pal, casca: casca, semTrilha: 1 }, op || {}); Construcoes.registrar(id, A, { saque: saque }); }

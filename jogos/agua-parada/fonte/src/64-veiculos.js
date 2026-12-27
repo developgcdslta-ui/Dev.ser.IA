@@ -621,6 +621,13 @@ var Veiculos = (function () {
       if (livre < C.livre - 0.25) C.livre = livre + 0.1;
       olho.copy(alvo).addScaledVector(dirC, D * C.livre);
       var chao = Mundo.altura(olho.x, olho.z) + 0.42; if (olho.y < chao) olho.y = chao;
+      // encostado em algo por trás, ela ia parar dentro do carro: sobe para cima do teto e olha adiante
+      var perto = V.carro && C.fase !== 'cai' ? suave3(limitar((3.7 - D * C.livre) / 1.2, 0, 1)) : 0;
+      if (perto > 0) {
+        var acima = C.altoY + V.G.altura + 0.6; acima = Math.min(acima, alvo.y + bate(px, alvo.y, pz, 0, 1, 0, 2) - 0.2);
+        if (acima > olho.y) olho.y = misturar(olho.y, acima, perto);
+        alvo.x -= Math.sin(y3) * 5 * perto; alvo.z -= Math.cos(y3) * 5 * perto;
+      }
       dirC.subVectors(alvo, olho); dirC.y += tremeY * 3; dirC.x += tremeX * 3; dirC.normalize();
     }
     if (C.mistura < 1 && !imediato) { var m = suave3(C.mistura); olho.lerpVectors(C.de, olho, m); dirC.lerpVectors(C.deOlha, dirC, m).normalize(); }
@@ -992,7 +999,7 @@ var Veiculos = (function () {
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.veiculos = {
     cena: function () { return Palco.cena; },
     frota: function () { return frota.map(function (V) { return { i: V.i, id: V.id, x: V.x, y: V.y, z: V.z, rumo: V.rumo, comb: V.comb, vida: V.vida, falta: V.falta.slice(), furado: V.furado, tombado: V.tombado, posto: V.posto, cenario: V.cenario, tampa: V.malas, varre: V.varre, limpa: V.limpa, motor: V.motor, aberto: V.aberto, itens: V.itens ? V.itens.length : -1 }; }); },
-    estado: function () { var V = C.v; return V ? { i: V.i, id: V.id, fase: C.fase, x: V.x, y: V.y, z: V.z, rumo: V.rumo, v: vel(V), vf: V.vf, vl: V.vl, dir: V.dir, giro: V.giro, inclina: V.inclina, solo: V.solo, comb: V.comb, vida: V.vida, motor: V.motor, rot: V.rot, marcha: V.marcha, cam: C.cam, noAr: V.noAr, arfa: V.arfa, rola: V.rola, ma: V.ma, mr: V.mr, k: C.k, preso: V.preso, livre: C.livre, porta: V.porta } : null; },
+    estado: function () { var V = C.v; return V ? { i: V.i, id: V.id, fase: C.fase, x: V.x, y: V.y, z: V.z, rumo: V.rumo, v: vel(V), vf: V.vf, vl: V.vl, dir: V.dir, giro: V.giro, inclina: V.inclina, solo: V.solo, comb: V.comb, vida: V.vida, motor: V.motor, rot: V.rot, marcha: V.marcha, cam: C.cam, noAr: V.noAr, arfa: V.arfa, rola: V.rola, ma: V.ma, mr: V.mr, k: C.k, preso: V.preso, livre: C.livre, sobe: Palco.camera.position.y - V.y - V.G.altura, porta: V.porta } : null; },
     /** Leva o veículo `i` para (x, z) já pronto para usar. */
     levar: function (i, x, z, rumo, op) { var V = frota[i]; if (V.caixa) { Colisao.remover(V.caixa); V.caixa = 0; } V.x = V.ax = x; V.z = V.az = z; V.y = V.ay = Colisao.pisoEm(x, z, Mundo.altura(x, z) + 1); V.rumo = V.ar = rumo || 0; V.vx = V.vz = V.vf = V.vl = V.giro = 0; V.mexido = V.posto = V.achado = true; V.tombado = false; V.falta = []; V.aberto = true; V.comb = V.D.tanque; V.vida = V.D.vida; V.furado = false; if (op) for (var k in op) V[k] = op[k]; assentar(V, V.x, V.z, V.rumo, V.y); V.y = V.ay = pl.y; V.arfa = pl.arfa; V.rola = pl.rola; V.inclina = V.aInclina = V.carro ? 0 : V.tombado ? 1.32 : 0.1; V.dir = 0; if (V !== C.v) estacionar(V); V.vistoEm = undefined; quadro(V, 1); return true; },
     sentar: function (i, cam) { if (C.v) dono.largar(); sentarJa(frota[i], cam || 3); return true; }, definir: function (i, op) { for (var k in op) frota[i][k] = op[k]; quadro(frota[i], 1); },

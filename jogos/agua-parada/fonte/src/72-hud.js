@@ -182,6 +182,7 @@ var Hud = (function () {
   function progresso(k, texto, item) {
     var e = H.e;
     if (!e) return;
+    H.ocupado = k >= 0;
     classe('ocupadoV', e.ocupado, 'visivel', k >= 0);
     classe('ocupadoM', e.mira, 'escondida', k >= 0);
     if (!(k >= 0)) return;
@@ -384,7 +385,7 @@ var Hud = (function () {
       var e = H.e;
       visto = Object.create(null);
       e.aviso.className = ''; e['regiao-placa'].className = ''; e.vinheta.className = ''; e.acerto.className = ''; e.golpe.style.animationName = 'none'; e.silencio.className = '';
-      e.ocupado.className = ''; e.mira.classList.remove('escondida'); e['marca-mochila'].className = ''; e.estados.className = ''; for (var i = 0; i < 4; i++) e.chips[i].className = '';
+      H.ocupado = false; e.ocupado.className = ''; e.mira.classList.remove('escondida'); e['marca-mochila'].className = ''; e.estados.className = ''; for (var i = 0; i < 4; i++) e.chips[i].className = '';
       if (e.enfaixar) e.enfaixar.classList.remove('visivel');
       limparDanos();
       objetivo('');
@@ -402,7 +403,7 @@ var Hud = (function () {
   }
 
   return {
-    aviso: aviso, objetivo: objetivo, progresso: progresso, mostrar: mostrar, medir: medir, limparDanos: limparDanos,
+    aviso: aviso, objetivo: objetivo, progresso: progresso, get ocupado() { return !!H.ocupado; }, mostrar: mostrar, medir: medir, limparDanos: limparDanos,
     /** Refaz tudo já (ao começar, ao voltar de uma tela, ao teleportar). */
     refazer: function () { if (H.ligado) { lento = 0; atualizar(0); } },
     /** O nome de um lugar que não é região: a fazenda, a ponte. */

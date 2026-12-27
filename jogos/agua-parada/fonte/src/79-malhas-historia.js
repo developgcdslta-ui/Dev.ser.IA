@@ -576,7 +576,7 @@ var Cenas = (function () {
     nome: 'cenas', ordem: 77.5, // antes da Historia (78): partida nova zera aqui e ela arruma por cima
     iniciar: function () { criar(); Ativos.json('dados/cenas.json').then(ler).catch(function (e) { if (window.console && console.warn) console.warn('[cenas]', e && e.message ? e.message : e); }); },
     // o portão do túnel e o que vem depois dele em F (81: o Distrito) ficam para depois do título
-    aquece: function () { var L = [], tarde = false; Object.keys(F).forEach(function (k) { var f = function () { geo(F[k]); }; tarde = tarde || k === 'portao-tunel'; if (tarde) Sistemas.deixar(f); else L.push(f); }); return L; },
+    aquece: function () { var L = [], tarde = false; Object.keys(F).forEach(function (k) { var f = function () { geo(F[k]); }; tarde = tarde || k === 'portao-tunel'; if (tarde) Sistemas.deixar(f, true); else L.push(f); }); return L; },
     novaPartida: limpar,
     atualizar: function (dt) {
       if (!S.pronto) return;

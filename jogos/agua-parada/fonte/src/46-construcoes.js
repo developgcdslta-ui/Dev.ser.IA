@@ -899,7 +899,7 @@ var Construcoes = (function () {
         porta: function (lx, y, lz, q, fora) { porta(obra, p, mx(lx, lz), y0 + y, mz(lx, lz), p.rumo + q * MEIA, GP.portaLargura, fora, sorte()); } });
       return passos;
     }
-    function etapaMoveis(M, i) { mais(function () { mobiliar(M, i, i + 6); }); }
+    function etapaMoveis(M, i) { mais(function () { mobiliar(M, i, i + 2); }); }
     for (var a = 0; a < andares; a++) for (var n = 0; n < pe; n++) (function (a2, n2) { mais(function () { paredes(a2, n2, false); }); mais(function () { paredes(a2, n2, true); }); mais(function () { miolo(a2, n2); }); })(a, n);
     mais(cobrir); mais(fachada);
     // o que o tempo e quem morou deixaram na parede de fora: 93-pele-antiga.js
@@ -914,7 +914,7 @@ var Construcoes = (function () {
     var M = (F.mobilia && MOBILIA[F.mobilia]) || A.moveis, C = CENAS[p.id] || CENAS[p.arq];
     if (C) M = M.concat(C[(p.cena || 0) % C.length]);
     M = moveisEm(p, M);
-    for (a = 0; a < M.length; a += 6) etapaMoveis(M, a);
+    for (a = 0; a < M.length; a += 2) etapaMoveis(M, a);
     if (p.vila && (p.arq === 'casa-terrea' || p.arq === 'sobrado')) mais(quintal);
     return passos;
   }
@@ -1231,13 +1231,30 @@ var Construcoes = (function () {
   }
 
   // Monta o prédio numa obra de mentira e desfaz: deixa todas as peças prontas no cache.
-  function ensaiar(p) {
-    var falsa = { itens: [[], [], []], conta: [0, 0, 0], ids: [], blocos: [], trocas: [], recips: [], agua: null, portas: null, predio: null }, L = planejar(falsa, p), j;
-    for (j = 0; j < L.length; j++) L[j]();
+  function obraFalsa() { return { itens: [[], [], []], conta: [0, 0, 0], ids: [], blocos: [], trocas: [], recips: [], agua: null, portas: null, predio: null }; }
+  function desfazer(falsa) {
     Cenario.desistir(falsa);
     for (var i = 0; i < falsa.ids.length; i++) Colisao.remover(falsa.ids[i]);
     if (falsa.portas) tirarPortas(falsa);
+  }
+  function ensaiar(p) {
+    var falsa = obraFalsa(), L = planejar(falsa, p), j;
+    for (j = 0; j < L.length; j++) L[j]();
+    desfazer(falsa);
     return falsa;
+  }
+  /** O mesmo ensaio em pedaços de uns 5 ms, para depois do título: inteiro, um prédio levava até 174 ms no S10+. */
+  function ensaioAosPoucos(p) {
+    var falsa = null, L = null, j = 0;
+    function f() {
+      var t0 = performance.now();
+      if (!L) { falsa = obraFalsa(); L = planejar(falsa, p); j = 0; }
+      while (j < L.length && performance.now() - t0 < 5) L[j++]();
+      if (j < L.length) return true;
+      f.parar(); return false;
+    }
+    f.parar = function () { if (falsa) desfazer(falsa); falsa = L = null; }; // o que já foi feito está guardado: recomeçar é rápido
+    return f;
   }
   /** No carregamento: um ensaio de cada tipo de prédio em cada cor que o mapa usa. Com `lista`, só anota as tarefas nela. */
   function aquecer(lista) {
@@ -1247,7 +1264,7 @@ var Construcoes = (function () {
     for (var volta = 0; volta < 2; volta++) for (var i = 0; i < B.lista.length; i++) {
       var p = B.lista[i], longe = lista && Math.hypot(p.x + 720, p.z - 520) > 600; if (p.casca || (longe && !volta)) continue;
       var k = p.arq + '|' + (p.A.paleta ? 0 : p.cor) + '|' + (p.urbano ? p.uso + (p.A.casca ? p.feitio % 6 : '') + (CENARIOS[p.id] ? p.id : '') : p.id); if (feitos[k]) continue;
-      feitos[k] = true; if (longe) Sistemas.deixar(ensaiar.bind(null, p)); else if (lista) lista.push(ensaiar.bind(null, p)); else ensaiar(p);
+      feitos[k] = true; if (longe) Sistemas.deixar(ensaioAosPoucos(p)); else if (lista) lista.push(ensaiar.bind(null, p)); else ensaiar(p);
     }
   }
 

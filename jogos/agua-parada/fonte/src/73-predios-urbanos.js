@@ -535,13 +535,13 @@
         var g = geoAndar(a2).resto, ms = OF.manchas(p, X.L, a2); if (g) X.por(1, g, 0, y - X.y0, 0, 0, opL); if (ms) X.por(1, ms, 0, 0, 0, 0, { agua: null, longe: null });
         if (!a2 && A.extraDentro) A.extraDentro(X, T);
       });
-      if (!A.alas) { for (i = 0; i < ma.length; i += 7) (function (i2) { X.mais(function () { X.mobiliar(ma, i2, i2 + 7); }); })(i); return; }
+      if (!A.alas) { for (i = 0; i < ma.length; i += 2) (function (i2) { X.mais(function () { X.mobiliar(ma, i2, i2 + 2); }); })(i); return; }
       // prédio grande, de salas fechadas: a mobília de cada ala só se desenha para quem está por perto
       var G = Object.create(null); ma.forEach(function (m) { var k = 0, q; if (typeof A.alas === 'function') k = A.alas(m); else for (q = 0; q < A.alas[0].length; q++) if (m[1] > A.alas[0][q]) k++; for (q = 0; typeof A.alas !== 'function' && q < A.alas[1].length; q++) if (m[2] > A.alas[1][q]) k += 10; (G[k] || (G[k] = [])).push(m); });
       Object.keys(G).forEach(function (k) {
         var g = G[k], x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, n; g.forEach(function (m) { x0 = Math.min(x0, m[1]); x1 = Math.max(x1, m[1]); z0 = Math.min(z0, m[2]); z1 = Math.max(z1, m[2]); });
         var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, R = A.raios && A.raios[k] !== undefined ? A.raios[k] : Math.max(-0.5, Math.sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)) / 2 - 4.7);
-        for (n = 0; n < g.length; n += 7) (function (n2) { X.mais(function () { if (!n2) Cenario.bloco(X.obra, X.mx(cx, cz), X.mz(cx, cz), R, 'andar', a2 ? y - 1.4 : -1e9, so ? 1e9 : y + 1.9); X.mobiliar(g, n2, n2 + 7); }); })(n);
+        for (n = 0; n < g.length; n += 2) (function (n2) { X.mais(function () { if (!n2) Cenario.bloco(X.obra, X.mx(cx, cz), X.mz(cx, cz), R, 'andar', a2 ? y - 1.4 : -1e9, so ? 1e9 : y + 1.9); X.mobiliar(g, n2, n2 + 2); }); })(n);
       });
     })(a);
     if (A.passos) A.passos(X, T);

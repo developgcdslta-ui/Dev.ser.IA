@@ -308,9 +308,15 @@ var Sistemas = (function () {
       return true;
     },
     /** Trabalho que não segura a carga: `deixar(fn)` guarda uma tarefa curta para depois do título, `umaDeixada()` faz a próxima e diz
-     *  quantas faltam. Só serve para o que também se monta sozinho na hora de usar, se a vez dele não tiver chegado. */
-    deixar: function (fn) { fila.push(fn); },
-    umaDeixada: function () { if (fila.length) { try { fila.shift()(); } catch (e) { avisar({ nome: 'fila' }, 'deixar', e); } } return fila.length; },
+     *  quantas faltam. Tarefa comprida anda um pedaço por vez e devolve true enquanto falta; a que não se divide é `pesada`. Só serve para o que também se monta sozinho na hora de usar, se a vez dele não tiver chegado. */
+    deixar: function (fn, pesada) { if (pesada) fn.pesada = true; fila.push(fn); },
+    umaDeixada: function (soLeve) {
+      var i = 0; while (soLeve && i < fila.length && fila[i].pesada) i++;
+      if (i < fila.length) { var f = fila[i], falta = false; try { falta = f() === true; } catch (e) { avisar({ nome: 'fila' }, 'deixar', e); } if (!falta) fila.splice(fila.indexOf(f), 1); }
+      return fila.length;
+    },
+    /** Alguém voltou a jogar: a tarefa que ficou no meio (devolveu true) desfaz o que pôs no mundo e recomeça depois. */
+    pararDeixada: function () { for (var i = 0; i < fila.length; i++) if (fila[i].parar) fila[i].parar(); },
     get total() { return lista.length; },
     calar: function (nome, sim) { mudos = mudos || {}; mudos[nome] = !!sim; },
     novaPartida: function () { chamar('novaPartida'); },

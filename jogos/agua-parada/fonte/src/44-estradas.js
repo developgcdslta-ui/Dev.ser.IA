@@ -1018,37 +1018,63 @@ var Estradas = (function () {
    * o miolo, que é opaco com certeza; da beira roída para fora a terra aparece. Terra acima da pista (barranco, morro do túnel) ou
    * bem abaixo dela (ponte) continua pintada.
    */
-  function esconderTerra(cx, cz, d, g) {
-    var L = Pedacos.TAM, q = TP / L, x0 = cx * L, z0 = cz * L, i, n = 0, t, beira = [53, 30, 39];
-    escondida.fill(0); mascara.fill(0);
-    function varrer(ax, az, bx, bz, ex, ez, ya, yb, yc, fn) {
-      ax = (ax - x0) * q - 0.5; az = (az - z0) * q - 0.5; bx = (bx - x0) * q - 0.5; bz = (bz - z0) * q - 0.5; ex = (ex - x0) * q - 0.5; ez = (ez - z0) * q - 0.5;
-      var D = (bx - ax) * (ez - az) - (bz - az) * (ex - ax); if (Math.abs(D) < 1e-6) return;
-      var j1 = Math.min(TP - 1, Math.floor(Math.max(az, bz, ez))), i0 = Math.max(0, Math.ceil(Math.min(ax, bx, ex))), i1 = Math.min(TP - 1, Math.floor(Math.max(ax, bx, ex)));
-      for (var j = Math.max(0, Math.ceil(Math.min(az, bz, ez))); j <= j1; j++) for (var k = i0; k <= i1; k++) {
-        var u = ((k - ax) * (ez - az) - (j - az) * (ex - ax)) / D, v = ((bx - ax) * (j - az) - (bz - az) * (k - ax)) / D;
-        if (u >= -1e-4 && v >= -1e-4 && u + v <= 1.0001) fn(j * TP + k, u, v, ya + (yb - ya) * u + (yc - ya) * v);
-      }
+  // A pista corre por cima da divisa de dois pedaços: a máscara de cada um junta a pista dele e a dos vizinhos (só com a própria, ao lado
+  // do comboio metade da rodovia pagava o chão inteiro por baixo). Anda aos poucos, na folga do quadro: ninguém vê a máscara atrasar.
+  var ME = { fila: [], cx: 0, cz: 0, l: null, a: 0, i: 0, n: 0 }, BEIRA = [53, 30, 39];
+  function pedirMascara(cx, cz) { for (var i = 0; i < ME.fila.length; i += 2) if (ME.fila[i] === cx && ME.fila[i + 1] === cz) return; ME.fila.push(cx, cz); if (ME.l && ME.cx === cx && ME.cz === cz) ME.l = null; }
+  function encosta(a, cx, cz) { var L = Pedacos.TAM, b = a.caixa; return b.max.x > cx * L + 0.5 && b.min.x < cx * L + L - 0.5 && b.max.z > cz * L + 0.5 && b.min.z < cz * L + L - 0.5; }
+  function pedirEmVolta(a) { for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) if ((i || j) && encosta(a, a.cx + i, a.cz + j)) pedirMascara(a.cx + i, a.cz + j); }
+  function comecarMascara() { // o pedido mais perto da câmera; o pedaço que ainda está nascendo espera
+    var c = Palco.camera.position, L = Pedacos.TAM, m = 1e9, q = -1, i, F = ME.fila;
+    for (i = F.length - 2; i >= 0; i -= 2) {
+      var g = Pedacos.chaoVivo(F[i], F[i + 1]); if (g === undefined) { F.splice(i, 2); if (q > i) q -= 2; continue; }
+      var d = Math.abs((F[i] + 0.5) * L - c.x) + Math.abs((F[i + 1] + 0.5) * L - c.z); if (g && d < m) { m = d; q = i; }
     }
-    for (i = 0; i < d.cortes[2]; i += 3) {
-      var a = d.i[i], b = d.i[i + 1], c = d.i[i + 2], pa = d.a[a * 4]; if (pa > 6 || d.c[a * 4 + 3] < 254 || d.c[b * 4 + 3] < 254 || d.c[c * 4 + 3] < 254) continue;
-      var e0 = 0, e1 = 1, ua = d.u[a * 2], ub = d.u[b * 2] - ua, uc = d.u[c * 2] - ua;
-      if (pa < 1) { // atlas das estradas: a faixa da coluna em que este triângulo cai
-        var m = (ua + ub / 3 + uc / 3) * TL; for (t = 0; t < 3; t++) if (m >= AT[t].x && m <= AT[t].x + AT[t].l) break;
-        if (t > 2) continue; e0 = (AT[t].x + beira[t]) / TL; e1 = (AT[t].x + AT[t].l - beira[t]) / TL;
-      }
-      varrer(d.p[a * 3], d.p[a * 3 + 2], d.p[b * 3], d.p[b * 3 + 2], d.p[c * 3], d.p[c * 3 + 2], d.p[a * 3 + 1], d.p[b * 3 + 1], d.p[c * 3 + 1], function (w, u, v, y) {
-        if (pa < 1) { var uv = ua + ub * u + uc * v; if (uv < e0 || uv > e1) return; }
-        if (!mascara[w]) { mascara[w] = 1; altoDaPista[w] = y; n++; } else if (y > altoDaPista[w]) altoDaPista[w] = y;
-      });
+    if (q < 0) return false;
+    ME.cx = F[q]; ME.cz = F[q + 1]; F.splice(q, 2); ME.l = []; ME.a = ME.i = ME.n = 0; mascara.fill(0);
+    for (i = 0; i < E.ativas.length; i++) if (encosta(E.ativas[i], ME.cx, ME.cz)) ME.l.push(E.ativas[i].dados);
+    return true;
+  }
+  /** Um triângulo da pista na máscara: meio metro por ponto, e a altura mais alta dela ali. */
+  function mascararTriangulo(d, i) {
+    var a = d.i[i], b = d.i[i + 1], c = d.i[i + 2], pa = d.a[a * 4]; if (pa > 6 || d.c[a * 4 + 3] < 254 || d.c[b * 4 + 3] < 254 || d.c[c * 4 + 3] < 254) return;
+    var L = Pedacos.TAM, q = TP / L, x0 = ME.cx * L, z0 = ME.cz * L, e0 = 0, e1 = 1, ua = d.u[a * 2], ub = d.u[b * 2] - ua, uc = d.u[c * 2] - ua, t;
+    var ax = (d.p[a * 3] - x0) * q - 0.5, az = (d.p[a * 3 + 2] - z0) * q - 0.5, bx = (d.p[b * 3] - x0) * q - 0.5, bz = (d.p[b * 3 + 2] - z0) * q - 0.5, ex = (d.p[c * 3] - x0) * q - 0.5, ez = (d.p[c * 3 + 2] - z0) * q - 0.5;
+    var D = (bx - ax) * (ez - az) - (bz - az) * (ex - ax); if (Math.abs(D) < 1e-6) return;
+    if (pa < 1) { // atlas das estradas: a faixa da coluna em que este triângulo cai
+      var m = (ua + ub / 3 + uc / 3) * TL; for (t = 0; t < 3; t++) if (m >= AT[t].x && m <= AT[t].x + AT[t].l) break;
+      if (t > 2) return; e0 = (AT[t].x + BEIRA[t]) / TL; e1 = (AT[t].x + AT[t].l - BEIRA[t]) / TL;
     }
-    if (n < 60) { Pedacos.cobrir(cx, cz, null); return; }
-    var ix = g.index.array, P = g.attributes.position.array;
-    for (i = 0; i < ix.length; i += 3) {
-      a = ix[i] * 3; b = ix[i + 1] * 3; c = ix[i + 2] * 3;
-      varrer(P[a], P[a + 2], P[b], P[b + 2], P[c], P[c + 2], P[a + 1], P[b + 1], P[c + 1], function (w, u, v, y) { if (mascara[w]) { y -= altoDaPista[w]; if (y < 0 && y > -0.3) escondida[w] = 255; } });
+    var ya = d.p[a * 3 + 1], yb = d.p[b * 3 + 1] - ya, yc = d.p[c * 3 + 1] - ya, j1 = Math.min(TP - 1, Math.floor(Math.max(az, bz, ez))), i0 = Math.max(0, Math.ceil(Math.min(ax, bx, ex))), i1 = Math.min(TP - 1, Math.floor(Math.max(ax, bx, ex)));
+    for (var j = Math.max(0, Math.ceil(Math.min(az, bz, ez))); j <= j1; j++) for (var k = i0; k <= i1; k++) {
+      var u = ((k - ax) * (ez - az) - (j - az) * (ex - ax)) / D, v = ((bx - ax) * (j - az) - (bz - az) * (k - ax)) / D; if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue;
+      if (pa < 1) { var uv = ua + ub * u + uc * v; if (uv < e0 || uv > e1) continue; }
+      var w = j * TP + k, y = ya + yb * u + yc * v;
+      if (!mascara[w]) { mascara[w] = 1; altoDaPista[w] = y; ME.n++; } else if (y > altoDaPista[w]) altoDaPista[w] = y;
     }
-    Pedacos.cobrir(cx, cz, escondida);
+  }
+  /** Esconde a terra que está até 30 cm abaixo da pista (por cima do túnel ela fica). */
+  function fecharMascara(g) {
+    if (ME.n < 60) { Pedacos.cobrir(ME.cx, ME.cz, null); return; }
+    var P = g.attributes.position.array, V = Math.round(Math.sqrt(P.length / 3)), q = (V - 1) / TP;
+    escondida.fill(0);
+    for (var j = 0; j < TP; j++) for (var k = 0; k < TP; k++) {
+      var w = j * TP + k; if (!mascara[w]) continue;
+      var u = (k + 0.5) * q, v = (j + 0.5) * q, a = Math.floor(u), b = Math.floor(v), o = (b * V + a) * 3 + 1, y1 = P[o + V * 3], y2 = P[o + 3]; u -= a; v -= b;
+      var y = u + v <= 1 ? P[o] + (y2 - P[o]) * u + (y1 - P[o]) * v : P[o + V * 3 + 3] + (y1 - P[o + V * 3 + 3]) * (1 - u) + (y2 - P[o + V * 3 + 3]) * (1 - v);
+      y -= altoDaPista[w]; if (y < 0 && y > -0.3) escondida[w] = 255;
+    }
+    Pedacos.cobrir(ME.cx, ME.cz, escondida);
+  }
+  /** Até `orcamento` ms de máscara. Devolve true se ainda falta. */
+  function mascararUmPouco(orcamento) {
+    var t0 = performance.now(), g;
+    while (ME.l || comecarMascara()) {
+      for (; ME.a < ME.l.length; ME.a++, ME.i = 0) for (var d = ME.l[ME.a]; ME.i < d.cortes[2]; ME.i += 3) { mascararTriangulo(d, ME.i); if (ME.i % 48 === 0 && performance.now() - t0 > orcamento) { ME.i += 3; return true; } }
+      g = Pedacos.chaoVivo(ME.cx, ME.cz); if (g) fecharMascara(g); ME.l = null;
+      if (performance.now() - t0 > orcamento) return ME.fila.length > 0;
+    }
+    return false;
   }
   function chaoDe(grupo) { for (var i = 0; i < grupo.children.length; i++) if (grupo.children[i].name === 'chao') return grupo.children[i].geometry; return null; }
   function taparChao(cx, cz, d, grupo) {
@@ -1157,34 +1183,35 @@ var Estradas = (function () {
     return R;
   }
   function aoGerar(cx, cz, grupo) {
-    obra.d = obra.terra = null;
+    obra.d = null;
     if (!E.pronto) preparar();
     var l = E.fatias.get(chave(cx, cz)) || NENHUMA, sombras = typeof Cenario !== 'undefined' ? Cenario.sombras(cx, cz) : NENHUMA;
-    if (!l.length) Pedacos.cobrir(cx, cz, null);
+    Pedacos.cobrir(cx, cz, null); pedirMascara(cx, cz);   // a vaga guardava a máscara do pedaço que saiu
     if (!l.length && !sombras.length) return;
     if (!E.material) pintar();
     var d = malhaDoPedaco(l, sombras);
     if (!d.i.length) return;
     if (grupo) taparChao(cx, cz, d, grupo);
-    obra.d = d; obra.terra = l.length && grupo ? chaoDe(grupo) : null;
+    obra.d = d;
   }
-  // Três etapas de `finalizar`, uma por vez no orçamento do quadro: a malha, a terra que fica escondida e o recorte das casas.
-  var obra = { d: null, terra: null };
-  function mascararTerra(cx, cz) { if (obra.d && obra.terra) esconderTerra(cx, cz, obra.d, obra.terra); }
+  // Duas etapas de `finalizar`, uma por vez no orçamento do quadro: a malha e o recorte das casas.
+  var obra = { d: null };
   function recortar(cx, cz) {
-    var d = obra.d; obra.d = obra.terra = null; if (!d) return;
+    var d = obra.d; obra.d = null; if (!d) return;
     if (typeof Construcoes !== 'undefined' && Construcoes.pisosEm) { var casas = Construcoes.pisosEm(cx, cz); if (casas.length) d = vazar(d, casas); if (!d.i.length) return; }
-    alojar({ cx: cx, cz: cz, dados: d, de: 0, n: 0, vista: false, esfera: new THREE.Box3().setFromArray(d.p).getBoundingSphere(new THREE.Sphere()) });
+    var caixa = new THREE.Box3().setFromArray(d.p), a = { cx: cx, cz: cz, dados: d, de: 0, n: 0, vista: false, caixa: caixa, esfera: caixa.getBoundingSphere(new THREE.Sphere()) };
+    alojar(a); pedirEmVolta(a);
   }
   function aoDescartar(cx, cz) {
-    for (var i = E.ativas.length - 1; i >= 0; i--) if (E.ativas[i].cx === cx && E.ativas[i].cz === cz) { E.ativas.splice(i, 1); U.marca = -1; }
+    for (var i = E.ativas.length - 1; i >= 0; i--) if (E.ativas[i].cx === cx && E.ativas[i].cz === cz) { pedirEmVolta(E.ativas[i]); E.ativas.splice(i, 1); U.marca = -1; }
   }
-  Pedacos.aoGerar(aoGerar); Pedacos.aoGerar(mascararTerra); Pedacos.aoGerar(recortar);
+  Pedacos.aoGerar(aoGerar); Pedacos.aoGerar(recortar);
   Pedacos.aoDescartar(aoDescartar);
 
   Sistemas.registrar({
     nome: 'estradas', ordem: 44,
     aquece: function () { return T.tarefas(); }, // os pisos da cidade: uma camada por vez, durante a carga
+    atualizar: function () { if (!ME.l && !ME.fila.length) return; var ms = Folga.pedir('mascara', 2); if (ms) mascararUmPouco(ms); Folga.gastar(); },
     descartar: function () { // os pedaços já soltaram as geometrias (ordem 42)
       if (U.malha) { Palco.cena.remove(U.malha); U.malha.geometry.dispose(); U.malha = null; U.vagas = U.indices = 0; }
       if (E.material) { E.material.dispose(); E.textura.dispose(); T.descartar(); E.material = null; E.textura = null; }
@@ -1193,6 +1220,7 @@ var Estradas = (function () {
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.estradas = {
     /** Num quadrado de 80 m: pontos de terra escondida, os que não têm pista em cima, e quanto do eixo das estradas está coberto. */
+    mascarar: function () { while (mascararUmPouco(1e3)); }, mascarasNaFila: function () { return ME.fila.length / 2 + (ME.l ? 1 : 0); },
     terraEscondida: function (x0, z0) {
       var W = window.__PULSY_TEST__.pedacos, x, z, n = 0, soltos = 0, eixo = 0, coberto = 0;
       for (z = z0 - 40; z < z0 + 40; z += 0.5) for (x = x0 - 40; x < x0 + 40; x += 0.5) if (W.escondida(x + 0.25, z + 0.25)) { n++; if (!ocupa(x + 0.25, z + 0.25, 0.3) && !pavimento(x + 0.25, z + 0.25, 0)) soltos++; }
