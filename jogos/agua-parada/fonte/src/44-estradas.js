@@ -1211,12 +1211,13 @@ var Estradas = (function () {
   Sistemas.registrar({
     nome: 'estradas', ordem: 44,
     aquece: function () { return T.tarefas(); }, // os pisos da cidade: uma camada por vez, durante a carga
-    atualizar: function () { if (!ME.l && !ME.fila.length) return; var ms = Folga.pedir('mascara', 2); if (ms) mascararUmPouco(ms); Folga.gastar(); },
     descartar: function () { // os pedaços já soltaram as geometrias (ordem 42)
       if (U.malha) { Palco.cena.remove(U.malha); U.malha.geometry.dispose(); U.malha = null; U.vagas = U.indices = 0; }
       if (E.material) { E.material.dispose(); E.textura.dispose(); T.descartar(); E.material = null; E.textura = null; }
     },
   });
+  Sistemas.registrar({ nome: 'mascara', ordem: 45.5, // depois das casas (45): fica com a folga que sobrar delas
+    atualizar: function () { if (!ME.l && !ME.fila.length) return; var ms = Folga.pedir('mascara', 2); if (ms) mascararUmPouco(ms); Folga.gastar(); } });
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.estradas = {
     /** Num quadrado de 80 m: pontos de terra escondida, os que não têm pista em cima, e quanto do eixo das estradas está coberto. */

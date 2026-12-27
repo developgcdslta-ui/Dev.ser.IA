@@ -10,7 +10,7 @@ await T('olharPara', 0, 0.1, 1); await pg(() => window.PulsyGame.onButton('a', t
 await pg(() => { const q = window.__aguaParada.teste.posicao(); window.__PULSY_TEST__.afogados.por('andarilho', q[0], q[2] - 5, 0); }); await T('avancar', 0.1); await T('olharPara', 0, 0.1, 3);
 const prog1 = await programas(); conferir(prog0 > 5 && prog1 === prog0, 'o primeiro tiro e o primeiro Afogado não compilam programa de vídeo', { prog0, prog1 });
 await pg(() => window.__PULSY_TEST__.afogados.limpar());
-await T('teleportar', -697, 540); await T('avancar', 0.5);
+await T('teleportar', -697, 540); await T('avancar', 0.5); await pg(() => window.__PULSY_TEST__.cenario.terminar()); // a casa nasce aos poucos, na folga do quadro
 const ps = await pg(() => window.__PULSY_TEST__.predios.portas());
 
 const p = ps[0];
