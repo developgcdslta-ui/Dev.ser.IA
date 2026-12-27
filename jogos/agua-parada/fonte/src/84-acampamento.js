@@ -105,13 +105,18 @@
   function cobrirPaiol(X) {
     var LX = X.LX, LZ = X.LZ, H = 3;
     X.peca('paiol-terra', 0, 0, 0, 0, function (o) { // o talude: sobe pelos lados e por trás e passa por cima, com capim ralo
-      var i, k, n = 9, m = 7, C = [0x5f5b36, 0x57552f, 0x6d5d3c, 0x4f5230]; o.variacao = 0.06;
+      var i, k, n = 18, m = 13, C = [K.rgb(0xaaa262), K.rgb(0x878b4a), K.rgb(0x9a8460)], j, r; o.variacao = 0;
       function P(a, b) { var u = -4.6 + (LX + 9.2) * a / n, w = 0.25 + (LZ + 4.4) * b / m, fx = Math.max(0, -u, u - LX) / 4.6, fz = Math.max(0, w - LZ) / 4.65, f = Math.min(1, Math.sqrt(fx * fx + fz * fz)), y = (H + 0.62) * (1 - f * f * (1.6 - 0.6 * f)) - 0.45 * f + (K.ruido(u * 0.6, 3, w * 0.6) - 0.5) * 0.35 * (f < 0.98 ? 1 : 0); return [u, y, w]; }
-      for (i = 0; i < n; i++) for (k = 0; k < m; k++) q4(o, P(i, k), P(i + 1, k), P(i + 1, k + 1), P(i, k + 1), C[Math.floor(acaso(i * 7 + k * 3) * 4)], 0, 1, 0);
+      for (i = 0; i < n; i++) for (k = 0; k < m; k++) q4(o, P(i, k), P(i + 1, k), P(i + 1, k + 1), P(i, k + 1), 0x7c7842, 0, 1, 0); K.suavizar(o, 0, 1.2);
+      for (i = 0; i < o.p.length; i += 3) { // capim seco, manchas verdes e terra à mostra onde é íngreme ou onde a água desceu
+        var x = o.p[i], h1 = o.p[i + 1], z1 = o.p[i + 2], v1 = Math.max(0, Math.min(1, K.ruido(x * 0.45, 7, z1 * 0.45) * 2.4 - 0.8)), t1 = Math.max(0, Math.min(1, (K.ruido(x * 0.8 + 9, 2, z1 * 0.8) - 0.45) * 3 + (0.75 - o.n[i + 1]) * 1.1)), b1 = (0.86 + K.ruido(x * 1.7, 5, z1 * 1.7) * 0.28) * (h1 < 0.4 ? 0.85 : 1);
+        for (j = 0; j < 3; j++) { r = C[0][j] + (C[1][j] - C[0][j]) * v1; o.c[i + j] = (r + (C[2][j] - r) * t1) * b1; }
+      }
+      K.superficie(o, 0, 1.5); o.variacao = 0.06;
       for (i = 0; i < n; i++) { var a = P(i, 0), b = P(i + 1, 0); folha(o, [a[0], -0.5, 0.25, b[0], -0.5, 0.25, b[0], b[1], 0.25, a[0], a[1], 0.25], 0x655538, 0, 0, -1); }
-      for (i = 0; i < 34; i++) { // capim ralo: cada touceira é um leque de folhas finas que terminam em ponta
+      for (i = 0; i < 90; i++) { // capim ralo: cada touceira é um leque de folhas finas que terminam em ponta
         var t = P(1 + acaso(i * 3) * (n - 2), 0.3 + acaso(i * 7) * (m - 1)), g = acaso(i * 5) * 6;
-        for (k = 0; k < 5; k++) { var c = Math.cos(g + k * 1.26), s = Math.sin(g + k * 1.26), h = 0.2 + acaso(i * 9 + k) * 0.22, z = 0.1 + acaso(i + k * 11) * 0.12; dupla(o, [t[0] - s * 0.035, t[1] - 0.06, t[2] + c * 0.035, t[0] + s * 0.035, t[1] - 0.06, t[2] - c * 0.035, t[0] + c * z, t[1] + h, t[2] + s * z], (i + k) % 3 ? 0x7a7440 : 0x656b38, c, 0.5, s); }
+        for (k = 0; k < 6; k++) { var c = Math.cos(g + k * 1.9), s = Math.sin(g + k * 1.9), h = 0.16 + acaso(i * 9 + k) * 0.3, z = 0.05 + acaso(i + k * 11) * 0.2; dupla(o, [t[0] - s * 0.022, t[1] - 0.06, t[2] + c * 0.022, t[0] + s * 0.022, t[1] - 0.06, t[2] - c * 0.022, t[0] + c * z, t[1] + h, t[2] + s * z], (i + k) % 3 ? 0xb5a864 : 0x8b8c4a, c, 0.5, s); }
       }
     });
     X.peca('paiol-frente', 0, 0, 0, 0, function (o) { // muros de ala, testeira com respiro, faixa amarela e preta, a luz vermelha
@@ -128,10 +133,50 @@
     nx: 5, nz: 4, estilo: 2, mold: 3, semVene: 1, semTrilha: 1, teto: 'laje', piso: 'concreto', paleta: CONC, salaPadrao: 'deposito', casca: OF.arquetipo('guarita').casca, corDentro: 0x8a8778,
     plantas: [['+#+#+P+#+#+', '#         #', '+ + + + + +', '#         #', '+ + + + + +', '#         #', '+ + + + + +', '#         #', '+#+#+#+#+#+']], salas: [[[0, 0, 'deposito']]],
     hall: { u0: 0, U: 10, V: 8, alto: 3, breu: 0.8, amb: [0.1, 0.095, 0.1], F: [[5, 2.7, 4.2, 8, 1.5, 0.32, 0.2]] },
-    moveis: [['engradado-municao', 1.1, 1.6, 1, 0, { g: 0 }], ['engradado-municao', 1.1, 3.6, 1, 0, { g: 0.05 }], ['engradado-municao', 1.1, 5.6, 1, 0, { v: 1, vazio: 1, g: 0 }], ['armario-armas', 9.55, 2.4, 3, 0, { g: 0 }], ['armario-armas', 9.55, 4.8, 3, 0, { g: 0 }], ['engradado-municao', 3.6, 7.2, 0, 0, { g: 0 }], ['engradado-municao', 6.2, 7.2, 0, 0, { g: 0.04 }], ['bau-militar', 8.4, 7.4, 2], ['caixote', 8.9, 6.6, 0], ['mesa-campanha', 4.9, 3.8, 0, 0, { v: 0, g: 0.05 }], ['papeis', 5.6, 2.4, 0], ['lampada-vermelha', 5, 4.2, 0, 0, { y: 2.6, g: 0 }]],
+    moveis: [['engradado-municao', 1.1, 1.6, 1, 0, { g: 0 }], ['engradado-municao', 1.1, 3.6, 1, 0, { g: 0.05 }], ['engradado-municao', 1.1, 5.6, 1, 0, { v: 1, vazio: 1, g: 0 }], ['armario-armas', 9.55, 2.4, 3, 0, { g: 0 }], ['armario-armas', 9.55, 4.8, 3, 0, { g: 0 }], ['engradado-municao', 3.6, 7.2, 0, 0, { g: 0 }], ['engradado-municao', 6.2, 7.2, 0, 0, { g: 0.04 }], ['bau-militar', 8.4, 7.4, 2], ['caixote', 8.9, 6.6, 0], ['mesa-campanha', 4.9, 3.8, 0, 0, { v: 0, g: 0.05 }], ['papeis', 5.6, 2.4, 0], ['lampada-vermelha', 5, 4.2, 0, 0, { y: 2.6, g: 0, acesa: 2.6 }], ['armacao-do-paiol', 5, 4, 0, 0, { g: 0 }], ['baldes-de-areia', 2.7, 0.12, 0, 0, { g: 0 }], ['aviso-do-paiol', 7.5, 7.88, 2, 0, { g: 0 }]],
     cobrir: cobrirPaiol,
   }, { saque: 'saque-arsenal' });
   K.registrar('lampada-vermelha', 1, function (o) { cl(o, -0.09, 0.14, -0.09, 0.09, 0.2, 0.09, 0x3b4142); K.bolha(o, 0, 0.09, 0, 0.07, 0.08, 0.07, 8, 0xff5a3a, 0, 1); for (var i = 0; i < 4; i++) { var a = i * MEIA; galho(o, [[Math.cos(a) * 0.09, 0.15, Math.sin(a) * 0.09, 0.006], [Math.cos(a) * 0.1, 0.05, Math.sin(a) * 0.1, 0.006], [0, -0.01, 0, 0.006]], 3, ACO); } }, null); Construcoes.movel('lampada-vermelha', null, true);
+  // ── o paiol por dentro: as costelas de concreto, a fiação blindada, a faixa do estoque; as caixas, a areia, os avisos ──
+  var LISO_P = { tom: 0.1, escala: 0.5, oc: 0.3, forca: 0.6, chao: true }, OCRE = 0xb9952f, GIZ = 0xc9c6b8, RUBRO = 0xa3372a;
+  function noMuro(o, texto, x, y, z, alt, g, cor) { Cenas.palavra(o, function (u, w, h) { return [x + u, y + w, z + h]; }, texto, 0, 0, alt, g, cor, 0.003, [0, 0, 1], 0); }
+  K.registrar('armacao-do-paiol', 1, function (o) { // ocupa a sala toda, 10 x 8 x 3, com a origem no meio do chão
+    var i, k, s, x, w, z, n0 = o.n.length, C = 0xa5a091; o.variacao = 0.03;
+    for (i = 0; i < 3; i++) { z = -2.7 + i * 2.45; for (k = 0; k < 12; k++) { x = -4.68 + k * 0.78; w = x + 0.78; folha(o, [x, 2.74, z - 0.13, w, 2.74, z - 0.13, w, 2.74, z + 0.13, x, 2.74, z + 0.13], C, 0, -1, 0); for (s = -1; s <= 1; s += 2) folha(o, [x, 2.74, z + s * 0.13, w, 2.74, z + s * 0.13, w, 3, z + s * 0.13, x, 3, z + s * 0.13], C, 0, 0, s); } // em pedaços: a luz é pintada nos vértices
+      for (s = -1; s <= 1; s += 2) { for (k = 0; k < 3; k++) cl(o, s * 4.79 - 0.1, k * 0.914, z - 0.15, s * 4.79 + 0.1, k * 0.914 + 0.914, z + 0.15, C, 63 - 12); K.perfil(o, [s * 4.7, 2.36, s * 4.7, 2.75, s * 4.3, 2.75], z - 0.11, z + 0.11, 'z', C); } } K.superficie(o, n0, 5);
+    cl(o, -0.11, 2.8, 0.09, 0.11, 3.0, 0.31, 0x3b4142, 63); galho(o, [[0, 2.9, 0.1, 0.018], [0, 2.7, -0.2, 0.018], [0, 2.7, -2.9, 0.018], [0, 2.9, -3.2, 0.018], [0.3, 2.92, -3.8, 0.018], [1.25, 2.9, -3.86, 0.018], [1.25, 1.55, -3.86, 0.018]], 5, 0x4a5152); cl(o, 1.12, 1.2, -3.89, 1.38, 1.58, -3.78, 0x59605f, 63); cl(o, 1.21, 1.32, -3.78, 1.29, 1.46, -3.75, RUBRO, 63); for (i = 0; i < 3; i++) cl(o, -0.035, 2.68, -2.0 + i * 0.8, 0.035, 2.72, -1.96 + i * 0.8, ACO, 63);
+    for (s = -1; s <= 1; s += 2) for (i = 0; i < 9; i++) if (acaso(i * 5 + s) > 0.16) folha(o, [s * 2.7 - 0.05, 0.012, -2.9 + i * 0.62, s * 2.7 + 0.05, 0.012, -2.9 + i * 0.62, s * 2.7 + 0.05, 0.012, -2.9 + i * 0.62 + 0.35 + acaso(i) * 0.22, s * 2.7 - 0.05, 0.012, -2.9 + i * 0.62 + 0.35 + acaso(i) * 0.22], 0x9c8136, 0, 1, 0);
+    for (s = -1; s <= 1; s += 2) { cl(o, s * 3 - 0.4, 2.2, 3.82, s * 3 + 0.4, 2.55, 3.89, 0x4d4f49, 63); for (i = 0; i < 4; i++) cl(o, s * 3 - 0.36, 2.235 + i * 0.075, 3.79, s * 3 + 0.36, 2.275 + i * 0.075, 3.83, 0x767a72, 63); }
+  }, { tom: 0.12, escala: 0.6, oc: 0.35, forca: 0.6 }); Construcoes.movel('armacao-do-paiol', null, true);
+  function caixaDeDinamite(o, x, y, z, g, aberta) { // 60 x 34 x 26 cm: tábuas, cantoneiras, alça de corda e o losango laranja
+    K.transformar(o, x, y, z, 0, g, 0); var n0 = o.n.length, i, s, M = acaso(x * 9 + y * 5) > 0.5 ? 0x9a7c50 : 0x8b6e45; o.variacao = 0.06;
+    for (s = -1; s <= 1; s += 2) { for (i = 0; i < 2; i++) { cl(o, -0.3, 0.012 + i * 0.125, s * 0.16 - 0.01, 0.3, 0.13 + i * 0.125, s * 0.16 + 0.01, M, 63); cl(o, s * 0.29 - 0.01, 0.012 + i * 0.125, -0.15, s * 0.29 + 0.01, 0.13 + i * 0.125, 0.15, M, 63); } cl(o, s * 0.24 - 0.025, 0, 0.17, s * 0.24 + 0.025, 0.26, 0.183, 0x6f5636, 63); }
+    if (aberta) { cl(o, -0.28, 0.02, -0.15, 0.28, 0.04, 0.15, 0x5c4730, 4); K.semTransformar(o); K.transformar(o, x + 0.02, y, z - 0.2, -1.2, g, 0); } for (i = 0; i < 3; i++) cl(o, -0.31, aberta ? 0 : 0.262, -0.17 + i * 0.115, 0.31, aberta ? 0.016 : 0.278, -0.06 + i * 0.115, M, 63); K.madeirar(o, n0); if (aberta) { K.semTransformar(o); K.transformar(o, x, y, z, 0, g, 0); K.bolha(o, 0.05, 0.09, 0, 0.2, 0.07, 0.12, 7, 0xb7a778, 0.35, 3); }
+    folha(o, [-0.1, 0.13, 0.1835, 0, 0.03, 0.1835, 0.1, 0.13, 0.1835, 0, 0.23, 0.1835], 0xc9702a, 0, 0, 1); folha(o, [-0.011, 0.1, 0.185, 0.011, 0.1, 0.185, 0.016, 0.18, 0.185, -0.016, 0.18, 0.185], 0x1f1c18, 0, 0, 1); folha(o, [-0.012, 0.066, 0.185, 0.012, 0.066, 0.185, 0.012, 0.086, 0.185, -0.012, 0.086, 0.185], 0x1f1c18, 0, 0, 1);
+    for (s = -1; s <= 1; s += 2) galho(o, [[s * 0.302, 0.19, -0.07, 0.009], [s * 0.325, 0.13, 0, 0.009], [s * 0.302, 0.19, 0.07, 0.009]], 4, 0xb09a68); K.semTransformar(o);
+  }
+  K.registrar('caixas-de-dinamite', 2, function (o, v) { // no estrado: 0 pilha cheia, 1 o que sobrou, com uma aberta e vazia
+    var i, k, f, n0 = o.n.length; for (i = 0; i < 5; i++) cl(o, -0.65, 0.1, -0.4 + i * 0.175, 0.65, 0.125, -0.28 + i * 0.175, 0x7a6144, 63); for (i = -1; i <= 1; i++) cl(o, i * 0.58 - 0.05, 0, -0.4, i * 0.58 + 0.05, 0.1, 0.42, 0x5c4730, 63); K.madeirar(o, n0);
+    for (f = 0; f < (v ? 1 : 3); f++) for (i = 0; i < 2; i++) for (k = 0; k < 2; k++) if (!(v && k && i)) caixaDeDinamite(o, -0.32 + i * 0.64 + (acaso(f * 7 + i) - 0.5) * 0.03, 0.127 + f * 0.28, k ? -0.2 : 0.18, (acaso(i + f * 3 + k * 5 + v) - 0.5) * 0.09, false); if (v) { caixaDeDinamite(o, -0.3, 0.407, 0.16, 0.18, true); }
+  }, LISO_P); Construcoes.movel('caixas-de-dinamite');
+  K.registrar('baldes-de-areia', 1, function (o) { // na parede, encostado em +Z: três baldes na régua e o extintor
+    var i, x; cl(o, -0.85, 1.12, 0, 0.6, 1.24, 0.03, 0x6f5636, 63); noMuro(o, 'AREIA', -0.15, 1.42, 0.004, 0.15, 0.024, RUBRO);
+    for (i = 0; i < 3; i++) { x = -0.62 + i * 0.47; galho(o, [[x, 1.18, 0.03, 0.008], [x, 1.17, 0.17, 0.008], [x, 1.2, 0.18, 0.008]], 4, ACO); K.torno(o, 'y', 11, [[0.74, x, 0.17, 0.1, 0.1, RUBRO, 2], [1.0, x, 0.17, 0.14, 0.14, RUBRO, 2], [1.015, x, 0.17, 0.148, 0.148, 0x7c2a20, 2]], { suave: 0.6, tampas: 1 }); K.bolha(o, x, 0.965, 0.17, 0.133, 0.05, 0.133, 9, 0xb39a68, 0.1, i); galho(o, [[x - 0.14, 1.0, 0.17, 0.006], [x - 0.08, 1.13, 0.17, 0.006], [x, 1.175, 0.17, 0.006], [x + 0.08, 1.13, 0.17, 0.006], [x + 0.14, 1.0, 0.17, 0.006]], 4, ACO); }
+    K.torno(o, 'y', 11, [[0.42, 0.98, 0.12, 0.08, 0.08, RUBRO, 2], [0.46, 0.98, 0.12, 0.09, 0.09, RUBRO, 2], [0.88, 0.98, 0.12, 0.09, 0.09, RUBRO, 2], [0.97, 0.98, 0.12, 0.035, 0.035, RUBRO, 2]], { suave: 0.8, tampas: 3 }); cil(o, 0.98, 0.97, 0.12, 0.028, 0.028, 0.06, 8, ACO, 'y', 2); cl(o, 0.965, 1.03, 0.08, 0.995, 1.05, 0.25, 0x2b2d2c, 63); galho(o, [[1.0, 1.0, 0.12, 0.012], [1.12, 0.95, 0.14, 0.012], [1.1, 0.66, 0.17, 0.012], [1.07, 0.55, 0.19, 0.016]], 5, 0x232527); cl(o, 0.91, 0.6, 0.205, 1.05, 0.76, 0.213, 0xcfcab4, 63);
+  }, LISO_P); Construcoes.movel('baldes-de-areia', null, true);
+  K.registrar('mapa-da-galeria', 1, function (o) { // o plano do Ivo: a Galeria 9 a lápis e os três pilares marcados de amarelo
+    var i, P = function (u, w, h) { return [u, w, 0.024 + h]; }, L = [[-0.62, 0.3, -0.2, 0.34], [-0.2, 0.34, 0.12, 0.52], [0.12, 0.52, 0.56, 0.5], [-0.62, 0.42, -0.24, 0.46], [-0.24, 0.46, 0.06, 0.64], [0.06, 0.64, 0.56, 0.62], [-0.02, 0.44, 0.1, 0.18], [0.1, 0.18, 0.4, 0.14], [0.12, 0.5, 0.2, 0.28], [0.2, 0.28, 0.42, 0.24]];
+    cl(o, -0.8, 0, 0, 0.8, 1.0, 0.018, 0x6f5636, 63); folha(o, [-0.72, 0.06, 0.022, 0.71, 0.07, 0.022, 0.72, 0.94, 0.022, -0.71, 0.95, 0.022], 0xcfc49c, 0, 0, 1); noMuro(o, 'GALERIA 9', -0.24, 0.83, 0.023, 0.12, 0.018, 0x2f4a5c); L.forEach(function (l) { Cenas.traco(o, P, l[0], l[1], l[2], l[3], 0.014, 0x3a332a, 0.002, 0, 0, 1); });
+    [[-0.42, 0.37], [-0.02, 0.51], [0.34, 0.565]].forEach(function (q, k) { folha(o, [q[0] - 0.045, q[1] - 0.045, 0.029, q[0] + 0.045, q[1] - 0.045, 0.029, q[0] + 0.045, q[1] + 0.045, 0.029, q[0] - 0.045, q[1] + 0.045, 0.029], 0xd8a92c, 0, 0, 1); noMuro(o, String(k + 1), q[0], q[1] + (k === 1 ? -0.17 : 0.13), 0.026, 0.09, 0.015, RUBRO); });
+    for (i = 0; i < 4; i++) K.bolha(o, i & 1 ? 0.68 : -0.68, i & 2 ? 0.9 : 0.11, 0.03, 0.016, 0.016, 0.012, 6, RUBRO, 0, 1); folha(o, [0.42, 0.72, 0.028, 0.62, 0.7, 0.028, 0.64, 0.86, 0.028, 0.44, 0.88, 0.028], 0xd9cf8a, 0, 0, 1);
+  }, { tom: 0.05, escala: 0.4 }); Construcoes.movel('mapa-da-galeria', null, true);
+  K.registrar('aviso-do-paiol', 2, function (o, v) { // 0 a placa de não acender fogo; 1 a conta das caixas a giz, riscada de cinco em cinco
+    var i, k, P = function (u, w, h) { return [u, w, 0.004 + h]; };
+    if (v) { noMuro(o, 'CAIXAS', -0.2, 1.95, 0.002, 0.16, 0.022, GIZ); for (i = 0; i < 7; i++) { var x = -0.75 + (i % 4) * 0.38, y = 1.5 - Math.floor(i / 4) * 0.34; for (k = 0; k < (i === 6 ? 3 : 4); k++) Cenas.traco(o, P, x + k * 0.06, y, x + k * 0.06 + 0.012, y + 0.22, 0.018, GIZ, 0.001, 0, 0, 1); if (i < 6) Cenas.traco(o, P, x - 0.04, y + 0.03, x + 0.24, y + 0.19, 0.018, GIZ, 0.002, 0, 0, 1); } return; }
+    cl(o, -0.42, 1.35, 0, 0.42, 2.15, 0.02, 0xcfcab4, 63); cl(o, -0.42, 1.93, 0.02, 0.42, 2.15, 0.024, RUBRO, 16); noMuro(o, 'PERIGO', 0, 2.04, 0.025, 0.12, 0.02, 0xe2ddca); noMuro(o, 'SEM FOGO', 0, 1.44, 0.021, 0.1, 0.016, 0x2b2925);
+    folha(o, [-0.14, 1.66, 0.022, 0.06, 1.7, 0.022, 0.055, 1.725, 0.022, -0.145, 1.685, 0.022], 0x7a6144, 0, 0, 1); folha(o, [0.05, 1.68, 0.023, 0.14, 1.72, 0.023, 0.11, 1.83, 0.023, 0.055, 1.75, 0.023], 0xc9702a, 0, 0, 1);
+    for (i = 0; i < 16; i++) { var a = i * Math.PI / 8, b = a + Math.PI / 8; folha(o, [Math.cos(a) * 0.16, 1.72 + Math.sin(a) * 0.16, 0.025, Math.cos(a) * 0.19, 1.72 + Math.sin(a) * 0.19, 0.025, Math.cos(b) * 0.19, 1.72 + Math.sin(b) * 0.19, 0.025, Math.cos(b) * 0.16, 1.72 + Math.sin(b) * 0.16, 0.025], RUBRO, 0, 0, 1); } Cenas.traco(o, P, -0.12, 1.84, 0.12, 1.6, 0.03, RUBRO, 0.023, 0, 0, 1);
+  }, { tom: 0.06, escala: 0.4 }); Construcoes.movel('aviso-do-paiol', null, true);
 
   // ══ o centro de comando (prédio público de dois andares) ═══════════════════════════════════════
   // Térreo: rádio e escala à esquerda, saguão com a barricada, arquivo e rancho à direita. Em cima, na sala da frente

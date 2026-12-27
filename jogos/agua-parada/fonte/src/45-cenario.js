@@ -161,7 +161,7 @@ var Cenario = (function () {
   function porMatriz(obra, camada, g, m, op) {
     var e = m.elements;
     obra.itens[camada].push({ g: g, a: e[0], b: e[4], c: e[8], x: e[12], d: e[1], e: e[5], f: e[9], y: e[13], h: e[2], i: e[6], j: e[10], z: e[14],
-      luz: op && op.luz ? op.luz : null, canto: !!(op && op.canto), teto: !!(op && op.teto), sala: op && op.sala !== undefined ? op.sala : -1, agua: op && op.agua !== undefined ? op.agua : obra.agua, marca: obra.agua !== null && !(op && op.semMarca) ? 0.014 : 0, tinta: op && op.tinta ? op.tinta : null, pele: op && op.pele ? op.pele * op.pele : 0, tom: op && op.tom ? op.tom : 1, dx: op && op.dx ? op.dx : 0, dz: op && op.dz ? op.dz : 0, dentro: op && op.dentro ? op.dentro : 1, pe: op && Number.isFinite(op.pe) ? op.pe : null });
+      luz: op && op.luz ? op.luz : null, acesa: op && op.acesa ? op.acesa : 0, canto: !!(op && op.canto), teto: !!(op && op.teto), sala: op && op.sala !== undefined ? op.sala : -1, agua: op && op.agua !== undefined ? op.agua : obra.agua, marca: obra.agua !== null && !(op && op.semMarca) ? 0.014 : 0, tinta: op && op.tinta ? op.tinta : null, pele: op && op.pele ? op.pele * op.pele : 0, tom: op && op.tom ? op.tom : 1, dx: op && op.dx ? op.dx : 0, dz: op && op.dz ? op.dz : 0, dentro: op && op.dentro ? op.dentro : 1, pe: op && Number.isFinite(op.pe) ? op.pe : null });
     obra.conta[camada] += g.attributes.position.count;
     if (camada || obra.grupoUrbano || (op && op.longe === null)) return; // longe: null = some; geometria = usa essa; nada = faz a leve
     var l = obra.itens[0], t = Object.assign({}, l[l.length - 1]);
@@ -212,7 +212,7 @@ var Cenario = (function () {
           if (luz && (!fora || (t.teto ? ay / l < -0.3 : t.canto ? (ax * t.dx + az * t.dz) / l > 0.5 : ((P[o] - t.x) * t.dx + (P[o + 2] - t.z) * t.dz > 0.03 && (ax * t.dx + az * t.dz) / l > -0.4)))) {
             // debaixo de teto: a luz já vem pintada (janelas, sobra e canto) e a normal aponta para onde o
             // sol da cena não alcança, então só o céu a ilumina
-            luz.em(P[o], P[o + 1], P[o + 2], mx, my, mz, t.sala);
+            luz.em(P[o], P[o + 1], P[o + 2], mx, my, mz, t.sala); if (t.acesa && cr > 0.7) luz.r = luz.g = luz.b = t.acesa; // o vidro da lâmpada: ela é a luz
             cr = (cr + 0.02) * luz.r; cg = (cg + 0.018) * luz.g; cb = (cb + 0.016) * luz.b; mx = SEM_SOL[0]; my = SEM_SOL[1]; mz = SEM_SOL[2];
             if (t.pe !== null) { var s2 = (P[o + 1] - t.pe) * 1.6; if (s2 < 1) tom *= 0.72 + 0.28 * (s2 < 0 ? 0 : s2); }
           } else if (fora && (ax * t.dx + az * t.dz) / l > 0.5) tom *= t.dentro;

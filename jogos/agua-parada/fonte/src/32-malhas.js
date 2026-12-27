@@ -63,6 +63,7 @@ var Malhas = (function () {
   // já está na placa, lida pela posição no mundo no plano em que a face está (a direção sai das derivadas:
   // dentro de casa a normal guardada aponta para o céu, ver 45-cenario `copiar`). O COMPRIMENTO da normal diz o que a face
   // é, e a luz usa só a direção (na malha montada, 1 − 0,1 por tipo): 1 qualquer coisa, 2 taco, 3 ladrilho de duas cores, 4 cerâmica, 5 cimento, 6 parede pintada,
+  // (1,5 terra com capim ralo; 2,5 pedra de serra)
   // 7 lataria (ferrugem, escorrido, tinta queimada e o céu refletido), 8 vidro de carro abandonado (pó, trinca e reflexo).
   // De meio em meio: 4,5 azulejo de parede; 8,5 liso (esmalte, fórmica, inox); 9 madeira com o veio em pé (ou ao longo de Z, no
   // que é deitado) e 9,5 com o veio deitado (ou ao longo de X); 10 tecido. Quem é madeira e quem é pano sai da COR (`FEITO_DE`).
@@ -133,7 +134,7 @@ var Malhas = (function () {
         '   tr = max( tr, ( 1.0 - smoothstep( 0.0, 0.035, abs( fract( gD * 6.5 + abs( fract( gG * 2.07 + gT ) - 0.5 ) * 0.5 ) - 0.5 ) ) ) * exp( -gD * 4.0 ) ) * step( 0.45, gT ) * clamp( 1.6 - fwidth( gU.x + gU.y ) * 60.0, 0.0, 1.0 );',
         '   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.19, 0.175, 0.14 ), po * 0.5 ) + tr * vec3( 0.3, 0.34, 0.34 ); gBrilho = 1.35 * ( 1.0 - po * 0.8 );',
         '  }',
-        ' } else if ( vTipo > 1.5 ) {',
+        ' } else if ( vTipo > 1.25 ) {',
         '  float gD = clamp( 1.0 - max( fwidth( gU.x ), fwidth( gU.y ) ) * 9.0, 0.0, 1.0 );', // longe, a junta some antes de cintilar
         '  if ( vTipo > 6.25 ) {', // chapa trapezoidal de 20 cm, em folhas de 1 m por 2,4 m
         '   float gS = gU.x / 0.2, gR = fract( gS ), gL = clamp( 1.3 - fwidth( gS ) * 2.6, 0.0, 1.0 ), gY = gU.y / 2.4 + 0.31 * floor( gU.x ), gE = fract( gY );',
@@ -150,6 +151,12 @@ var Malhas = (function () {
         '   float tr = step( 0.85, gT ) * ( 1.0 - ca ) * ( 1.0 - smoothstep( 0.008, 0.03, abs( gC.x + gC.y * ( gT * 9.0 - 8.3 ) + ( g1.g - 0.5 ) * 0.12 ) ) );',
         '   gF = 1.0 + ( gT - 0.5 ) * 0.09 + ( g2.a - 0.5 ) * 0.3 - ( ju * 0.4 + tr * 0.3 ) * mix( 0.25, 1.0, gD ) + ( 1.0 - ju ) * 0.12 * smoothstep( 0.1, 0.5, gC.y - gC.x ) * gD;',
         '   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.78, 0.7, 0.58 ), max( ca, smoothstep( 0.55, 0.8, g2.b ) * 0.4 ) );',
+        '  } else if ( vTipo < 1.75 ) {', // terra com capim ralo, sempre vista de cima: na encosta a projeção não troca de lado
+        '   vec2 gK = vGrao.xz + vGrao.y * vec2( 0.45, 0.6 ); vec4 g3 = texture2D( texGrao, gK * 0.31 ), g4 = texture2D( texGrao, gK * 1.7 ); float gM = smoothstep( 0.5, 0.72, g3.a * 0.75 + g4.a * 0.3 );',
+        '   gF = 1.0 + ( g4.g - 0.5 ) * 0.5 + ( g4.a - 0.5 ) * 0.5 + ( g3.a - 0.5 ) * 0.5; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.24, 0.165, 0.098 ), gM * 0.55 );',
+        '  } else if ( vTipo > 2.25 && vTipo < 2.75 ) {', // pedra: as duas projeções se misturam aos poucos, sem emenda; líquen claro e a água que escorreu
+        '   float gW = smoothstep( 0.25, 0.7, gA.y / ( gA.x + gA.y + gA.z + 1e-9 ) ); vec2 gK = vec2( vGrao.x + vGrao.z * 0.8, vGrao.y ), gK2 = vGrao.xz; vec4 g3 = mix( texture2D( texGrao, gK * vec2( 0.21, 0.09 ) ), texture2D( texGrao, gK2 * 0.17 + 0.3 ), gW ), g4 = mix( texture2D( texGrao, gK * 0.9 ), texture2D( texGrao, gK2 * 0.9 ), gW );',
+        '   gF = 1.6 + ( g4.b - 0.4 ) * 0.5 + ( g4.g - 0.5 ) * 0.25 + ( g3.a - 0.5 ) * 0.7 - 0.22 * smoothstep( 0.58, 0.68, g3.a * 0.7 + g4.a * 0.3 ) * ( 1.0 - gW ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.3, 0.31, 0.23 ), smoothstep( 0.6, 0.74, g3.b * 0.4 + g4.a * 0.6 ) * 0.36 );',
         '  } else if ( vTipo < 2.5 ) {', // taco: réguas de 14 cm, cada uma de um tom, com o veio ao comprido
         '   float gL = floor( gU.x / 0.14 ), gC = gU.y / 1.1 + fract( gL * 0.37 ) * 7.0; vec2 gQ = vec2( fract( gU.x / 0.14 ), fract( gC ) );',
         '   float gT = fract( sin( gL * 12.98 + floor( gC ) * 78.23 ) * 4375.5 ), gW = texture2D( texGrao, vec2( gU.x * 2.9 + gT, gU.y * 0.17 ) ).a;',
@@ -160,7 +167,7 @@ var Malhas = (function () {
         '  } else if ( vTipo < 5.5 ) gF = 1.0 + ( g1.g - 0.5 ) * 0.34 + ( g2.a - 0.5 ) * 0.8 - 0.3 * smoothstep( 0.62, 0.7, g2.b );', // cimento manchado
         '  else {', // parede pintada: mancha larga, rolo da tinta e o reboco à mostra onde a tinta soltou
         '   float gM = g2.a + ( g1.a - 0.5 ) * 0.35, gS = smoothstep( 0.745, 0.76, gM ); gF = 1.0 + ( g1.g - 0.5 ) * 0.09 + ( g2.a - 0.5 ) * 0.4;',
-        '   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.36, 0.33, 0.28 ) * ( 0.8 + g1.g * 0.4 ), gS * 0.6 ); gF -= 0.22 * smoothstep( 0.72, 0.745, gM ) * ( 1.0 - gS );',
+        '   float gV = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * 1.25 + gV * 0.3, vec3( 0.36, 0.33, 0.28 ), smoothstep( 0.05, 0.24, gV ) ) * ( 0.8 + g1.g * 0.4 ), gS * 0.6 ); gF -= 0.22 * smoothstep( 0.72, 0.745, gM ) * ( 1.0 - gS );',
         '  }', ' }', ' diffuseColor.rgb *= gF;', '}'].join('\n'))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal + gTorce );')
       .replace('#include <opaque_fragment>', ['#ifdef USE_FOG', 'if ( gBrilho > 0.0 ) {', // o céu na lata e no vidro; abaixo do horizonte, o chão
@@ -382,6 +389,18 @@ var Malhas = (function () {
   function acaso(n) { var s = Math.sin(n * 12.9898 + 4.1414) * 43758.5453; return s - Math.floor(s); }
   function acaso3(i, j, k) { var s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); }
   // Ruído suave no espaço, de 0 a 1: manchas que atravessam as faces sem emenda.
+  /** Pedra gasta: esfera de `lados` x `n` anéis puxada por ruído largo e fino, com faces cortadas. Mais redonda que a bolha. */
+  function pedra(o, x, y, z, rx, ry, rz, lados, n, cor, irr, sem) {
+    var A = [], i, k, P = _pts, i0 = o.p.length / 3;
+    function em(a, k) { return a < 1 ? A[0][0] : a >= n ? A[n][0] : A[a][k % lados]; }
+    for (i = 0; i <= n; i++) { A.push([]); for (k = 0; k < (i && i < n ? lados : 1); k++) {
+      var t = Math.PI * i / n, g = (k + (i & 1) * 0.5) * DOIS_PI / lados, a = Math.sin(t) * Math.cos(g), b = Math.cos(t), c = Math.sin(t) * Math.sin(g), f = 1 + irr * ((ruido(a * 1.3 + sem, b * 1.3 + sem * 3, c * 1.3) - 0.5) * 1.7 + (ruido(a * 3.6 + sem * 5, b * 3.6, c * 3.6 + sem) - 0.5) * 0.7);
+      var e = 0.35 * Math.sin(sem * 2.1), d = a * Math.cos(sem) * 0.92 + c * Math.sin(sem) * 0.92 + b * e; if (d * f > 0.88) f = 0.88 / d; // o lado que lascou
+      A[i].push([x + a * rx * f, y + b * ry * f, z + c * rz * f]); } }
+    function tri(p, q, r) { for (var j = 0; j < 3; j++) { P[j] = p[j]; P[3 + j] = q[j]; P[6 + j] = r[j]; } face(o, P, 3, cor, x, y, z); }
+    for (i = 0; i < n; i++) for (k = 0; k < lados; k++) { var s = i & 1, p = em(i, k), q = em(i, k + 1), r = em(i + 1, k), u = em(i + 1, k + 1); if (!i) tri(p, r, u); else if (i === n - 1) tri(p, q, r); else if (s) { tri(p, q, u); tri(p, u, r); } else { tri(p, q, r); tri(q, u, r); } }
+    suavizar(o, i0, 1.9);
+  }
   function ruido(x, y, z) {
     var i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = x - i, v = y - j, w = z - k;
     u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
@@ -1117,7 +1136,7 @@ var Malhas = (function () {
     triangulos: triangulos, descartar: descartar,
     // ferramentas para os outros arquivos da fábrica (não são para os sistemas do jogo)
     kit: { beirasDe: function (g, paleta) { return beirasDe(g, paletaDe(paleta)); }, Obra: Obra, transformar: transformar, semTransformar: semTransformar, face: face, cx: cx, cl: cl, perfil: perfil, cil: cil, barra: barra,
-      bolha: bolha, torno: torno, galho: galho, chanfrada: chanfrada, moldura: moldura, folha: folha, folhaDupla: folhaDupla, suavizar: suavizar,
+      bolha: bolha, pedra: pedra, torno: torno, galho: galho, chanfrada: chanfrada, moldura: moldura, folha: folha, folhaDupla: folhaDupla, suavizar: suavizar,
       acabar: acabar, superficie: superficie, madeirar: madeirar, feitoDe: feitoDe, geometria: geometria, acaso: acaso, ruido: ruido, rgb: rgb, guardar: guardar },
   };
 })();

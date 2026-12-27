@@ -10,7 +10,7 @@
 // Os dois níveis saem das MESMAS medidas e do mesmo material: trocar um pelo outro a 10 m só muda o contorno.
 (function () {
   var K = Malhas.kit, U = K.gente, acaso = K.acaso, rgb = K.rgb, RAD = Math.PI / 180, NY = U.ORIGEM[0][1], Q = U.ORIGEM[1][1];
-  var LUGARES = [[172, 120], [56, 52]];                  // triângulos de cada lugar [cabeça, tronco], de perto e de longe
+  var LUGARES = [[300, 120], [76, 52]];                  // triângulos de cada lugar [cabeça, tronco], de perto e de longe
   var T = {
     pele: 0xc6c9ba, peleFunda: 0x8f978b, camisa: 0xd2d1c4, calca: 0xb9b8b0, pano: 0x9b9a8c, alga: 0x4c5f2b, algaEscura: 0x324020, lama: 0x4e4231,
     amarelo: 0xc79a34, amareloSujo: 0x8f6f31, faixa: 0xd9dccb, colete: 0xd8803a, coleteEscuro: 0x7d4524, metal: 0x6a7072,
@@ -64,7 +64,8 @@
 
   // ── o lugar da cabeça ────────────────────────────────────────────────────────────────────
   var CAB = [1, 1, 1], ESC = [0.78, 0.78, 0.78], CLA = [1.45, 1.4, 1.35], cor = function (h) { return rgb(h); };
-  function raiz(g) { var a = g > 180 ? 360 - g : g; return a < 20 ? 0.288 : a < 50 ? 0.274 : a < 75 ? 0.234 : a < 110 ? 0.196 : a < 150 ? 0.105 : 0.085; }
+  var RAIZ = [[0, 0.29], [17, 0.288], [34, 0.276], [54, 0.25], [72, 0.222], [82, 0.186], [98, 0.2], [108, 0.16], [122, 0.118], [150, 0.092], [180, 0.082]];
+  function raiz(g) { return U.raizEm(RAIZ, g); }
   function mechas(C, L, larg) { L.forEach(function (m, i) { U.mecha(C, CARA, m, larg * (0.8 + 0.4 * acaso(i * 7 + larg * 999)), i % 3 === 1 ? CLA : i % 3 ? ESC : CAB, C.nivel > 0); }); }
   // Fio comprido: nasce no alto, desce rente à cabeça e pende até `fim`, com o peso passando ao tronco.
   function comprido(g, fim, abre) {
@@ -79,7 +80,7 @@
     ralo: function (C) {                                                // calvo em cima: só o que sobrou, escorrido
       mechas(C, C.nivel ? [[[60, 0.27, 0.008], [70, 0.11, 0.01]], [[-60, 0.27, 0.008], [-70, 0.11, 0.01]], [[140, 0.25, 0.01], [150, 0.06, 0.012]], [[-140, 0.25, 0.01], [-150, 0.06, 0.012]], [[180, 0.26, 0.01], [180, 0.05, 0.012]]]
         : [[[58, 0.28, 0.007], [68, 0.2, 0.009], [72, 0.1, 0.012]], [[-58, 0.28, 0.007], [-68, 0.2, 0.009], [-74, 0.09, 0.012]], [[96, 0.27, 0.007], [100, 0.18, 0.012], [104, 0.07, 0.014]], [[-96, 0.27, 0.007], [-100, 0.18, 0.012], [-104, 0.08, 0.014]],
-          [[130, 0.27, 0.008], [134, 0.16, 0.012], [138, 0.04, 0.016]], [[-130, 0.27, 0.008], [-134, 0.16, 0.012], [-138, 0.05, 0.016]], [[160, 0.27, 0.008], [162, 0.16, 0.012], [165, 0.03, 0.016]], [[-160, 0.27, 0.008], [-162, 0.16, 0.012], [-165, 0.03, 0.016]]].map(function (m) { return m.map(function (q) { return [q[0], Math.min(0.332, q[1]), q[2] * 0.6]; }); }), C.nivel ? 0.02 : 0.0125);
+          [[130, 0.27, 0.008], [134, 0.16, 0.012], [138, 0.04, 0.016]], [[-130, 0.27, 0.008], [-134, 0.16, 0.012], [-138, 0.05, 0.016]], [[160, 0.27, 0.008], [162, 0.16, 0.012], [165, 0.03, 0.016]], [[-160, 0.27, 0.008], [-162, 0.16, 0.012], [-165, 0.03, 0.016]]].map(function (m) { return m.map(function (q, i) { return [q[0], Math.min(0.332, q[1]), q[2] * (i ? 0.4 : 0.05)]; }); }), C.nivel ? 0.02 : 0.0062);
     },
     longo: function (C) {
       U.calota(C, CARA, function (g) { return raiz(g) + 0.012; }, 0.013, 6, CAB, CAB);
@@ -409,7 +410,7 @@
     '    if ( zn == 7.0 ) {',
     '      vec2 f = vFe.xy; if ( pisca > 0.0 ) { float ab = mix( 0.2155, 0.1995, pisca ), p = smoothstep( 0.021, 0.0165, abs( abs( f.x ) - 0.0315 ) ); if ( f.y > ab && f.y < 0.226 ) f.y = mix( f.y, 0.2165 + ( f.y - ab ) * 0.0095 / ( 0.226 - ab ), p ); }',
     '      vec2 uv = clamp( vec2( f.x * 5.0 + 0.5, ( f.y - 0.04 ) * 3.125 ), 0.012, 0.988 ), qd = vec2( mod( vM.x, 3.0 ), 1.0 - floor( vM.x / 3.0 ) );',
-    '      vec4 r = texture2D( rostos, ( uv + qd ) * vec2( 1.0 / 3.0, 0.5 ) ); cp = c * r.rgb * r.rgb * 2.2 * vP.rgb * ( 1.0 - 0.7 * pisca * smoothstep( 0.0016, 0.0006, abs( vFe.y - 0.2003 ) ) * smoothstep( 0.0165, 0.0145, abs( abs( vFe.x ) - 0.0315 ) ) ); alt += ( r.a - 0.5 ) * 0.0024;',
+    '      vec4 r = texture2D( rostos, ( uv + qd ) * vec2( 1.0 / 3.0, 0.5 ) ); cp = c * mix( r.rgb * r.rgb * 2.2, corPele, smoothstep( 0.07, 0.092, abs( vFe.x ) + max( 0.0, 0.13 - vFe.y ) * 0.7 ) ) * vP.rgb * ( 1.0 - 0.7 * pisca * smoothstep( 0.0016, 0.0006, abs( vFe.y - 0.2003 ) ) * smoothstep( 0.0165, 0.0145, abs( abs( vFe.x ) - 0.0315 ) ) ); alt += ( r.a - 0.5 ) * 0.0024;',
     '    } else if ( zn != 0.0 ) cp *= corPele;',
     '    if ( umido > 0.5 ) {',
     '      float r = smoothstep( 0.52, 0.8, la.g ), v = smoothstep( 0.55, 0.2, la.g ) * 0.55;',
@@ -420,7 +421,7 @@
     '      if ( zn == 8.0 && q.z > 0.1 ) cp *= 0.6 + 0.4 * smoothstep( 0.0, 0.004, abs( fract( q.x * 58.0 ) - 0.5 ) * 0.017 );',  // dedos do pé
     '    }',
     // cabelo pintado no couro: some a emenda entre a mecha e a testa
-    '    if ( vCorpo.y > 1.5 && zn != 4.0 && ehCabeca > 0.5 ) { float g = q.z / ( length( q.xz ) + 0.001 ), l = mix( 1.53, 1.732, smoothstep( -0.35, 0.75, g ) ) - 0.035 * smoothstep( 0.72, 0.35, abs( g ) ) , k = smoothstep( l - 0.004, l + 0.014, q.y + ( fi.g - 0.5 ) * 0.03 ) * vM.y; cp = mix( cp, vA.rgb * ( 0.6 + 0.6 * fi.r ), k * 0.92 ); }',
+    '    if ( vCorpo.y > 1.5 && zn != 4.0 && ehCabeca > 0.5 ) { float g = q.z / ( length( q.xz ) + 0.001 ), l = 1.527 + 0.095 * smoothstep( -0.5, -0.05, g ) + 0.04 * smoothstep( 0.1, 0.3, g ) + 0.062 * smoothstep( 0.3, 0.72, g ), k = smoothstep( l - 0.004, l + 0.014, q.y + ( fi.g - 0.5 ) * 0.03 ) * vM.y * smoothstep( 0.0835, 0.0815, abs( q.x ) ); float fio = texture2D( trama, vec2( vFe.x * 16.0, q.y * 0.55 ) ).g; cp = mix( cp, vA.rgb * ( 0.2 + 1.5 * fio * fio + 0.3 * fio ), k * 0.92 ); }',
     '    cp *= 0.93 + 0.14 * fi.g; alt += ( fi.g * 0.0009 + la.a * 0.0006 * umido ) * pele; brilho = mix( 0.35, 1.0, umido );',
     '    if ( zn >= 1.0 && zn <= 3.0 ) cp *= 1.0 - 0.55 * smoothstep( -0.022, 0.0, d );',            // sombra do pano na pele
     '  }',

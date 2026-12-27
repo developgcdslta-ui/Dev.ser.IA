@@ -871,7 +871,7 @@ var Construcoes = (function () {
         var mo = M[i], id = mo[0], X = mo[5] || NADA_A_MAIS, v = X.v || 0, G = GUARDA[id], guarda = G && !X.vazio, my = (mo[4] || 0) * ANDAR + (X.y || 0);
         if (X.vazio && X.v === undefined && G) v += G[1];
         var g = Cenario.geometria(id, v), b = g.boundingBox, qr = mo[3] * MEIA + (X.g || 0) + (X.g === undefined ? (acaso(p.i, i, 7) - 0.5) * (id === 'mesa' || id === 'caixote' ? 0.3 : id === 'cadeira' ? 0.7 : 0.05) : 0), r = p.rumo + qr;
-        var mxx = mx(mo[1], mo[2]), mzz = mz(mo[1], mo[2]), op = { luz: L, sala: L.salaEm(mo[1], (mo[4] || 0) * ANDAR + 0.5, mo[2]), pe: X.y ? null : y0 + my - 0.25 };
+        var mxx = mx(mo[1], mo[2]), mzz = mz(mo[1], mo[2]), op = { luz: L, sala: L.salaEm(mo[1], (mo[4] || 0) * ANDAR + 0.5, mo[2]), pe: X.y ? null : y0 + my - 0.25, acesa: X.acesa };
         mt.makeRotationY(r); mt.setPosition(mxx, y0 + my, mzz); if (X.l) { mb.makeScale(X.l, 1, 1); mt.multiply(mb); }
         if (guarda) recipiente(id, G, 1, g, v, mt, op, mxx, y0 + my, mzz, b); else Cenario.porMatriz(obra, 1, g, mt, op);
         if ((SEM_CORPO[id] && !(id === 'mala' && v === 0)) || X.y) continue;

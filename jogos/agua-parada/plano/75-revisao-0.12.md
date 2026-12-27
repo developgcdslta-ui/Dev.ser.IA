@@ -99,3 +99,16 @@ As notas são de quem fez. Falta medir no aparelho.
 | Marca da enchente na Vila | 6 | 8,5 | Beira torta, risco escuro e as linhas de quando a água baixou, por fora e por dentro |
 
 As notas são de quem fez. Falta medir no aparelho.
+
+## Paiol da mina e cabeças (0.22.0)
+
+| Área | Na 0.21.0 | Na 0.22.0 | O que mudou |
+|---|---|---|---|
+| Cabeça do jogador por trás | 5 | 8 | Contorno redondo, cabelo em camadas até a nuca, orelha de pele, sem mecha solta no ar |
+| Cabeça dos Afogados | 6 | 8 | Cabelo cobre a nuca, calvos com crânio redondo, boné e capacete mais redondos |
+| Paiol por dentro | 5 | 8,5 | Vigas, fiação, lâmpada acesa, caixas de explosivo, areia, extintor, placa e o plano do Ivo |
+| Paiol por fora | 4 | 8 | Monte de terra liso, com capim e manchas, em vez de polígonos de camuflagem |
+| Pedras da serra | 5 | 7,5 | Formas gastas, com líquen e mancha de água |
+| Reboco solto em lugar escuro | 5 | 8 | Segue a luz do cômodo |
+
+As notas são de quem fez. Falta medir no aparelho.
