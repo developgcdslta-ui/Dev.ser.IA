@@ -62,7 +62,7 @@
     o.variacao = 0.06; if (v === 2) { em(o, 0, 0.62, 0, 0, 0.3, 1.75, corpo); if (!L) for (var i = 0; i < 8; i++) K.bolha(o, -1.1 - acaso(i * 3) * 1.1, 0.06, (acaso(i * 7) - 0.5) * 1.8, 0.2 + acaso(i) * 0.12, 0.16, 0.18, 5, i % 2 ? 0x66564a : 0x4a3d36, 0.3, i); } else corpo();
   }, FERRO, function (v) { return [['c', v === 2 ? -0.3 : 0, 0, v === 2 ? 0.75 : 0.72, 0.9, -1, v === 2 ? 0.95 : 1.15, 'metal']]; });
   reg('monte-de-rejeito', 2, function (o, v, L) {
-    o.variacao = L ? 0.1 : 0; if (L) { K.bolha(o, 0, -0.1, 0, 3.0, 1.7 + v * 0.5, 2.3, 7, 0x5a4c40, 0.22, 3 + v); K.bolha(o, 2.1, -0.1, 0.9, 1.6, 0.9, 1.4, 6, 0x665749, 0.25, 8 + v); return; }
+    o.variacao = L ? 0.1 : 0; if (L) { K.bolha(o, 0, -0.1, 0, 3.0, 1.85 + v * 0.5, 2.3, 7, 0x5a4c40, 0.22, 3 + v); K.bolha(o, 2.1, -0.1, 0.9, 1.6, 0.9, 1.4, 6, 0x665749, 0.25, 8 + v); return; }
     K.pedra(o, 0, -0.1, 0, 3.0, 1.7 + v * 0.5, 2.3, 13, 8, 0x6b5b4c, 0.34, 3 + v); K.pedra(o, 2.1, -0.1, 0.9, 1.6, 0.9, 1.4, 11, 6, 0x776655, 0.34, 8 + v); K.superficie(o, 0, 1.5); o.variacao = 0.1;
     for (var i = 0; i < 12; i++) K.bolha(o, -3.2 + acaso(i * 3 + v) * 6.8, 0.05, 1.6 + acaso(i * 7) * 1.6, 0.2 + acaso(i) * 0.2, 0.16, 0.2, 5, i % 2 ? 0x6d5d4e : 0x4d4138, 0.3, i);
   }, { tom: 0.2, escala: 0.5, umido: 0.4, corUmida: 0x3b3a30, forcaUmida: 0.5, oc: 0.4, forca: 0.7, chao: true }, function (v) { return [['c', 0, 0, 2.3, 1.7, -1, 0.9, 'terra'], ['c', 0, 0, 1.4, 1.0, 0.8, 1.55 + v * 0.45, 'terra'], ['c', 2.4, 0.9, 1.1, 0.9, -1, 0.65, 'terra']]; });

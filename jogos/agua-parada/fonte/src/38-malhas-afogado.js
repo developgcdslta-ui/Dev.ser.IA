@@ -10,7 +10,7 @@
 // Os dois níveis saem das MESMAS medidas e do mesmo material: trocar um pelo outro a 10 m só muda o contorno.
 (function () {
   var K = Malhas.kit, U = K.gente, acaso = K.acaso, rgb = K.rgb, RAD = Math.PI / 180, NY = U.ORIGEM[0][1], Q = U.ORIGEM[1][1];
-  var LUGARES = [[300, 120], [76, 52]];                  // triângulos de cada lugar [cabeça, tronco], de perto e de longe
+  var LUGARES = [[300, 120], [72, 52]];                  // triângulos de cada lugar [cabeça, tronco], de perto e de longe
   var T = {
     pele: 0xc6c9ba, peleFunda: 0x8f978b, camisa: 0xd2d1c4, calca: 0xb9b8b0, pano: 0x9b9a8c, alga: 0x4c5f2b, algaEscura: 0x324020, lama: 0x4e4231,
     amarelo: 0xc79a34, amareloSujo: 0x8f6f31, faixa: 0xd9dccb, colete: 0xd8803a, coleteEscuro: 0x7d4524, metal: 0x6a7072,

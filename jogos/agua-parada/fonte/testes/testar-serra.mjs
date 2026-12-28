@@ -47,7 +47,7 @@ if (parte < 2) {
   // o paiol: o que se vasculha não mudou de lugar na lista (é a chave do save), e da porta se chega à mesa do Ivo e às prateleiras
   r = await pg(() => { irA(-601, -641.5); const y = W.colisao.pisoEm(-601, -641.5, t.mundo(-601, -641.5).altura + 0.5), L = W.recipientes.lista().filter((q) => q.predio === 'paiol-da-mina'); return { n: L.length, ids: L.map((q) => q.id), mesa: passa([-601, -641.5], [-601, -646], y), leste: passa([-601, -641.5], [-597.8, -643.2], y), oeste: passa([-601, -641.5], [-603.6, -642.6], y) }; });
   conferir(r.mesa[0] && r.leste[0] && r.oeste[0], 'no paiol se anda da porta até a mesa e os dois lados', r);
-  r = await pg(() => __PULSY_TEST__.pecas()); conferir(r[0][2].cabelo <= 380 && Object.entries(r[1][2]).every((q) => q[1] <= 300) && Object.entries(r[2][2]).every((q) => q[1] <= 76), 'cabelos, capacetes e bonés cabem no lugar que têm', r);
+  r = await pg(() => __PULSY_TEST__.pecas()); conferir(r[0][2].cabelo <= 276 && Object.entries(r[1][2]).every((q) => q[1] <= 300) && Object.entries(r[2][2]).every((q) => q[1] <= 72), 'cabelos, capacetes e bonés cabem no lugar que têm', r);
   r = await pg(() => [[-174.5, -880], [-606, -628], [-380, -518], [-346, -366]].map(([x, z]) => { irA(x, z); const y = W.colisao.pisoEm(x, z, t.mundo(x, z).altura + 0.5); return [x, z, W.colisao.livre(x, z, 0.4, y), +(y - t.mundo(x, z).altura).toFixed(2)]; }));
   conferir(r.every((q) => q[2] && Math.abs(q[3]) < 0.5), 'os lugares em que se acorda estão livres', r);
 }
