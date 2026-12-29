@@ -70,10 +70,11 @@ var Malhas = (function () {
   // Na rua: 5,5 reboco pintado que tomou chuva (escorrido, tinta solta, trinca, limo); 6,5 chapa ondulada em pé: a onda sai da
   // normal (`gTorce`), sem triângulo, e some de longe antes de cintilar.
   // O reboco da rua. A fachada pintada (76) tem uma versão mais leve dele: mude as duas juntas.
+  // A trinca segue o canal liso (A) e nunca fica mais fina que um ponto da tela: no canal da pedra (B) ela virava pontinhos que piscavam.
   var REBOCO_DE_RUA = [
     '   vec4 g3 = texture2D( texGrao, vec2( gU.x * 0.62, gU.y * 0.045 ) + 0.4 ), g4 = texture2D( texGrao, gU * 0.29 + 0.11 );',
-    '   float gM = g4.a * 0.7 + g2.a * 0.3 + ( g1.a - 0.5 ) * 0.3 - 0.03 + 0.07 * sin( vGrao.x * 0.061 + 1.3 ) * sin( vGrao.z * 0.053 ), gS = smoothstep( 0.665, 0.68, gM ), es = smoothstep( 0.5, 0.8, g3.a ), tr = ( 1.0 - smoothstep( 0.0, 0.012, abs( g4.b - 0.5 + ( g1.b - 0.5 ) * 0.06 ) ) ) * smoothstep( 0.5, 0.62, g2.a ) * gD;',
-    '   gF = 1.0 + ( g1.g - 0.5 ) * 0.24 * gD + ( g2.a - 0.5 ) * 0.36 - 0.4 * tr;',
+    '   float gM = g4.a * 0.7 + g2.a * 0.3 + ( g1.a - 0.5 ) * 0.3 - 0.03 + 0.07 * sin( vGrao.x * 0.061 + 1.3 ) * sin( vGrao.z * 0.053 ), gS = smoothstep( 0.665, 0.68, gM ), es = smoothstep( 0.5, 0.8, g3.a ), tr = ( 1.0 - smoothstep( 0.0, max( 0.012, fwidth( g4.a ) * 1.5 ), abs( g4.a - 0.47 + ( g1.a - 0.5 ) * 0.06 ) ) ) * smoothstep( 0.5, 0.62, g2.a ) * gD;',
+    '   gF = 1.0 + ( g1.g - 0.5 ) * 0.24 * gD + ( g2.a - 0.5 ) * 0.36 - 0.34 * tr;',
     '   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.33, 0.3, 0.25 ) * ( 0.8 + g1.g * 0.4 ), gS * 0.7 ); gF -= 0.25 * smoothstep( 0.635, 0.665, gM ) * ( 1.0 - gS );',
     '   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.62, 0.6, 0.5 ), es * 0.7 );'].join('\n');
   // A marca da enchente. O barro pintado no vértice acaba numa régua (y = 1,3 no mundo todo); aqui ele sobe dela até uma beira torta,
@@ -1077,6 +1078,7 @@ var Malhas = (function () {
       o.c[j] *= f; o.c[j + 1] *= f; o.c[j + 2] *= f;
     }
     if (id === 'parede-janela' || id === 'parede-porta') ocluirVao(o, id === 'parede-porta');
+    if (o.h) for (i = 0; i < n * 3; i++) if (o.h[(i / 3) | 0] === COR.vidroClaro || o.h[(i / 3) | 0] === 0xc3d0d0) o.n[i] *= 8.5; // o caco de vidro não leva o reboco da parede
     if (o.h && id !== 'telhado' && !chapa) for (i = 0; i < n; i += 3) if (pau || FEITO_DE[o.h[i]] === 9 || (o.h[i] === p.detalhe && p.tipo !== 'placa' && id !== 'empena')) veio(o, i); // batente, caixilho, tábua do piso e do forro
   }
   // Escurece a parede encostada no batente (sombra de contato do vão).

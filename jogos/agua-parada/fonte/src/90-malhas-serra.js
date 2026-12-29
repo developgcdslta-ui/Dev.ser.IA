@@ -31,7 +31,7 @@
     for (k = 0; k < 4; k++) { a = k * MEIA + PI / 4; var x = Math.cos(a) * 2.97, z = Math.sin(a) * 2.97; cl(o, x - 0.45, -0.6, z - 0.45, x + 0.45, 0.32, z + 0.45, CONC, 63 - 8); }
     for (i = 0; i < 2; i++) barra(o, 1.86 - i * 0.02, 0.4, i ? 0.24 : -0.24, 0.42, 34, i ? 0.24 : -0.24, 0.04, 0.04, ACO); for (i = 0; i < 46; i++) { var t = i / 46; barra(o, 1.86 - 1.44 * Math.pow(t, 0.92), 0.7 + t * 33, -0.24, 1.86 - 1.44 * Math.pow(t, 0.92), 0.7 + t * 33, 0.24, 0.022, 0.022, ACO); }
     galho(o, [[-1.7, 3.0, 1.7, 0.03], [-0.6, 24, 0.6, 0.03], [-0.3, 33, 0.3, 0.03]], 4, PRETO); cl(o, -0.9, 1.1, 1.98, 0.9, 1.75, 2.02, AMAR, 63); escrito(o, 'ALTA TENSAO', 0, 1.43, 2.022, 0.2, 0.032, 0x24251f);
-  }, FERRO, function () { return [['c', -2.05, -2.05, 0.45, 0.45, -1, 5, 'metal'], ['c', 2.05, -2.05, 0.45, 0.45, -1, 5, 'metal'], ['c', -2.05, 2.05, 0.45, 0.45, -1, 5, 'metal'], ['c', 2.05, 2.05, 0.45, 0.45, -1, 5, 'metal']]; });
+  }, Object.assign({}, FERRO, { oc: 0 }) /* treliça: a sombra de contato não aparece e custava a maior parte da carga */, function () { return [['c', -2.05, -2.05, 0.45, 0.45, -1, 5, 'metal'], ['c', 2.05, -2.05, 0.45, 0.45, -1, 5, 'metal'], ['c', -2.05, 2.05, 0.45, 0.45, -1, 5, 'metal'], ['c', 2.05, 2.05, 0.45, 0.45, -1, 5, 'metal']]; });
 
   // ── o tubo novo, no lado da estrada ────────────────────────────────────────────────────────────
   // Lance de 6 m ao longo de X. 45-cenario.js inclina cada um com a ladeira (cerca do tipo `tubo`).
