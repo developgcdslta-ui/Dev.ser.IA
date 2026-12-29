@@ -870,6 +870,7 @@ var Construcoes = (function () {
       for (var i = i0; i < i1 && i < M.length; i++) {
         var mo = M[i], id = mo[0], X = mo[5] || NADA_A_MAIS, v = X.v || 0, G = GUARDA[id], guarda = G && !X.vazio, my = (mo[4] || 0) * ANDAR + (X.y || 0);
         if (X.vazio && X.v === undefined && G) v += G[1];
+        if (obra.devagar && (nova(id, v) || (guarda && nova(id, v + G[1])))) { obra.resto = mobiliar.bind(null, M, i, i1); return; } // no ensaio aos poucos, uma forma nova por passo
         var g = Cenario.geometria(id, v), b = g.boundingBox, qr = mo[3] * MEIA + (X.g || 0) + (X.g === undefined ? (acaso(p.i, i, 7) - 0.5) * (id === 'mesa' || id === 'caixote' ? 0.3 : id === 'cadeira' ? 0.7 : 0.05) : 0), r = p.rumo + qr;
         var mxx = mx(mo[1], mo[2]), mzz = mz(mo[1], mo[2]), op = { luz: L, sala: L.salaEm(mo[1], (mo[4] || 0) * ANDAR + 0.5, mo[2]), pe: X.y ? null : y0 + my - 0.25, acesa: X.acesa };
         mt.makeRotationY(r); mt.setPosition(mxx, y0 + my, mzz); if (X.l) { mb.makeScale(X.l, 1, 1); mt.multiply(mb); }
@@ -879,6 +880,7 @@ var Construcoes = (function () {
         caixa(mo[1] + bx * cq + bz * sq, mo[2] - bx * sq + bz * cq, (b.max.x - b.min.x) / 2 * l, (b.max.z - b.min.z) / 2, my, b.max.y, 'movel', 0, false, qr);
       }
     }
+    function nova(id, v) { var t0 = performance.now(); Cenario.geometria(id, v); return performance.now() - t0 > 2; }
     // fundos da casa: muro dos dois lados e atrás (com uma falha por onde se passa) e o que a família deixou
     function quintal() {
       var f = 7 + acaso(p.i, 1, 2) * 2, W0 = -1.6, W1 = LX + 2.4, i, j, k = p.cena || 0, x, z;
@@ -1248,9 +1250,9 @@ var Construcoes = (function () {
     var falsa = null, L = null, j = 0;
     function f() {
       var t0 = performance.now();
-      if (!L) { falsa = obraFalsa(); L = planejar(falsa, p); j = 0; }
-      while (j < L.length && performance.now() - t0 < 5) L[j++]();
-      if (j < L.length) return true;
+      if (!L) { falsa = obraFalsa(); falsa.devagar = true; L = planejar(falsa, p); j = 0; }
+      while ((falsa.resto || j < L.length) && performance.now() - t0 < 5) { var g = falsa.resto || L[j++]; falsa.resto = null; g(); }
+      if (falsa.resto || j < L.length) return true;
       f.parar(); return false;
     }
     f.parar = function () { if (falsa) desfazer(falsa); falsa = L = null; }; // o que já foi feito está guardado: recomeçar é rápido

@@ -30,23 +30,24 @@ var Carga = (function () {
     [[2.7, 0.33], [4.4, 0.15], [5.4, 0.71]].forEach(function (q) { var r = RAIO + 0.001, w = 0.13; K.folha(o, [Math.sin(q[0]) * r, q[1], Math.cos(q[0]) * r, Math.sin(q[0] + w) * r, q[1] + 0.012, Math.cos(q[0] + w) * r, Math.sin(q[0] + w) * r, q[1] + 0.045, Math.cos(q[0] + w) * r, Math.sin(q[0]) * r, q[1] + 0.05, Math.cos(q[0]) * r], 0x7d6b5c, Math.sin(q[0]), 0, Math.cos(q[0])); });
   }
   function acabar(o) { Malhas.kit.acabar(o, { tom: 0.09, escala: 0.16, ferrugem: 0.32, corFerrugem: 0x6b4630, oc: 0.12, forca: 0.55 }); return Malhas.kit.geometria(o); }
-  function geometrias() {
-    var K = Malhas.kit, o = new K.Obra(), M = Malhas.maoSolta, g; o.variacao = 0.02; corpo(o, false); g = { longe: acabar(o) };
+  // em quatro passos, para a carga aos poucos: inteiro, segurava a tela 0,1 s no S10+
+  var PARTES = [function (g) { var o = new Malhas.kit.Obra(); o.variacao = 0.02; corpo(o, false); g.longe = acabar(o); }, function (g) {
     // 1ª pessoa: ele atravessado nos antebraços, os antebraços por baixo e as mãos subindo pelo lado de lá, dedos sobre ele (espaço da câmera, eixo em X)
-    o = new K.Obra(); o.variacao = 0.02; corpo(o, true); g.perto = acabar(o); g.perto.rotateZ(PI / 2); g.perto.translate(ALTO / 2, 0, 0);
-    o = new K.Obra(); o.variacao = 0.012;
+    var o = new Malhas.kit.Obra(); o.variacao = 0.02; corpo(o, true); g.perto = acabar(o); g.perto.rotateZ(PI / 2); g.perto.translate(ALTO / 2, 0, 0);
+  }, function (g) {
+    var K = Malhas.kit, o = new K.Obra(), M = Malhas.maoSolta; o.variacao = 0.012;
     [-1, 1].forEach(function (s) {
       M.mao(o, M.pegar([s * 0.235, 0.036, -0.136], [-s * 0.12, 0.9, 0.42], [0, 0.42, -0.9], s), [[0.62, 0.42, 0.3], [0.62, 0.42, 0.3], [0.64, 0.42, 0.3], [0.7, 0.42, 0.3]],
         [[-0.034, -0.008, -0.03, 0.0155], [-0.052, -0.014, -0.052, 0.0132], [-0.062, -0.022, -0.076, 0.0112], [-0.066, -0.032, -0.093, 0.0102], [-0.067, -0.038, -0.101, 0.006]], 0.07);
       M.manga(o, [s * 0.237, 0.02, -0.142], [s * 0.36, -0.3, 0.1]);
     });
     K.acabar(o, { tom: 0.06, escala: 0.04, oc: 0.03, forca: 0.55 }); g.maos = K.geometria(o);
-    g.nosBracos = Malhas.fundir([g.perto, g.maos]); g.perto.dispose(); g.maos.dispose();
-    return g;
-  }
+  }, function (g) { g.nosBracos = Malhas.fundir([g.perto, g.maos]); g.perto.dispose(); g.maos.dispose(); }];
+  /** Faz a próxima parte; devolve true enquanto falta. */
+  function parte() { if (C.geo && C.geo.nosBracos) return false; if (!C.geo) { C.geo = {}; C.feitas = 0; } PARTES[C.feitas++](C.geo); return C.feitas < PARTES.length; }
   function malha() {
     if (C.malha) return C.malha;
-    C.geo = geometrias(); C.malha = new THREE.Mesh(C.geo.longe, Malhas.material('personagem')); C.malha.name = 'cilindro-de-gas';
+    while (parte()) { /* o que faltar, de uma vez */ } C.malha = new THREE.Mesh(C.geo.longe, Malhas.material('personagem')); C.malha.name = 'cilindro-de-gas';
     C.malha.matrixAutoUpdate = false; C.malha.frustumCulled = false; C.malha.visible = false;
     C.malha.onBeforeRender = function (r) { if (C.malha.geometry === C.geo.nosBracos) r.getContext().depthRange(0, 0.05); };
     C.malha.onAfterRender = function (r) { if (C.malha.geometry === C.geo.nosBracos) r.getContext().depthRange(0, 1); };
@@ -168,8 +169,8 @@ var Carga = (function () {
       C.x = d.p[0]; C.y = num(d.p[1], 0); C.z = d.p[2]; C.rumo = num(d.r, 0); C.emPe = d.e === 1; C.arfa = 0;
       C.onde = d.o === 'picape' && picape() ? 'picape' : d.o === 'bracos' ? 'bracos' : 'chao'; C.t = 1;
     },
-    aquece: function () { Sistemas.deixar(malha, true); return []; },
-    descartar: function () { if (C.malha) { Palco.cena.remove(C.malha); C.geo.longe.dispose(); C.geo.nosBracos.dispose(); C.malha = null; C.geo = null; } },
+    aquece: function () { Sistemas.deixar(function () { if (parte()) return true; malha(); return false; }, true); return []; },
+    descartar: function () { if (C.malha) { Palco.cena.remove(C.malha); C.geo.longe.dispose(); C.geo.nosBracos.dispose(); C.malha = null; } C.geo = null; },
   });
   var api = {
     get onde() { return C.onde; }, get pos() { return posicao(); }, get nosBracos() { return C.onde === 'bracos'; }, get ligada() { return C.ligada; }, por: por, ligar: ligar, largar: largar,

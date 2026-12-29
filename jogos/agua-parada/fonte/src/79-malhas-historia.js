@@ -572,11 +572,12 @@ var Cenas = (function () {
   function destacar(id) { S.alvo = id || ''; U.uAlvo.value = alvoNaMalha(); }
   function limpar() { for (var i = 0; i < S.lista.length; i++) { var c = S.lista[i]; sumir(c.id, false); estado(c.id, c.id === 'chafariz' ? 1 : 0); } destacar(''); }
 
+  var GRANDES = { 'portao-tunel': 1, 'portao-serra': 1, 'caixa-vermelha': 1 };
   Sistemas.registrar({
     nome: 'cenas', ordem: 77.5, // antes da Historia (78): partida nova zera aqui e ela arruma por cima
     iniciar: function () { criar(); Ativos.json('dados/cenas.json').then(ler).catch(function (e) { if (window.console && console.warn) console.warn('[cenas]', e && e.message ? e.message : e); }); },
-    // o portão do túnel e o que vem depois dele em F (81: o Distrito) ficam para depois do título
-    aquece: function () { var L = [], tarde = false; Object.keys(F).forEach(function (k) { var f = function () { geo(F[k]); }; tarde = tarde || k === 'portao-tunel'; if (tarde) Sistemas.deixar(f, true); else L.push(f); }); return L; },
+    // o portão do túnel e o que vem depois dele em F (81: o Distrito) ficam para depois do título; os três maiores, não: cada um seguraria a tela uns 60 ms no S10+
+    aquece: function () { var L = [], tarde = false; Object.keys(F).forEach(function (k) { var f = function () { geo(F[k]); }; tarde = tarde || k === 'portao-tunel'; if (tarde && !GRANDES[k]) Sistemas.deixar(f, true); else L.push(f); }); return L; },
     novaPartida: limpar,
     atualizar: function (dt) {
       if (!S.pronto) return;

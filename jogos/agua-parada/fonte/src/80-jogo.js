@@ -655,6 +655,7 @@ var Jogo = (function () {
       relogio: function (dia, hora) { if (Number.isFinite(dia)) partida.dia = dia; if (Number.isFinite(hora)) partida.hora = hora; return { dia: partida.dia, hora: partida.hora }; },
       prefs: function () { return JSON.parse(JSON.stringify(prefs)); },
       fila: function () { while (Sistemas.umaDeixada()) { /* quem espera no título encontra tudo pronto */ } },
+      umaDaFila: function () { return Sistemas.umaDeixada(); },
       chaoLivre: chaoLivre, reserva: function () { return reserva; },
       avancar: function (segundos) { var n = Math.round(segundos * 30); for (var i = 0; i < n && estado === 'jogando'; i++) passo(1 / 30); Palco.desenhar(); },
       olharPara: function (yaw, pitch, cam) { if (cam) Jogador.definirCamera(cam); Jogador.olharPara(yaw, pitch); Palco.desenhar(); },

@@ -550,97 +550,148 @@ var Malhas = (function () {
     for (i = 0; i < n; i++) { var r = Math.sqrt((i + 0.5) / n), a = i * 2.399963; L.push(r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - r * r)); }
     return new Float64Array(L);
   })();
-  // É o cálculo mais pesado da carga, então nada de texto como chave nem de lista por vértice: tabelas de números
-  // reaproveitadas, e só entra na conta o triângulo que algum raio pode mesmo alcançar (à frente da face e perto).
-  // Cada raio pergunta primeiro "em que distância corto o plano dele?" (uma conta) e só depois se caiu dentro do triângulo.
-  var OC = { t: new Float64Array(12 * 512), m: new Float64Array(RAIOS.length / 3) };
+  // Que raios podem cair numa face: olhando de frente (x/z e y/z), um bit por raio, em 64 faixas. MAIS[k]: os que estão da faixa k
+  // para cima; MENOS[k]: dela para baixo. A janela da face é a conta de quatro tabelas, e quase toda face pequena já sai com zero.
+  var FAIXAS = 64, FATOR = FAIXAS / 11, MAIS = [new Int32Array(FAIXAS), new Int32Array(FAIXAS)], MENOS = [new Int32Array(FAIXAS), new Int32Array(FAIXAS)];
+  (function () { for (var e = 0; e < 2; e++) for (var r = 0; r < RAIOS.length / 3; r++) { var f = faixa(RAIOS[r * 3 + e] / RAIOS[r * 3 + 2]); for (var k = 0; k < FAIXAS; k++) { if (f >= k) MAIS[e][k] |= 1 << r; if (f <= k) MENOS[e][k] |= 1 << r; } } })();
+  function faixa(v) { v = (v + 5.5) * FATOR; return v <= 0 ? 0 : v >= FAIXAS - 1 ? FAIXAS - 1 : v | 0; }
+  // É o cálculo mais pesado da carga, então nada de texto como chave nem de lista por vértice: tabelas de números, os dois
+  // triângulos de um quadrado plano valem uma face só, e os vértices vão em grupos de vizinhos: cada grupo separa de uma vez
+  // as faces ao alcance dele. Cada raio pergunta primeiro "corto o plano dela antes do que já achei?" (uma conta), depois se
+  // caiu dentro da face, e só quem acerta faz a divisão.
+  var OC = { m: new Float64Array(RAIOS.length / 3), l: new Int32Array(1024), vezes: 0, triangulos: 0 };
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.sombra = { ocluir: function (p, n, c, a, f, ch) { ocluir(p, n, c, a, f, ch); return c; }, raios: RAIOS, conta: OC };
   function ocluir(p, n, c, alcance, forca, chao) {
-    var nt = p.length / 9, nv = p.length / 3, i, k, t, r, a, b, T, M = OC.m, d, aa = alcance * alcance;
-    if (OC.t.length < nt * 12) OC.t = new Float64Array(nt * 12 * 2);
-    T = OC.t;                                             // por triângulo: vértice 0, aresta 1, aresta 2, normal
-    var C = new Float64Array(nt * 6), tam = 64; while (tam < nv * 2) tam *= 2;
+    OC.vezes++; OC.triangulos += p.length / 9;
+    var nt = p.length / 9, nv = p.length / 3, nr = RAIOS.length / 3, i, k, t, r, a, b, g, h, M = OC.m, d, aa = alcance * alcance, tam = 64; while (tam < nv * 2) tam *= 2;
+    if (OC.l.length < nt) OC.l = new Int32Array(nt * 2);
+    var T = new Float64Array(nt * 21), nf = 0;            // por face: caixa (6), vértice 0, normal, arestas 1, 2 e 3 (3 a 0 se for quadrado)
     var mesa = new Int32Array(tam), K = new Int32Array(nv * 6), dono = new Int32Array(nv), primeiro = new Int32Array(nv), total = 0;
-    var Z = new Float64Array(nv * 4), q6 = [0, 0, 0, 0, 0, 0];
+    var Z = new Float64Array(nv * 4), q0, q1, q2, q3, q4, q5, junta = false, v;
     for (t = 0; t < nt; t++) {
       i = t * 9;
-      var gx = (p[i] + p[i + 3] + p[i + 6]) / 3, gy = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, gz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
-      for (k = 0; k < 3; k++) { C[t * 6 + k] = Math.min(p[i + k], p[i + k + 3], p[i + k + 6]); C[t * 6 + k + 3] = Math.max(p[i + k], p[i + k + 3], p[i + k + 6]); }
-      a = t * 12;
-      var e1x = p[i + 3] - p[i], e1y = p[i + 4] - p[i + 1], e1z = p[i + 5] - p[i + 2], e2x = p[i + 6] - p[i], e2y = p[i + 7] - p[i + 1], e2z = p[i + 8] - p[i + 2];
-      var mx = e1y * e2z - e1z * e2y, my = e1z * e2x - e1x * e2z, mz = e1x * e2y - e1y * e2x, ml = Math.sqrt(mx * mx + my * my + mz * mz) || 1;
-      T[a] = p[i]; T[a + 1] = p[i + 1]; T[a + 2] = p[i + 2]; T[a + 3] = e1x; T[a + 4] = e1y; T[a + 5] = e1z; T[a + 6] = e2x; T[a + 7] = e2y; T[a + 8] = e2z; T[a + 9] = mx / ml; T[a + 10] = my / ml; T[a + 11] = mz / ml;
+      var ax0 = p[i], ay0 = p[i + 1], az0 = p[i + 2], ax1 = p[i + 3], ay1 = p[i + 4], az1 = p[i + 5], ax2 = p[i + 6], ay2 = p[i + 7], az2 = p[i + 8];
+      var gx = (ax0 + ax1 + ax2) / 3, gy = (ay0 + ay1 + ay2) / 3, gz = (az0 + az1 + az2) / 3;
+      var e1x = ax1 - ax0, e1y = ay1 - ay0, e1z = az1 - az0, e2x = ax2 - ax0, e2y = ay2 - ay0, e2z = az2 - az0;
+      var mx = e1y * e2z - e1z * e2y, my = e1z * e2x - e1x * e2z, mz = e1x * e2y - e1y * e2x, ml = Math.sqrt(mx * mx + my * my + mz * mz);
+      if (ml > 0) {
+        mx /= ml; my /= ml; mz /= ml; b = (nf - 1) * 21;
+        // o segundo triângulo de um quadrado plano e convexo (0 1 2, 0 2 3) só acrescenta um canto à face anterior
+        if (junta && ax0 === T[b + 6] && ay0 === T[b + 7] && az0 === T[b + 8] && ax1 === p[i - 3] && ay1 === p[i - 2] && az1 === p[i - 1] && mx * T[b + 9] + my * T[b + 10] + mz * T[b + 11] > 0.99999999 && convexo(T, b, e2x, e2y, e2z)) {
+          T[b + 18] = e2x; T[b + 19] = e2y; T[b + 20] = e2z; junta = false;
+          if (ax2 < T[b]) T[b] = ax2; else if (ax2 > T[b + 3]) T[b + 3] = ax2;
+          if (ay2 < T[b + 1]) T[b + 1] = ay2; else if (ay2 > T[b + 4]) T[b + 4] = ay2;
+          if (az2 < T[b + 2]) T[b + 2] = az2; else if (az2 > T[b + 5]) T[b + 5] = az2;
+        } else {
+          b += 21; nf++; junta = true;
+          T[b] = ax0 < ax1 ? ax0 < ax2 ? ax0 : ax2 : ax1 < ax2 ? ax1 : ax2; T[b + 1] = ay0 < ay1 ? ay0 < ay2 ? ay0 : ay2 : ay1 < ay2 ? ay1 : ay2; T[b + 2] = az0 < az1 ? az0 < az2 ? az0 : az2 : az1 < az2 ? az1 : az2;
+          T[b + 3] = ax0 > ax1 ? ax0 > ax2 ? ax0 : ax2 : ax1 > ax2 ? ax1 : ax2; T[b + 4] = ay0 > ay1 ? ay0 > ay2 ? ay0 : ay2 : ay1 > ay2 ? ay1 : ay2; T[b + 5] = az0 > az1 ? az0 > az2 ? az0 : az2 : az1 > az2 ? az1 : az2;
+          T[b + 6] = ax0; T[b + 7] = ay0; T[b + 8] = az0; T[b + 9] = mx; T[b + 10] = my; T[b + 11] = mz; T[b + 12] = e1x; T[b + 13] = e1y; T[b + 14] = e1z; T[b + 15] = e2x; T[b + 16] = e2y; T[b + 17] = e2z;
+          T[b + 18] = T[b + 19] = T[b + 20] = 0;
+        }
+      } else junta = false;
       for (k = 0; k < 3; k++) {                           // o mesmo ponto com a mesma normal é um vértice só
-        var v = t * 3 + k, h = 17;
-        for (r = 0; r < 3; r++) { q6[r] = Math.round(p[v * 3 + r] * 1000); q6[r + 3] = Math.round(n[v * 3 + r] * 6); }
-        for (r = 0; r < 6; r++) h = Math.imul(h ^ q6[r], 0x9E3779B1) ^ (h >>> 15);
-        h = (h ^ (h >>> 13)) & (tam - 1);
+        v = t * 3 + k; a = v * 3;
+        q0 = Math.round(p[a] * 1000); q1 = Math.round(p[a + 1] * 1000); q2 = Math.round(p[a + 2] * 1000); q3 = Math.round(n[a] * 6); q4 = Math.round(n[a + 1] * 6); q5 = Math.round(n[a + 2] * 6);
+        h = Math.imul(q0, 0x9E3779B1) ^ Math.imul(q1, 0x85EBCA6B) ^ Math.imul(q2, 0xC2B2AE35) ^ Math.imul((q3 + 6) * 169 + (q4 + 6) * 13 + q5, 0x27D4EB2F);
+        h = (h ^ (h >>> 15)) & (tam - 1);
         for (;;) {
-          var g = mesa[h] - 1;
-          if (g < 0) { g = total++; mesa[h] = g + 1; for (r = 0; r < 6; r++) K[g * 6 + r] = q6[r]; primeiro[g] = v; break; }
-          b = g * 6; if (K[b] === q6[0] && K[b + 1] === q6[1] && K[b + 2] === q6[2] && K[b + 3] === q6[3] && K[b + 4] === q6[4] && K[b + 5] === q6[5]) break;
+          g = mesa[h] - 1;
+          if (g < 0) { g = total++; mesa[h] = g + 1; b = g * 6; K[b] = q0; K[b + 1] = q1; K[b + 2] = q2; K[b + 3] = q3; K[b + 4] = q4; K[b + 5] = q5; primeiro[g] = v; break; }
+          b = g * 6; if (K[b] === q0 && K[b + 1] === q1 && K[b + 2] === q2 && K[b + 3] === q3 && K[b + 4] === q4 && K[b + 5] === q5) break;
           h = (h + 1) & (tam - 1);
         }
-        dono[v] = g; Z[g * 4] += gx; Z[g * 4 + 1] += gy; Z[g * 4 + 2] += gz; Z[g * 4 + 3]++;
+        dono[v] = g; b = g * 4; Z[b] += gx; Z[b + 1] += gy; Z[b + 2] += gz; Z[b + 3]++;
       }
     }
-    // malha grande: cada triângulo entra nas células que alcança, e o vértice só olha a dele
-    var grade = nt > 350 ? new Map() : null, lado = Math.max(alcance * 0.7, 0.1), tudo = [], F = new Float32Array(total), nr = RAIOS.length / 3;
-    function celula(cx, cy, cz) { return (cx + 300) * 1048576 + (cy + 300) * 1024 + (cz + 300); }
-    for (t = 0; t < nt; t++) {
-      if (!grade) { tudo.push(t); continue; }
-      b = t * 6;
-      var cx0 = Math.floor((C[b] - alcance) / lado), cx1 = Math.floor((C[b + 3] + alcance) / lado), cy0 = Math.floor((C[b + 1] - alcance) / lado), cy1 = Math.floor((C[b + 4] + alcance) / lado);
-      var cz0 = Math.floor((C[b + 2] - alcance) / lado), cz1 = Math.floor((C[b + 5] + alcance) / lado);
-      for (i = cx0; i <= cx1; i++) for (k = cy0; k <= cy1; k++) for (r = cz0; r <= cz1; r++) { var cc = celula(i, k, r), lc = grade.get(cc); if (lc) lc.push(t); else grade.set(cc, [t]); }
-    }
-    for (var w = 0; w < total; w++) {
-      a = primeiro[w] * 3; var nx = n[a], ny = n[a + 1], nz = n[a + 2], m = Z[w * 4 + 3];
-      // sai um pouco para fora e para dentro da própria face, para não nascer em cima da quina
-      var dx = Z[w * 4] / m - p[a], dy = Z[w * 4 + 1] / m - p[a + 1], dz = Z[w * 4 + 2] / m - p[a + 2], dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
-      var e = Math.min(dl * 0.25, alcance * 0.12), s = alcance * 0.012;
-      var ox = p[a] + dx / dl * e + nx * s, oy = p[a + 1] + dy / dl * e + ny * s, oz = p[a + 2] + dz / dl * e + nz * s;
-      var cel = grade ? grade.get(celula(Math.floor(ox / lado), Math.floor(oy / lado), Math.floor(oz / lado))) || tudo : tudo;
-      var ux = Math.abs(ny) > 0.9 ? 1 : 0, uy = ux ? 0 : 1, ax = uy * nz, ay = -ux * nz, az = ux * ny - uy * nx, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
-      ax /= al; ay /= al; az /= al;
-      var bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax, soma = 0;
-      for (r = 0; r < nr; r++) {
-        M[r] = alcance;
-        if (chao) { d = ay * RAIOS[r * 3] + by * RAIOS[r * 3 + 1] + ny * RAIOS[r * 3 + 2]; if (d < -0.01) M[r] = Math.min(alcance, Math.max(0, oy / -d)); }
+    // de onde saem os raios de cada vértice: um pouco para fora e para dentro da própria face, para não nascer em cima da quina
+    var F = new Float32Array(total), lado = Math.max(alcance * 0.7, 0.05), elo = new Int32Array(total), cab = [], w, nx, ny, nz, ox, oy, oz;
+    mesa.fill(0);
+    for (w = 0; w < total; w++) {
+      a = primeiro[w] * 3; b = w * 4; nx = n[a]; ny = n[a + 1]; nz = n[a + 2]; k = Z[b + 3];
+      d = nx * nx + ny * ny + nz * nz; if (d > 1.01) { d = Math.sqrt(d); nx /= d; ny /= d; nz /= d; } // já marcada com o tipo do material
+      var dx = Z[b] / k - p[a], dy = Z[b + 1] / k - p[a + 1], dz = Z[b + 2] / k - p[a + 2], dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, e = Math.min(dl * 0.25, alcance * 0.12), s = alcance * 0.012;
+      Z[b] = ox = p[a] + dx / dl * e + nx * s; Z[b + 1] = oy = p[a + 1] + dy / dl * e + ny * s; Z[b + 2] = oz = p[a + 2] + dz / dl * e + nz * s;
+      // grupo: a mesma célula. Cada um guarda o primeiro da corrente e a caixa justa dos seus vértices
+      q0 = Math.floor(ox / lado); q1 = Math.floor(oy / lado); q2 = Math.floor(oz / lado);
+      h = Math.imul(q0, 0x9E3779B1) ^ Math.imul(q1, 0x85EBCA6B) ^ Math.imul(q2, 0xC2B2AE35); h = (h ^ (h >>> 15)) & (tam - 1);
+      for (;;) {
+        g = mesa[h] - 1;
+        if (g < 0) { g = cab.length; mesa[h] = g + 1; cab.push({ x: q0, y: q1, z: q2, w: -1, x0: ox, y0: oy, z0: oz, x1: ox, y1: oy, z1: oz }); break; }
+        var u = cab[g]; if (u.x === q0 && u.y === q1 && u.z === q2) break;
+        h = (h + 1) & (tam - 1);
       }
-      for (var ci = 0; ci < cel.length; ci++) {
-        t = cel[ci]; b = t * 6;
-        var hx = C[b] > ox ? C[b] - ox : ox > C[b + 3] ? ox - C[b + 3] : 0; if (hx >= alcance) continue;
-        var hy = C[b + 1] > oy ? C[b + 1] - oy : oy > C[b + 4] ? oy - C[b + 4] : 0; if (hy >= alcance) continue;
-        var hz = C[b + 2] > oz ? C[b + 2] - oz : oz > C[b + 5] ? oz - C[b + 5] : 0; if (hx * hx + hy * hy + hz * hz >= aa) continue;   // a caixa dele está longe
-        b = t * 12;
-        var fx = T[b] - ox, fy = T[b + 1] - oy, fz = T[b + 2] - oz, plano = fx * T[b + 9] + fy * T[b + 10] + fz * T[b + 11];
-        if (plano >= alcance || plano <= -alcance) continue;      // o plano dele passa longe demais
-        // daqui em diante no espaço do vértice (tangentes e normal), onde os raios são sempre os mesmos
-        var z0 = fx * nx + fy * ny + fz * nz, z1 = z0 + T[b + 3] * nx + T[b + 4] * ny + T[b + 5] * nz, z2 = z0 + T[b + 6] * nx + T[b + 7] * ny + T[b + 8] * nz;
-        if (z0 <= 0 && z1 <= 0 && z2 <= 0) continue;              // inteiro atrás da face
-        var gn = T[b + 9] * ax + T[b + 10] * ay + T[b + 11] * az, hn = T[b + 9] * bx + T[b + 10] * by + T[b + 11] * bz, kn = T[b + 9] * nx + T[b + 10] * ny + T[b + 11] * nz, pronto = false;
+      u = cab[g]; elo[w] = u.w; u.w = w;
+      if (ox < u.x0) u.x0 = ox; else if (ox > u.x1) u.x1 = ox; if (oy < u.y0) u.y0 = oy; else if (oy > u.y1) u.y1 = oy; if (oz < u.z0) u.z0 = oz; else if (oz > u.z1) u.z1 = oz;
+    }
+    var L = OC.l, nl;
+    for (g = 0; g < cab.length; g++) {
+      u = cab[g]; nl = 0;
+      var X0 = u.x0 - alcance, X1 = u.x1 + alcance, Y0 = u.y0 - alcance, Y1 = u.y1 + alcance, Z0 = u.z0 - alcance, Z1 = u.z1 + alcance;
+      for (t = 0, b = 0; t < nf; t++, b += 21) if (T[b] < X1 && T[b + 3] > X0 && T[b + 1] < Y1 && T[b + 4] > Y0 && T[b + 2] < Z1 && T[b + 5] > Z0) L[nl++] = b;
+      for (w = u.w; w >= 0; w = elo[w]) {
+        a = primeiro[w] * 3; nx = n[a]; ny = n[a + 1]; nz = n[a + 2]; d = nx * nx + ny * ny + nz * nz; if (d > 1.01) { d = Math.sqrt(d); nx /= d; ny /= d; nz /= d; } ox = Z[w * 4]; oy = Z[w * 4 + 1]; oz = Z[w * 4 + 2];
+        var ux = Math.abs(ny) > 0.9 ? 1 : 0, uy = ux ? 0 : 1, ax = uy * nz, ay = -ux * nz, az = ux * ny - uy * nx, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
+        ax /= al; ay /= al; az /= al;
+        var bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax, soma = 0;
         for (r = 0; r < nr; r++) {
-          var r0 = RAIOS[r * 3], r1 = RAIOS[r * 3 + 1], r2 = RAIOS[r * 3 + 2];
-          var den = r0 * gn + r1 * hn + r2 * kn, ate = den * M[r]; if (plano > 0 ? ate <= plano : ate >= plano) continue;
-          d = plano / den; if (!(d > 1e-5)) continue;
-          if (!pronto) {                                          // os três planos que passam pelo vértice e por cada aresta
-            pronto = true;
-            var x0 = fx * ax + fy * ay + fz * az, y0 = fx * bx + fy * by + fz * bz;
-            var x1 = x0 + T[b + 3] * ax + T[b + 4] * ay + T[b + 5] * az, y1 = y0 + T[b + 3] * bx + T[b + 4] * by + T[b + 5] * bz;
-            var x2 = x0 + T[b + 6] * ax + T[b + 7] * ay + T[b + 8] * az, y2 = y0 + T[b + 6] * bx + T[b + 7] * by + T[b + 8] * bz;
-            var ix = y0 * z1 - z0 * y1, iy = z0 * x1 - x0 * z1, iz = x0 * y1 - y0 * x1;
-            var jx = y1 * z2 - z1 * y2, jy = z1 * x2 - x1 * z2, jz = x1 * y2 - y1 * x2;
-            var kx = y2 * z0 - z2 * y0, ky = z2 * x0 - x2 * z0, kz = x2 * y0 - y2 * x0;
-          }
-          var s1 = r0 * ix + r1 * iy + r2 * iz, s2 = r0 * jx + r1 * jy + r2 * jz; if (s1 * s2 < 0) continue;
-          var s3 = r0 * kx + r1 * ky + r2 * kz; if (s1 * s3 < 0 || s2 * s3 < 0) continue;
-          M[r] = d;
+          M[r] = alcance;
+          if (chao) { d = ay * RAIOS[r * 3] + by * RAIOS[r * 3 + 1] + ny * RAIOS[r * 3 + 2]; if (d < -0.01) M[r] = Math.min(alcance, Math.max(0, oy / -d)); }
         }
+        for (var ci = 0; ci < nl; ci++) {
+          b = L[ci];
+          var fx = T[b + 6] - ox, fy = T[b + 7] - oy, fz = T[b + 8] - oz;
+          // no espaço do vértice (tangentes e normal), onde os raios são sempre os mesmos
+          var z0 = fx * nx + fy * ny + fz * nz, z1 = z0 + T[b + 12] * nx + T[b + 13] * ny + T[b + 14] * nz, z2 = z0 + T[b + 15] * nx + T[b + 16] * ny + T[b + 17] * nz, quadrado = T[b + 18] !== 0 || T[b + 19] !== 0 || T[b + 20] !== 0, z3 = quadrado ? z0 + T[b + 18] * nx + T[b + 19] * ny + T[b + 20] * nz : z0;
+          if (z0 <= 0 && z1 <= 0 && z2 <= 0 && z3 <= 0) continue; // inteira atrás da face
+          var hx = T[b] > ox ? T[b] - ox : ox > T[b + 3] ? ox - T[b + 3] : 0, hy = T[b + 1] > oy ? T[b + 1] - oy : oy > T[b + 4] ? oy - T[b + 4] : 0, hz = T[b + 2] > oz ? T[b + 2] - oz : oz > T[b + 5] ? oz - T[b + 5] : 0;
+          if (hx * hx + hy * hy + hz * hz >= aa) continue;        // a caixa dela está longe
+          var plano = fx * T[b + 9] + fy * T[b + 10] + fz * T[b + 11];
+          if (plano >= alcance || plano <= -alcance) continue;    // o plano dela passa longe demais
+          var x0 = fx * ax + fy * ay + fz * az, y0 = fx * bx + fy * by + fz * bz;
+          var x1 = x0 + T[b + 12] * ax + T[b + 13] * ay + T[b + 14] * az, y1 = y0 + T[b + 12] * bx + T[b + 13] * by + T[b + 14] * bz;
+          var x2 = x0 + T[b + 15] * ax + T[b + 16] * ay + T[b + 17] * az, y2 = y0 + T[b + 15] * bx + T[b + 16] * by + T[b + 17] * bz, x3 = x0, y3 = y0;
+          if (quadrado) { x3 += T[b + 18] * ax + T[b + 19] * ay + T[b + 20] * az; y3 += T[b + 18] * bx + T[b + 19] * by + T[b + 20] * bz; }
+          // a janela da face vista de frente; a aresta que passa para trás vai ao infinito do lado em que cruza
+          var u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, q;
+          if (z0 > 0) { q = x0 / z0; u0 = u1 = q; q = y0 / z0; v0 = v1 = q; }
+          if (z1 > 0) { q = x1 / z1; if (q < u0) u0 = q; if (q > u1) u1 = q; q = y1 / z1; if (q < v0) v0 = q; if (q > v1) v1 = q; }
+          if (z2 > 0) { q = x2 / z2; if (q < u0) u0 = q; if (q > u1) u1 = q; q = y2 / z2; if (q < v0) v0 = q; if (q > v1) v1 = q; }
+          if (quadrado && z3 > 0) { q = x3 / z3; if (q < u0) u0 = q; if (q > u1) u1 = q; q = y3 / z3; if (q < v0) v0 = q; if (q > v1) v1 = q; }
+          var ix = y0 * z1 - z0 * y1, iy = z0 * x1 - x0 * z1, jx = y1 * z2 - z1 * y2, jy = z1 * x2 - x1 * z2, kx = y2 * z3 - z2 * y3, ky = z2 * x3 - x2 * z3, lx = 0, ly = 0;
+          if (quadrado) { lx = y3 * z0 - z3 * y0; ly = z3 * x0 - x3 * z0; }
+          if (z0 <= 0 || z1 <= 0 || z2 <= 0 || z3 <= 0) {
+            if (z0 > 0 !== z1 > 0) { if (iy > 0 !== z1 > z0) u1 = 1e9; else u0 = -1e9; if (ix > 0 === z1 > z0) v1 = 1e9; else v0 = -1e9; }
+            if (z1 > 0 !== z2 > 0) { if (jy > 0 !== z2 > z1) u1 = 1e9; else u0 = -1e9; if (jx > 0 === z2 > z1) v1 = 1e9; else v0 = -1e9; }
+            if (z2 > 0 !== z3 > 0) { if (ky > 0 !== z3 > z2) u1 = 1e9; else u0 = -1e9; if (kx > 0 === z3 > z2) v1 = 1e9; else v0 = -1e9; }
+            if (quadrado && z3 > 0 !== z0 > 0) { if (ly > 0 !== z0 > z3) u1 = 1e9; else u0 = -1e9; if (lx > 0 === z0 > z3) v1 = 1e9; else v0 = -1e9; }
+          }
+          var bits = MAIS[0][faixa(u0 - 1e-6)] & MENOS[0][faixa(u1 + 1e-6)] & MAIS[1][faixa(v0 - 1e-6)] & MENOS[1][faixa(v1 + 1e-6)]; if (!bits) continue;
+          var gn = T[b + 9] * ax + T[b + 10] * ay + T[b + 11] * az, hn = T[b + 9] * bx + T[b + 10] * by + T[b + 11] * bz, kn = T[b + 9] * nx + T[b + 10] * ny + T[b + 11] * nz;
+          if (plano < 0) { plano = -plano; gn = -gn; hn = -hn; kn = -kn; }
+          var iz = x0 * y1 - y0 * x1, jz = x1 * y2 - y1 * x2, kz = x2 * y3 - y2 * x3, lz = x3 * y0 - y3 * x0;
+          while (bits) {
+            r = 31 - Math.clz32(bits); bits ^= 1 << r;
+            var r0 = RAIOS[r * 3], r1 = RAIOS[r * 3 + 1], r2 = RAIOS[r * 3 + 2], den = r0 * gn + r1 * hn + r2 * kn;
+            if (den * M[r] <= plano) continue;
+            var s1 = r0 * ix + r1 * iy + r2 * iz, s2 = r0 * jx + r1 * jy + r2 * jz; if (s1 * s2 < 0) continue;
+            var s3 = r0 * kx + r1 * ky + r2 * kz; if (s1 * s3 < 0 || s2 * s3 < 0) continue;
+            if (quadrado) { var s4 = r0 * lx + r1 * ly + r2 * lz; if (s4 * s1 < 0 || s4 * s2 < 0 || s4 * s3 < 0) continue; }
+            d = plano / den; if (d > 1e-5) M[r] = d;
+          }
+        }
+        for (r = 0; r < nr; r++) soma += 1 - M[r] / alcance;
+        F[w] = 1 - forca * soma / nr;
       }
-      for (r = 0; r < nr; r++) soma += 1 - M[r] / alcance;
-      F[w] = 1 - forca * soma / nr;
     }
     for (i = 0; i < nv; i++) { var f = F[dono[i]]; c[i * 3] *= f; c[i * 3 + 1] *= f * (0.985 + 0.015 * f); c[i * 3 + 2] *= f; }
+  }
+  /** O canto novo (em relação ao vértice 0) fecha um quadrado convexo com o triângulo que começa em b? */
+  function convexo(T, b, x, y, z) {
+    var X = T[b + 9], Y = T[b + 10], W = T[b + 11], x1 = T[b + 12], y1 = T[b + 13], z1 = T[b + 14], x2 = T[b + 15], y2 = T[b + 16], z2 = T[b + 17], a, e, f;
+    if (Math.abs(x * X + y * Y + z * W) > 1e-6) return false; // fora do plano
+    a = x2 - x1; e = y2 - y1; f = z2 - z1; var g = x - x2, h = y - y2, k = z - z2;
+    return (e * k - f * h) * X + (f * g - a * k) * Y + (a * h - e * g) * W > 0 && (z * y1 - y * z1) * X + (x * z1 - z * x1) * Y + (y * x1 - x * y1) * W > 0;
   }
 
   // Acabamento de uma obra pronta: manchas, base úmida, ferrugem e oclusão, tudo na cor do vértice.
