@@ -1,7 +1,7 @@
 // Bichos: vira-latas, galinhas, gado, cavalo, passarinhos e garças. O vale tem dono além dos Afogados.
 //
-// UMA chamada de desenho para todos. Cada bicho tem uma vaga fixa num buffer único (com a forma de perto e a
-// de longe) e uma linha numa textura de números: lugar, cores e 16 ângulos. Quem dobra perna, pescoço, rabo e
+// UMA chamada de desenho para todos. Cada bicho tem uma vaga fixa num buffer único (com a forma colada, a de
+// perto e a de longe) e uma linha numa textura de números: lugar, cores e 16 ângulos. Quem dobra perna, pescoço, rabo e
 // asa é o vertex shader; o JavaScript só decide os ângulos. O índice é refeito quando muda quem aparece, e a
 // sombra de contato vai na mesma malha. Teto de triângulos por qualidade: QUALIDADES.*.bichos.
 //
@@ -24,50 +24,70 @@ var Bichos = (function () {
   // `medo` = distância do jogador andando; `medoAf` = do Afogado; `ouve` = parte do raio do barulho que o espanta.
   var FICHA = [
     { andar: 0.9, trote: 2.6, galope: 6.8, gira: 6, perna: 0.45, raio: 0.22, alto: 0.6, fundo: 0.25, medo: 1.9, medoAf: 6, ouve: 0.75, sombra: [0.22, 0.48], perto: 13, corpo: 0.5, fibra: 3.2 },
-    { andar: 0.35, trote: 1.6, galope: 3.6, gira: 9, perna: 0.17, raio: 0.12, alto: 0.4, fundo: 0.03, medo: 3.3, medoAf: 7, ouve: 0.7, sombra: [0.13, 0.2], perto: 9, corpo: 0.25, fibra: 3.4 },
+    { andar: 0.35, trote: 1.6, galope: 3.6, gira: 9, perna: 0.17, raio: 0.12, alto: 0.4, fundo: 0.03, medo: 3.3, medoAf: 7, ouve: 0.7, sombra: [0.13, 0.2], perto: 9, corpo: 0.25, fibra: -3.4 },
     { andar: 0.6, trote: 2.2, galope: 4.6, gira: 1.7, perna: 1.02, raio: 0.6, alto: 1.5, fundo: 0.3, medo: 3.4, medoAf: 9, ouve: 0.6, sombra: [0.5, 1.2], perto: 20, corpo: 1.3, fibra: 1.7 },
     { andar: 0.8, trote: 3.2, galope: 8.5, gira: 2.4, perna: 1.18, raio: 0.55, alto: 1.8, fundo: 0.3, medo: 5.5, medoAf: 15, ouve: 0.8, sombra: [0.42, 1.1], perto: 22, corpo: 1.4, fibra: 1.9 },
-    { andar: 0.45, trote: 0.7, galope: 0.7, gira: 10, perna: 0.05, raio: 0.06, alto: 0.2, fundo: 0.02, medo: 5.5, medoAf: 9, ouve: 1, sombra: [0.07, 0.12], perto: 7, corpo: 0.6, fibra: 5 },
-    { andar: 0.3, trote: 0.6, galope: 0.6, gira: 3, perna: 0.42, raio: 0.12, alto: 1, fundo: 0.38, medo: 9, medoAf: 13, ouve: 1, sombra: [0.15, 0.3], perto: 17, corpo: 1, fibra: 2.6 },
+    { andar: 0.45, trote: 0.7, galope: 0.7, gira: 10, perna: 0.05, raio: 0.06, alto: 0.2, fundo: 0.02, medo: 5.5, medoAf: 9, ouve: 1, sombra: [0.07, 0.12], perto: 7, corpo: 0.6, fibra: -5 },
+    { andar: 0.3, trote: 0.6, galope: 0.6, gira: 3, perna: 0.42, raio: 0.12, alto: 1, fundo: 0.38, medo: 9, medoAf: 13, ouve: 1, sombra: [0.15, 0.3], perto: 17, corpo: 1, fibra: -3.1 },
   ];
   // pelagem: [cor, cor das marcas, desenho (0 liso, 1 malhado, 2 carijó, 3 rajado), tamanho]
   var PELAGENS = [
     [[0xa87c4a, 0x4a3324, 0, 1], [0x2e2a27, 0xd8cfc0, 0, 0.92], [0x9a8a74, 0xe0d8c6, 1, 1.06], [0x6b4a2e, 0x2a211b, 3, 0.96]],
     [[0x8a4524, 0x3a221a, 0, 1], [0x9a958a, 0x35332f, 2, 1.04], [0xc9a876, 0x6e4a2a, 0, 0.95], [0x2b2420, 0x6b3a1e, 0, 1], [0xd8d2c2, 0xb9ac92, 0, 0.98]],
     [[0xe6dccb, 0x8d8272, 0, 1], [0xefe6d6, 0xa3988a, 0, 0.95], [0xc9bfb0, 0x5f574e, 0, 1.03], [0xd2cabb, 0x2c2624, 1, 0.94], [0x8d5a37, 0x4b2d1d, 0, 0.92]],
-    [[0x7c4526, 0x1c1512, 0, 1], [0xa08a66, 0x201a16, 0, 1]],
+    [[0x7c4526, 0x2a1f19, 0, 1], [0xa08a66, 0x2c231d, 0, 1]],
     [[0xa5806a, 0x5a4a44, 0, 1.25], [0x7d8794, 0x3c444f, 0, 1.6], [0x1a1c21, 0x101114, 0, 1.6], [0xc9a33a, 0x6d6a38, 0, 1.05]],
     [[0xe9e8e0, 0xd8d6cc, 0, 1], [0xe6e2d4, 0xd9b98a, 0, 0.62]],
   ];
 
   // ── modelagem: tubos de anéis e folhas, com até 3 dobras em X por vértice ─────────────────
-  var PELO = [0xffffff, 1, 0], MARCA = [0xffffff, 1, 1], OLHO = [0x0b0908, 0, 1], NADA = [0, 0, 0, 0], _c = new THREE.Color();
-  function Molde() { return { p: [], c: [], m: [], j: [], g: [], i: [] }; }
-  function vertice(M, x, y, z, cor, luz, J, w, G) {
+  // Três formas: 0 = colado no jogador (anéis amaciados), 1 = perto, 2 = longe.
+  // Cor = [tinta, pelo?, marca]: pelo 1 usa a pelagem (marca 1 = a cor das marcas; negativa = barriga clara);
+  // pelo 0 usa a tinta como está, e a marca vira brilho (olho, focinho molhado).
+  var PELO = [0xffffff, 1, 0], MARCA = [0xffffff, 1, 1], CLARO = [0xffffff, 1, -0.75], OLHO = [0x0b0908, 0, 1], NADA = [0, 0, 0, 0], _c = new THREE.Color();
+  function Molde() { return { p: [], c: [], m: [], j: [], g: [], i: [], t: [], s: [] }; }
+  function vertice(M, x, y, z, cor, luz, J, w, G, redondo) {
     var k, q, a;
-    M.p.push(x, y, z); _c.set(cor[0]);
+    M.p.push(x, y, z); _c.set(cor[0]); M.t.push(redondo ? 1 : 0);
     M.c.push(Math.sqrt(_c.r * luz), Math.sqrt(_c.g * luz), Math.sqrt(_c.b * luz)); M.m.push(cor[1], cor[2]);
     for (k = 0; k < 3; k++) { q = J && J[k]; a = w === undefined ? 1 : typeof w === 'number' ? (k ? 1 : w) : w[k]; if (q) M.j.push(q[0], q[1], q[2], a); else M.j.push(0, 0, 0, 0); }
     G = G || NADA; M.g.push(G[0], G[1], G[2] * (G[4] ? (typeof w === 'number' ? w : w ? w[1] : 1) : 1), G[3] || 0);
     return M.p.length / 3 - 1;
   }
+  function pesos(w) { return w === undefined ? [1, 1, 1] : typeof w === 'number' ? [w, 1, 1] : w; }
+  /** Um anel a mais entre cada dois, na curva que passa por todos: o contorno deixa de ser quebrado. */
+  function amaciar(A) {
+    var S = [], k, c, n = A.length;
+    for (k = 0; k < n; k++) {
+      S.push(A[k]); if (k + 1 === n) break;
+      var a = A[Math.max(0, k - 1)], b = A[k], d = A[k + 1], e = A[Math.min(n - 1, k + 2)], r = [];
+      for (c = 0; c < 7; c++) r[c] = c === 4 || c === 5 ? 0 : (9 * ((b[c] || 0) + (d[c] || 0)) - (a[c] || 0) - (e[c] || 0)) / 16;
+      r[2] = Math.max(r[2], Math.min(b[2], d[2])); r[3] = Math.max(r[3], Math.min(b[3], d[3]));
+      if (typeof b[4] === 'object' || typeof d[4] === 'object') { var u = pesos(b[4]), v = pesos(d[4]); r[4] = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2, 1]; }
+      else r[4] = ((b[4] === undefined ? 1 : b[4]) + (d[4] === undefined ? 1 : d[4])) / 2;
+      S.push(r);
+    }
+    return S;
+  }
   /**
-   * Tubo por anéis [z, y, meia-largura, meia-altura, peso da dobra, só na forma de perto]. O.x = deslocamento;
-   * O.lados = [perto, longe]; O.j = dobras; O.cor(z, alto −1..1, k) ou fixa; O.ovo = achata embaixo.
+   * Tubo por anéis [z, y, meia-largura, meia-altura, peso da dobra, 1 = some de longe e 2 = só colado, desvio em x].
+   * O.x = deslocamento; O.lados = [colado, perto, longe]; O.j = dobras; O.cor(z, alto −1..1, k, y, lado) ou fixa;
+   * O.forma(lado, alto, z) aperta o anel; O.duro = não amacia; O.solda = [anéis do corpo, alcance]: ver soldar().
    */
-  function tubo(M, longe, aneis, O) {
-    var A = longe ? aneis.filter(function (r) { return !r[5]; }) : aneis, L = O.lados[longe ? 1 : 0], n = A.length, b = M.p.length / 3, x0 = O.x || 0, k, i;
+  function tubo(M, nv, aneis, O) {
+    var A = nv === 2 ? aneis.filter(function (r) { return !r[5]; }) : nv ? aneis.filter(function (r) { return r[5] !== 2; }) : O.duro ? aneis : amaciar(aneis), L = O.lados[nv], n = A.length, b = M.p.length / 3, x0 = O.x || 0, k, i;
     if (L < 3) return;
     for (k = 0; k < n; k++) {
       var r = A[k], a = A[Math.max(0, k - 1)], d = A[Math.min(n - 1, k + 1)], tz = d[0] - a[0], ty = d[1] - a[1], t = Math.sqrt(tz * tz + ty * ty) || 1;
       tz /= t; ty /= t;
       for (i = 0; i < L; i++) {
-        var g = (i + 0.5) / L * DOIS_PI, c = Math.cos(g), s = Math.sin(g), h = r[3] * s * (s < 0 && O.ovo ? O.ovo : 1);
-        vertice(M, x0 + (r[6] || 0) + r[2] * c, r[1] + h * tz, r[0] - h * ty, typeof O.cor === 'function' ? O.cor(r[0], s, k, r[1]) : O.cor, (O.luz || 1) * (0.66 + 0.34 * (s * 0.5 + 0.5)), O.j, r[4] === undefined ? 1 : r[4], O.g);
+        var g = (i + 0.5) / L * DOIS_PI, c = Math.cos(g), s = Math.sin(g), f = O.forma ? O.forma(c, s, r[0], r[1]) : 1, h = r[3] * s;
+        vertice(M, x0 + (r[6] || 0) + r[2] * c * f, r[1] + h * tz, r[0] - h * ty, typeof O.cor === 'function' ? O.cor(r[0], s, k, r[1], c) : O.cor, (O.luz || 1) * (O.sombra ? O.sombra(c, s, r[1]) : 1), O.j, r[4] === undefined ? 1 : r[4], O.g, true);
       }
     }
     for (k = 0; k + 1 < n; k++) for (i = 0; i < L; i++) { var p = b + k * L + i, q = b + k * L + (i + 1) % L; M.i.push(p, q, q + L, p, q + L, p + L); }
-    for (i = 1; i + 1 < L; i++) { if (!longe) M.i.push(b, b + i + 1, b + i); p = b + (n - 1) * L; M.i.push(p, p + i, p + i + 1); }
+    for (i = 1; i + 1 < L; i++) { if (nv < 2) M.i.push(b, b + i + 1, b + i); p = b + (n - 1) * L; M.i.push(p, p + i, p + i + 1); }
+    if (O.solda && nv < 2) M.s.push([b, M.p.length / 3, O.solda[0], O.solda[1]]);
   }
   /** Folha: leque de pontos [x, y, z, peso]. Vista dos dois lados. */
   function folha(M, pts, cor, J, G, luz) {
@@ -75,141 +95,251 @@ var Bichos = (function () {
     for (var i = 0; i < pts.length; i++) vertice(M, pts[i][0], pts[i][1], pts[i][2], pts[i][4] || cor, luz || 0.9, J, pts[i][3] === undefined ? 1 : pts[i][3], G);
     for (i = 1; i + 1 < pts.length; i++) M.i.push(b, b + i, b + i + 1);
   }
-  function olhos(M, x, y, z, r, J, G) {   // uma pirâmide rasa de cada lado
-    for (var s = -1; s <= 1; s += 2) {
-      var b = M.p.length / 3; vertice(M, s * (x + r * 0.7), y, z + r * 0.3, OLHO, 1, J, 1, G);
-      for (var k = 0; k < 4; k++) vertice(M, s * x, y + Math.sin(k * 1.571) * r, z + Math.cos(k * 1.571) * r, OLHO, 1, J, 1, G);
-      for (k = 0; k < 4; k++) if (s > 0) M.i.push(b, b + 1 + (k + 1) % 4, b + 1 + k); else M.i.push(b, b + 1 + k, b + 1 + (k + 1) % 4);
+  /** Pano: linhas de pontos [x, y, z, peso, luz], costuradas entre si (crina, pena comprida, franja). */
+  function pano(M, linhas, cor, J, G) {
+    var b = M.p.length / 3, n = linhas[0].length, k, i;
+    for (k = 0; k < linhas.length; k++) for (i = 0; i < n; i++) { var q = linhas[k][i]; vertice(M, q[0], q[1], q[2], cor, q[4] || 0.9, J, q[3] === undefined ? 1 : q[3], G); }
+    for (k = 0; k + 1 < linhas.length; k++) for (i = 0; i + 1 < n; i++) { var p = b + k * n + i; M.i.push(p, p + 1, p + n + 1, p, p + n + 1, p + n); }
+  }
+  /** Orelha em concha: base larga, dois lados, ponta e a dobra do meio para trás. */
+  function concha(M, a, b, meio, c, d, ponta, cor, dentro, J, G) {
+    var o = M.p.length / 3, P = [a, b, c, d, ponta];
+    vertice(M, meio[0], meio[1], meio[2], dentro, 0.6, J, 1, G);
+    for (var i = 0; i < 5; i++) vertice(M, P[i][0], P[i][1], P[i][2], cor, i < 2 ? 0.7 : 0.95, J, 1, G);
+    M.i.push(o, o + 1, o + 2, o, o + 2, o + 4, o, o + 4, o + 5, o, o + 5, o + 3, o, o + 3, o + 1);
+  }
+  /** Olho de cada lado, virado `gira` para a frente: pálpebra, íris e pupila de perto; de longe, só o escuro. */
+  function olhos(M, nv, x, y, z, r, gira, iris, J, G) {
+    var n = nv ? 4 : 6, cg = Math.cos(gira), sg = Math.sin(gira), k, s, b, q;
+    function ponto(s, raio, fora, k, cor, luz) { var a = (k + 0.5) / n * DOIS_PI, h = Math.cos(a) * raio, v = Math.sin(a) * raio * 0.86; vertice(M, s * (x + cg * fora - sg * h), y + v, z + sg * fora + cg * h, cor, luz, J, 1, G, false); }
+    for (s = -1; s <= 1; s += 2) {
+      b = M.p.length / 3; vertice(M, s * (x + cg * r * 0.55), y, z + sg * r * 0.55, OLHO, 1, J, 1, G);
+      if (!nv) for (k = 0; k < n; k++) ponto(s, r * 0.62, r * 0.42, k, iris, 1);
+      for (k = 0; k < n; k++) ponto(s, r * 1.12, -r * 0.18, k, [0x14100e, 0, nv ? 1 : 0.1], 1);
+      for (k = 0; k < n; k++) {
+        q = (k + 1) % n; if (s > 0) M.i.push(b, b + 1 + q, b + 1 + k); else M.i.push(b, b + 1 + k, b + 1 + q);
+        if (!nv) { var i0 = b + 1 + k, i1 = b + 1 + q; if (s > 0) M.i.push(i0, i1, i1 + n, i0, i1 + n, i0 + n); else M.i.push(i0, i1 + n, i1, i0, i0 + n, i1 + n); }
+      }
     }
   }
-  /** Perna com quadril e joelho. `pts` = [z, y, rx, rz, peso no quadril, peso no joelho, só perto]. */
-  function perna(M, longe, lado, x, canal, jz, jy, qz, qy, pts, lados, cor) {
-    tubo(M, longe, pts.map(function (p) { return [p[0], p[1], p[2], p[3], [p[5], p[4], 1], p[6], (p[7] || 0) * lado]; }), { x: lado * x, lados: lados, j: [[jy, jz, canal + 4], [qy, qz, canal]], cor: cor });
+  /** Perna com quadril e joelho. `pts` = [z, y, rx, rz, peso no quadril, peso no joelho, some de longe, desvio para fora]. */
+  function perna(M, nv, lado, x, canal, jz, jy, qz, qy, pts, lados, cor, solda) {
+    tubo(M, nv, pts.map(function (p) { return [p[0], p[1], p[2], p[3], [p[5], p[4], 1], p[6], (p[7] || 0) * lado]; }), {
+      x: lado * x, lados: lados, j: [[jy, jz, canal + 4], [qy, qz, canal]], cor: cor, duro: true, solda: solda,
+      sombra: function (c, s, y) { return c * lado < -0.2 && y > jy * 0.9 ? 0.72 : 1; } });
   }
 
-  function cao(longe) {
-    var M = Molde(), P = [0.49, 0.2, PESC], C = [0.645, 0.335, CABE], Y = [0.24, CABY, 1, 0, 1], s, B = [0.622, 0.42, MAND];
-    function manto(z, a) { return a < -0.3 && z > -0.14 ? MARCA : PELO; }
-    tubo(M, longe, [[-0.325, 0.485, 0.03, 0.04], [-0.29, 0.472, 0.08, 0.092], [-0.19, 0.462, 0.095, 0.108, 1, 1], [-0.07, 0.462, 0.084, 0.093], [0.06, 0.443, 0.1, 0.128, 1, 1], [0.17, 0.436, 0.106, 0.15], [0.275, 0.462, 0.084, 0.122, 1, 1], [0.33, 0.49, 0.034, 0.06]], { lados: [7, 4], cor: manto });
-    tubo(M, longe, [[0.185, 0.5, 0.088, 0.112, [0, 0, 1]], [0.26, 0.57, 0.072, 0.09, [0, 0.5, 1], 1], [0.315, 0.635, 0.064, 0.074, [0.4, 1, 1]], [0.345, 0.672, 0.076, 0.072, 1, 1], [0.395, 0.682, 0.08, 0.073], [0.445, 0.664, 0.062, 0.058], [0.478, 0.64, 0.04, 0.041, 1, 1], [0.535, 0.63, 0.031, 0.032], [0.558, 0.634, 0.014, 0.015, 1, 1]],
-      { lados: [7, 4], j: [C, P], g: Y, cor: function (z, a) { return z > 0.55 ? [0x120e0d, 0, 1] : z > 0.46 || (a < -0.3 && z > 0.36) ? MARCA : PELO; } });
-    tubo(M, longe, [[0.43, 0.615, 0.028, 0.014], [0.522, 0.602, 0.02, 0.01]], { lados: [4, 0], j: [B, C, P], g: Y, cor: MARCA, luz: 0.7 });
-    if (!longe) { folha(M, [[-0.015, 0.614, 0.45], [0.015, 0.614, 0.45], [0.013, 0.611, 0.53], [-0.013, 0.611, 0.53]], [0xb05a60, 0, 0], [B, C, P], Y); olhos(M, 0.053, 0.683, 0.443, 0.0125, [C, P], Y); }
+  // o corpo de cada um, à parte: as pernas e o pescoço se soldam nele
+  var TRONCO = [
+    [[-0.335, 0.5, 0.02, 0.03], [-0.315, 0.492, 0.06, 0.068, 1, 1], [-0.25, 0.478, 0.088, 0.1], [-0.15, 0.471, 0.085, 0.093, 1, 2], [-0.05, 0.467, 0.082, 0.09], [0.06, 0.454, 0.091, 0.113, 1, 1], [0.16, 0.444, 0.096, 0.13], [0.235, 0.456, 0.08, 0.112, 1, 2], [0.285, 0.477, 0.054, 0.076], [0.31, 0.49, 0.018, 0.028, 1, 2]],
+    [[-0.205, 0.322, 0.01, 0.016], [-0.165, 0.298, 0.036, 0.044, 1, 2], [-0.105, 0.262, 0.063, 0.069], [-0.04, 0.236, 0.08, 0.083, 1, 1], [0.03, 0.223, 0.084, 0.09], [0.09, 0.233, 0.07, 0.081, 1, 1], [0.135, 0.258, 0.042, 0.053], [0.156, 0.274, 0.012, 0.018, 1, 2]],
+    [[-0.96, 1.26, 0.07, 0.08], [-0.9, 1.21, 0.22, 0.22], [-0.7, 1.13, 0.3, 0.32, 1, 1], [-0.36, 1.03, 0.34, 0.41], [0.02, 1.0, 0.34, 0.425, 1, 1], [0.34, 1.02, 0.29, 0.415], [0.58, 1.08, 0.215, 0.36, 1, 1], [0.75, 1.13, 0.1, 0.21]],
+    [[-0.86, 1.29, 0.07, 0.1], [-0.79, 1.26, 0.21, 0.25], [-0.58, 1.22, 0.285, 0.32, 1, 1], [-0.22, 1.16, 0.26, 0.295], [0.12, 1.15, 0.262, 0.335, 1, 1], [0.4, 1.19, 0.23, 0.36], [0.6, 1.2, 0.16, 0.28, 1, 1], [0.7, 1.21, 0.07, 0.14]],
+    [[-0.075, 0.09, 0.008, 0.01], [-0.04, 0.085, 0.026, 0.028, 1, 1], [0.01, 0.086, 0.034, 0.037], [0.045, 0.1, 0.026, 0.031, 1, 1], [0.064, 0.112, 0.01, 0.014]],
+    [[-0.25, 0.44, 0.01, 0.014], [-0.18, 0.475, 0.048, 0.048, 1, 1], [-0.05, 0.53, 0.074, 0.082], [0.07, 0.575, 0.06, 0.074, 1, 1], [0.145, 0.603, 0.018, 0.026]],
+  ];
+
+  function cao(nv) {
+    var M = Molde(), longe = nv === 2, T = TRONCO[CAO], P = [0.49, 0.2, PESC], C = [0.645, 0.335, CABE], Y = [0.24, CABY, 1, 0, 1], s, k, B = [0.625, 0.42, MAND], NARIZ = [0x171211, 0, 0.55], UNHA = [0x2a2320, 0, 0.1];
+    tubo(M, nv, T, { lados: [10, 7, 4], cor: function (z, a) { return a < -0.55 ? CLARO : z > 0.27 && a < 0.4 ? CLARO : PELO; }, forma: function (c, a, z) { return z > -0.1 && a < 0 ? 1 + a * 0.3 : a > 0.6 ? 0.93 : 1; } });
+    // pescoço e cabeça: nuca, testa, o degrau dos olhos e o focinho
+    tubo(M, nv, [[0.1, 0.455, 0.055, 0.075, [0, 0, 1]], [0.195, 0.532, 0.068, 0.088, [0, 0.15, 1]], [0.255, 0.598, 0.054, 0.067, [0, 0.6, 1], 1], [0.305, 0.65, 0.048, 0.056, [0.4, 1, 1]], [0.345, 0.683, 0.058, 0.058, 1, 1], [0.39, 0.692, 0.068, 0.064], [0.43, 0.682, 0.059, 0.056, 1, 2], [0.458, 0.663, 0.043, 0.0445], [0.5, 0.648, 0.034, 0.035, 1, 2], [0.545, 0.642, 0.0295, 0.0305], [0.562, 0.641, 0.016, 0.018, 1, 2]],
+      { lados: [10, 6, 4], j: [C, P], g: Y, solda: [T, 0.035], cor: function (z, a) { return z > 0.468 ? MARCA : z < 0.3 && z > 0.17 && a < -0.35 ? CLARO : PELO; } });
+    tubo(M, nv, [[0.545, 0.655, 0.01, 0.01, 1, 2], [0.562, 0.657, 0.0165, 0.0135], [0.577, 0.654, 0.008, 0.008]], { lados: [6, 5, 0], duro: true, j: [C, P], g: Y, cor: NARIZ });
+    tubo(M, nv, [[0.41, 0.63, 0.034, 0.018], [0.48, 0.614, 0.028, 0.0155, 1, 2], [0.535, 0.611, 0.018, 0.011], [0.55, 0.612, 0.007, 0.005]], { lados: [6, 4, 0], duro: true, j: [B, C, P], g: Y, cor: MARCA, luz: 0.7 });
+    if (!longe) { folha(M, [[-0.015, 0.622, 0.45], [0.015, 0.622, 0.45], [0.012, 0.621, 0.538], [-0.012, 0.621, 0.538]], [0xb05a60, 0, 0.1], [B, C, P], Y); olhos(M, nv, 0.0505, 0.694, 0.442, 0.0125, 0.75, [0x4a2a12, 0, 0.8], [C, P], Y); }
     for (s = -1; s <= 1; s += 2) {
       // orelha que levanta e dobra na ponta: a cara do vira-lata
-      folha(M, [[s * 0.03, 0.748, 0.405], [s * 0.075, 0.715, 0.345], [s * 0.098, 0.785, 0.365], [s * 0.066, 0.80, 0.4]], MARCA, [C, P], Y, 0.7);
-      folha(M, [[s * 0.066, 0.80, 0.4], [s * 0.098, 0.785, 0.365], [s * 0.112, 0.735, 0.425]], MARCA, [C, P], Y, 0.95);
-      perna(M, longe, s, 0.068, s < 0 ? QUAD : QUAD + 1, 0.185, 0.235, 0.185, 0.44, [[0.18, 0.47, 0.036, 0.085, 0, 0], [0.18, 0.35, 0.036, 0.052, 0.8, 0, 1], [0.178, 0.245, 0.026, 0.031, 1, 0.3], [0.185, 0.12, 0.02, 0.022, 1, 1, 1], [0.19, 0.035, 0.022, 0.025, 1, 1, 1], [0.21, 0.004, 0.03, 0.046, 1, 1]], [5, 3], function (z, a, k, y) { return y < 0.1 ? MARCA : PELO; });
-      perna(M, longe, s, 0.07, s < 0 ? QUAD + 2 : QUAD + 3, -0.225, 0.225, -0.195, 0.45, [[-0.2, 0.49, 0.038, 0.108, 0, 0], [-0.185, 0.36, 0.044, 0.08, 0.8, 0, 1], [-0.205, 0.25, 0.028, 0.04, 1, 0.3], [-0.262, 0.15, 0.02, 0.026, 1, 1], [-0.245, 0.035, 0.021, 0.024, 1, 1, 1], [-0.22, 0.004, 0.029, 0.045, 1, 1]], [5, 3], function (z, a, k, y) { return y < 0.08 ? MARCA : PELO; });
+      var O = [[0.735, 0.375, OREL], C, P];
+      concha(M, [s * 0.026, 0.745, 0.407], [s * 0.069, 0.714, 0.35], [s * 0.052, 0.765, 0.372], [s * 0.056, 0.807, 0.402], [s * 0.097, 0.782, 0.362], [s * 0.084, 0.808, 0.386], MARCA, [0x8a5a4c, 0, 0], O, Y);
+      folha(M, [[s * 0.056, 0.807, 0.402], [s * 0.084, 0.808, 0.386], [s * 0.097, 0.782, 0.362], [s * 0.113, 0.744, 0.414], [s * 0.09, 0.752, 0.428]], MARCA, O, Y, 1);
+      perna(M, nv, s, 0.066, s < 0 ? QUAD : QUAD + 1, 0.185, 0.235, 0.185, 0.44, [[0.17, 0.55, 0.018, 0.045, 0, 0, 2, -0.03], [0.185, 0.47, 0.034, 0.07, 0.12, 0, 0, -0.002], [0.187, 0.395, 0.036, 0.054, 0.6, 0, 2], [0.18, 0.31, 0.03, 0.038, 0.95, 0.05], [0.172, 0.245, 0.0245, 0.031, 1, 0.35, 1], [0.18, 0.19, 0.0205, 0.024, 1, 0.9, 2], [0.186, 0.11, 0.0185, 0.0205, 1, 1], [0.189, 0.055, 0.0195, 0.022, 1, 1, 2], [0.196, 0.022, 0.0225, 0.027, 1, 1]], [7, 4, 3], function (z, a, k, y) { return y < 0.1 ? MARCA : a < -0.5 && y < 0.35 ? CLARO : PELO; }, [T, 0.03]);
+      perna(M, nv, s, 0.066, s < 0 ? QUAD + 2 : QUAD + 3, -0.225, 0.225, -0.195, 0.45, [[-0.2, 0.55, 0.018, 0.07, 0, 0, 2, -0.03], [-0.205, 0.468, 0.035, 0.097, 0.12, 0, 0, -0.002], [-0.196, 0.385, 0.04, 0.083, 0.6, 0, 2], [-0.196, 0.31, 0.034, 0.058, 0.95, 0.05], [-0.218, 0.247, 0.025, 0.037, 1, 0.4, 1], [-0.25, 0.185, 0.0185, 0.025, 1, 1], [-0.267, 0.145, 0.0165, 0.026, 1, 1, 2], [-0.254, 0.08, 0.0165, 0.0185, 1, 1, 2], [-0.244, 0.022, 0.021, 0.025, 1, 1]], [7, 4, 3], function (z, a, k, y) { return y < 0.09 ? MARCA : a < -0.5 && y < 0.4 ? CLARO : PELO; }, [T, 0.035]);
+      // as patas: dedos na frente, unha na ponta
+      for (k = 0; k < 2; k++) { var pz = k ? -0.268 : 0.168, pw = k ? -0.36 : -0.5, q = s < 0 ? QUAD + k * 2 : QUAD + 1 + k * 2; tubo(M, nv, [[pz, 0.02, 0.016, 0.015, pw, 2], [pz + 0.03, 0.025, 0.0275, 0.0235, pw], [pz + 0.064, 0.018, 0.0265, 0.018, pw], [pz + 0.084, 0.009, 0.015, 0.009, pw, 2]], { x: s * 0.066, lados: [6, 4, 0], duro: true, j: k ? [[0.03, -0.248, q + 4], [0.225, -0.225, q + 4], [0.45, -0.195, q]] : [[0.03, 0.19, q + 4], [0.235, 0.185, q + 4], [0.44, 0.185, q]], cor: function (z) { return z > pz + 0.07 ? UNHA : MARCA; } }); }
     }
-    tubo(M, longe, [[-0.3, 0.525, 0.026, 0.03, 0.1], [-0.37, 0.575, 0.025, 0.027, 0.5, 1], [-0.41, 0.655, 0.024, 0.026, 0.9], [-0.385, 0.735, 0.018, 0.02, 1.1, 1], [-0.33, 0.775, 0.005, 0.006, 1.2]], { lados: [5, 3], j: [[0.525, -0.3, RABX]], g: [-0.3, RABY, 1, 0, 1], cor: function (z, a, k, y) { return y > 0.72 ? MARCA : PELO; } });
+    var R = [-0.3, RABY, 1, 0, 1], RJ = [[0.525, -0.3, RABX]];
+    tubo(M, nv, [[-0.29, 0.515, 0.024, 0.028, 0.05], [-0.345, 0.55, 0.024, 0.026, 0.35, 2], [-0.395, 0.61, 0.026, 0.029, 0.7], [-0.41, 0.68, 0.025, 0.028, 0.95, 1], [-0.39, 0.745, 0.019, 0.021, 1.12, 2], [-0.345, 0.785, 0.004, 0.005, 1.2]], { lados: [7, 5, 3], j: RJ, g: R, cor: function (z, a, k, y) { return y > 0.72 ? MARCA : a < -0.3 && z < -0.35 ? CLARO : PELO; } });
+    if (!nv) {   // pelo comprido onde ele aparece no contorno: peito e rabo
+      for (s = -1; s <= 1; s++) folha(M, [[s * 0.026 - 0.02, 0.455, 0.288], [s * 0.026 + 0.02, 0.455, 0.288], [s * 0.03, 0.4, 0.286 - Math.abs(s) * 0.02]], CLARO, null, null, 0.95);
+      for (k = 0; k < 4; k++) { var w0 = 0.45 + k * 0.18, yy = 0.585 + k * 0.045, zz = [-0.392, -0.428, -0.436, -0.422][k]; folha(M, [[0, yy + 0.018, zz + 0.012, w0 + 0.1], [0, yy - 0.022, zz + 0.014, w0], [0, yy - 0.012, zz - 0.012, w0]], CLARO, RJ, R, 0.95); }
+    }
     return M;
   }
 
-  function galinha(longe, galo) {
-    var M = Molde(), P = [0.255, 0.075, PESC], C = [0.365, 0.145, CABE], Y = [0.09, CABY, 1, 0, 1], s, k, VERM = [0x9e1f1a, 0, 0], BICO = [0xc99a3e, 0, 0], PE = [0xb98b35, 0, 0];
-    tubo(M, longe, [[-0.185, 0.29, 0.018, 0.03], [-0.13, 0.255, 0.052, 0.062], [-0.05, 0.222, 0.082, 0.086, 1, 1], [0.03, 0.208, 0.088, 0.092], [0.1, 0.228, 0.066, 0.078, 1, 1], [0.145, 0.262, 0.022, 0.034]], { lados: [8, 5], cor: PELO });
-    tubo(M, longe, [[0.075, 0.262, 0.05, 0.06, [0, 0, 1]], [0.118, 0.318, 0.031, 0.036, [0, 0.6, 1]], [0.138, 0.36, 0.023, 0.026, [0.5, 1, 1], 1], [0.15, 0.384, 0.026, 0.026], [0.178, 0.386, 0.019, 0.019, 1, 1], [0.194, 0.382, 0.007, 0.009]], { lados: [6, 4], j: [C, P], g: Y, cor: function (z) { return z > 0.17 ? VERM : z > 0.09 && z < 0.14 ? (galo ? [0xc7782a, 0, 0] : PELO) : PELO; } });
-    folha(M, [[-0.007, 0.387, 0.188], [0.007, 0.387, 0.188], [0, 0.375, 0.222], [-0.007, 0.373, 0.188]], BICO, [C, P], Y);
+  function galinha(nv, galo) {
+    var M = Molde(), longe = nv === 2, T = TRONCO[GALINHA], P = [0.255, 0.075, PESC], C = [0.365, 0.145, CABE], Y = [0.09, CABY, 1, 0, 1], s, k, i, VERM = [0x9e1f1a, 0, 0.12], BICO = [0xc99a3e, 0, 0.2], PE = [0xb98b35, 0, 0.1], COLAR = galo ? [0xc7782a, 0, 0] : PELO, VERDE = [0x14302a, 0, 0.5];
+    tubo(M, nv, T, { lados: [10, 7, 5], cor: PELO, forma: function (c, a) { return a > 0.5 ? 0.9 : 1; } });
+    tubo(M, nv, [[0.05, 0.245, 0.04, 0.05, [0, 0, 1]], [0.1, 0.295, 0.043, 0.049, [0, 0.35, 1]], [0.125, 0.332, 0.029, 0.033, [0, 0.75, 1], 1], [0.139, 0.362, 0.021, 0.0235, [0.5, 1, 1], 2], [0.152, 0.386, 0.0235, 0.0235], [0.172, 0.39, 0.021, 0.021, 1, 1], [0.19, 0.385, 0.01, 0.012]], { lados: [9, 5, 4], j: [C, P], g: Y, solda: [T, 0.02], cor: function (z) { return z > 0.158 ? VERM : z > 0.07 ? COLAR : PELO; } });
+    if (longe) folha(M, [[-0.007, 0.387, 0.188], [0.007, 0.387, 0.188], [0, 0.375, 0.222]], BICO, [C, P], Y);
+    else tubo(M, nv, [[0.178, 0.387, 0.0095, 0.0095], [0.2, 0.384, 0.0065, 0.0075], [0.219, 0.374, 0.001, 0.0015]], { lados: [5, 4, 0], duro: true, j: [C, P], g: Y, cor: BICO });
     var cr = galo ? 1.7 : 1;
-    folha(M, [[0, 0.402, 0.125], [0, 0.405, 0.195], [0, 0.405 + 0.03 * cr, 0.185], [0, 0.413 + 0.016 * cr, 0.172], [0, 0.41 + 0.036 * cr, 0.158], [0, 0.413 + 0.014 * cr, 0.145], [0, 0.408 + 0.026 * cr, 0.128]], VERM, [C, P], Y);
-    if (!longe) { for (s = -1; s <= 1; s += 2) folha(M, [[s * 0.008, 0.372, 0.182], [s * 0.014, 0.368, 0.168], [s * 0.01, 0.366 - 0.028 * cr, 0.176]], VERM, [C, P], Y); olhos(M, 0.02, 0.392, 0.168, 0.0055, [C, P], Y); }
-    // rabo em leque, armado; o do galo são foices compridas
-    for (k = -2; k <= 2; k++) if (!longe || !(k & 1)) folha(M, [[k * 0.008, 0.265, -0.13], [k * 0.03 - 0.018, 0.35, -0.2], [k * 0.034, 0.385 - Math.abs(k) * 0.012, -0.215], [k * 0.03 + 0.018, 0.345, -0.225]], MARCA, null, null, 0.75 + (k & 1 ? 0.2 : 0));
-    if (galo) for (k = -1; k <= 1; k++) folha(M, [[k * 0.012, 0.30, -0.15], [k * 0.03, 0.43, -0.215], [k * 0.05, 0.44, -0.285], [k * 0.062, 0.33, -0.36], [k * 0.05, 0.4, -0.285], [k * 0.03, 0.36, -0.215]], [0x14302a, 0, 1], null, null, 1);
+    folha(M, [[0, 0.4, 0.125], [0, 0.403, 0.195], [0, 0.405 + 0.03 * cr, 0.187], [0, 0.413 + 0.014 * cr, 0.175], [0, 0.41 + 0.036 * cr, 0.164], [0, 0.413 + 0.016 * cr, 0.151], [0, 0.41 + 0.034 * cr, 0.139], [0, 0.41 + 0.012 * cr, 0.13], [0, 0.406 + 0.022 * cr, 0.116]], VERM, [C, P], Y);
+    if (!longe) {
+      for (s = -1; s <= 1; s += 2) {
+        folha(M, [[s * 0.006, 0.376, 0.19], [s * 0.012, 0.372, 0.17], [s * 0.014, 0.366 - 0.02 * cr, 0.171], [s * 0.01, 0.366 - 0.03 * cr, 0.179], [s * 0.007, 0.366 - 0.018 * cr, 0.189]], VERM, [C, P], Y);
+        folha(M, [[s * 0.0245, 0.386, 0.151], [s * 0.0245, 0.379, 0.158], [s * 0.0235, 0.366, 0.152], [s * 0.0245, 0.377, 0.146]], [0xe8dcc6, 0, 0], [C, P], Y);          // o brinco branco
+      }
+      olhos(M, nv, 0.0192, 0.396, 0.171, 0.0056, 0.3, [0xb8641c, 0, 0.8], [C, P], Y);
+    }
+    // rabo em leque: penas que sobem em duas fileiras; o do galo são foices compridas
+    var F = longe ? 1 : nv ? 2 : 3;
+    for (k = -F; k <= F; k++) {
+      var an = 1.02 - Math.abs(k) * 0.17, ca = Math.cos(an), sa = Math.sin(an), l = 0.135 - Math.abs(k) * 0.012, lx = k * 0.017, w = longe ? 0.045 : 0.026;
+      folha(M, [[k * 0.007, 0.292, -0.14], [lx * 0.7, 0.292 + sa * l * 0.72 + ca * w, -0.14 - ca * l * 0.72 + sa * w], [lx, 0.292 + sa * l + ca * w * 0.5, -0.14 - ca * l + sa * w * 0.5], [lx * 1.1, 0.292 + sa * l * 0.96 - ca * w * 0.6, -0.14 - ca * l * 0.96 - sa * w * 0.6], [lx * 0.8, 0.292 + sa * l * 0.6 - ca * w, -0.14 - ca * l * 0.6 - sa * w]], MARCA, null, null, k & 1 ? 0.95 : 0.75);
+    }
+    if (galo) for (k = -1; k <= 1; k++) {
+      var L = [[0.29, -0.15, 0.014], [0.38, -0.2, 0.024], [0.43, -0.27, 0.026], [0.41, -0.34, 0.022], [0.33, -0.385, 0.003]];
+      pano(M, L.map(function (q, n) { return [[k * (0.01 + n * 0.012), q[0] + q[2] * 0.7, q[1] - q[2] * 0.2, 1, 1], [k * (0.014 + n * 0.014), q[0] - q[2] * 0.7, q[1] + q[2] * 0.5, 1, 0.8]]; }), VERDE);
+    }
     for (s = -1; s <= 1; s += 2) {
-      folha(M, [[s * 0.066, 0.29, 0.07], [s * 0.1, 0.24, 0.075], [s * 0.112, 0.2, 0.0], [s * 0.07, 0.225, -0.165], [s * 0.07, 0.295, -0.08]], MARCA, null, null, 0.85);   // asa fechada
-      if (!longe) { folha(M, [[s * 0.06, 0.27, 0.07], [s * 0.2, 0.27, 0.075], [s * 0.2, 0.27, -0.08], [s * 0.06, 0.27, -0.07]], PELO, null, [0.06, 0.14, 0, s]); folha(M, [[s * 0.2, 0.27, 0.075], [s * 0.31, 0.27, 0.02], [s * 0.29, 0.27, -0.09], [s * 0.2, 0.27, -0.08]], MARCA, null, [0.06, 0.14, 0, s]); }
-      perna(M, longe, s, 0.042, s < 0 ? QUAD : QUAD + 1, 0.022, 0.105, 0.0, 0.17, [[0.005, 0.185, 0.03, 0.045, 0, 0], [0.02, 0.115, 0.012, 0.014, 1, 0.3], [0.006, 0.05, 0.007, 0.007, 1, 1, 1], [0.012, 0.006, 0.007, 0.007, 1, 1]], [4, 3], function (z, a, q, y) { return y > 0.12 ? PELO : PE; });
-      for (k = -1; k <= 1; k++) if (!longe || !k) folha(M, [[s * 0.042 - 0.005, 0.006, 0.008], [s * 0.042 + 0.005, 0.006, 0.008], [s * 0.042 + k * 0.022, 0.004, 0.055 - Math.abs(k) * 0.008]], PE, [[0.105, 0.022, s < 0 ? JOEL : JOEL + 1], [0.17, 0, s < 0 ? QUAD : QUAD + 1]]);
+      // asa fechada: um volume encostado no corpo, com as penas grandes saindo por trás
+      if (longe) folha(M, [[s * 0.066, 0.29, 0.07], [s * 0.1, 0.24, 0.075], [s * 0.104, 0.205, 0.0], [s * 0.07, 0.235, -0.165], [s * 0.07, 0.295, -0.08]], MARCA, null, null, 0.85);
+      else {
+        tubo(M, nv, [[0.085, 0.262, 0.008, 0.018, 1, 0, s * -0.012], [0.055, 0.258, 0.02, 0.045, 1, 2, s * -0.004], [0.0, 0.25, 0.024, 0.058, 1, 0, s * 0.003], [-0.07, 0.25, 0.02, 0.05, 1, 0, 0], [-0.13, 0.262, 0.013, 0.031, 1, 2, s * -0.018], [-0.185, 0.278, 0.003, 0.008, 1, 0, s * -0.034]], { x: s * 0.071, lados: [7, 5, 0], cor: function (z, a) { return z > 0.0 && a > -0.4 ? PELO : [0xffffff, 1, 0.7]; } });
+        folha(M, [[s * 0.06, 0.27, 0.07], [s * 0.2, 0.27, 0.075], [s * 0.2, 0.27, -0.08], [s * 0.06, 0.27, -0.07]], PELO, null, [0.06, 0.14, 0, s]); folha(M, [[s * 0.2, 0.27, 0.075], [s * 0.27, 0.27, 0.055], [s * 0.31, 0.27, 0.01], [s * 0.3, 0.27, -0.06], [s * 0.26, 0.27, -0.09], [s * 0.2, 0.27, -0.08]], MARCA, null, [0.06, 0.14, 0, s]);
+      }
+      perna(M, nv, s, 0.042, s < 0 ? QUAD : QUAD + 1, 0.022, 0.105, 0.0, 0.17, [[0.0, 0.235, 0.018, 0.03, 0, 0, 2, -0.008], [0.006, 0.185, 0.031, 0.043, 0.3, 0], [0.016, 0.14, 0.021, 0.026, 0.9, 0, 1], [0.021, 0.116, 0.011, 0.013, 1, 0.3, 2], [0.021, 0.108, 0.0085, 0.0095, 1, 0.5], [0.01, 0.055, 0.0072, 0.0078, 1, 1, 2], [0.012, 0.01, 0.0078, 0.009, 1, 1]], [6, 4, 3], function (z, a, q, y) { return y > 0.112 ? PELO : PE; }, [T, 0.012]);
+      var PJ = [[0.105, 0.022, s < 0 ? JOEL : JOEL + 1], [0.17, 0, s < 0 ? QUAD : QUAD + 1]], x0 = s * 0.042;
+      if (longe) folha(M, [[x0 - 0.012, 0.005, 0.0], [x0 + 0.012, 0.005, 0.0], [x0, 0.004, 0.055]], PE, PJ);
+      else for (k = -1; k <= 2; k++) {   // três dedos para a frente e um para trás, em telhadinho
+        var a0 = k === 2 ? Math.PI : k * 0.52, dl = k === 2 ? 0.026 : k ? 0.042 : 0.052, dx = Math.sin(a0), dz = Math.cos(a0); i = M.p.length / 3;
+        vertice(M, x0 - dz * 0.0065, 0.003, 0.01 + dx * 0.0065, PE, 0.7, PJ); vertice(M, x0, 0.015, 0.01, PE, 1, PJ); vertice(M, x0 + dz * 0.0065, 0.003, 0.01 - dx * 0.0065, PE, 0.7, PJ); vertice(M, x0 + dx * dl, 0.004, 0.01 + dz * dl, PE, 0.9, PJ);
+        M.i.push(i, i + 1, i + 3, i + 1, i + 2, i + 3);
+      }
     }
     return M;
   }
 
-  function boi(longe) {
-    var M = Molde(), P = [1.12, 0.56, PESC], C = [1.4, 1.1, CABE], Y = [0.62, CABY, 1, 0, 1], s, CASCO = [0x2a2420, 0, 0], CHIFRE = [0x7d705c, 0, 0];
-    tubo(M, longe, [[-0.96, 1.25, 0.09, 0.1], [-0.88, 1.2, 0.23, 0.24], [-0.68, 1.12, 0.3, 0.33, 1, 1], [-0.36, 1.02, 0.35, 0.42], [0.02, 0.99, 0.345, 0.43, 1, 1], [0.34, 1.02, 0.29, 0.42], [0.58, 1.08, 0.215, 0.37, 1, 1], [0.76, 1.12, 0.1, 0.22]], { lados: [8, 5], cor: function (z, a) { return a < -0.75 ? MARCA : PELO; } });
-    tubo(M, longe, [[0.0, 1.36, 0.06, 0.05], [0.17, 1.44, 0.13, 0.13, 1, 1], [0.36, 1.5, 0.14, 0.17], [0.52, 1.44, 0.1, 0.15, 1, 1], [0.64, 1.3, 0.05, 0.08]], { lados: [6, 4], cor: function (z, a) { return a > 0.6 ? [0xffffff, 1, 0.45] : PELO; } });   // o cupim do zebu
-    tubo(M, longe, [[0.5, 1.16, 0.18, 0.33, [0, 0, 1]], [0.78, 1.26, 0.135, 0.245, [0, 0.5, 1]], [1.02, 1.37, 0.09, 0.15, [0.5, 1, 1], 1], [1.1, 1.42, 0.095, 0.115], [1.17, 1.4, 0.1, 0.105, 1, 1], [1.29, 1.29, 0.075, 0.085, 1, 1], [1.42, 1.17, 0.058, 0.066], [1.49, 1.1, 0.056, 0.055, 1, 1], [1.52, 1.07, 0.035, 0.035]], { lados: [8, 4], j: [C, P], g: Y, cor: function (z) { return z > 1.4 ? [0x2b2523, 0, 0.4] : z > 1.3 ? MARCA : PELO; } });
-    tubo(M, longe, [[1.24, 1.22, 0.04, 0.03], [1.45, 1.05, 0.036, 0.022]], { lados: [4, 0], j: [[1.24, 1.2, MAND], C, P], g: Y, cor: MARCA, luz: 0.75 });
-    // barbela: a pele solta do queixo ao peito
-    folha(M, [[0, 0.95, 0.62, [0, 0, 1]], [0, 0.76, 0.66, [0, 0.05, 1]], [0, 0.86, 0.84, [0, 0.35, 1]], [0, 1.04, 0.98, [0.2, 0.75, 1]], [0, 1.2, 1.12, [0.7, 1, 1]], [0, 1.24, 1.04, [0.5, 1, 1]]], PELO, [C, P], Y, 0.78);
-    if (!longe) olhos(M, 0.083, 1.385, 1.2, 0.02, [C, P], Y);
+  function boi(nv) {
+    var M = Molde(), longe = nv === 2, T = TRONCO[BOI], P = [1.12, 0.56, PESC], C = [1.4, 1.1, CABE], Y = [0.62, CABY, 1, 0, 1], s, k, CASCO = [0x2a2420, 0, 0.12], CHIFRE = [0x6d6150, 0, 0.2], FOCINHO = [0x2b2523, 0, 0.4], pele = function (z, a) { return a < -0.75 && z < 0.5 ? MARCA : PELO; };
+    tubo(M, nv, T, { lados: [11, 7, 5], cor: pele, forma: function (c, a) { return Math.pow(Math.abs(c) + 0.001, -0.14); } });
+    // o cupim do zebu, que nasce das costas e desce para o pescoço
+    tubo(M, nv, [[-0.02, 1.26, 0.07, 0.1], [0.13, 1.335, 0.125, 0.19], [0.29, 1.385, 0.14, 0.255, 1, 1], [0.44, 1.375, 0.125, 0.255], [0.6, 1.27, 0.09, 0.185, 1, 1], [0.74, 1.2, 0.05, 0.1]], { lados: [8, 5, 4], solda: [T, 0.09], cor: function (z, a) { return a > 0.6 ? [0xffffff, 1, 0.4] : PELO; } });
+    tubo(M, nv, [[0.4, 1.1, 0.16, 0.28, [0, 0, 1]], [0.6, 1.19, 0.165, 0.31, [0, 0.12, 1], 1], [0.8, 1.27, 0.13, 0.235, [0, 0.55, 1]], [1.0, 1.365, 0.094, 0.16, [0.5, 1, 1], 1], [1.09, 1.42, 0.095, 0.122], [1.17, 1.405, 0.103, 0.112, 1, 1], [1.28, 1.3, 0.08, 0.092, 1, 2], [1.4, 1.185, 0.06, 0.07], [1.47, 1.115, 0.06, 0.062, 1, 2], [1.515, 1.07, 0.044, 0.044, 1, 1], [1.53, 1.055, 0.015, 0.018]],
+      { lados: [10, 6, 4], j: [C, P], g: Y, solda: [T, 0.1], cor: function (z) { return z > 1.43 ? FOCINHO : z > 1.33 ? MARCA : PELO; } });
+    tubo(M, nv, [[1.18, 1.285, 0.05, 0.05], [1.34, 1.148, 0.047, 0.036], [1.44, 1.062, 0.042, 0.028], [1.475, 1.035, 0.02, 0.014]], { lados: [6, 4, 0], duro: true, j: [[1.27, 1.16, MAND], C, P], g: Y, cor: MARCA, luz: 0.8 });
+    // barbela: a pele solta do queixo ao peito, ondulada
+    pano(M, [[[0, 0.98, 0.6, [0, 0, 1]], [0.012, 0.8, 0.62, [0, 0.03, 1], 0.7]], [[0, 1.03, 0.72, [0, 0.25, 1]], [-0.014, 0.77, 0.74, [0, 0.2, 1], 0.85]], [[0, 1.1, 0.86, [0, 0.6, 1]], [0.014, 0.87, 0.87, [0, 0.45, 1], 0.7]], [[0, 1.19, 0.99, [0.3, 0.9, 1]], [-0.01, 1.04, 0.99, [0.2, 0.8, 1], 0.85]], [[0, 1.27, 1.12, [0.7, 1, 1]], [0, 1.2, 1.12, [0.7, 1, 1], 0.8]]], PELO, [C, P], Y);
+    if (!longe) olhos(M, nv, 0.0905, 1.4, 1.205, 0.021, 0.35, [0x2c1a10, 0, 0.9], [C, P], Y);
+    if (!nv) olhos(M, 1, 0.03, 1.105, 1.515, 0.011, 1.1, OLHO, [C, P], Y);        // as ventas
     for (s = -1; s <= 1; s += 2) {
-      tubo(M, longe, [[1.1, 1.51, 0.022, 0.022, 1, 0, s * 0.055], [1.085, 1.6, 0.015, 0.015, 1, 1, s * 0.1], [1.05, 1.68, 0.003, 0.003, 1, 0, s * 0.12]], { lados: [4, 0], j: [C, P], g: Y, cor: CHIFRE });
+      tubo(M, nv, [[1.095, 1.49, 0.026, 0.026, 1, 0, s * 0.055], [1.085, 1.56, 0.021, 0.021, 1, 0, s * 0.088], [1.06, 1.63, 0.013, 0.013, 1, 0, s * 0.112], [1.03, 1.69, 0.002, 0.002, 1, 0, s * 0.118]], { lados: [6, 4, 0], duro: true, j: [C, P], g: Y, cor: CHIFRE });
       if (longe) folha(M, [[s * 0.04, 1.5, 1.1], [s * 0.08, 1.5, 1.1], [s * 0.12, 1.68, 1.05]], CHIFRE, [C, P], Y);
-      folha(M, [[s * 0.08, 1.46, 1.05], [s * 0.09, 1.45, 1.13], [s * 0.18, 1.34, 1.17], [s * 0.21, 1.2, 1.12], [s * 0.17, 1.3, 1.02]], MARCA, [[1.45, 1.1, OREL], C, P], Y, 0.85);
-      perna(M, longe, s, 0.17, s < 0 ? QUAD : QUAD + 1, 0.48, 0.52, 0.45, 1.02, [[0.45, 1.12, 0.09, 0.19, 0, 0], [0.46, 0.8, 0.082, 0.115, 0.85, 0], [0.475, 0.56, 0.055, 0.062, 1, 0.25, 1], [0.48, 0.48, 0.056, 0.06, 1, 0.8], [0.47, 0.28, 0.038, 0.042, 1, 1, 1], [0.475, 0.11, 0.045, 0.05, 1, 1, 1], [0.49, 0.005, 0.056, 0.07, 1, 1]], [5, 3], function (z, a, k, y) { return y < 0.09 ? CASCO : y < 0.5 ? MARCA : PELO; });
-      perna(M, longe, s, 0.18, s < 0 ? QUAD + 2 : QUAD + 3, -0.8, 0.54, -0.68, 1.06, [[-0.7, 1.2, 0.1, 0.24, 0, 0], [-0.68, 0.86, 0.095, 0.17, 0.85, 0], [-0.76, 0.64, 0.056, 0.085, 1, 0.2, 1], [-0.84, 0.52, 0.044, 0.062, 1, 0.8], [-0.82, 0.28, 0.038, 0.044, 1, 1, 1], [-0.79, 0.11, 0.045, 0.05, 1, 1, 1], [-0.77, 0.005, 0.056, 0.07, 1, 1]], [5, 3], function (z, a, k, y) { return y < 0.09 ? CASCO : y < 0.45 ? MARCA : PELO; });
+      // orelha comprida e caída, em concha virada para a frente
+      concha(M, [s * 0.074, 1.475, 1.06], [s * 0.088, 1.41, 1.1], [s * 0.148, 1.345, 1.045], [s * 0.132, 1.385, 1.01], [s * 0.2, 1.33, 1.115], [s * 0.2, 1.165, 1.09], PELO, [0x8a6a58, 0, 0], [[1.45, 1.1, OREL], C, P], Y);
+      perna(M, nv, s, 0.165, s < 0 ? QUAD : QUAD + 1, 0.48, 0.52, 0.45, 1.02, [[0.43, 1.3, 0.05, 0.12, 0, 0, 2, -0.06], [0.45, 1.1, 0.095, 0.2, 0.1, 0], [0.455, 0.92, 0.1, 0.16, 0.5, 0, 2], [0.462, 0.76, 0.08, 0.11, 0.88, 0], [0.473, 0.61, 0.056, 0.068, 1, 0.12, 2], [0.48, 0.54, 0.056, 0.063, 1, 0.5], [0.478, 0.47, 0.053, 0.057, 1, 0.95, 2], [0.47, 0.37, 0.039, 0.043, 1, 1, 2], [0.47, 0.2, 0.036, 0.04, 1, 1, 1], [0.476, 0.13, 0.046, 0.05, 1, 1, 2], [0.484, 0.1, 0.043, 0.05, 1, 1], [0.487, 0.094, 0.05, 0.06, 1, 1, 1], [0.5, 0.004, 0.058, 0.078, 1, 1]], [7, 4, 3], function (z, a, k, y) { return y < 0.097 ? CASCO : y < 0.5 ? MARCA : PELO; }, [T, 0.07]);
+      perna(M, nv, s, 0.18, s < 0 ? QUAD + 2 : QUAD + 3, -0.8, 0.54, -0.68, 1.06, [[-0.7, 1.33, 0.06, 0.15, 0, 0, 2, -0.07], [-0.7, 1.12, 0.12, 0.25, 0.1, 0], [-0.688, 0.92, 0.112, 0.21, 0.5, 0, 2], [-0.7, 0.76, 0.083, 0.14, 0.88, 0.05], [-0.765, 0.63, 0.055, 0.085, 1, 0.25, 2], [-0.835, 0.535, 0.045, 0.064, 1, 0.8], [-0.838, 0.45, 0.042, 0.054, 1, 1, 2], [-0.815, 0.28, 0.036, 0.041, 1, 1, 2], [-0.79, 0.13, 0.046, 0.05, 1, 1, 2], [-0.782, 0.1, 0.043, 0.05, 1, 1], [-0.78, 0.094, 0.05, 0.06, 1, 1, 1], [-0.765, 0.004, 0.058, 0.078, 1, 1]], [7, 4, 3], function (z, a, k, y) { return y < 0.097 ? CASCO : y < 0.45 ? MARCA : PELO; }, [T, 0.08]);
     }
-    tubo(M, longe, [[-0.98, 1.32, 0.03, 0.035, 0], [-1.05, 1.1, 0.02, 0.022, 0.25, 1], [-1.07, 0.75, 0.015, 0.016, 0.7], [-1.07, 0.58, 0.035, 0.035, 0.9, 1], [-1.07, 0.38, 0.008, 0.01, 1.1]], { lados: [4, 3], j: [[1.32, -0.98, RABX]], g: [-0.98, RABY, -0.8, 0, 1], cor: function (z, a, k, y) { return y < 0.6 ? [0x1d1917, 0, 0] : PELO; } });
+    tubo(M, nv, [[-0.93, 1.35, 0.035, 0.04, 0], [-0.995, 1.25, 0.026, 0.028, 0.1, 1], [-1.05, 1.05, 0.019, 0.02, 0.3, 1], [-1.07, 0.75, 0.014, 0.015, 0.7], [-1.07, 0.6, 0.036, 0.034, 0.88, 1], [-1.07, 0.5, 0.034, 0.03, 1, 1], [-1.07, 0.36, 0.005, 0.006, 1.1]], { lados: [6, 4, 3], j: [[1.32, -0.98, RABX]], g: [-0.98, RABY, -0.8, 0, 1], cor: function (z, a, k, y) { return y < 0.64 ? [0x1d1917, 0, 0] : PELO; } });
     return M;
   }
 
-  function cavalo(longe) {
-    var M = Molde(), P = [1.26, 0.46, PESC], C = [1.82, 0.98, CABE], Y = [0.52, CABY, 1, 0, 1], s, k, CRINA = [0x15100e, 0, 0.25], CASCO = [0x231d1a, 0, 0];
-    tubo(M, longe, [[-0.86, 1.28, 0.08, 0.11], [-0.78, 1.25, 0.22, 0.26], [-0.57, 1.22, 0.285, 0.32, 1, 1], [-0.22, 1.16, 0.26, 0.29], [0.12, 1.15, 0.26, 0.335, 1, 1], [0.4, 1.19, 0.23, 0.365], [0.6, 1.2, 0.16, 0.28, 1, 1], [0.7, 1.21, 0.07, 0.14]], { lados: [8, 5], cor: PELO });
-    tubo(M, longe, [[0.38, 1.29, 0.15, 0.34, [0, 0, 1]], [0.63, 1.47, 0.112, 0.25, [0, 0.45, 1]], [0.82, 1.66, 0.088, 0.18, [0, 0.9, 1], 1], [0.97, 1.83, 0.078, 0.125, [0.8, 1, 1]], [1.07, 1.83, 0.084, 0.108], [1.19, 1.7, 0.068, 0.094], [1.33, 1.54, 0.048, 0.062, 1, 1], [1.44, 1.42, 0.05, 0.056], [1.49, 1.37, 0.034, 0.036, 1, 1]], { lados: [8, 4], j: [C, P], g: Y, cor: function (z, a) { return z > 1.38 ? MARCA : z > 1.1 && z < 1.36 && a > 0.8 ? [0xd9cfbd, 0, 0] : PELO; } });   // estrela na testa
-    tubo(M, longe, [[1.17, 1.6, 0.04, 0.034], [1.4, 1.37, 0.034, 0.02]], { lados: [4, 0], j: [[1.62, 1.12, MAND], C, P], g: Y, cor: MARCA });
-    if (!longe) olhos(M, 0.074, 1.765, 1.13, 0.021, [C, P], Y);
-    // crina: caída para um lado, com pontas soltas
-    var L = [[0.26, 1.58, 0], [0.42, 1.685, 0.2], [0.59, 1.79, 0.5], [0.76, 1.89, 0.85], [0.93, 1.965, 1]];
-    for (k = 0; k + 1 < L.length; k++) { var a = L[k], b = L[k + 1]; folha(M, [[0, a[1], a[0], [0, a[2], 1]], [0.012, b[1], b[0], [k > 2 ? 0.8 : 0, b[2], 1]], [0.1, b[1] - 0.22, b[0] + 0.05, [k > 2 ? 0.6 : 0, b[2], 1]], [0.13, a[1] - 0.27, a[0] + 0.1, [0, a[2], 1]]], CRINA, [C, P], Y, k & 1 ? 1.5 : 0.9); }
-    folha(M, [[-0.03, 1.94, 1.02], [0.035, 1.94, 1.02], [0.01, 1.78, 1.16]], CRINA, [C, P], Y);
-    for (s = -1; s <= 1; s += 2) {
-      folha(M, [[s * 0.028, 1.93, 0.99], [s * 0.07, 1.915, 1.0], [s * 0.056, 2.045, 1.02]], PELO, [[1.92, 1.0, OREL], C, P], Y, 0.75);
-      perna(M, longe, s, 0.14, s < 0 ? QUAD : QUAD + 1, 0.44, 0.6, 0.42, 1.16, [[0.42, 1.24, 0.08, 0.17, 0, 0], [0.42, 0.92, 0.072, 0.1, 0.85, 0], [0.435, 0.66, 0.046, 0.056, 1, 0.2, 1], [0.44, 0.58, 0.048, 0.055, 1, 0.8], [0.432, 0.36, 0.031, 0.036, 1, 1, 1], [0.44, 0.15, 0.038, 0.043, 1, 1, 1], [0.475, 0.005, 0.056, 0.074, 1, 1]], [5, 3], function (z, q, i, y) { return y < 0.1 ? CASCO : y < 0.62 ? MARCA : PELO; });
-      perna(M, longe, s, 0.15, s < 0 ? QUAD + 2 : QUAD + 3, -0.7, 0.62, -0.58, 1.2, [[-0.58, 1.3, 0.095, 0.24, 0, 0], [-0.56, 0.98, 0.09, 0.165, 0.85, 0], [-0.64, 0.74, 0.052, 0.08, 1, 0.2, 1], [-0.74, 0.6, 0.042, 0.06, 1, 0.8], [-0.71, 0.36, 0.032, 0.038, 1, 1, 1], [-0.69, 0.15, 0.038, 0.043, 1, 1, 1], [-0.655, 0.005, 0.056, 0.074, 1, 1]], [5, 3], function (z, q, i, y) { return y < 0.1 ? CASCO : y < 0.55 ? MARCA : PELO; });
+  function cavalo(nv) {
+    var M = Molde(), longe = nv === 2, T = TRONCO[CAVALO], P = [1.26, 0.46, PESC], C = [1.82, 0.98, CABE], Y = [0.52, CABY, 1, 0, 1], s, k, CRINA = MARCA, CASCO = [0x2b2420, 0, 0.12];
+    tubo(M, nv, T, { lados: [11, 7, 5], cor: PELO });
+    tubo(M, nv, [[0.24, 1.2, 0.13, 0.24, [0, 0, 1]], [0.42, 1.31, 0.152, 0.33, [0, 0.05, 1], 1], [0.63, 1.47, 0.114, 0.255, [0, 0.45, 1]], [0.82, 1.66, 0.09, 0.185, [0, 0.9, 1], 1], [0.96, 1.81, 0.079, 0.132, [0.8, 1, 1]], [1.06, 1.83, 0.084, 0.115], [1.15, 1.755, 0.077, 0.113, 1, 2], [1.24, 1.645, 0.06, 0.088, 1, 1], [1.34, 1.53, 0.048, 0.063], [1.43, 1.43, 0.051, 0.057, 1, 2], [1.48, 1.375, 0.043, 0.045], [1.5, 1.35, 0.016, 0.018, 1, 2]], { lados: [10, 6, 4], j: [C, P], g: Y, solda: [T, 0.1], cor: function (z, a) { return z > 1.39 ? MARCA : z > 1.1 && z < 1.37 && a > 0.8 ? [0xd9cfbd, 0, 0] : PELO; } });   // estrela na testa
+    tubo(M, nv, [[1.12, 1.665, 0.05, 0.05], [1.26, 1.515, 0.042, 0.04], [1.38, 1.39, 0.036, 0.028], [1.43, 1.345, 0.016, 0.013]], { lados: [6, 4, 0], duro: true, j: [[1.62, 1.12, MAND], C, P], g: Y, cor: function (z) { return z > 1.32 ? MARCA : PELO; }, luz: 0.85 });
+    if (!longe) olhos(M, nv, 0.0755, 1.785, 1.125, 0.026, 0.35, [0x2a180e, 0, 0.9], [C, P], Y);
+    if (!nv) olhos(M, 1, 0.04, 1.402, 1.468, 0.012, 0.9, OLHO, [C, P], Y);
+    // crina: um pano só, da cernelha à nuca, caído para um lado, com a barra em pontas
+    var L = [[0.2, 1.525, 0], [0.31, 1.6, 0.03], [0.42, 1.665, 0.15], [0.53, 1.725, 0.32], [0.64, 1.79, 0.55], [0.75, 1.855, 0.8], [0.86, 1.92, 0.95], [0.95, 1.955, 1]], R = [];
+    for (k = 0; k < L.length; k += longe ? 7 : nv ? 1 : 1) {
+      var q = L[k], cb = k > 6 ? 0.9 : k > 5 ? 0.5 : 0, w = [cb, q[2], 1], u0 = [0.35, 0.72, 1][Math.min(k, 2)], lar = (0.155 - k * 0.0085) * u0, cai = (k & 1 ? 0.31 : 0.2) * (1 - k * 0.04) * u0, lz = k & 1 ? 1.9 : 1.3;
+      R.push([[-0.016, q[1] - 0.012, q[0] - 0.01, w, lz], [0.02, q[1] + 0.022, q[0] + 0.006, w, lz], [lar * 0.78, q[1] - 0.06 * u0, q[0] + 0.035 * u0, w, lz * 0.95], [lar, q[1] - 0.15 * u0, q[0] + 0.07 * u0, w, lz * 0.8], [lar * 0.98, q[1] - cai, q[0] + 0.1 * u0, w, lz * 0.65]]);
     }
-    tubo(M, longe, [[-0.84, 1.4, 0.035, 0.04, 0], [-0.93, 1.28, 0.05, 0.05, 0.2, 1], [-0.97, 0.98, 0.075, 0.065, 0.5], [-0.96, 0.7, 0.065, 0.055, 0.8, 1], [-0.93, 0.48, 0.012, 0.014, 1.1]], { lados: [5, 3], j: [[1.4, -0.84, RABX]], g: [-0.84, RABY, -0.8, 0, 1], cor: CRINA });
+    pano(M, R, CRINA, [C, P], Y);
+    if (!longe) folha(M, [[-0.034, 1.94, 1.0], [0.036, 1.94, 1.0], [0.032, 1.865, 1.115], [0.012, 1.79, 1.2], [-0.006, 1.85, 1.145], [-0.024, 1.83, 1.155]], CRINA, [C, P], Y);
+    for (s = -1; s <= 1; s += 2) {
+      if (longe) folha(M, [[s * 0.028, 1.93, 0.99], [s * 0.07, 1.915, 1.0], [s * 0.056, 2.045, 1.02]], PELO, [[1.92, 1.0, OREL], C, P], Y, 0.75);
+      else concha(M, [s * 0.026, 1.925, 1.02], [s * 0.074, 1.905, 1.0], [s * 0.054, 1.96, 0.985], [s * 0.03, 1.985, 1.025], [s * 0.078, 1.975, 1.005], [s * 0.052, 2.06, 1.03], PELO, [0x4a2c20, 0, 0], [[1.92, 1.0, OREL], C, P], Y);
+      perna(M, nv, s, 0.138, s < 0 ? QUAD : QUAD + 1, 0.44, 0.6, 0.42, 1.16, [[0.39, 1.43, 0.045, 0.1, 0, 0, 2, -0.06], [0.41, 1.23, 0.09, 0.19, 0.1, 0], [0.42, 1.04, 0.088, 0.14, 0.5, 0, 2], [0.42, 0.88, 0.068, 0.098, 0.88, 0], [0.432, 0.7, 0.047, 0.058, 1, 0.12, 2], [0.44, 0.6, 0.049, 0.056, 1, 0.55], [0.438, 0.53, 0.043, 0.049, 1, 1, 2], [0.432, 0.36, 0.03, 0.035, 1, 1, 2], [0.437, 0.21, 0.032, 0.037, 1, 1, 1], [0.447, 0.16, 0.04, 0.045, 1, 1, 2], [0.462, 0.112, 0.036, 0.042, 1, 1], [0.466, 0.104, 0.044, 0.054, 1, 1, 1], [0.487, 0.004, 0.058, 0.077, 1, 1]], [7, 4, 3], function (z, q, i, y) { return y < 0.108 ? CASCO : y < 0.62 ? MARCA : PELO; }, [T, 0.07]);
+      perna(M, nv, s, 0.15, s < 0 ? QUAD + 2 : QUAD + 3, -0.7, 0.62, -0.58, 1.2, [[-0.56, 1.45, 0.05, 0.15, 0, 0, 2, -0.06], [-0.58, 1.26, 0.13, 0.265, 0.1, 0], [-0.566, 1.05, 0.124, 0.222, 0.5, 0, 2], [-0.582, 0.88, 0.09, 0.148, 0.88, 0.05], [-0.655, 0.73, 0.052, 0.08, 1, 0.25, 2], [-0.737, 0.615, 0.043, 0.062, 1, 0.8], [-0.736, 0.53, 0.039, 0.052, 1, 1, 2], [-0.712, 0.36, 0.031, 0.037, 1, 1, 2], [-0.695, 0.21, 0.032, 0.037, 1, 1, 1], [-0.685, 0.16, 0.04, 0.045, 1, 1, 2], [-0.67, 0.112, 0.036, 0.042, 1, 1], [-0.666, 0.104, 0.044, 0.054, 1, 1, 1], [-0.645, 0.004, 0.058, 0.077, 1, 1]], [7, 4, 3], function (z, q, i, y) { return y < 0.108 ? CASCO : y < 0.55 ? MARCA : PELO; }, [T, 0.08]);
+    }
+    var RJ = [[1.4, -0.84, RABX]], RG = [-0.84, RABY, -0.8, 0, 1];
+    tubo(M, nv, [[-0.82, 1.4, 0.035, 0.04, 0], [-0.9, 1.34, 0.045, 0.046, 0.1, 1], [-0.96, 1.18, 0.06, 0.056, 0.3, 1], [-0.985, 0.95, 0.072, 0.064, 0.55], [-0.975, 0.72, 0.064, 0.056, 0.8, 1], [-0.95, 0.54, 0.036, 0.032, 1, 1], [-0.93, 0.42, 0.006, 0.007, 1.1]], { lados: [7, 5, 3], j: RJ, g: RG, cor: CRINA });
+    if (!nv) for (k = -1; k <= 1; k++) folha(M, [[k * 0.03 - 0.02, 0.8, -0.99, 0.72], [k * 0.03 + 0.02, 0.8, -0.99, 0.72], [k * 0.05, 0.38 + Math.abs(k) * 0.06, -0.95 + k * 0.015, 1.1]], CRINA, RJ, RG, 1.2);
     return M;
   }
 
   // Voando ou no chão: a asa aberta é uma peça à parte, que encolhe até sumir quando fecha.
-  function asas(M, longe, y, z, dentro, li, lf, cIn, cOut, branco) {
+  function asas(M, nv, y, z, dentro, li, lf, cIn, cOut, branco) {
+    var longe = nv === 2;
     for (var s = -1; s <= 1; s += 2) {
-      var x1 = s * (dentro + li), x2 = s * (dentro + li + lf), G = [dentro, li, 0, s];
+      var x1 = s * (dentro + li), x2 = s * (dentro + li + lf), G = [dentro, li, 0, s], X = function (u) { return x1 + (x2 - x1) * u; };
       folha(M, [[s * dentro, y, z + cIn * 0.42], [x1, y, z + cIn * 0.5], [x1, y, z - cIn * 0.5], [s * dentro, y, z - cIn * 0.58]], PELO, null, G);
       // a barra clara no meio da asa: é ela que pisca quando o bando levanta
       if (branco) folha(M, [[x1 - s * li * 0.28, y + 0.003, z + cIn * 0.44], [x1 + s * lf * 0.16, y + 0.003, z + cIn * 0.46], [x1 - s * li * 0.02, y + 0.003, z - cIn * 0.44]], PELO, null, G, 2.6);
       if (longe) folha(M, [[x1, y, z + cIn * 0.5], [x2, y, z - cOut * 0.3], [x1, y, z - cIn * 0.5]], MARCA, null, G, 0.8);
-      else folha(M, [[x1, y, z + cIn * 0.5], [x1 + (x2 - x1) * 0.6, y, z + cOut * 0.35], [x2, y, z - cOut * 0.35], [x1 + (x2 - x1) * 0.55, y, z - cOut * 0.75], [x1, y, z - cIn * 0.5]], MARCA, null, G, 0.8);
-    }
-  }
-  function ave(longe) {
-    var M = Molde(), P = [0.105, 0.045, PESC], Y = [0.045, CABY, 1, 0, 1], s;
-    tubo(M, longe, [[-0.07, 0.085, 0.012, 0.012], [-0.035, 0.083, 0.029, 0.03, 1, 1], [0.012, 0.088, 0.034, 0.036], [0.05, 0.106, 0.02, 0.026]], { lados: [6, 4], cor: function (z, a) { return a > 0.5 ? MARCA : PELO; } });
-    tubo(M, longe, [[0.04, 0.112, 0.021, 0.024, 0], [0.058, 0.135, 0.019, 0.02, 1, 1], [0.074, 0.138, 0.017, 0.017, 1], [0.088, 0.134, 0.006, 0.006, 1]], { lados: [5, 3], j: [P], g: Y, cor: PELO });
-    folha(M, [[-0.004, 0.136, 0.086], [0.004, 0.136, 0.086], [0, 0.13, 0.108]], [0x2c2622, 0, 0], [P], Y);
-    folha(M, [[-0.012, 0.09, -0.055], [0.012, 0.09, -0.055], [0.022, 0.082, -0.15], [-0.022, 0.082, -0.15]], MARCA, null, null, 0.8);
-    if (!longe) {
-      olhos(M, 0.0155, 0.141, 0.076, 0.0035, [P], Y);
-      for (s = -1; s <= 1; s += 2) {
-        folha(M, [[s * 0.022, 0.12, 0.038], [s * 0.04, 0.095, 0.028], [s * 0.036, 0.075, -0.02], [s * 0.014, 0.08, -0.115], [s * 0.014, 0.11, -0.05]], MARCA, null, null, 0.85);
-        folha(M, [[s * 0.012 - 0.003, 0.065, 0.005], [s * 0.012 + 0.003, 0.065, 0.005], [s * 0.012, 0.0, 0.018]], [0x7c4a40, 0, 0], [[0.065, 0.005, QUAD]]);
+      else if (nv) folha(M, [[x1, y, z + cIn * 0.5], [X(0.6), y, z + cOut * 0.35], [x2, y, z - cOut * 0.35], [X(0.55), y, z - cOut * 0.75], [x1, y, z - cIn * 0.5]], MARCA, null, G, 0.8);
+      else {   // de perto, a ponta abre em dedos
+        folha(M, [[x1, y, z + cIn * 0.5], [X(0.6), y, z + cOut * 0.35], [X(0.72), y, z + cOut * 0.1], [X(0.6), y, z - cOut * 0.45], [x1, y, z - cIn * 0.5]], MARCA, null, G, 0.8);
+        for (var k = 0; k < 4; k++) { var a = 0.2 + k * 0.33, u = 0.62 - k * 0.05, zz = z + cOut * (0.22 - k * 0.19), l = 0.38 - k * 0.03, xp = u + l * Math.cos(a), zp = zz - Math.sin(a) * l * lf * 0.8; folha(M, [[X(u - 0.1), y, zz + cOut * 0.12], [X(xp - 0.05), y, zp + cOut * 0.13], [X(xp), y, zp - cOut * 0.04], [X(xp - 0.12), y, zp - cOut * 0.13], [X(u - 0.16), y, zz - cOut * 0.2]], MARCA, null, G, k & 1 ? 0.95 : 0.75); }
       }
     }
-    asas(M, longe, 0.105, 0.01, 0.024, 0.07, 0.1, 0.075, 0.06, true);
+  }
+  function ave(nv) {
+    var M = Molde(), longe = nv === 2, T = TRONCO[AVE], P = [0.105, 0.045, PESC], Y = [0.045, CABY, 1, 0, 1], s, k, PATA = [0x7c4a40, 0, 0];
+    tubo(M, nv, T, { lados: [8, 5, 4], cor: function (z, a) { return a > 0.5 ? MARCA : a < -0.5 ? [0xffffff, 1, -0.4] : PELO; } });
+    tubo(M, nv, [[0.035, 0.108, 0.022, 0.026, 0], [0.056, 0.13, 0.019, 0.02, 0.8, 1], [0.07, 0.139, 0.0185, 0.0175, 1], [0.084, 0.137, 0.0135, 0.013, 1, 1], [0.093, 0.134, 0.004, 0.005, 1]], { lados: [8, 4, 3], j: [P], g: Y, cor: PELO, solda: [T, 0.008] });
+    if (nv) folha(M, [[-0.004, 0.136, 0.086], [0.004, 0.136, 0.086], [0, 0.13, 0.108]], [0x2c2622, 0, 0], [P], Y);
+    else tubo(M, nv, [[0.087, 0.1355, 0.0042, 0.0042], [0.111, 0.131, 0.0006, 0.0008]], { lados: [4, 3, 0], duro: true, j: [P], g: Y, cor: [0x2c2622, 0, 0.2] });
+    pano(M, [[[-0.012, 0.094, -0.05], [0.012, 0.094, -0.05]], [[-0.021, 0.079, -0.153], [0.021, 0.079, -0.153]]], MARCA);
+    if (nv === 1) for (s = -1; s <= 1; s += 2) {
+      folha(M, [[s * 0.024, 0.118, 0.04], [s * 0.038, 0.098, 0.028], [s * 0.0365, 0.082, -0.02], [s * 0.012, 0.085, -0.118], [s * 0.022, 0.108, -0.04]], MARCA, null, null, 0.85);
+      folha(M, [[s * 0.012 - 0.003, 0.065, 0.005], [s * 0.012 + 0.003, 0.065, 0.005], [s * 0.012, 0.0, 0.018]], PATA, [[0.065, 0.005, QUAD]]);
+    }
+    if (!nv) {
+      olhos(M, nv, 0.0165, 0.142, 0.077, 0.0036, 0.35, [0x5a2a14, 0, 0.8], [P], Y);
+      for (s = -1; s <= 1; s += 2) {
+        // asa fechada, encostada, com a ponta passando da raiz do rabo
+        tubo(M, nv, [[0.045, 0.108, 0.003, 0.008, 1, 0, s * -0.005], [0.025, 0.103, 0.008, 0.02, 1, 0, 0], [-0.02, 0.096, 0.008, 0.02, 1, 0, 0], [-0.065, 0.091, 0.005, 0.012, 1, 0, s * -0.013], [-0.118, 0.087, 0.001, 0.003, 1, 0, s * -0.021]], { x: s * 0.0295, lados: [6, 5, 0], duro: true, cor: MARCA });
+        tubo(M, nv, [[0.0, 0.072, 0.007, 0.009], [0.004, 0.05, 0.003, 0.0035], [0.006, 0.004, 0.0022, 0.0026]], { x: s * 0.012, lados: [4, 3, 0], duro: true, j: [[0.065, 0.005, QUAD]], cor: function (z, a, i) { return i ? PATA : PELO; } });
+        for (k = -1; k <= 1; k++) folha(M, [[s * 0.012 - 0.0022, 0.002, 0.005], [s * 0.012 + 0.0022, 0.002, 0.005], [s * 0.012 + k * 0.009, 0.0015, 0.025 - Math.abs(k) * 0.004]], PATA, [[0.065, 0.005, QUAD]]);
+      }
+    }
+    asas(M, nv, 0.105, 0.01, 0.024, 0.07, 0.1, 0.075, 0.06, true);
     return M;
   }
-  function garca(longe) {
-    var M = Molde(), P = [0.6, 0.12, PESC], C = [0.9, 0.2, CABE], Y = [0.12, CABY, 1, 0, 1], s, PRETO = [0x1b1a18, 0, 0], BICO = [0xc79a2c, 0, 0.3];
-    tubo(M, longe, [[-0.25, 0.44, 0.012, 0.016], [-0.18, 0.475, 0.05, 0.05, 1, 1], [-0.05, 0.53, 0.075, 0.082], [0.07, 0.575, 0.06, 0.075, 1, 1], [0.14, 0.6, 0.022, 0.03]], { lados: [7, 5], cor: function (z, a) { return a > 0.6 ? MARCA : PELO; } });
+  function garca(nv) {
+    var M = Molde(), longe = nv === 2, T = TRONCO[GARCA], P = [0.6, 0.12, PESC], C = [0.9, 0.2, CABE], Y = [0.12, CABY, 1, 0, 1], s, k, PRETO = [0x1b1a18, 0, 0.1], BICO = [0xc79a2c, 0, 0.3];
+    tubo(M, nv, T, { lados: [9, 7, 5], cor: function (z, a) { return a > 0.6 ? MARCA : PELO; } });
     // pescoço em S: sai do peito, recua e avança até a cabeça
-    tubo(M, longe, [[0.09, 0.585, 0.034, 0.042, [0, 0, 1]], [0.17, 0.645, 0.022, 0.024, [0, 0.5, 1]], [0.19, 0.71, 0.018, 0.019, [0, 0.8, 1], 1], [0.155, 0.77, 0.016, 0.017, [0, 1, 1]], [0.145, 0.835, 0.016, 0.016, [0.2, 1, 1], 1], [0.18, 0.895, 0.018, 0.02, [0.8, 1, 1]], [0.215, 0.91, 0.021, 0.021, 1, 1], [0.25, 0.905, 0.012, 0.012]], { lados: [6, 4], j: [C, P], g: Y, cor: PELO });
-    tubo(M, longe, [[0.245, 0.905, 0.009, 0.01], [0.37, 0.885, 0.001, 0.002]], { lados: [4, 3], j: [C, P], g: Y, cor: BICO });
-    if (!longe) olhos(M, 0.0185, 0.914, 0.225, 0.0045, [C, P], Y);
-    for (s = -1; s <= 1; s += 2) {
-      folha(M, [[s * 0.052, 0.61, 0.06], [s * 0.08, 0.55, 0.03], [s * 0.06, 0.45, -0.17], [s * 0.02, 0.42, -0.29], [s * 0.035, 0.54, -0.1]], MARCA, null, null, 0.92);
-      perna(M, longe, s, 0.032, s < 0 ? QUAD : QUAD + 1, -0.03, 0.27, 0.0, 0.47, [[0.0, 0.49, 0.016, 0.03, 0, 0], [-0.015, 0.4, 0.008, 0.01, 1, 0], [-0.03, 0.27, 0.009, 0.009, 1, 0.5], [-0.01, 0.01, 0.006, 0.006, 1, 1]], [4, 3], function (z, a, k, y) { return y > 0.44 ? PELO : PRETO; });
-      if (!longe) for (var k = -1; k <= 1; k++) folha(M, [[s * 0.032 - 0.005, 0.008, -0.01], [s * 0.032 + 0.005, 0.008, -0.01], [s * 0.032 + k * 0.03, 0.004, 0.065]], PRETO, [[0.27, -0.03, s < 0 ? JOEL : JOEL + 1], [0.47, 0, s < 0 ? QUAD : QUAD + 1]]);
+    tubo(M, nv, [[0.06, 0.575, 0.034, 0.045, [0, 0, 1]], [0.125, 0.61, 0.03, 0.034, [0, 0.25, 1], 1], [0.172, 0.65, 0.021, 0.023, [0, 0.5, 1]], [0.19, 0.71, 0.017, 0.018, [0, 0.8, 1], 1], [0.16, 0.77, 0.015, 0.016, [0, 1, 1]], [0.145, 0.835, 0.015, 0.0155, [0.2, 1, 1], 1], [0.178, 0.893, 0.0165, 0.018, [0.8, 1, 1]], [0.212, 0.91, 0.0195, 0.019, 1, 1], [0.248, 0.906, 0.011, 0.011]], { lados: [8, 6, 4], j: [C, P], g: Y, cor: PELO, solda: [T, 0.02] });
+    tubo(M, nv, [[0.243, 0.907, 0.0095, 0.0105], [0.31, 0.897, 0.006, 0.0065, 1, 1], [0.375, 0.885, 0.001, 0.0015]], { lados: [5, 4, 3], duro: true, j: [C, P], g: Y, cor: BICO });
+    if (!longe) {
+      olhos(M, nv, 0.0178, 0.915, 0.226, 0.0047, 0.4, [0xc9a21e, 0, 0.7], [C, P], Y);
+      for (s = -1; s <= 1; s += 2) folha(M, [[s * 0.008, 0.922, 0.2], [s * 0.012, 0.912, 0.195], [s * 0.01, 0.875, 0.125]], PELO, [C, P], Y, 0.95);         // o penacho da nuca
+      for (k = -2; k <= 2; k++) folha(M, [[k * 0.012 - 0.008, 0.545 - Math.abs(k) * 0.008, -0.12], [k * 0.012 + 0.008, 0.545 - Math.abs(k) * 0.008, -0.12], [k * 0.018, 0.405 - Math.abs(k) * 0.006, -0.325]], PELO, null, null, k & 1 ? 0.95 : 0.82);   // as penas finas das costas
     }
-    asas(M, longe, 0.58, -0.04, 0.05, 0.27, 0.36, 0.2, 0.17);
+    for (s = -1; s <= 1; s += 2) {
+      if (longe) folha(M, [[s * 0.052, 0.61, 0.06], [s * 0.08, 0.55, 0.03], [s * 0.06, 0.45, -0.17], [s * 0.02, 0.42, -0.29], [s * 0.035, 0.54, -0.1]], MARCA, null, null, 0.92);
+      else tubo(M, nv, [[0.085, 0.595, 0.006, 0.02, 1, 0, s * -0.012], [0.04, 0.57, 0.016, 0.052], [-0.06, 0.525, 0.016, 0.056], [-0.17, 0.47, 0.009, 0.032, 1, 0, s * -0.018], [-0.275, 0.42, 0.002, 0.006, 1, 0, s * -0.045]], { x: s * 0.062, lados: [7, 5, 0], cor: MARCA });
+      perna(M, nv, s, 0.032, s < 0 ? QUAD : QUAD + 1, -0.03, 0.27, 0.0, 0.47, [[0.0, 0.5, 0.018, 0.032, 0, 0], [-0.008, 0.44, 0.0125, 0.016, 0.7, 0, 1], [-0.015, 0.4, 0.0075, 0.009, 1, 0], [-0.028, 0.29, 0.0068, 0.0072, 1, 0.2, 1], [-0.03, 0.268, 0.0095, 0.0098, 1, 0.5], [-0.028, 0.245, 0.0066, 0.007, 1, 0.9, 1], [-0.01, 0.01, 0.006, 0.0062, 1, 1]], [6, 4, 3], function (z, a, k, y) { return y > 0.43 ? PELO : PRETO; });
+      if (!longe) for (k = -1; k <= 1; k++) folha(M, [[s * 0.032 - 0.005, 0.008, -0.01], [s * 0.032 + 0.005, 0.008, -0.01], [s * 0.032 + k * 0.03, 0.004, 0.065]], PRETO, [[0.27, -0.03, s < 0 ? JOEL : JOEL + 1], [0.47, 0, s < 0 ? QUAD : QUAD + 1]]);
+    }
+    asas(M, nv, 0.58, -0.04, 0.05, 0.27, 0.36, 0.2, 0.17);
     return M;
   }
 
   // ── o buffer único ───────────────────────────────────────────────────────────────────────
   var pedacosDeIndice = [], malha = null, textura = null, D = new Float32Array(N * TX * 4), indice = null, aIndice = null, faixa = { start: 0, count: 0 };
+  /** Onde a perna e o pescoço entram no corpo, a luz passa a ser a do corpo: a emenda some. */
+  function soldar(M, n) {
+    M.s.forEach(function (S) {
+      var A = S[2], i, k;
+      for (i = S[0]; i < S[1]; i++) {
+        var x = M.p[i * 3], y = M.p[i * 3 + 1], z = M.p[i * 3 + 2];
+        for (k = 0; k + 2 < A.length && A[k + 1][0] < z; k++);
+        var a = A[k], b = A[k + 1], t = (z - a[0]) / (b[0] - a[0]); if (t < 0 || t > 1) continue;
+        var cy = a[1] + (b[1] - a[1]) * t, rx = a[2] + (b[2] - a[2]) * t, ry = a[3] + (b[3] - a[3]) * t, u = x / rx, v = (y - cy) / ry, q = Math.sqrt(u * u + v * v) || 1, w = 1 - (q - 1) * Math.min(rx, ry) / S[3];
+        if (w <= 0) continue; w = Math.min(1, w); w = w * w * (3 - 2 * w);
+        var nx = u / rx, ny = v / ry, nz = -((b[2] - a[2]) * Math.abs(u) / rx + (b[3] - a[3]) * Math.abs(v) / ry + (b[1] - a[1]) * v / ry) / q / (b[0] - a[0]), l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1, o = i * 3;
+        nx = n[o] * (1 - w) + nx / l * w; ny = n[o + 1] * (1 - w) + ny / l * w; nz = n[o + 2] * (1 - w) + nz / l * w; l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        n[o] = nx / l; n[o + 1] = ny / l; n[o + 2] = nz / l;
+      }
+    });
+  }
   function normais(M) {
     var n = new Float32Array(M.p.length), p = M.p, i, k;
     for (i = 0; i < M.i.length; i += 3) {
@@ -218,31 +348,42 @@ var Bichos = (function () {
       for (k = 0; k < 3; k++) { var o = M.i[i + k] * 3; n[o] += x; n[o + 1] += y; n[o + 2] += z; }
     }
     for (i = 0; i < n.length; i += 3) { var l = Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
+    soldar(M, n);
+    for (i = 0; i < M.t.length; i++) if (M.t[i]) { l = Math.sqrt(0.83 + 0.17 * n[i * 3 + 1]); for (k = 0; k < 3; k++) M.c[i * 3 + k] *= l; }      // a barriga recebe menos luz que as costas
     return n;
   }
+  /** O molde em blocos de números prontos para copiar: um por atributo do buffer. */
+  function fechar(M) {
+    var nv = M.p.length / 3, n = normais(M), q = new Float32Array(nv * 4), J = [new Float32Array(nv * 4), new Float32Array(nv * 4), new Float32Array(nv * 4)], i, k;
+    for (i = 0; i < nv; i++) { q[i * 4 + 1] = M.m[i * 2]; q[i * 4 + 2] = M.m[i * 2 + 1]; for (k = 0; k < 12; k++) J[k >> 2][i * 4 + (k & 3)] = M.j[i * 12 + k]; }
+    return { nv: nv, i: M.i, b: [new Float32Array(M.p), n, new Float32Array(M.c), q, J[0], J[1], J[2], new Float32Array(M.g)] };
+  }
+  var montagem = 0;
   function montar() {
-    var fazer = [cao, galinha, boi, cavalo, ave, garca], P = [], NO = [], C = [], X = [], J = [], G = [], e, v, q, k, i, moldes = [], maximo = 0;
-    for (e = 0; e < ESPECIES; e++) moldes.push([0, 1].map(function (l) { var M = fazer[e](!!l); M.n = normais(M); return M; }));
-    var gl = [0, 1].map(function (l) { var M = galinha(!!l, true); M.n = normais(M); return M; });
+    var t0 = agora(), fazer = [cao, galinha, boi, cavalo, ave, garca], NOMES_A = ['position', 'normal', 'aCor', 'aQuem', 'aJ1', 'aJ2', 'aJ3', 'aG'], T = [3, 3, 3, 4, 4, 4, 4, 4], e, v, q, k, i, moldes = [], maximo = 0, total = 0, b = 0;
+    for (e = 0; e < ESPECIES; e++) moldes.push([0, 1, 2].map(function (l) { return fechar(fazer[e](l)); }));
+    var gl = [0, 1, 2].map(function (l) { return fechar(galinha(l, true)); });
+    function molde(e, v, q) { return e === GALINHA && v === 0 ? gl[q] : moldes[e][q]; }
+    for (e = 0; e < ESPECIES; e++) for (v = 0; v < VAGAS[e]; v++) { total += 4; for (q = 0; q < 3; q++) total += molde(e, v, q).nv; }
+    var A = T.map(function (n) { return new Float32Array(total * n); });
     for (e = 0; e < ESPECIES; e++) for (v = 0; v < VAGAS[e]; v++) {
-      var vaga = INICIO[e] + v, S = FICHA[e].sombra, b = P.length / 3, par = { sombra: null, tri: [0, 0], idx: [null, null] };
-      for (k = 0; k < 4; k++) { P.push(k === 0 || k === 3 ? -1 : 1, 0, k < 2 ? -1 : 1); NO.push(S[0], 1, S[1]); C.push(0, 0, 0); X.push(vaga, 0, 0, 1); for (i = 0; i < 12; i++) J.push(0); G.push(0, 0, 0, 0); }
-      par.sombra = [b, b + 2, b + 1, b, b + 3, b + 2];
-      for (q = 0; q < 2; q++) {
-        var M = e === GALINHA && v === 0 ? gl[q] : moldes[e][q], nv = M.p.length / 3; b = P.length / 3;
-        for (i = 0; i < M.p.length; i++) { P.push(M.p[i]); NO.push(M.n[i]); C.push(M.c[i]); }
-        for (i = 0; i < nv; i++) X.push(vaga, M.m[i * 2], M.m[i * 2 + 1], 0);
-        for (i = 0; i < M.j.length; i++) J.push(M.j[i]);
-        for (i = 0; i < M.g.length; i++) G.push(M.g[i]);
-        par.idx[q] = Uint16Array.from(M.i, function (a) { return a + b; }); par.tri[q] = M.i.length / 3;
+      var vaga = INICIO[e] + v, S = FICHA[e].sombra, par = { sombra: [b, b + 2, b + 1, b, b + 3, b + 2], tri: [0, 0, 0], idx: [null, null, null] };
+      for (k = 0; k < 4; k++) { A[0].set([k === 0 || k === 3 ? -1 : 1, 0, k < 2 ? -1 : 1], (b + k) * 3); A[1].set([S[0], FICHA[e].perna, S[1]], (b + k) * 3); A[3].set([vaga, 0, 0, 1], (b + k) * 4); }
+      b += 4;
+      for (q = 0; q < 3; q++) {
+        var M = molde(e, v, q);
+        for (k = 0; k < 8; k++) A[k].set(M.b[k], b * T[k]);
+        for (i = 0; i < M.nv; i++) A[3][(b + i) * 4] = vaga;
+        var I = par.idx[q] = new Uint16Array(M.i.length); for (i = 0; i < I.length; i++) I[i] = M.i[i] + b;
+        par.tri[q] = I.length / 3; b += M.nv;
       }
       pedacosDeIndice.push(par); maximo += par.idx[0].length + 6;
     }
-    var g = new THREE.BufferGeometry(), j1 = [], j2 = [], j3 = [];
-    for (i = 0; i < J.length; i += 12) { j1.push(J[i], J[i + 1], J[i + 2], J[i + 3]); j2.push(J[i + 4], J[i + 5], J[i + 6], J[i + 7]); j3.push(J[i + 8], J[i + 9], J[i + 10], J[i + 11]); }
-    [['position', P, 3], ['normal', NO, 3], ['aCor', C, 3], ['aQuem', X, 4], ['aJ1', j1, 4], ['aJ2', j2, 4], ['aJ3', j3, 4], ['aG', G, 4]].forEach(function (a) { g.setAttribute(a[0], new THREE.Float32BufferAttribute(a[1], a[2])); });
+    var g = new THREE.BufferGeometry();
+    for (k = 0; k < 8; k++) g.setAttribute(NOMES_A[k], new THREE.BufferAttribute(A[k], T[k]));
     indice = new Uint16Array(maximo); aIndice = new THREE.BufferAttribute(indice, 1); aIndice.setUsage(THREE.DynamicDrawUsage);
     g.setIndex(aIndice); g.setDrawRange(0, 0);
+    montagem = agora() - t0;
     return g;
   }
 
@@ -254,7 +395,7 @@ var Bichos = (function () {
       vertexShader: [
         'attribute vec3 aCor; attribute vec4 aQuem; attribute vec4 aJ1; attribute vec4 aJ2; attribute vec4 aJ3; attribute vec4 aG;',
         'uniform highp sampler2D dados;',
-        'varying vec3 vCor; varying vec3 vN; varying vec3 vP; varying vec4 vPelo; varying vec3 vA; varying vec3 vB; varying float vEscala;',
+        'varying vec4 vCor; varying vec3 vN; varying vec3 vP; varying vec4 vPelo; varying vec3 vA; varying vec3 vB; varying float vEscala;',
         '#include <fog_pars_vertex>',
         'vec4 L( int k ) { return texelFetch( dados, ivec2( k, int( aQuem.x + 0.5 ) ), 0 ); }',
         'float canal( float c ) { int i = int( c + 0.5 ); vec4 t = L( 4 + i / 4 ); i = i % 4; return i == 0 ? t.x : i == 1 ? t.y : i == 2 ? t.z : t.w; }',
@@ -266,10 +407,10 @@ var Bichos = (function () {
         'void main() {',
         '  vec4 onde = L( 0 ), giro = L( 1 ), a = L( 2 ), b = L( 3 ), chao = L( 8 );',
         '  vec3 p = position, n = normal; float cy = cos( onde.w ), sy = sin( onde.w );',
-        '  vCor = aCor * aCor; vA = a.rgb; vB = b.rgb; vP = position; vPelo = vec4( aQuem.yz, a.w, giro.w ); vEscala = b.w; vec3 mundo;',
+        '  vCor = aQuem.w > 0.5 ? vec4( 0.0 ) : vec4( aCor * aCor * ( 1.0 - aQuem.y ), aCor.r * aCor.r * aQuem.y ); vA = a.rgb; vB = b.rgb; vP = position; vPelo = vec4( aQuem.yz, a.w, giro.w ); vEscala = b.w; vec3 mundo;',
         '  if ( aQuem.w > 0.5 ) {', // a sombra: um quadrado deitado na ladeira
         '    float alto = max( onde.y - chao.z, 0.0 ), abre = 1.0 + alto * 0.25; vec2 q = p.xz * n.xz * giro.z * abre * 1.45;',
-        '    q = vec2( cy * q.x + sy * q.y, cy * q.y - sy * q.x );',
+        '    q = vec2( cy * q.x + sy * q.y, cy * q.y - sy * q.x ) + vec2( sy, cy ) * sin( giro.x ) * n.y * giro.z;',
         '    mundo = vec3( onde.x + q.x, chao.z + chao.x * q.x + chao.y * q.y + 0.035, onde.z + q.y ); vN = vec3( p.xz, 2.0 ); vPelo.w = chao.w * ( 1.0 - 0.6 * giro.w ) / ( 1.0 + alto * 0.7 );',
         '  } else {',
         '    dobrar( p, n, aJ1 ); dobrar( p, n, aJ2 ); dobrar( p, n, aJ3 );',
@@ -291,26 +432,31 @@ var Bichos = (function () {
       fragmentShader: [
         '#include <common>',
         'uniform sampler2D solo; uniform vec3 luzSol; uniform vec3 luzCeu; uniform vec3 luzChao; uniform vec3 solDir;',
-        'varying vec3 vCor; varying vec3 vN; varying vec3 vP; varying vec4 vPelo; varying vec3 vA; varying vec3 vB; varying float vEscala;',
+        'varying vec4 vCor; varying vec3 vN; varying vec3 vP; varying vec4 vPelo; varying vec3 vA; varying vec3 vB; varying float vEscala;',
         '#include <fog_pars_fragment>',
         'void main() {',
         '  float nd = length( vNevoa );',
         '  if ( vN.z > 1.5 ) { float r = 1.0 - smoothstep( 0.1, 1.0, length( vN.xy ) ); float k = r * vPelo.w * ( 1.0 - smoothstep( fogNear, fogFar, nd ) ); if ( k < 0.01 ) discard; gl_FragColor = vec4( vec3( 0.03, 0.035, 0.05 ) * k, k ); return; }',
         '  vec3 olho = -vNevoa / max( nd, 0.001 ), n = normalize( vN ); if ( dot( n, olho ) < 0.0 ) n = -n;',
-        // pelo e pena: os fios da textura do chão, deitados ao longo do corpo
-        '  vec2 uv = vec2( vP.z * 0.6 + vP.x * 0.4, vP.y - vP.z * 0.25 ) * vEscala;',
-        '  float fio = texture2D( solo, uv ).r, marca = vPelo.y, malha = texture2D( solo, vec2( vP.z + vP.x * 0.6, vP.y + vP.x * 0.35 ) * vEscala * 0.19 + vA.xy * 3.0 ).a;',
+        // pelo e pena: os fios da textura do chão, deitados ao longo do corpo; no peito e na cara, de cima para baixo
+        '  float esc = abs( vEscala ), junto = 1.0 - smoothstep( 5.0, 16.0, nd ); vec3 nr = cross( dFdx( vP ), dFdy( vP ) ); float frente = smoothstep( 0.55, 0.9, abs( nr.z ) / max( length( nr ), 1e-9 ) );',
+        '  float fio = mix( texture2D( solo, vec2( vP.z * 0.6 + vP.x * 0.4, vP.y - vP.z * 0.25 ) * esc ).r, texture2D( solo, vec2( vP.y * 0.6, vP.x * 1.1 ) * esc ).r, frente );',
+        '  float marca = max( vPelo.y, 0.0 ), malha = texture2D( solo, vec2( vP.z + vP.x * 0.6, vP.y + vP.x * 0.35 ) * esc * 0.19 + vA.xy * 3.0 ).a;',
         '  if ( vPelo.z > 2.5 ) marca = max( marca, 0.75 * smoothstep( 0.1, 0.7, sin( vP.z * 62.0 + malha * 14.0 ) ) );',
         '  else if ( vPelo.z > 1.5 ) marca = max( marca * 0.5, smoothstep( -0.1, 0.35, sin( ( vP.y * 1.2 + vP.z * 0.8 + ( fio - 0.5 ) * 0.02 ) * 260.0 ) ) );',
-        '  else if ( vPelo.z > 0.5 ) marca = smoothstep( 0.5, 0.53, malha + ( fio - 0.5 ) * 0.1 );',
-        '  vec3 pele = mix( vA, vB, marca * 0.92 ) * ( 0.76 + 0.48 * fio ) * ( 0.9 + 0.2 * malha );',
-        '  vec3 c = mix( vCor, vCor * pele, vPelo.x );',
+        '  else if ( vPelo.z > 0.5 ) marca = smoothstep( 0.48, 0.53, malha + ( fio - 0.5 ) * 0.07 );',
+        '  vec3 pele = mix( mix( vA, sqrt( vA ) * vec3( 0.86, 0.8, 0.7 ), max( -vPelo.y, 0.0 ) * step( vPelo.z, 0.5 ) ), vB, marca * 0.92 ) * ( 0.76 + 0.48 * fio ) * ( 0.9 + 0.2 * malha );',
+        '  if ( vEscala < 0.0 ) {', // penas em escama, uma fileira por cima da outra, com a ponta escura
+        '    vec2 e = vec2( -vP.z, vP.y + abs( vP.x ) * 0.6 ) * esc * esc * 6.0; e.x *= 0.8; e.y += 0.5 * mod( floor( e.x ), 2.0 ); float nitido = clamp( 1.3 - 1.6 * fwidth( e.x ), 0.0, 1.0 ); vec2 f = vec2( fract( e.x ), fract( e.y ) - 0.5 );',
+        '    float ponta = smoothstep( 0.72, 0.98, f.x + f.y * f.y * 1.7 ); pele *= 1.0 + nitido * ( 0.12 * ( 1.0 - f.x ) - 0.26 * ponta ) * ( 1.0 - 0.7 * vA.g );',
+        '  } else n = normalize( n + vec3( 0.0, ( fio - 0.5 ) * 0.5 * junto * vCor.a, 0.0 ) );', // cada fio pega a luz de um jeito
+        '  vec3 c = vCor.rgb + vCor.a * pele;',
         '  float s = vPelo.w, nl = dot( n, solDir ), ceu = n.y * 0.5 + 0.5, beira = 1.0 - max( dot( n, olho ), 0.0 );',
         '  vec3 luz = luzSol * max( nl * 0.9 + 0.1, 0.0 ) * ( 1.0 - 0.9 * s ) + mix( luzChao, luzCeu, ceu ) * ( 1.0 - 0.4 * s );',
         '  luz += ( luzCeu * 0.5 + luzSol * 0.35 * ( 1.0 - s ) * max( -dot( olho, solDir ), 0.0 ) ) * beira * beira * beira * ( 0.35 + 0.65 * ceu );', // contorno de céu, e o pelo aceso contra o sol
         '  luz += luzesDePerto( cameraPosition + vNevoa, n ); luz *= 1.0 - 0.16 * clima[ 0 ].x;',   // vela, fogueira, poste, lanterna; molhado escurece
         '  c *= luz;',
-        '  float liso = vPelo.y * ( 1.0 - vPelo.x ); if ( liso > 0.01 ) { float e = max( dot( n, normalize( olho + solDir ) ), 0.0 ); e *= e; e *= e; e *= e; e *= e; c += ( luzSol * e * 0.5 + luzCeu * 0.05 ) * liso; }',
+        '  float liso = vPelo.y * ( 1.0 - vPelo.x ); if ( liso > 0.01 ) { float e = max( dot( n, normalize( olho + solDir ) ), 0.0 ); e *= e; e *= e; e *= e; e *= e; e *= e; c += ( luzSol * e * 0.6 * ( 1.0 - s ) + luzCeu * 0.04 ) * liso; }',
         '  gl_FragColor = vec4( c, 1.0 );',
         '#include <tonemapping_fragment>', '#include <colorspace_fragment>', '#include <fog_fragment>',
         '}'].join('\n'),
@@ -319,7 +465,7 @@ var Bichos = (function () {
 
   // ── estado ───────────────────────────────────────────────────────────────────────────────
   function F() { return new Float32Array(N); }
-  var X = F(), Y = F(), Z = F(), RUMO = F(), AX = F(), AZ = F(), FASE = F(), MOV = F(), RITMO = F(), TEMPO = F(), PENSA = F(), DUR = F(), VEL = F(), VY = F(), TAM = F(), JEITO = F(), DIST = F(), PRESO = F(), GX = F(), GZ = F(), LUZ = F(), SOBRA = F(), LATIDO = F(), OLHA = F(), VOZ = F(), CANSA = F(), VX = F(), VZ = F(), CAI = F(), SENTA = F();
+  var X = F(), Y = F(), Z = F(), RUMO = F(), AX = F(), AZ = F(), FASE = F(), MOV = F(), RITMO = F(), TEMPO = F(), PENSA = F(), DUR = F(), VEL = F(), VY = F(), TAM = F(), JEITO = F(), DIST = F(), PRESO = F(), GX = F(), GZ = F(), LUZ = F(), SOBRA = F(), LATIDO = F(), OLHA = F(), VOZ = F(), CANSA = F(), VX = F(), VZ = F(), CAI = F(), SENTA = F(), DEITA = F();
   var EST = new Uint8Array(N), ESP = new Uint8Array(N), ATO = new Uint8Array(N), COR = new Uint8Array(N), NIV = new Uint8Array(N), VISIVEL = new Uint8Array(N), NOFIO = new Uint8Array(N), NINHO = new Int16Array(N).fill(-1), SOLIDO = new Int32Array(N);
   var ninhos = null, vivos = 0, ligado = true, relogio = 0, quadro = 0, tempo = 0, hora = 16.5, px0 = 1e9, pz0 = 1e9, sorte = Sorte.de(63, 0, 0), sinal = -1, mostra = false, desenhados = 0, triangulos = 0, custo = 0, noite = 0;
   var corpo = { x: 0, y: 0, z: 0, raio: 0.2, altura: 0.6 }, bateu = { x: 0, y: 0, z: 0, dist: 0, tipo: '', id: 0 }, lugarAf = { x: 0, y: 0, z: 0 };
@@ -428,8 +574,8 @@ var Bichos = (function () {
     if (i < 0) return -1;
     EST[i] = estado || CALMO; NINHO[i] = n.id; n.ativos++; vivos++;
     X[i] = x; Z[i] = z; Y[i] = Colisao.pisoEm(x, z, Mundo.altura(x, z) + 0.6); RUMO[i] = sorte() * DOIS_PI; AX[i] = x; AZ[i] = z;
-    FASE[i] = sorte(); MOV[i] = RITMO[i] = TEMPO[i] = VEL[i] = VY[i] = PRESO[i] = GX[i] = GZ[i] = SOBRA[i] = LATIDO[i] = OLHA[i] = CANSA[i] = VX[i] = VZ[i] = CAI[i] = SENTA[i] = 0;
-    JEITO[i] = 0.9 + sorte() * 0.2; PENSA[i] = sorte() * 0.4; DUR[i] = 1 + sorte() * 5; ATO[i] = sorte() < 0.6 ? 1 : 0; VOZ[i] = 3 + sorte() * 14; NIV[i] = 1; NOFIO[i] = 0; SOLIDO[i] = 0;
+    FASE[i] = sorte(); MOV[i] = RITMO[i] = TEMPO[i] = VEL[i] = VY[i] = PRESO[i] = GX[i] = GZ[i] = SOBRA[i] = LATIDO[i] = OLHA[i] = CANSA[i] = VX[i] = VZ[i] = CAI[i] = SENTA[i] = DEITA[i] = 0;
+    JEITO[i] = 0.9 + sorte() * 0.2; PENSA[i] = sorte() * 0.4; DUR[i] = 1 + sorte() * 5; ATO[i] = sorte() < 0.6 ? 1 : 0; VOZ[i] = 3 + sorte() * 14; NIV[i] = 2; NOFIO[i] = 0; SOLIDO[i] = 0;
     LUZ[i] = typeof Pedacos !== 'undefined' && Pedacos.sombraEm ? Pedacos.sombraEm(x, z) : 0;
     tingir(i, e, n);
     o = i * TX * 4 + 16; for (k = 0; k < 16; k++) D[o + k] = 0;
@@ -590,7 +736,9 @@ var Bichos = (function () {
     return false;
   }
   function dentroDoNinho(i, n) { var dx = X[i] - n.x, dz = Z[i] - n.z; return dx * dx + dz * dz < (n.r + 6) * (n.r + 6); }
-  function calmar(i) { mudar(i, CALMO, 2 + sorte() * (ESP[i] === BOI || ESP[i] === CAVALO ? 14 : ESP[i] === GARCA ? 12 : 4)); ATO[i] = ESP[i] === CAO ? (sorte() < 0.45 ? 2 : sorte() < 0.6 ? 1 : 0) : sorte() < 0.72 ? 1 : 0; }
+  function calmar(i) { mudar(i, CALMO, 2 + sorte() * (ESP[i] === BOI || ESP[i] === CAVALO ? 14 : ESP[i] === GARCA ? 12 : 4)); ATO[i] = ESP[i] === CAO ? jeitoDoCao(i) : sorte() < 0.72 ? 1 : 0; }
+  /** 0 parado, 1 fareja, 2 senta, 3 deita, 4 senta e se coça. À noite, quase sempre deita. */
+  function jeitoDoCao(i) { var r = sorte(), a = noite > 0.6 && r < 0.7 ? 3 : r < 0.25 ? 2 : r < 0.42 ? 3 : r < 0.54 ? 4 : r < 0.82 ? 1 : 0; if (a === 3) DUR[i] = 9 + sorte() * 16; else if (a === 4) DUR[i] = 3.5 + sorte() * 2.5; return a; }
 
   function pensar(i, dt) {
     var e = ESP[i], F0 = FICHA[e], s = EST[i], p = Jogador.pos, dx = p.x - X[i], dz = p.z - Z[i], d = DIST[i], n = ninhos[NINHO[i]], v2 = Jogador.vx * Jogador.vx + Jogador.vz * Jogador.vz;
@@ -681,7 +829,7 @@ var Bichos = (function () {
   }
 
   function posar(i, dt) {
-    var e = ESP[i], o = i * TX * 4, c = o + 16, s = EST[i], v = VEL[i], andou = SOBRA[i], k = suave(9, dt), kl = suave(4, dt), t = TEMPO[i], F0 = FICHA[e], p = 0, rol = 0, y = Y[i], j = tempo * JEITO[i] + i * 3.7;
+    var e = ESP[i], o = i * TX * 4, c = o + 16, s = EST[i], v = VEL[i], andou = SOBRA[i], k = suave(9, dt), kl = suave(4, dt), t = TEMPO[i], F0 = FICHA[e], p = 0, rol = 0, frente = 0, y = Y[i], j = tempo * JEITO[i] + i * 3.7;
     SOBRA[i] = 0; bob = 0; arfa = 0;
     var anda = dt > 0 ? Math.abs(andou) / dt : 0, alvoR = anda > (F0.trote + F0.galope) * 0.5 ? 2 : anda > F0.trote * 0.62 ? 1 : 0;
     MOV[i] += ((Math.abs(andou) > 0.0008 * F0.corpo ? 1 : 0) - MOV[i]) * suave(10, dt); RITMO[i] += (alvoR - RITMO[i]) * suave(6, dt);
@@ -694,21 +842,29 @@ var Bichos = (function () {
 
     if (e === CAO) {
       passada(i, c, andou);
-      var fareja = s === CALMO && ATO[i] === 1, senta = s === CALMO && ATO[i] === 2 || (s === SEGUE && VEL[i] === 0 && t > 3), la = 0;
+      var fareja = s === CALMO && ATO[i] === 1, senta = s === CALMO && (ATO[i] === 2 || ATO[i] === 4) || (s === SEGUE && VEL[i] === 0 && t > 3), la = 0;
       if (s === LATE && LATIDO[i] < 0) { la = -LATIDO[i]; la = la < 0.07 ? la / 0.07 : la < 0.24 ? 1 - (la - 0.07) / 0.17 : 0; }
       SENTA[i] += ((senta ? 1 : 0) - SENTA[i]) * suave(5, dt); var se = dobraDe(SENTA[i]);
-      vai(c, PESC, fareja ? 1.3 + Math.sin(j * 1.1) * 0.12 : RITMO[i] > 1.4 ? 0.55 : s === LATE ? 0.05 : MOV[i] * 0.2, k); vai(c, CABE, fareja ? -0.15 + Math.sin(j * 7) * 0.06 : s === LATE ? -0.1 : se * 0.5 - MOV[i] * 0.12, k);
+      DEITA[i] += ((s === CALMO && ATO[i] === 3 ? 1 : 0) - DEITA[i]) * suave(s === CALMO ? 3.2 : 11, dt); var de = dobraDe(DEITA[i]), dorme = de * (noite > 0.5 && DIST[i] > 5 ? 1 : 0);
+      vai(c, PESC, fareja ? 1.3 + Math.sin(j * 1.1) * 0.12 : RITMO[i] > 1.4 ? 0.55 : s === LATE ? 0.05 : se * 0.42 + dorme * 1.15 + MOV[i] * 0.2, dorme ? kl : k); vai(c, CABE, fareja ? -0.15 + Math.sin(j * 7) * 0.06 : s === LATE ? -0.1 : se * 0.42 - dorme * 0.75 - MOV[i] * 0.12, k);
       if (la) { D[c + CABE] = -0.1 - 0.42 * la; D[c + PESC] = 0.05 - 0.16 * la; D[c + MAND] = 0.62 * la; } else vai(c, MAND, s === SEGUE || (RITMO[i] > 0.8 && MOV[i] > 0.5) ? 0.24 + Math.sin(j * 17) * 0.05 : 0, k);
+      vai(c, OREL, s === FOGE ? -0.8 : s === LATE || s === ALERTA ? 0.18 : Math.sin(j * 0.9) > 0.92 ? 0.35 * Math.sin(tempo * 24) : MOV[i] * -0.2, suave(14, dt));
       vai(c, RABX, s === FOGE ? -1.5 : s === LATE ? 0.35 : fareja ? -0.3 : 0, kl);
       D[c + RABY] = s === FOGE ? 0 : (s === SEGUE ? 0.65 : s === LATE ? 0.14 : 0.2) * Math.sin(tempo * (s === SEGUE ? 13 : 7) + i);
-      p = arfa - se * 0.52 - la * 0.07; bob -= se * 0.1; if (la) y += 0.02 * la;
-      if (se > 0.01) { D[c + QUAD] += 0.52 * se; D[c + QUAD + 1] += 0.52 * se; D[c + QUAD + 2] += -0.8 * se; D[c + QUAD + 3] += -0.8 * se; D[c + JOEL + 2] += 2.2 * se; D[c + JOEL + 3] += 2.2 * se; }
+      p = arfa - se * 0.85 - la * 0.07; bob -= de * 0.285; if (la) y += 0.02 * la;
+      // sentado, o corpo gira em volta das patas da frente, que ficam onde estavam
+      frente = se * 0.39 * TAM[i];
+      if (se > 0.01) { D[c + QUAD] += 0.85 * se; D[c + QUAD + 1] += 0.85 * se; D[c + QUAD + 2] -= 0.7 * se; D[c + QUAD + 3] -= 0.7 * se; D[c + JOEL + 2] += 2.35 * se; D[c + JOEL + 3] += 2.35 * se; }
+      if (de > 0.01) { D[c + QUAD] += 0.88 * de; D[c + QUAD + 1] += 0.82 * de; D[c + JOEL] -= 2.4 * de; D[c + JOEL + 1] -= 2.3 * de; D[c + QUAD + 2] -= 1.35 * de; D[c + QUAD + 3] -= 1.3 * de; D[c + JOEL + 2] += 2.55 * de; D[c + JOEL + 3] += 2.5 * de; }
+      if (s === CALMO && ATO[i] === 4 && se > 0.85) {      // a pata de trás na orelha
+        var co = Math.min(1, t - 0.6) * Math.min(1, Math.max(0, (DUR[i] - t) * 2)); if (co > 0) { D[c + QUAD + 3] -= (1.45 + 0.12 * Math.sin(tempo * 27)) * co; D[c + JOEL + 3] += (-1.0 + 0.35 * Math.sin(tempo * 27)) * co; D[c + CABY] = D[c + CABY] * (1 - co) + 0.3 * co; D[c + CABE] += 0.3 * co; rol = -0.14 * co; }
+      }
     } else if (e === BOI || e === CAVALO) {
       passada(i, c, andou);
       var pasta = s === CALMO && ATO[i] === 1, bo = e === BOI;
       vai(c, PESC, pasta ? (bo ? 1.42 : 1.72) + Math.sin(j * 0.9) * 0.05 : RITMO[i] > 1.4 ? 0.3 : s === ALERTA ? -0.16 : 0.1 + MOV[i] * 0.12, suave(2.2, dt)); vai(c, CABE, pasta ? (bo ? -0.52 : -0.88) + Math.sin(j * 5.2) * 0.05 : s === ALERTA ? 0.1 : -0.05, suave(2.6, dt));
       D[c + PESC] += MOV[i] * 0.02 * Math.sin(FASE[i] * DOIS_PI * 2);
-      vai(c, MAND, CAI[i] > 0 ? 0.34 : pasta || (bo && s === CALMO) ? 0.09 + 0.09 * Math.sin(j * 6.5) : 0, k); if (CAI[i] > 0) CAI[i] -= dt;
+      vai(c, MAND, CAI[i] > 0 ? 0.34 : pasta || (bo && s === CALMO) ? (bo ? 0.035 : 0.07) * (1 + Math.sin(j * 6.5)) : 0, k); if (CAI[i] > 0) CAI[i] -= dt;
       var ab = Math.sin(j * 1.15) * Math.sin(j * 0.31 + i); ab = ab > 0.15 ? Math.sin(tempo * 5.5 + i) * ab : 0.12 * Math.sin(j * 0.8);
       vai(c, RABY, ab * 0.75, suave(7, dt)); vai(c, RABX, s === FOGE ? 0.75 : Math.abs(ab) * 0.2, kl);
       vai(c, OREL, s === ALERTA ? -0.5 : Math.sin(j * 0.7) > 0.93 ? 0.5 * Math.sin(tempo * 21) : bo ? 0 : s === FOGE ? -0.9 : 0, suave(14, dt));
@@ -746,7 +902,7 @@ var Bichos = (function () {
     }
     if (typeof Pedacos !== 'undefined' && Pedacos.sombraEm && !NOFIO[i]) LUZ[i] += ((EST[i] === VOA && Y[i] - CAI[i] > 6 ? 0 : Pedacos.sombraEm(X[i], Z[i])) - LUZ[i]) * suave(8, dt);
     var segue = e === GALINHA || e === AVE ? 0.6 : 0.85;
-    D[o] = X[i]; D[o + 1] = y + bob * TAM[i]; D[o + 2] = Z[i]; D[o + 3] = RUMO[i];
+    D[o] = X[i] + fx * frente; D[o + 1] = y + bob * TAM[i]; D[o + 2] = Z[i] + fz * frente; D[o + 3] = RUMO[i];
     D[o + 4] = p - Math.atan(sobeLadeira) * segue; D[o + 5] = rol + Math.atan(ladoLadeira) * (F0.corpo > 1.2 ? 0.35 : 0.5); D[o + 6] = TAM[i]; D[o + 7] = LUZ[i];
     var chao = EST[i] >= VOA || NOFIO[i] ? Mundo.altura(X[i], Z[i]) : Y[i];
     D[o + 32] = GX[i]; D[o + 33] = GZ[i]; D[o + 34] = chao; D[o + 35] = NOFIO[i] && EST[i] < VOA ? 0 : 0.62;
@@ -895,12 +1051,12 @@ var Bichos = (function () {
       ORD[j] = i;
     }
     for (j = 0; j < n; j++) {
-      i = ORD[j]; var I = pedacosDeIndice[i], lim = FICHA[ESP[i]].perto * fator, nivel = DC[i] < lim * (NIV[i] === 0 ? 1.08 : 0.95) ? 0 : 1;
+      i = ORD[j]; var I = pedacosDeIndice[i], lim = FICHA[ESP[i]].perto * fator, nivel = DC[i] < lim * (NIV[i] < 2 ? 1.08 : 0.95) ? DC[i] < lim * 0.45 * (NIV[i] === 0 ? 1.08 : 0.95) ? 0 : 1 : 2;
       // guarda lugar para os que vêm atrás aparecerem ao menos na forma leve
-      if (nivel === 0 && soma + I.tri[0] + 2 + (n - j - 1) * 90 > teto) nivel = 1;
+      while (nivel < 2 && soma + I.tri[nivel] + 2 + (n - j - 1) * 90 > teto) nivel++;
       if (soma + I.tri[nivel] + 2 > teto) { VISIVEL[i] = 0; ORD[j] = -1; continue; }
       NIV[i] = nivel; soma += I.tri[nivel] + 2; quer++;
-      marca = Math.imul(marca, 31) + i * 2 + nivel | 0;
+      marca = Math.imul(marca, 31) + i * 3 + nivel | 0;
     }
     desenhados = quer; triangulos = soma;
     if (marca !== sinal) {
@@ -931,7 +1087,7 @@ var Bichos = (function () {
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.bichos = {
     ambiente: function (liga) { ligado = !!liga; if (!ligado && ninhos) { limpar(); px0 = 1e9; } },
     lista: function () { var l = []; for (var i = 0; i < N; i++) if (EST[i] !== LIVRE) l.push({ id: i, especie: NOMES[ESP[i]], estado: ESTADOS[EST[i]], ato: ATO[i], x: X[i], y: Y[i], z: Z[i], rumo: RUMO[i], dist: DIST[i], ninho: NINHO[i], fio: !!NOFIO[i], nivel: NIV[i], visivel: !!VISIVEL[i], mov: MOV[i], ritmo: RITMO[i], proibido: EST[i] < ESPERA && !NOFIO[i] && proibido(ESP[i], X[i], Z[i]) }); return l; },
-    info: function () { return { vivos: vivos, desenhados: desenhados, triangulos: triangulos, custoMs: custo, ninhos: ninhos ? ninhos.length : 0, visivel: malha.visible, tri: pedacosDeIndice.map(function (p) { return p.tri; }), vertices: malha.geometry.attributes.position.count, vagas: N }; },
+    info: function () { return { vivos: vivos, desenhados: desenhados, triangulos: triangulos, custoMs: custo, ninhos: ninhos ? ninhos.length : 0, visivel: malha.visible, tri: pedacosDeIndice.map(function (p) { return p.tri; }), vertices: malha.geometry.attributes.position.count, montagemMs: montagem, poses: function (i) { return [SENTA[i], DEITA[i]]; }, vagas: N }; },
     ninhos: function (e) { if (!ninhos) povoarMapa(); return ninhos.filter(function (n) { return !e || NOMES[n.e] === e; }).map(function (n) { return { id: n.id, e: NOMES[n.e], x: n.x, z: n.z, r: n.r, n: n.n, fio: !!n.fio, dorme: n.dorme, ativos: n.ativos, seco: n.seco }; }); },
     /** Um bicho no ponto exato, parado, com `ato`; pelagem opcional. O ninho é de mentira. */
     por: function (nome, x, z, rumo, ato, pelagem) { var e = NOMES.indexOf(nome); if (!ninhos) povoarMapa(); var n = { e: e, x: x, z: z, r: 2, n: 1, dorme: 1e9, ativos: 1, fio: null, pelagem: pelagem === undefined ? 0 : pelagem, id: ninhos.length }; ninhos.push(n); var i = criar(e, x, z, n, CALMO); if (i < 0) return -1; RUMO[i] = rumo || 0; ATO[i] = ato || 0; DUR[i] = 1e6; px0 = Jogador.pos.x; pz0 = Jogador.pos.z; for (var k = 0; k < 40; k++) posar(i, 0.05); return i; },

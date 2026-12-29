@@ -112,3 +112,16 @@ As notas são de quem fez. Falta medir no aparelho.
 | Reboco solto em lugar escuro | 5 | 8 | Segue a luz do cômodo |
 
 As notas são de quem fez. Falta medir no aparelho.
+
+## Bichos e árvores (0.23.0)
+
+| Área | Na 0.22.1 | Na 0.23.0 | O que mudou |
+|---|---|---|---|
+| Cachorro | 5 | 8,5 | Pernas e pescoço soldados ao corpo, focinho com degrau, olho com íris, patas, pelo; deita, se coça e dorme |
+| Galinha e galo | 5,5 | 8 | Asa com volume, penas em escama, bico, brinco e dedos |
+| Boi e cavalo | 5,5 | 8,5 | Boca fechada, orelha em concha, cascos escuros, crina inteira, músculo no ombro e na coxa |
+| Passarinho e garça | 6 | 8 | Asa fechada com volume; asa aberta com pontas de pena |
+| Ipê | 3 | 8,5 | Flores de verdade no lugar das placas amarelas |
+| Outras árvores | 7 | 8 | Forquilha fechada, galhos na copa, casca que não estica, pinheiro de longe inteiro |
+
+As notas são de quem fez. Falta medir no aparelho.

@@ -79,7 +79,7 @@
     }
   }
   // Galho torto de `n` trechos a partir de (x,y,z) na direção (dx,dy,dz); devolve a ponta.
-  function ramo(o, x, y, z, dx, dy, dz, comp, r0, r1, n, lados, cor, sem, sobe, tortura) {
+  function ramo(o, x, y, z, dx, dy, dz, comp, r0, r1, n, lados, cor, sem, sobe, tortura, fecha) {
     var L = [[x, y, z, r0]], i, t = tortura === undefined ? 0.35 : tortura;
     for (i = 1; i <= n; i++) {
       dx += (acaso(sem + i * 3) - 0.5) * t * 2; dz += (acaso(sem + i * 5 + 1) - 0.5) * t * 2; dy += (sobe || 0) / n + (acaso(sem + i * 7 + 2) - 0.5) * t * 0.6;
@@ -88,7 +88,8 @@
       L.push([x, y, z, r0 + (r1 - r0) * i / n]);
     }
     if (longe) { if (r0 < finoDemais) return { x: x, y: y, z: z, dx: dx, dy: dy, dz: dz, pontos: L }; lados = 3; }
-    galho(o, L, lados, cor, { suave: 1.3, giro: sem });
+    if (longe && n > 2) { galho(o, L.filter(function (q, k) { return k === 0 || k === n || !(k & 1); }), 3, cor, { suave: 1.3, giro: sem }); return { x: x, y: y, z: z, dx: dx, dy: dy, dz: dz, pontos: L }; }   // de longe, um anel sim, outro não
+    galho(o, fecha && !longe ? L.concat([[x + dx * r1 * 0.7, y + dy * r1 * 0.7, z + dz * r1 * 0.7, r1 * 0.78], [x + dx * r1 * 1.15, y + dy * r1 * 1.15, z + dz * r1 * 1.15, 0]]) : L, lados, cor, { suave: 1.3, giro: sem });      // a forquilha não mostra a boca do tronco
     return { x: x, y: y, z: z, dx: dx, dy: dy, dz: dz, pontos: L };
   }
   function raizes(o, r, cor, sem, n) {
@@ -100,7 +101,7 @@
   // Copa de cartões: cada tufo são alguns quadrados soltos com um ramalhete recortado por alfa (a borda
   // é de folha, não de placa), todos com a normal de uma bola: a luz faz volume, de um lado e do outro
   // do cartão. O desenho é um atlas de 2 × 2 gerado aqui; o tronco lê um canto opaco dele.
-  var COPA = 0, EUCALIPTO = 1, IPE = 2, PINHO = 3, OPACO = [0.004, 0.004];
+  var COPA = 0, EUCALIPTO = 1, IPE = 2, PINHO = 3, OPACO = [0.0015, 0.0015];
   var paraSombra = false, finoDemais = 0.07;           // 'arvore-sombra': os tufos cheios, que só servem para pintar o chão
   var LADO_FOLHA = 256, texFolhas = null;
 
@@ -174,35 +175,43 @@
     var u = Palco.uniformes(null);
     m.onBeforeCompile = function (sh) {
       sh.uniforms.texSolo = { value: texSolo }; sh.uniforms.tempo = u.tempo;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float tempo;\nvarying float vFolha;\nvarying vec2 vCasca;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float tempo;\nvarying float vFolha;\nvarying vec4 vCasca;')
         .replace('#include <begin_vertex>', ['#include <begin_vertex>',
-          'vFolha = uv.x + uv.y > 0.02 ? 1.0 : 0.0;',
-          'vCasca = vec2( ( position.x + position.z ) * 0.9, position.y * 0.2 );',
+          'vFolha = uv.x + uv.y > 0.0055 ? 1.0 : 0.0;',
+          'vCasca = vec4( ( position.x + position.z ) * 0.9, ( position.x - position.z ) * 0.9, position.y * 0.2, smoothstep( -0.35, 0.35, abs( normal.x - normal.z ) - abs( normal.x + normal.z ) ) );', // a casca dá a volta: cada face lê o lado que não a estica
           '#ifdef USE_INSTANCING', // a folha treme, a copa inteira balança um pouco
           ' transformed.xz += vFolha * ( vec2( 0.05, 0.035 ) * sin( tempo * 1.1 + instanceMatrix[ 3 ].x * 0.3 + position.y ) + 0.022 * sin( tempo * 3.1 + position.zx * 4.0 ) );',
           '#endif'].join('\n'));
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texSolo;\nvarying float vFolha;\nvarying vec2 vCasca;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texSolo;\nvarying float vFolha;\nvarying vec4 vCasca;')
         .replace('#include <map_fragment>', [
           'float longe = length( vViewPosition );',
           'vec4 tf = texture2D( map, vMapUv );',
           'tf.a *= 1.0 + min( longe, 70.0 ) * 0.016;', // de longe o mipmap dilui o recorte
-          'if ( vFolha > 0.5 && longe < 2.7 ) { float gr = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ); if ( gr > ( longe - 1.1 ) / 1.6 ) discard; }',
-          'float cs = texture2D( texSolo, vCasca ).b * 0.75 + texture2D( texSolo, vCasca * vec2( 2.7, 1.9 ) ).b * 0.5;',
-          'diffuseColor.rgb *= mix( vec3( 0.1 + 1.42 * cs ), tf.rgb * tf.rgb * 3.0, vFolha );',
-          'diffuseColor.a = mix( 1.0, tf.a, vFolha );'].join('\n'))
+          'float cs = 0.5;',
+          'if ( vFolha > 0.5 ) {',
+          '  if ( longe < 2.7 ) { float gr = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ); if ( gr > ( longe - 1.1 ) / 1.6 ) discard; }',
+          '  vec3 lado = cross( dFdx( vViewPosition ), dFdy( vViewPosition ) );', // cartão visto de quina vira risco: some
+          '  tf.a *= smoothstep( 0.05, 0.3, abs( dot( lado, vViewPosition ) ) / max( length( lado ) * longe, 1e-9 ) );',
+          '  diffuseColor.rgb *= tf.rgb * tf.rgb * 3.0; diffuseColor.a = tf.a;',
+          '} else {', // casca: sulcos compridos, e de perto as rachaduras finas
+          '  vec2 ca = vCasca.xz, cb = vCasca.yz + 0.37;',
+          '  cs = mix( texture2D( texSolo, cb ).b * 0.75 + texture2D( texSolo, cb * vec2( 2.7, 1.9 ) ).b * 0.5, texture2D( texSolo, ca ).b * 0.75 + texture2D( texSolo, ca * vec2( 2.7, 1.9 ) ).b * 0.5, vCasca.w );',
+          '  if ( longe < 14.0 ) { float fina = mix( texture2D( texSolo, cb * vec2( 7.0, 3.4 ) ).b, texture2D( texSolo, ca * vec2( 7.0, 3.4 ) ).b, vCasca.w ); cs += ( fina - 0.45 ) * 0.55 * ( 1.0 - longe / 14.0 ); }',
+          '  diffuseColor.rgb *= max( 0.1 + 1.42 * cs, 0.08 ); diffuseColor.a = 1.0;',
+          '}'].join('\n'))
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;') // os dois lados do cartão com a luz da bola
         .replace('#include <lights_fragment_end>', ['#include <lights_fragment_end>', 'if ( vFolha > 0.5 ) {',
           '  float contra = max( dot( normalize( -vViewPosition ), directionalLights[ 0 ].direction ), 0.0 ); contra *= contra;',
           '  reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[ 0 ].color * ( 0.05 + 0.2 * contra * contra );',
           '  reflectedLight.indirectDiffuse *= 1.3;', '}'].join('\n'));
     };
-    m.customProgramCacheKey = function () { return 'arvore-1'; };
+    m.customProgramCacheKey = function () { return 'arvore-2'; };
     return m;
   };
 
   // Um cartão: centro, meio-lado para o lado (ux,uy,uz) e para cima (vx,vy,vz). `n4`/`c4` = por canto.
   function cartao(o, cel, espelho, C, U, W, normalDe, corDe) {
-    var F = o.copa, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]], P = [], N = [], R = [], T = [], i, x0 = (cel & 1) * 0.5, y0 = cel < 2 ? 0.5 : 0, m = 0.004;
+    var F = o.copa, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]], P = [], N = [], R = [], T = [], i, x0 = (cel & 1) * 0.5, y0 = cel < 2 ? 0.5 : 0, m = cel === IPE ? 0.018 : 0.004;   // o canto do ipê é o opaco do tronco: longe dele
     for (i = 0; i < 4; i++) {
       var a = q[i][0], b = q[i][1], p = [C[0] + U[0] * a + W[0] * b, C[1] + U[1] * a + W[1] * b, C[2] + U[2] * a + W[2] * b], e = espelho ? -a : a;
       P.push(p); N.push(normalDe(p)); R.push(corDe(p)); T.push([x0 + (e < 0 ? m : 0.5 - m), y0 + (b < 0 ? m : 0.5 - m)]);
@@ -246,40 +255,44 @@
     finoDemais = v === 2 ? 0.03 : 0.07;                // os galhos finos do ipê seguram as flores: ficam também de longe
     o.variacao = 0.05;
     if (v === 0) {
-      t = ramo(o, 0, -0.15, 0, 0.12, 1, 0.05, 1.65, 0.25, 0.17, 3, 7, CASCA, 4, 0, 0.3); raizes(o, 0.24, CASCA, 0.4, 5);
+      t = ramo(o, 0, -0.15, 0, 0.12, 1, 0.05, 1.65, 0.26, 0.175, 4, 9, CASCA, 4, 0, 0.26, true); raizes(o, 0.24, CASCA, 0.4, 5);
       var D = [[0.95, 0.75, 0.2, 1.75], [-0.75, 0.9, 0.5, 1.7], [-0.1, 0.95, -0.85, 1.6]];
       for (i = 0; i < 3; i++) {
-        p = ramo(o, t.x, t.y - 0.1, t.z, D[i][0], D[i][1], D[i][2], D[i][3], 0.13, 0.05, 2, 4, CASCA, 11 + i * 4, 0.4, 0.25);
+        p = ramo(o, t.x, t.y - 0.1, t.z, D[i][0], D[i][1], D[i][2], D[i][3], 0.135, 0.05, 3, 6, CASCA, 11 + i * 4, 0.4, 0.22);
         copa(o, COPA, p.x * 1.1, p.y + 0.3, p.z * 1.1, 1.45, 0.85, 1.35, i === 1 ? 0x89864e : V, S, 3 + i * 7, 8);
         a = i * 2.1 - 1.2; copa(o, COPA, t.x + Math.cos(a) * 1.85, t.y + 1.05 + i * 0.12, t.z + Math.sin(a) * 1.75, 0.95, 0.6, 0.9, i === 2 ? 0x89864e : V, S, 47 + i * 5, 5);
+        // o galho que segura o tufo do meio, e dois gravetos por dentro da copa
+        c = p.pontos[1]; if (!paraSombra && !longe) { ramo(o, c[0], c[1], c[2], t.x + Math.cos(a) * 1.7 - c[0], 0.9, t.z + Math.sin(a) * 1.6 - c[2], 1.25, 0.06, 0.02, 2, 4, CASCA, 61 + i * 3, 0.3, 0.25); ramo(o, p.x, p.y, p.z, p.dx * 0.6 + Math.sin(a) * 0.7, 0.5, p.dz * 0.6 - Math.cos(a) * 0.7, 0.85, 0.045, 0.012, 2, 3, CASCA, 71 + i * 3, 0.2, 0.4); }
       }
+      if (!paraSombra && !longe) ramo(o, t.x, t.y, t.z, 0.05, 1, 0.08, 1.6, 0.1, 0.03, 2, 5, CASCA, 83, 0.1, 0.3);
       copa(o, COPA, t.x + 0.1, t.y + 1.95, t.z + 0.1, 1.35, 0.85, 1.3, 0x838854, S, 31, 7);
     } else if (v === 1) {
-      t = ramo(o, 0, -0.15, 0, 0.04, 1, 0.02, 6.2, 0.2, 0.07, 5, 6, CASCA_CLARA, 9, 0.1, 0.09); raizes(o, 0.18, 0x8a8070, 1, 4);
-      var Q = [[2, 0.9, 0.7, 0.3, 1.2], [3, -0.8, 0.8, -0.4, 1.3], [4, 0.3, 0.9, 0.8, 1.1]], E1 = 0x7f8763, E2 = 0x414b36;
-      for (i = 0; i < 3; i++) { c = t.pontos[Q[i][0]]; p = ramo(o, c[0], c[1], c[2], Q[i][1], Q[i][2], Q[i][3], Q[i][4], longe ? 0.071 : 0.055, 0.02, 2, 3, CASCA_CLARA, 20 + i * 3, 0.5, 0.2); copa(o, EUCALIPTO, p.x, p.y + 0.1, p.z, 0.95, 0.9, 0.9, E1, E2, 5 + i * 9, 6); }
+      t = ramo(o, 0, -0.15, 0, 0.04, 1, 0.02, 6.2, 0.21, 0.07, 6, 8, CASCA_CLARA, 9, 0.1, 0.08); raizes(o, 0.18, 0x8a8070, 1, 4);
+      var Q = [[3, 0.9, 0.7, 0.3, 1.2], [4, -0.8, 0.8, -0.4, 1.3], [4, 0.3, 0.9, 0.8, 1.25], [5, 0.75, 0.8, -0.6, 1.0]], E1 = 0x7f8763, E2 = 0x414b36;
+      for (i = 0; i < 4; i++) { c = t.pontos[Q[i][0]]; p = ramo(o, c[0], c[1], c[2], Q[i][1], Q[i][2], Q[i][3], Q[i][4], longe ? 0.071 : 0.058, 0.02, 2, 4, CASCA_CLARA, 20 + i * 3, 0.5, 0.2); copa(o, EUCALIPTO, p.x, p.y + 0.1, p.z, 0.95, 0.9, 0.9, E1, E2, 5 + i * 9, 6); }
       copa(o, EUCALIPTO, t.x + 0.1, t.y + 0.3, t.z, 0.95, 1.0, 0.95, 0x8a916c, E2, 41, 7); copa(o, EUCALIPTO, t.x - 0.35, t.y - 0.7, t.z + 0.3, 0.8, 0.75, 0.8, E1, E2, 77, 5);
       if (!longe) K.folhaDupla(o, [0.17, 1.5, 0.1, 0.05, 1.5, 0.2, 0.2, 0.75, 0.24], 0x6b5a45, 0.6, 0.1, 0.8);   // casca solta
     } else if (v === 2) {
-      t = ramo(o, 0, -0.15, 0, -0.08, 1, 0.05, 2.0, 0.18, 0.125, 3, 6, 0x7a6e5e, 7, 0, 0.28); raizes(o, 0.17, 0x7a6e5e, 0.2, 4);
+      t = ramo(o, 0, -0.15, 0, -0.08, 1, 0.05, 2.0, 0.19, 0.13, 4, 8, 0x7a6e5e, 7, 0, 0.24, true); raizes(o, 0.17, 0x7a6e5e, 0.2, 4);
       for (i = 0; i < 4; i++) {
-        a = i * 1.62 + 0.4; p = ramo(o, t.x, t.y - 0.05, t.z, Math.cos(a) * 0.8, 0.95, Math.sin(a) * 0.8, 1.7, 0.085, 0.035, 2, 4, 0x7a6e5e, 31 + i * 5, 0.5, 0.35);
+        a = i * 1.62 + 0.4; p = ramo(o, t.x, t.y - 0.05, t.z, Math.cos(a) * 0.8, 0.95, Math.sin(a) * 0.8, 1.7, 0.09, 0.036, 3, 5, 0x7a6e5e, 31 + i * 5, 0.5, 0.35);
         for (var j = 0; j < 2; j++) {
           var q = ramo(o, p.x, p.y, p.z, p.dx + (j ? 0.6 : -0.5) * Math.sin(a), p.dy + 0.3, p.dz + (j ? -0.6 : 0.5) * Math.cos(a), 1.05, 0.033, 0.009, 2, 3, 0x7a6e5e, 57 + i * 7 + j * 3, 0.5, 0.45);
-          if (paraSombra ? (i + j) % 2 === 0 : (i + j) % 3 !== 2) copa(o, IPE, q.x, q.y - 0.05, q.z, 0.62, 0.42, 0.62, 0xcbb055, 0x9a7a3c, 3 + i * 5 + j * 2, 3);
+          if (!paraSombra || (i + j) % 2 === 0) copa(o, IPE, q.x, q.y - 0.02, q.z, 0.74, 0.52, 0.74, 0xd8b84e, 0xa07f38, 3 + i * 5 + j * 2, longe ? 7 : 5);
         }
       }
     } else if (v === 3) {
-      t = ramo(o, 0, -0.15, 0, 0.14, 1, -0.06, 3.1, 0.24, 0.1, 4, 6, CASCA_MORTA, 17, 0, 0.3); raizes(o, 0.23, CASCA_MORTA, 0.9, 5);
+      t = ramo(o, 0, -0.15, 0, 0.14, 1, -0.06, 3.1, 0.24, 0.1, 5, 8, CASCA_MORTA, 17, 0, 0.3); raizes(o, 0.23, CASCA_MORTA, 0.9, 5);
       galho(o, [[t.x, t.y, t.z, 0.1], [t.x + 0.08, t.y + 0.5, t.z + 0.02, 0.05], [t.x + 0.02, t.y + 0.85, t.z, 0]], longe ? 3 : 5, CASCA_MORTA);     // topo lascado
-      var Z = [[2, 0.95, 0.5, 0.2, 1.7], [3, -0.9, 0.55, 0.35, 1.5], [3, 0.3, 0.7, -0.9, 1.35], [4, 0.7, 0.7, 0.5, 0.9]];
+      var Z = [[3, 0.95, 0.5, 0.2, 1.7], [4, -0.9, 0.55, 0.35, 1.5], [4, 0.3, 0.7, -0.9, 1.35], [5, 0.7, 0.7, 0.5, 0.9]];
       for (i = 0; i < 4; i++) { c = t.pontos[Z[i][0]]; p = ramo(o, c[0], c[1], c[2], Z[i][1], Z[i][2], Z[i][3], Z[i][4], 0.075, 0.025, 3, 4, CASCA_MORTA, 80 + i * 6, 0.6, 0.45); ramo(o, p.x, p.y, p.z, p.dx + 0.4, p.dy, p.dz - 0.5, 0.6, 0.024, 0.006, 2, 3, CASCA_MORTA, 90 + i, 0.5, 0.5); ramo(o, p.x, p.y, p.z, p.dx - 0.5, p.dy + 0.4, p.dz + 0.4, 0.5, 0.024, 0.006, 1, 3, CASCA_MORTA, 95 + i, 0.5, 0.5); }
+      if (!longe) for (i = 0; i < 3; i++) { c = t.pontos[1 + i]; a = 2.4 + i * 2.1; ramo(o, c[0], c[1] - 0.2, c[2], Math.cos(a), 0.35, Math.sin(a), 0.42 - i * 0.05, 0.055, 0.03, 1, 5, CASCA_MORTA, 101 + i, 0, 0.1, true); }
     } else pinheiro(o);
     finoDemais = 0.07;
   }
   // Pinheiro: andares de galhos caídos, cada galho um cartão que sai do tronco.
   function pinheiro(o) {
-    var t = ramo(o, 0, -0.15, 0, 0.03, 1, 0, 5.6, 0.17, 0.04, 4, 6, CASCA, 3, 0, 0.05), C = K.rgb(0x5f6f46), E = K.rgb(0x2b3421), i, k, andares = longe ? 5 : 8;
+    var t = ramo(o, 0, -0.15, 0, 0.03, 1, 0, 5.6, 0.17, 0.04, 4, 8, CASCA, 3, 0, 0.05), C = K.rgb(0x5f6f46), E = K.rgb(0x2b3421), i, k, andares = paraSombra ? 5 : longe ? 7 : 8;
     raizes(o, 0.16, CASCA, 0.3, 4);
     for (i = 0; i < andares; i++) {
       var f = i / (andares - 1), h = 1.35 + f * 3.75, r = 1.75 - f * 1.35, N = longe ? 4 : (i < 5 ? 5 : 4), eixo = t.pontos[4][0] * h / 5.5;
@@ -295,6 +308,8 @@
   }
   function cascaEChao(v) { return { tom: 0.1, escala: 1.4, umido: 0.6, forcaUmida: 0.4, oc: 0.5, forca: 0.4, chao: true }; }
   registrar('arvore', 5, arvore, cascaEChao);
+  // Quantos cantos de folha caem no pedaço opaco do atlas (viram placa maciça) e quantos triângulos tem.
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.arvore = function (id, v) { var g = objeto(id, v), u = g.attributes.uv, n = 0, f = 0; if (u) for (var i = 0; i < u.count; i++) { var a = u.getX(i), b = u.getY(i); if (a + b <= 0.0055) continue; f++; if (a < 0.0125 && b < 0.0125) n++; } return { placa: n, folhas: f / 6, triangulos: (g.index ? g.index.count : g.attributes.position.count) / 3 }; };
   // As mesmas árvores, mesmo tamanho e mesma silhueta (os mesmos tufos, com menos cartões e maiores).
   registrar('arvore-longe', 5, function (o, v) { longe = true; try { arvore(o, v); } finally { longe = false; } }, null);
   registrar('arvore-sombra', 5, function (o, v) { longe = paraSombra = true; try { arvore(o, v); } finally { longe = paraSombra = false; } }, null);

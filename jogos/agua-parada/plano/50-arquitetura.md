@@ -74,7 +74,7 @@ Um arquivo tem **um dono por tarefa**. Quem precisa de algo de outro módulo ped
 | `60-saves.js` | `Saves` | Partida e preferências, migração | 1 |
 | `62-afogados.js` | `Afogados` | Reserva de instâncias, IA, surgimento por zona, hordas | 2 |
 | `61-veiculo-visual.js` | `VeiculoVisual` | Desenho, rodas, vidros, luzes e sombra dos dirigíveis | 4 |
-| `63-bichos.js` | `Bichos` | Cão, galinha, boi, cavalo, passarinho e garça, numa malha só. `Bichos.susto(x, z, raio)` | 6 |
+| `63-bichos.js` | `Bichos` | Cão, galinha, boi, cavalo, passarinho e garça, numa malha só, com três formas cada. `Bichos.susto(x, z, raio)` | 6 |
 | `64-veiculos.js` | `Veiculos` | Direção arcade, combustível, dano, porta-malas | 4 |
 | `94-malhas-estrada.js` (fim) | `CarrosAbertos` | A tampa ou as portas de trás do carro parado girando enquanto se vasculha; fora disso não desenha nada | 4 |
 | `98-comodos.js` | `Comodos` | O que se põe a mais nos cômodos (cortina, tapete, lâmpada, azulejo, folhas), sempre depois dos móveis que guardam coisa | 4 |

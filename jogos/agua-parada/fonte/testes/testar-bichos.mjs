@@ -79,6 +79,22 @@ for (const e of ['ave', 'garca']) conferir(medo[e][1] > medo[e][0] + 5 && medo[e
 conferir(medo.andando > 2.5 && medo.andando < 8, `o bando levanta com o jogador a ${medo.andando} m`, medo.andando);
 conferir(medo.longe === 'calmo' && medo.passo === 'calmo', 'barulho distante e passo ao longe não assustam', medo);
 
+console.log('\n[Formas e poses]');
+const formas = await B(() => {
+  const W = window.__PULSY_TEST__, b = W.bichos, t = window.__aguaParada.teste, r = { tri: b.info().tri, montagem: b.info().montagemMs, nivel: [], pose: {} }; W.afogados.limpar(); t.qualidade('alta'); W.clima.fixar(10, 'limpo');
+  t.teleportar(-690, 575); t.olharPara(0, 0, 3); t.avancar(0.5); const p = t.posicao(); b.ambiente(false); b.estatua(true);
+  for (const d of [4, 12, 40]) { b.limpar(); const i = b.por('cao', p[0], p[2] - d, 0, 0, 0); t.avancar(0.3); r.nivel.push(b.lista().find((q) => q.id === i).nivel); }
+  for (const [n, ato] of [['senta', 2], ['deita', 3], ['coca', 4]]) { b.limpar(); const i = b.por('cao', p[0], p[2] - 6, 0, ato, 0); t.avancar(1.6); const a = b.canais(i), m = []; for (let k = 0; k < 8; k++) { t.avancar(1 / 30); m.push(b.canais(i)[16 + 11]); } r.pose[n] = { p: b.info().poses(i), y: a[1] - b.lista()[0].y, inclina: a[4], mexe: Math.max(...m) - Math.min(...m) }; }
+  b.limpar(); b.estatua(false); b.ambiente(true); r.arv = [0, 1, 2, 3, 4].map((v) => [W.arvore('arvore', v), W.arvore('arvore-longe', v)]); return r;
+});
+conferir(formas.tri.every((q) => q[0] > q[1] * 1.8 && q[1] > q[2] * 1.8), 'cada bicho tem três formas, cada uma bem mais leve que a anterior', formas.tri.filter((q, i) => [0, 3, 10, 15, 16, 30].includes(i)));
+conferir(formas.nivel.join() === '0,1,2', `o cão a 4, 12 e 40 m usa as formas ${formas.nivel.join(', ')}`, formas.nivel);
+conferir(formas.tri[0][1] + 2 <= 780, 'a forma de perto do cão cabe na qualidade baixa', formas.tri[0]);
+conferir(formas.montagem < 250, `os bichos se montam em ${Math.round(formas.montagem)} ms`, formas.montagem);
+conferir(formas.pose.senta.p[0] > 0.98 && formas.pose.senta.inclina < -0.7 && formas.pose.deita.p[1] > 0.98 && formas.pose.deita.y < -0.24 && formas.pose.senta.mexe < 0.02 && formas.pose.coca.mexe > 0.1, 'o cão senta, deita no chão e coça a orelha com a pata de trás', formas.pose);
+conferir(formas.arv.every((q) => q[0].placa === 0 && q[1].placa === 0) && formas.arv[2][0].folhas >= 40, 'nenhuma folha ou flor lê o canto do tronco (o ipê não vira placa)', formas.arv);
+conferir(formas.arv.every((q) => q[0].triangulos <= 430 && q[1].triangulos <= 210), 'árvore até 430 triângulos de perto e 210 de longe', formas.arv.map((q) => q.map((a) => a.triangulos)));
+
 console.log('\n[Aviso de Afogado]');
 const aviso = await B(() => {
   const W = window.__PULSY_TEST__, b = W.bichos, t = window.__aguaParada.teste, A = W.afogados, r = {};
