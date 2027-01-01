@@ -16,6 +16,8 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.resolve(AQUI, '../../../../modelo-3d');
 const { chromium } = createRequire(path.join(KIT, 'package.json'))('playwright-core');
 const ORIGEM = 'https://save-teste.pulsy.game/';
+// O cartucho em pacote (--pacote <pasta>) é servido com a política e as regras do Console.
+const { csp, listar, tipoDe } = await import('../../../../ferramentas/pacote.mjs');
 
 const args = process.argv.slice(2);
 export const opcao = (nome) => { const i = args.indexOf(nome); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
@@ -70,6 +72,7 @@ export const CABINE = { width: 420, height: 370 };
 
 /**
  * Abre o cartucho (--cartucho <arquivo> ou o do jogo) como o Console abre: na cabine, 420×370.
+ * `--pacote <pasta>` abre o cartucho em pacote (modelo-3d/ferramentas/montar-pacote.mjs): os mesmos testes valem nos dois formatos.
  * `largura/altura` é a TELA CHEIA para onde `entrar()` e `comecar()` levam (828×411 = Galaxy S10).
  * `historia: true` começa pela história (mãos vazias, capítulo 1); sem isso, tudo vem liberado, com a pistola na mão.
  * `console: false` abre como um navegador comum, sem ponte. `ponte`: código a mais, antes do cartucho.
@@ -77,19 +80,28 @@ export const CABINE = { width: 420, height: 370 };
 export async function abrir({ largura = 828, altura = 411, escala = 1.75, prefs = null, console: noConsole = true, ponte = '', historia = false } = {}) {
   const arquivo = path.resolve(opcao('--cartucho') || path.join(AQUI, '../../cartucho.html'));
   const capturas = opcao('--capturas') ? path.resolve(opcao('--capturas')) : null;
-  const html = fs.readFileSync(arquivo, 'utf8');
-  console.log(`\nCartucho: ${arquivo} (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);
+  const pacote = opcao('--pacote') ? path.resolve(opcao('--pacote')) : null;
+  const doPacote = new Set(pacote ? listar(pacote) : []);
+  const html = fs.readFileSync(pacote ? path.join(pacote, 'index.html') : arquivo, 'utf8');
+  console.log(pacote ? `\nPacote: ${pacote} (${doPacote.size} arquivos)` : `\nCartucho: ${arquivo} (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);
   const navegador = await chromium.launch({
     executablePath: acharChrome(), headless: true,
     args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
   });
   const contexto = await navegador.newContext({ viewport: noConsole ? CABINE : { width: largura, height: altura }, deviceScaleFactor: escala, locale: 'pt-BR' });
-  await contexto.route('**/*', (rota) => (rota.request().url() === ORIGEM
-    ? rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html })
-    : rota.abort()));
+  const politica = pacote ? { 'content-security-policy': csp(ORIGEM.slice(0, -1)) } : {};
+  const meu = (url) => url === ORIGEM || (!!pacote && url.startsWith(ORIGEM));
+  await contexto.route('**/*', (rota) => {
+    const url = rota.request().url();
+    if (url === ORIGEM) return rota.fulfill({ status: 200, headers: { ...politica, 'content-type': 'text/html; charset=utf-8' }, body: html });
+    if (!meu(url)) return rota.abort();
+    const caminho = decodeURIComponent(new URL(url).pathname.slice(1));
+    if (!doPacote.has(caminho)) return rota.fulfill({ status: 404, headers: politica, body: '' });
+    return rota.fulfill({ status: 200, headers: { ...politica, 'content-type': tipoDe(caminho) }, body: fs.readFileSync(path.join(pacote, caminho)) });
+  });
   const pagina = await contexto.newPage();
   const brutos = [], rede = [];
-  pagina.on('request', (r) => { if (r.url() !== ORIGEM && !/^(data|blob):/.test(r.url())) rede.push(r.url()); });
+  pagina.on('request', (r) => { if (!meu(r.url()) && !/^(data|blob):/.test(r.url())) rede.push(r.url()); });
   pagina.on('pageerror', (e) => brutos.push(String(e && e.message ? e.message : e)));
   pagina.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') brutos.push(m.text()); });
   const semHistoria = historia ? '' : 'window.__PULSY_TEST__.semHistoria = true;\n';

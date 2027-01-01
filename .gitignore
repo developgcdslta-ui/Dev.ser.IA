@@ -4,3 +4,6 @@ Thumbs.db
 *.log
 capturas/
 __pycache__/
+# cartucho em pacote: gerado por modelo-3d/ferramentas/montar-pacote.mjs
+jogos/*/pacote/
+modelo-3d/pacote-montado/

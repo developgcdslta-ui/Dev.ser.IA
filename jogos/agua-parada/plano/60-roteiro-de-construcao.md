@@ -184,5 +184,6 @@ Medida da 0.4.0, pior giro em seis lugares, sem Afogados: alta 43 chamadas e 56,
 Provisório: `testes/galeria-malhas.js` ainda desenha com o material antigo.
 
 ### O que a próxima sessão deve fazer primeiro
+0. **Mudança para o cartucho em pacote (decisão do dono do projeto, 01/01/2027).** Ler [`80-formato-pacote.md`](80-formato-pacote.md) e seguir a ordem de lá: paridade, prova visual num lugar só, depois região por região. O `cartucho.html` continua sendo montado e medido.
 1. Ler na issue 1 as medições da 0.22.1, da 0.23.0, da 0.23.1, da 0.24.0 e da 0.25.0 no aparelho (faixa da praça, primeiro bilhete, desmonte, custo das animações e do item na mão) e atacar o que ficou em aberto na da 0.6.0.
 2. Ouvir os sons no aparelho, de fone e no alto-falante, e acertar o volume do que sobrar ou faltar.
