@@ -21,14 +21,14 @@ export {
   // trechos de shader
   ShaderChunk, ShaderLib,
   // texturas
-  Texture, DataTexture, DataArrayTexture, CanvasTexture, TextureLoader, LoadingManager,
+  Texture, DataTexture, DataArrayTexture, CompressedArrayTexture, CanvasTexture, TextureLoader, LoadingManager,
   // luzes
   AmbientLight, HemisphereLight, DirectionalLight, PointLight, SpotLight,
   // matemática
   Color, Fog, FogExp2, Vector2, Vector3, Vector4, Matrix3, Matrix4, Quaternion, Euler, Box3, Sphere,
   Ray, Raycaster, Plane, Frustum, MathUtils,
   // constantes
-  SRGBColorSpace, LinearSRGBColorSpace, NoToneMapping, ACESFilmicToneMapping, NeutralToneMapping,
+  SRGBColorSpace, LinearSRGBColorSpace, NoColorSpace, NoToneMapping, ACESFilmicToneMapping, NeutralToneMapping,
   NearestFilter, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping,
   AdditiveBlending, NormalBlending, MultiplyBlending, FrontSide, BackSide, DoubleSide,
   DynamicDrawUsage, StaticDrawUsage, RGBAFormat, RGFormat, RedFormat, UnsignedByteType, FloatType,

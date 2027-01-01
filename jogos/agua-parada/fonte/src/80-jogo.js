@@ -576,6 +576,7 @@ var Jogo = (function () {
     $('carregando-marca').innerHTML = Telas.letreiro;
     $('carregando-texto').textContent = t('dicas')[Math.floor(Math.random() * t('dicas').length)];
     if (!Palco.criar($('jogo'))) { mostrarErro(t('semWebgl')); return; }
+    Materiais.comecar();
     window.addEventListener('resize', protegido(redesenharParado, 'jogo-resize')); // depois do Palco, que re-mede antes
     if (window.__pulsyConsole && window.__pulsyConsole.screen === 'full') Palco.modoTela('full');
     Palco.escolher(prefs.qualidade);
@@ -603,7 +604,7 @@ var Jogo = (function () {
         andarBarra(0.95);
       } else if (passo === n + 3) {
         ensaio(true);
-        Palco.compilar(protegido(function () { montarVale(mais); }, 'compilar'));
+        Materiais.esperar(protegido(function () { Palco.compilar(protegido(function () { montarVale(mais); }, 'compilar')); }, 'materiais'));
         return;
       } else {
         Palco.aquecer();          // o que ainda está escondido compila agora, não no primeiro tiro

@@ -730,12 +730,12 @@ var Construcoes = (function () {
       if (t === 'G') por(cam, bloco(deZ ? 0.2 : 2, 0.4, deZ ? 0.2 : 0.2, pal.detalhe), lx + (deZ ? 0 : 1), 2.6 + y, lz + (deZ ? 1 : 0), 0, Object.assign({}, op, { longe: null }), 1, 1, deZ ? 10 : 1);
       if (t === 'G') por(0, bloco(0.001, 0.001, 0.001, 0), lx, y, lz, q, { longe: op.longe }); // de longe, o vão é uma mancha escura
       else por(cam, inteira || t === 'M' ? peca(id, pl2, nome, 0, gasta) : semPontas(id, pl2, nome, gasta), lx, y, lz, q, op);
-      if (fora && F.barrado && nivel === 0 && (t === '#' || t === 'J')) por(0, faixa(F.barrado), lx + (deZ ? (dx > 0 ? -0.104 : 0.104) : (dz > 0 ? 2 : 0)), y, lz + (deZ ? (dx > 0 ? 0 : 2) : (dz > 0 ? -0.104 : 0.104)), deZ ? (dx > 0 ? -1 : 1) : (dz > 0 ? 2 : 0), null);
+      if (fora && F.barrado && nivel === 0 && (t === '#' || t === 'J')) por(0, faixa(F.barrado), lx + (deZ ? (dx > 0 ? -0.104 : 0.104) : (dz > 0 ? 2 : 0)), y, lz + (deZ ? (dx > 0 ? 0 : 2) : (dz > 0 ? -0.104 : 0.104)), deZ ? (dx > 0 ? -1 : 1) : (dz > 0 ? 2 : 0), { pele: 5.5 });
       function parte(d0, d1, yb, alt, tipo) { var m = (d0 + d1) / 2, h = (d1 - d0) / 2; caixa(lx + (deZ ? 0 : m), lz + (deZ ? m : 0), deZ ? ESP : h, deZ ? h : ESP, y + yb, alt, tipo || 'parede'); }
       if (t === 'J') {
         parte(0, 2, 0, 1); parte(0, 2, 2.1, 0.9); parte(0, 0.5, 1, 1.1); parte(1.5, 2, 1, 1.1);
         if (tab) for (var k = 0; k < 3; k++) { // janela tampada com tábua: sinal de quem passou por aqui
-          var tt = bloco(1.35, 0.17, 0.04, k % 2 ? 0x6b5236 : 0x7a6247), fo = 0.17; por(0, tt, lx + (deZ ? -dx * fo : 1), y + 1.08 + k * 0.33 + (sorte() - 0.5) * 0.05, lz + (deZ ? 1 : -dz * fo), q, SO_PERTO);
+          var tt = bloco(1.35, 0.17, 0.04, k % 2 ? 0x6b5236 : 0x7a6247), fo = 0.17; por(0, tt, lx + (deZ ? -dx * fo : 1), y + 1.08 + k * 0.33 + (sorte() - 0.5) * 0.05, lz + (deZ ? 1 : -dz * fo), q, { longe: null, laje: 9.5 });
         }
       } else if (t === 'P' || t === 'V') {
         // o vão livre da colisão é 8 cm mais largo de cada lado que o desenho: passar é fácil
@@ -832,10 +832,10 @@ var Construcoes = (function () {
       if (F.cruz) por(0, bloco(0.05, 0.05, 0.6, 0x4b4f51), LX - 0.55, 2.62, -0.42, 0, SO_PERTO);
       if (A.varanda) { // alpendre: laje, dois esteios e um pano de telha
         var v0 = A.varanda[0], v1 = A.varanda[1], vm = (v0 + v1) / 2, vl = v1 - v0;
-        por(0, bloco(1, 1, 1, 0x8d8a80), vm, -0.5, -1.1, 0, { tom: 0.74 }, vl, 0.48, 2.1); caixa(vm, -1.1, vl / 2, 1.05, -1, 0.98, 'piso');
-        for (i = 0; i < 2; i++) { var vx = i ? v1 - 0.18 : v0 + 0.18; por(0, bloco(0.13, 2.5, 0.13, 0x6b5236), vx, 0, -1.95, 0, { pe: y0 }); obra.ids.push(Colisao.inserirCirculo(mx(vx, -1.95), mz(vx, -1.95), 0.09, y0 - 1, 3.5, 'madeira')); }
-        por(0, bloco(1, 1, 1, 0x5f4c36), vm, 2.42, -1.95, 0, null, vl, 0.12, 0.12);
-        inclinado(obra, bloco(1, 0.09, 2.22, pal.telhado), p, mx(vm, -1.22), y0 + 2.54, mz(vm, -1.22), -0.16, vl + 0.4); // encosta na parede e não passa dela
+        por(0, bloco(1, 1, 1, 0x8d8a80), vm, -0.5, -1.1, 0, { tom: 0.74, laje: 5 }, vl, 0.48, 2.1); caixa(vm, -1.1, vl / 2, 1.05, -1, 0.98, 'piso');
+        for (i = 0; i < 2; i++) { var vx = i ? v1 - 0.18 : v0 + 0.18; por(0, bloco(0.13, 2.5, 0.13, 0x6b5236), vx, 0, -1.95, 0, { pe: y0, laje: 9 }); obra.ids.push(Colisao.inserirCirculo(mx(vx, -1.95), mz(vx, -1.95), 0.09, y0 - 1, 3.5, 'madeira')); }
+        por(0, bloco(1, 1, 1, 0x5f4c36), vm, 2.42, -1.95, 0, { laje: p.rumo % Math.PI > 0.8 && p.rumo % Math.PI < 2.4 ? 9 : 9.5 }, vl, 0.12, 0.12);
+        inclinado(obra, bloco(1, 0.09, 2.22, pal.telhado), p, mx(vm, -1.22), y0 + 2.54, mz(vm, -1.22), -0.16, vl + 0.4, { laje: 3.5 }); // encosta na parede e não passa dela
       }
       if (p.arq === 'casa-terrea' && p.cor % 2 === 0) { // caixa-d'água de quintal, em cima de um tablado
         por(0, bloco(1.3, 1.9, 1.3, pal.escuro), LX + 1.1, -0.1, LZ - 1.2, 0, { pe: y0 }); por(0, tanque(), LX + 1.1, 1.8, LZ - 1.2, 0, { longe: tanqueLonge() }); caixa(LX + 1.1, LZ - 1.2, 0.65, 0.65, -1, 3.8, 'parede');
@@ -963,9 +963,9 @@ var Construcoes = (function () {
   function tanqueLonge() { return B.pecas.tanqueLonge || (B.pecas.tanqueLonge = Malhas.cilindro(0.56, 0.71, 0.85, 6, 0x648597)); }
   function tanque() { return B.pecas.tanque || (B.pecas.tanque = Malhas.fundir([Malhas.cilindro(0.55, 0.68, 0.72, 9, 0x5f7f92), Malhas.colocada(Malhas.cilindro(0.72, 0.5, 0.14, 9, 0x6d8c9c), 0, 0.72, 0, 0)])); }
   var mt = new THREE.Matrix4(), mb = new THREE.Matrix4();
-  function inclinado(obra, g, p, x, y, z, angulo, larg) {
+  function inclinado(obra, g, p, x, y, z, angulo, larg, op) {
     mt.makeRotationY(p.rumo); mt.setPosition(x, y, z); mb.makeRotationX(angulo); mt.multiply(mb); mb.makeScale(larg, 1, 1); mt.multiply(mb);
-    Cenario.porMatriz(obra, 0, g, mt, null);
+    Cenario.porMatriz(obra, 0, g, mt, op || null);
   }
 
   // A cobertura do posto: laje alta com testeira vermelha, pilares, ilhas e bombas.

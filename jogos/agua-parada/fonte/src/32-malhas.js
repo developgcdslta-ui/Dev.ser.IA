@@ -88,6 +88,40 @@ var Malhas = (function () {
     '  float cG = 0.011 / cN; cG = min( cG, 1.0 ); diffuseColor.rgb *= 1.0 - ( 0.3 * exp( -pow( ( cY + 0.012 ) / ( 0.012 + cN ), 2.0 ) ) + 0.17 * exp( -pow( ( cY + 0.21 + ( g2.a - 0.5 ) * 0.1 ) / ( 0.009 + cN ), 2.0 ) ) + 0.13 * exp( -pow( ( cY + 0.44 - ( cL - 0.5 ) * 0.2 ) / ( 0.009 + cN ), 2.0 ) ) ) * cG;',
     '  diffuseColor.rgb *= 1.0 - 0.13 * smoothstep( 0.48, 0.7, cR ) * step( cY, 0.0 ) * smoothstep( 0.52, 1.1, vGrao.y );',
     ' }'].join('\n');
+  // Os mesmos materiais com a textura de verdade (31, `Materiais`; só no pacote). O relevo entra por `gTorce`, como a onda da chapa.
+  // Cada ponto lê UMA cor e UM relevo: primeiro se decide de que é feito (`mK`, a camada), depois se lê, depois cada ramo usa `corM` e `R`.
+  // (Lendo dentro de cada ramo, a placa simulada gastava o dobro.)
+  // Reboco: a tinta sai primeiro; onde a massa caiu, o tijolo. A quina é a inclinação da própria mancha: 1,5 mm de tinta, 13 mm de massa.
+  var LER_MATERIAL = [
+    ' float mK = -1.0, gM5 = 0.0; vec2 R = vec2( 0.0 ); vec3 corM = vec3( 1.0 ), bruta = corM;',
+    ' if ( vTipo > 5.25 && vTipo < 5.75 ) { gM5 = texture2D( texGrao, gU * 0.29 + 0.11 ).a * 0.7 + g2.a * 0.3 + ( g1.a - 0.5 ) * 0.22 + ( g1.g - 0.5 ) * 0.07 - 0.03 + 0.07 * sin( vGrao.x * 0.061 + 1.3 ) * sin( vGrao.z * 0.053 ); mK = gM5 > 0.74 ? 1.0 : 0.0; }',
+    ' else if ( vTipo > 8.75 && vTipo < 9.75 ) mK = 3.0; else if ( vTipo > 5.75 && vTipo < 6.25 ) mK = 0.0; else if ( vTipo > 4.75 && vTipo < 5.25 ) mK = 2.0; else if ( vTipo > 3.25 && vTipo < 3.75 ) mK = 4.0;',
+    ' if ( mK > -0.5 ) { vec2 mM = mK > 3.5 ? vec2( 0.625 ) : mK > 2.5 ? vec2( 1.1111, 0.5556 ) : mK > 0.5 && mK < 1.5 ? vec2( 0.5682 ) : vec2( 0.41667 ); bool vira = vTipo > 9.25; vec3 u = vec3( ( vira ? gU.yx : gU ) * mM, mK );',
+    '  bruta = texture( matCor, u ).rgb; corM = bruta * 4.67; R = texture( matRel, u ).rg * 2.0 - 1.0; if ( vira ) R = R.yx; }', ''].join('\n');
+  var REBOCO_DE_VERDADE = [
+    '   float gM = gM5, gW = fwidth( gM ), gS = smoothstep( 0.648 - gW, 0.654 + gW, gM ), gT = step( 0.5, mK ), es = smoothstep( 0.5, 0.8, texture2D( texGrao, vec2( gU.x * 0.62, gU.y * 0.045 ) + 0.4 ).a );',
+    '   gF = 1.0 + ( g2.a - 0.5 ) * 0.36; float cS = vCheia > 0.5 ? 1.0 - smoothstep( 1.2, 1.5, vGrao.y ) : 0.0;', // barro da cheia também no que descascou
+    '   diffuseColor.rgb = gT > 0.5 ? bruta * mix( vec3( 1.0 ), vec3( 0.7, 0.56, 0.42 ), cS ) : mix( diffuseColor.rgb * mix( vec3( 1.0 ), corM, 0.85 ), vec3( 0.36, 0.325, 0.265 ) * corM * mix( vec3( 1.0 ), vec3( 0.62, 0.5, 0.36 ), cS ), gS * 0.88 );',
+    '   vec2 ux = dFdx( gU ), uy = dFdy( gU ), gd = vec2( dFdx( gM ), dFdy( gM ) ); float de = ux.x * uy.y - ux.y * uy.x; vec2 gr = abs( de ) > 1e-12 ? vec2( uy.y * gd.x - ux.y * gd.y, ux.x * gd.y - uy.x * gd.x ) / de : vec2( 0.0 );',
+    '   float q1 = ( gM - 0.651 ) / ( 0.005 + gW ), q2 = ( gM - 0.74 ) / ( 0.008 + gW ); vec2 be = -gr * ( 0.0016 / ( 0.005 + gW ) * exp( -q1 * q1 ) + 0.013 / ( 0.008 + gW ) * exp( -q2 * q2 ) ); be *= 1.0 / max( 1.0, length( be ) / 1.3 ); R += be;',
+    '   gF *= 1.0 - 0.3 * exp( -q2 * q2 ) - 0.12 * exp( -q1 * q1 );', // a sombra na quina
+    '   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.62, 0.6, 0.5 ), es * 0.6 ); inclinar( R, gA );'].join('\n');
+  var INCLINAR = ['', 'void inclinar( vec2 s, vec3 a ) {', ' bool dy = a.y > max( a.x, a.z ); vec3 U = ! dy && a.x > a.z ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 ), V = dy ? vec3( 0.0, 0.0, 1.0 ) : vec3( 0.0, 1.0, 0.0 );',
+    ' gTorce = -( viewMatrix * vec4( U * s.x + V * s.y, 0.0 ) ).xyz;', '}'].join('\n');
+  var MADEIRA_DE_VERDADE = '   gF = 1.0 + ( g1.a - 0.5 ) * 0.3 + ( g2.a - 0.5 ) * 0.3; gB = 0.3; diffuseColor.rgb *= corM; inclinar( R, gA );';
+  // Telha de capa e canal: o que corre para baixo é redondo. `gA` diz para que lado a água cai.
+  var TELHA_DE_VERDADE = [
+    '   bool paraX = gA.x > gA.z; float ac = ( paraX ? vGrao.z : vGrao.x ) / 0.25, al = paraX ? vGrao.x : vGrao.z, f = fract( ac ) - 0.5, gL = clamp( 1.4 - fwidth( ac ) * 3.0, 0.0, 1.0 ), ca = 1.0 - smoothstep( 0.27, 0.31, abs( f ) );',
+    '   float s = ca > 0.5 ? f * 3.6 : ( f > 0.0 ? f - 0.5 : f + 0.5 ) * -3.4, gT = fract( sin( floor( ac ) * 12.98 + floor( al / 0.5 ) * 78.23 ) * 4375.5 );',
+    '   gF = ( 1.0 + ( g2.a - 0.5 ) * 0.3 + ( gT - 0.5 ) * 0.34 * gL ) * mix( 1.0, mix( 0.62, 1.1, ca ) * ( 1.0 - 0.45 * smoothstep( 0.2, 0.3, abs( f ) ) * ca ), gL ); diffuseColor.rgb *= corM;',
+    '   R += ( paraX ? vec2( 0.0, s ) : vec2( s, 0.0 ) ) * gL * 0.8; gTorce = -( viewMatrix * vec4( R.x, 0.0, R.y, 0.0 ) ).xyz;'].join('\n');
+  function deVerdade(sh) {
+    function por(a, b) { if (sh.fragmentShader.indexOf(a) < 0) throw new Error('grão: trecho não achado'); sh.fragmentShader = sh.fragmentShader.replace(a, function () { return b; }); }
+    Materiais.ligar(sh); por(' gBrilho = 0.0;\nvec3 gTorce = vec3( 0.0 );', ' gBrilho = 0.0;\nvec3 gTorce = vec3( 0.0 );' + INCLINAR);
+    por(MARCA, LER_MATERIAL + MARCA); por(REBOCO_DE_RUA, REBOCO_DE_VERDADE); por('/*TELHA*/', TELHA_DE_VERDADE);
+    var a = sh.fragmentShader.indexOf('/*VEIO*/'), b = sh.fragmentShader.indexOf('/*FIM-VEIO*/'); sh.fragmentShader = sh.fragmentShader.slice(0, a) + MADEIRA_DE_VERDADE + sh.fragmentShader.slice(b);
+    por('/*CIMENTO*/', 'gF = 1.0 + ( g2.a - 0.5 ) * 0.5 - 0.3 * smoothstep( 0.62, 0.7, g2.b ); diffuseColor.rgb *= corM; inclinar( R, gA );'); por('/*PINTADA*/', 'diffuseColor.rgb *= mix( vec3( 1.0 ), corM, 0.55 ); inclinar( R * 0.55, gA );');
+  }
   function grao(sh) {
     sh.uniforms.texGrao = { value: typeof Mundo !== 'undefined' ? Mundo.texSolo : null };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrao;\nvarying float vTipo;\nvarying float vCheia;')
@@ -107,11 +141,11 @@ var Malhas = (function () {
         '   vec2 gQ = gU * 155.0; float gT = sin( gQ.x * 6.2832 ) * sin( gQ.y * 6.2832 ), gL = clamp( 1.0 - max( fwidth( gQ.x ), fwidth( gQ.y ) ) * 2.2, 0.0, 1.0 );',
         '   vec4 g3 = texture2D( texGrao, gU * 0.42 + 0.21 ); gF = 1.0 + gT * 0.16 * gL + ( g1.g - 0.5 ) * 0.22 * gD + ( g3.a - 0.5 ) * 0.5 - 0.26 * smoothstep( 0.6, 0.72, g3.a ) * ( 1.0 - smoothstep( 0.74, 0.86, g3.a ) );',
         '  } else if ( vTipo > 8.75 ) {', // madeira: veio comprido, poro fino, um nó aqui e ali
-        '   vec2 gW = vTipo > 9.25 ? gU.yx : gU; float v1 = texture2D( texGrao, gW * vec2( 1.9, 0.12 ) + 0.17 ).a, v2 = texture2D( texGrao, gW * vec2( 7.0, 0.36 ) ).g;',
+        '/*VEIO*/   vec2 gW = vTipo > 9.25 ? gU.yx : gU; float v1 = texture2D( texGrao, gW * vec2( 1.9, 0.12 ) + 0.17 ).a, v2 = texture2D( texGrao, gW * vec2( 7.0, 0.36 ) ).g;',
         '   vec2 gI = floor( gW * vec2( 2.3, 0.9 ) ), gC = ( fract( gW * vec2( 2.3, 0.9 ) ) - 0.5 ) * vec2( 0.44, 1.1 ); float gT = fract( sin( gI.x * 12.98 + gI.y * 78.23 ) * 4375.5 ), gR = length( gC * vec2( 1.0, 0.42 ) + ( gT - 0.5 ) * 0.1 );',
         '   float no = step( 0.62, gT ) * ( 1.0 - smoothstep( 0.012, 0.085, gR ) ), an = sin( ( gW.x * 34.0 + v1 * 9.0 + no * 5.0 ) * 2.2 );',
         '   gF = 1.0 + ( v1 - 0.5 ) * 0.62 + ( ( v2 - 0.5 ) * 0.42 + an * 0.07 - no * 0.3 ) * gD + ( g2.a - 0.5 ) * 0.22; gB = 0.3;',
-        '   diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.08, 0.98, 0.86 ), clamp( ( v1 - 0.4 ) * 2.0, 0.0, 1.0 ) );',
+        '   diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.08, 0.98, 0.86 ), clamp( ( v1 - 0.4 ) * 2.0, 0.0, 1.0 ) );/*FIM-VEIO*/',
         '  } else {', // liso: quase nada de grão, a mão suja e o escorrido
         '   float es = texture2D( texGrao, vec2( gU.x * 1.7, gU.y * 0.14 ) + 0.4 ).b * gV; gF = 1.0 + ( g2.a - 0.5 ) * 0.2 - 0.2 * smoothstep( 0.6, 0.85, es ) + ( g1.g - 0.5 ) * 0.05 * gD; gB = 0.75;',
         '  }',
@@ -152,6 +186,7 @@ var Malhas = (function () {
         '   float tr = step( 0.85, gT ) * ( 1.0 - ca ) * ( 1.0 - smoothstep( 0.008, 0.03, abs( gC.x + gC.y * ( gT * 9.0 - 8.3 ) + ( g1.g - 0.5 ) * 0.12 ) ) );',
         '   gF = 1.0 + ( gT - 0.5 ) * 0.09 + ( g2.a - 0.5 ) * 0.3 - ( ju * 0.4 + tr * 0.3 ) * mix( 0.25, 1.0, gD ) + ( 1.0 - ju ) * 0.12 * smoothstep( 0.1, 0.5, gC.y - gC.x ) * gD;',
         '   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.78, 0.7, 0.58 ), max( ca, smoothstep( 0.55, 0.8, g2.b ) * 0.4 ) );',
+        '  } else if ( vTipo > 3.25 && vTipo < 3.75 ) {/*TELHA*/', // telha: sem a textura, o grão de sempre
         '  } else if ( vTipo < 1.75 ) {', // terra com capim ralo, sempre vista de cima: na encosta a projeção não troca de lado
         '   vec2 gK = vGrao.xz + vGrao.y * vec2( 0.45, 0.6 ); vec4 g3 = texture2D( texGrao, gK * 0.31 ), g4 = texture2D( texGrao, gK * 1.7 ); float gM = smoothstep( 0.5, 0.72, g3.a * 0.75 + g4.a * 0.3 );',
         '   gF = 1.0 + ( g4.g - 0.5 ) * 0.5 + ( g4.a - 0.5 ) * 0.5 + ( g3.a - 0.5 ) * 0.5; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.24, 0.165, 0.098 ), gM * 0.55 );',
@@ -165,16 +200,17 @@ var Malhas = (function () {
         '  } else if ( vTipo < 4.5 ) {', // ladrilho de 50 cm: junta escura, um ou outro mais gasto
         '   vec2 gI = floor( gU * 2.0 ), gQ = abs( fract( gU * 2.0 ) - 0.5 ); float gT = fract( sin( gI.x * 12.98 + gI.y * 78.23 ) * 4375.5 ), gX = mod( gI.x + gI.y, 2.0 );',
         '   gF = 1.0 + ( g2.a - 0.5 ) * 0.5 + ( g1.g - 0.5 ) * 0.1 + ( ( gT - 0.5 ) * 0.13 + ( vTipo < 3.5 ? gX * 0.34 - 0.17 : 0.0 ) - 0.34 * smoothstep( 0.478, 0.492, max( gQ.x, gQ.y ) ) ) * mix( 0.35, 1.0, gD );',
-        '  } else if ( vTipo < 5.5 ) gF = 1.0 + ( g1.g - 0.5 ) * 0.34 + ( g2.a - 0.5 ) * 0.8 - 0.3 * smoothstep( 0.62, 0.7, g2.b );', // cimento manchado
-        '  else {', // parede pintada: mancha larga, rolo da tinta e o reboco à mostra onde a tinta soltou
+        '  } else if ( vTipo < 5.5 ) { gF = 1.0 + ( g1.g - 0.5 ) * 0.34 + ( g2.a - 0.5 ) * 0.8 - 0.3 * smoothstep( 0.62, 0.7, g2.b ); /*CIMENTO*/', // cimento manchado
+        '  } else {', // parede pintada: mancha larga, rolo da tinta e o reboco à mostra onde a tinta soltou
         '   float gM = g2.a + ( g1.a - 0.5 ) * 0.35, gS = smoothstep( 0.745, 0.76, gM ); gF = 1.0 + ( g1.g - 0.5 ) * 0.09 + ( g2.a - 0.5 ) * 0.4;',
-        '   float gV = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * 1.25 + gV * 0.3, vec3( 0.36, 0.33, 0.28 ), smoothstep( 0.05, 0.24, gV ) ) * ( 0.8 + g1.g * 0.4 ), gS * 0.6 ); gF -= 0.22 * smoothstep( 0.72, 0.745, gM ) * ( 1.0 - gS );',
+        '   float gV = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * 1.25 + gV * 0.3, vec3( 0.36, 0.33, 0.28 ), smoothstep( 0.05, 0.24, gV ) ) * ( 0.8 + g1.g * 0.4 ), gS * 0.6 ); gF -= 0.22 * smoothstep( 0.72, 0.745, gM ) * ( 1.0 - gS ); /*PINTADA*/',
         '  }', ' }', ' diffuseColor.rgb *= gF;', '}'].join('\n'))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal + gTorce );')
       .replace('#include <opaque_fragment>', ['#ifdef USE_FOG', 'if ( gBrilho > 0.0 ) {', // o céu na lata e no vidro; abaixo do horizonte, o chão
         ' vec3 vW = normalize( vNevoa ), nW = inverseTransformDirection( normal, viewMatrix ), rW = reflect( vW, nW ); float fr = 1.0 - max( -dot( vW, nW ), 0.0 ); fr *= fr; fr *= fr;',
         ' vec3 cr = ceuCor( vec3( rW.x, max( rW.y, 0.02 ), rW.z ) ); cr *= cr * ( rW.y < 0.0 ? 0.28 : ( 0.45 + 0.55 * smoothstep( 0.0, 0.25, rW.y ) ) );',
         ' outgoingLight += cr * gBrilho * ( 0.07 + 0.55 * fr );', '}', '#endif', '#include <opaque_fragment>'].join('\n'));
+    if (Materiais.ligado) deVerdade(sh);
   }
   // De que é feito, pela cor pedida na malha: vale para tudo o que passa por `registrar` (35) e pelas peças de prédio.
   var FEITO_DE = Object.create(null);
@@ -1035,7 +1071,7 @@ var Malhas = (function () {
           var t0 = r / n, t1 = (r + 1) / n, X = [0, 0.5, 1, 1.5, 2]; // quatro canais por célula: a cor de cada um vai do sulco ao lombo da telha
           for (c = 0; c < X.length - 1; c++) {
             var q = acaso(++k * 7 + s), falta = op.variacao === 1 && acaso(k * 13 + s) > 0.93, i0 = o.p.length, fq = 0.8 + 0.3 * acaso(k * 3 + 1);
-            quad(s, X[c], X[c + 1], t0, t1, falta ? g * 0.5 : g + 0.045, falta ? g * 0.5 : g, falta ? COR.preto : (q < 0.05 ? COR.sujeira : p.telhado), ny, d * nz);
+            quad(s, X[c], X[c + 1], t0, t1, falta ? g * 0.5 : g + 0.045, falta ? g * 0.5 : g, falta ? COR.preto : (q < 0.05 ? COR.sujeira : p.telhado), ny, d * nz); superficie(o, i0, 3.5);
             for (var iv = i0; iv < o.p.length; iv += 3) { var fv = fq * (o.p[iv] < X[c] + 0.25 ? 0.7 : 1.16); o.c[iv] *= fv; o.c[iv + 1] *= fv; o.c[iv + 2] *= fv; }
           }
           if (r) quad(s, 0, 2, t0, t0 + 0.001, g, g + 0.045, p.detalhe, 0.2, d);  // sombra da fiada

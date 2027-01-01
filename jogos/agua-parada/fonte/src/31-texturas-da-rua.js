@@ -284,3 +284,90 @@ var TexturasDaRua = (function () {
   };
   return { ASFALTO: 0, PLACAS: 1, LADRILHO: 2, CIMENTADO: 3, CONCRETO: 4, MOSAICO: 5, METROS: METROS, LADO: L, QUADROS: Q, textura: textura, tarefas: tarefas, descartar: descartar };
 })();
+
+// Materiais de verdade: textura com relevo para parede, madeira, telha, terra, mato e asfalto. SÓ no cartucho em pacote:
+// são 21 MB em ETC2 (o computador, que não lê ETC2, descomprime), feitos por fonte/texturas/gerar.py (pasta ativos/comum). Sem o arquivo (o cartucho de um HTML só) ou se
+// a leitura falhar, `ligado` fica falso e cada material usa o desenho por código de sempre: todo uso tem de ter essa reserva.
+// A carga começa com o Palco e acaba antes de qualquer programa de vídeo compilar (80-jogo), então quem monta shader pode perguntar
+// por `ligado` dentro do onBeforeCompile. `cor` guarda a cor (sobre 0,214 linear = a cor que a malha já tem; o tijolo é cor de
+// verdade) e a altura no alfa; `relevo`, a inclinação da superfície em U e em V.
+var Materiais = (function () {
+  var ARQ = ['comum/cor.tex', 'comum/relevo.tex'], M = { ligado: false, cor: null, relevo: null, mb: 0, ms: 0 }, acabou = false, filas = [];
+  var GLSL = ['', 'uniform mediump sampler2DArray matCor;', 'uniform mediump sampler2DArray matRel;',
+    ''].join('\n');
+
+  // .tex: 'PTX1', formato do three, lado, camadas, níveis; depois cada nível com todas as camadas (16 bytes por bloco de 4 × 4)
+  function abrir(b, srgb) {
+    var c = new DataView(b), lado = c.getUint32(8, true), n = c.getUint32(12, true), niveis = c.getUint32(16, true), de = 20, l = [], i;
+    if (c.getUint32(0, false) !== 0x50545831) throw new Error('textura inválida');
+    for (i = 0; i < niveis; i++) { var d = Math.max(1, lado >> i), t = Math.ceil(d / 4) * Math.ceil(d / 4) * 16 * n; if (de + t > b.byteLength) throw new Error('textura cortada'); l.push({ data: new Uint8Array(b, de, t), width: d, height: d }); de += t; }
+    var x = new THREE.CompressedArrayTexture(l, lado, lado, n, c.getUint32(4, true), THREE.UnsignedByteType);
+    x.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter;
+    x.anisotropy = srgb ? 2 : 1; x.needsUpdate = true; M.mb += de / 1048576; return x;
+  }
+  // Placa de computador quase nunca lê ETC2: ali cada bloco é aberto aqui, para a RAM da placa (85 MB, que no computador sobram).
+  var MOD = [[2, 8], [5, 17], [9, 29], [13, 42], [18, 60], [24, 80], [33, 106], [47, 183]], DIST = [3, 6, 11, 16, 23, 32, 41, 64];
+  var EAC = '-3-6-9-f258e-3-7-a-d269c-2-5-8-d147c-2-4-6-d135c-3-6-8-c257b-3-7-9-b268a-4-7-8-b367a-3-5-8-b247a-2-6-8-a1579-2-5-8-a1479-2-4-8-a1379-2-5-7-a1469-3-4-7-a2369-1-2-3-a0129-4-6-8-93578-3-5-7-92468'.match(/-?[0-9a-f]/g).map(function (h) { return parseInt(h, 16); });
+  function teto(v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
+  function blocoCor(b, o, D, d, passo) {
+    var b0 = b[o], b1 = b[o + 1], b2 = b[o + 2], b3 = b[o + 3], alto = b[o + 4] << 8 | b[o + 5], baixo = b[o + 6] << 8 | b[o + 7], x, y, k, i, c, q, P = null;
+    if (!(b3 & 2)) c = [(b0 >> 4) * 17, (b1 >> 4) * 17, (b2 >> 4) * 17, (b0 & 15) * 17, (b1 & 15) * 17, (b2 & 15) * 17];
+    else {
+      var r = b0 >> 3, g = b1 >> 3, z = b2 >> 3, r2 = r + ((b0 & 7) ^ 4) - 4, g2 = g + ((b1 & 7) ^ 4) - 4, z2 = z + ((b2 & 7) ^ 4) - 4;
+      if (r2 < 0 || r2 > 31) { c = [(b0 >> 1 & 12 | b0 & 3) * 17, (b1 >> 4) * 17, (b1 & 15) * 17, (b2 >> 4) * 17, (b2 & 15) * 17, (b3 >> 4) * 17]; q = DIST[b3 >> 1 & 6 | b3 & 1]; P = [[0, 0], [3, q], [3, 0], [3, -q]]; }
+      else if (g2 < 0 || g2 > 31) {
+        c = [b0 >> 3 & 15, b0 << 1 & 14 | b1 >> 4 & 1, b1 & 8 | b1 << 1 & 6 | b2 >> 7, b2 >> 3 & 15, b2 << 1 & 14 | b3 >> 7, b3 >> 3 & 15];
+        q = DIST[b3 & 4 | b3 << 1 & 2 | ((c[0] << 8 | c[1] << 4 | c[2]) >= (c[3] << 8 | c[4] << 4 | c[5]) ? 1 : 0)]; c = c.map(function (v) { return v * 17; }); P = [[0, q], [0, -q], [3, q], [3, -q]];
+      } else if (z2 < 0 || z2 > 31) {
+        var s6 = function (v) { return v << 2 | v >> 4; }, s7 = function (v) { return v << 1 | v >> 6; }, b4 = b[o + 4], b5 = b[o + 5], b6 = b[o + 6], b7 = b[o + 7];
+        var O = [s6(b0 >> 1 & 63), s7((b0 & 1) << 6 | b1 >> 1 & 63), s6((b1 & 1) << 5 | b2 & 24 | b2 << 1 & 6 | b3 >> 7)], H = [s6(b3 >> 1 & 62 | b3 & 1), s7(b4 >> 1), s6((b4 & 1) << 5 | b5 >> 3)], V = [s6((b5 & 7) << 3 | b6 >> 5), s7((b6 & 31) << 2 | b7 >> 6), s6(b7 & 63)];
+        for (y = 0; y < 4; y++) for (x = 0; x < 4; x++) for (k = 0; k < 3; k++) D[d + y * passo + x * 4 + k] = teto((x * (H[k] - O[k]) + y * (V[k] - O[k]) + 4 * O[k] + 2) >> 2);
+        return;
+      } else c = [r, g, z, r2, g2, z2].map(function (v) { return v << 3 | v >> 2; });
+    }
+    for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) {
+      i = x * 4 + y; var a = alto >> i & 1, l = baixo >> i & 1, de, som;
+      if (P) { de = P[a * 2 + l][0]; som = P[a * 2 + l][1]; } else { var meio = (b3 & 1 ? y : x) > 1; de = meio ? 3 : 0; som = MOD[meio ? b3 >> 2 & 7 : b3 >> 5][l] * (a ? -1 : 1); }
+      for (k = 0; k < 3; k++) D[d + y * passo + x * 4 + k] = teto(c[de + k] + som);
+    }
+  }
+  function blocoEac(b, o, D, d, passo, onze) {
+    var base = b[o], m = b[o + 1] >> 4, tb = (b[o + 1] & 15) * 8, x, y, n = 0;
+    for (x = 0; x < 4; x++) for (y = 0; y < 4; y++) { var bit = 45 - 3 * n++, by = 5 - (bit >> 3), v = ((b[o + 2 + by - 1] || 0) << 8 | b[o + 2 + by]) >> (bit & 7) & 7, e = EAC[tb + v]; if (by === 0) v = b[o + 2] >> (bit & 7) & 7; e = EAC[tb + v]; D[d + y * passo + x * 4] = onze ? teto((base * 8 + 4 + e * (m ? m * 8 : 1)) >> 3) : teto(base + e * m); }
+  }
+  /** Só o primeiro nível, camada por camada com folga entre elas; os outros a placa faz. */
+  function descomprimir(x, cor) {
+    var L = x.image.width, n = x.image.depth, b = x.mipmaps[0].data, D = new Uint8Array(L * L * 4 * n), k = 0;
+    return new Promise(function (ok, mal) {
+      (function uma() {
+        try {
+          for (var j = 0, o = k * L * L; j < L; j += 4) for (var i = 0; i < L; i += 4, o += 16) { var d = (k * L * L + j * L + i) * 4; if (cor) { blocoEac(b, o, D, d + 3, L * 4, false); blocoCor(b, o + 8, D, d, L * 4); } else { blocoEac(b, o, D, d, L * 4, true); blocoEac(b, o + 8, D, d + 1, L * 4, true); } }
+        } catch (e) { mal(e); return; }
+        if (++k < n) { setTimeout(uma, 0); return; }
+        var t = new THREE.DataArrayTexture(D, L, L, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = x.colorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.generateMipmaps = true; t.anisotropy = x.anisotropy; t.needsUpdate = true; x.mipmaps = []; M.mb += L * L * 4 * n * 4 / 3 / 1048576 - b.length * 4 / 3 / 1048576; ok(t);
+      })();
+    });
+  }
+  function fechar() { acabou = true; while (filas.length) filas.shift()(); }
+  function comecar() {
+    var t0 = performance.now(), l = Ativos.lista();
+    if (l.indexOf(ARQ[0]) < 0 || l.indexOf(ARQ[1]) < 0) { fechar(); return; }
+    var direto = M.direto = Palco.tem('WEBGL_compressed_texture_etc');
+    Promise.all(ARQ.map(function (a) { return Ativos.bytes(a); })).then(function (b) {
+      var l = [abrir(b[0], true), abrir(b[1], false)]; ARQ.forEach(Ativos.descartar);
+      return direto ? l : Promise.all([descomprimir(l[0], true), descomprimir(l[1], false)]);
+    }).then(function (l) {
+      if (acabou) return; // demorou demais: o jogo já abriu com o desenho por código
+      M.cor = l[0]; M.relevo = l[1]; M.ligado = true; M.ms = performance.now() - t0; fechar();
+    }).catch(function (e) { M.cor = M.relevo = null; if (window.console) console.warn('[materiais]', e && e.message); fechar(); });
+    setTimeout(function () { if (!acabou) fechar(); }, 12000);
+  }
+  /** `fn()` já, se a leitura acabou (bem ou mal); senão, quando acabar. */
+  function esperar(fn) { if (acabou) fn(); else filas.push(fn); }
+  /** Põe as duas texturas no shader `sh`. Chame só com `ligado`. */
+  function ligar(sh) { sh.uniforms.matCor = { value: M.cor }; sh.uniforms.matRel = { value: M.relevo }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + GLSL); }
+
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.materiais = M;
+  return { REBOCO: '0.0', TIJOLO: '1.0', CONCRETO: '2.0', MADEIRA: '3.0', TELHA: '4.0', TERRA: '5.0', MATO: '6.0', ASFALTO: '7.0', comecar: comecar, esperar: esperar, ligar: ligar, get ligado() { return M.ligado; } };
+})();

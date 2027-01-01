@@ -144,3 +144,13 @@ As notas são de quem fez. Falta: medir no aparelho a vista do açude e da repre
 | Roupa do jogador | 6,5 | 8 | Jaqueta com pala, vivo e cotoveleira, calça cargo, barra que não serrilha |
 
 As notas são de quem fez. Falta: dobra de verdade na malha (os anéis do corpo são poucos), gola e punho azuis por baixo da capa amarela.
+
+## Materiais de verdade (0.26.0, só no pacote)
+
+| Área | Na 0.25.0 | Na 0.26.0 | O que mudou |
+|---|---|---|---|
+| Parede da Vila | 6,5 | 8,5 | Tinta que solta, massa por baixo e tijolo onde ela caiu, com a quina em relevo |
+| Chão e estrada | 6,5 | 8 | Brita no asfalto, torrão e pedrinha na terra, mato fio por fio |
+| Telha, madeira e cimento | 6 | 8 | Telha de capa e canal, veio e fenda na tábua, mancha e brita no cimento |
+
+As notas são de quem fez. Falta: medir no aparelho, e levar às fachadas da cidade, à represa, ao túnel e à serra.

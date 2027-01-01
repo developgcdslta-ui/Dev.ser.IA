@@ -19,6 +19,12 @@ O teste precisa do Google Chrome ou do Edge (`CHROME=/caminho/do/chrome` se ele 
 ## Formato em pacote (em andamento)
 O jogo está mudando para o cartucho em pacote, sem o teto de 6 MB: [`plano/80-formato-pacote.md`](plano/80-formato-pacote.md) tem os comandos e a ordem do trabalho. O `cartucho.html` continua valendo até o formato ser liberado na Loja.
 
+Para ver no computador, com as texturas novas (de `modelo-3d/`):
+```bash
+node ferramentas/montar-pacote.mjs --minificar --projeto ../jogos/agua-parada/fonte --saida ../jogos/agua-parada/pacote
+node ../ferramentas/pacote.mjs servir ../jogos/agua-parada/pacote
+```
+
 ## Jogar no computador
 Abra `ferramentas/simulador.html` no navegador e carregue `jogos/agua-parada/cartucho.html`. O jogo é só em tela cheia, com os próprios botões: toque em "Toque para jogar".
 

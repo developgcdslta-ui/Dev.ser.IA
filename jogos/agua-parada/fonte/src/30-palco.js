@@ -500,6 +500,8 @@ var Palco = (function () {
     /** `fn()` roda no fim do carregamento, antes de qualquer programa compilar: última hora de mexer em material. */
     antesDeAquecer: function (fn) { preparos.push(fn); },
     criar: criar, aquecer: aquecer, compilar: compilar, remendar: remendar, desenhar: desenhar, medir: medir, zerarMedida: zerarMedida, escolher: escolher, modoTela: modoTela,
+    /** A placa tem a extensão `nome`? */
+    tem: function (nome) { return !!P.renderer && P.renderer.extensions.has(nome); },
     materialLeve: materialLeve, info: info, redimensionar: redimensionar,
     get cena() { return P.cena; }, get camera() { return P.camera; }, get perdido() { return P.perdido; },
     get q() { return P.q; }, get antialias() { return P.antialias; }, get sombraLigada() { return P.sombra; },

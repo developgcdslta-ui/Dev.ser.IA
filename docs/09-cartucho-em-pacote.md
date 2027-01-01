@@ -90,6 +90,8 @@ async function ler(caminho) {
 ```
 O validador do HTML único recusa a palavra `fetch(`: deixe esse trecho fora daquela montagem.
 
+**Ativo só do pacote.** Uma pasta de `ativos/` com um arquivo vazio `.so-no-pacote` entra no pacote e fica fora do HTML único (é o `montar.mjs` que pula). Serve para texturas grandes: pergunte por `Ativos.lista()` e tenha um desenho por código como reserva.
+
 **Ler arquivo nunca é na hora.** No HTML único o dado já está na página; no pacote ele chega um instante depois. Quem usa o dado enquanto o código ainda está carregando abre o jogo **sem ele, e sem travar**: parece que funciona. Espere a promessa antes de montar o mundo e, ao mudar de formato, compare o console do navegador e o cenário, não só se o jogo abre.
 
 ## Memória: o teto de verdade

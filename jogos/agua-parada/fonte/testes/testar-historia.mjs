@@ -41,7 +41,8 @@ const passou = (r) => r[0] === 'Ler' && r[1] === 'mochila' && r[2] === 'jogando'
 /** Deixa o rádio falar até o fim. */
 const ouvir = () => pg(() => { const L = []; let i = 0; for (; i < 60; i++) { const e = H.estado(); if (!e.toca && !e.fila.length) break; if (e.toca && L[L.length - 1] !== e.toca) L.push(e.toca); t.avancar(1); } return L; });
 /** Fecha a virada de capítulo. */
-const virar = async (n) => { await T(3); const e = await estado(), tx = await pg(() => document.getElementById('virada').textContent); await esperar(300); await jogo.botao('a'); const cedo = await estado(); await esperar(700); await foto('virada-' + n); await jogo.botao('a'); await esperar(150); return { e, cedo, depois: await estado(), tx: tx.slice(0, 60) }; };
+// O toque apressado sai da própria página, 250 ms depois de o cartão abrir: pelo navegador ele podia chegar depois dos 500 ms em que o cartão ignora
+const virar = async (n) => { const { e, tx, cedo } = await pg(async () => { t.avancar(3); const q = () => window.__aguaParada.estado(), dorme = (ms) => new Promise((r) => setTimeout(r, ms)), e = q(), tx = document.getElementById('virada').textContent; await dorme(250); window.PulsyGame.onButton('a', true); await dorme(60); window.PulsyGame.onButton('a', false); await dorme(40); return { e, tx, cedo: q() }; }); await esperar(700); await foto('virada-' + n); await jogo.botao('a'); await esperar(150); return { e, cedo, depois: await estado(), tx: tx.slice(0, 60) }; };
 const passos = async (ids) => { const f = (await E()).f; return ids.every((i) => f.includes(i)); };
 const comecar = async () => { await jogo.entrar(); await esperar(450); await jogo.botao('a'); return jogo.estado(['jogando']); };
 

@@ -24,9 +24,27 @@ A pasta `pacote/` é gerada e fica fora do git.
 **Conferido em 01/01/2027, com a 0.25.0:** `testar.mjs` deu o mesmo resultado nos dois formatos, 109 de 110. A única falha, "W anda (teclado)", aparece igual no HTML, no computador onde foi medido (sem placa de vídeo no teste e com o processador cheio). Faltam comparar os outros testes: esse é o seu primeiro passo.
 
 ## Ordem sugerida
-1. **Paridade.** O pacote passa em todos os testes que o HTML passa, sem mudar nada no jogo. É a base para comparar depois.
-2. **Uma prova visual pequena.** Um lugar só (sugestão: um trecho da Vila) com textura de verdade no chão, no reboco e na madeira. Fotos de antes e depois nos mesmos pontos, custo em chamadas, triângulos e memória, e medição no S10+. Só depois espalhe.
+1. **Paridade (feita).** O pacote passa em todos os testes que o HTML passa, sem mudar nada no jogo. É a base para comparar depois.
+2. **Uma prova visual pequena (feita; falta o aparelho).** Um lugar só (sugestão: um trecho da Vila) com textura de verdade no chão, no reboco e na madeira. Fotos de antes e depois nos mesmos pontos, custo em chamadas, triângulos e memória, e medição no S10+. Só depois espalhe.
 3. **Por lugar do mapa.** Uma pasta de ativos por região (`vila/`, `cidade/`, `serra/`, `represa/`) e `comum/` para o que aparece em toda parte. Cada pasta é uma parte do download: mexer na Serra não faz ninguém baixar a cidade de novo.
+
+## Feito até aqui (0.26.0)
+**1. Paridade: pronta.** As 70 partes da bateria, com a 0.25.0, deram o mesmo nos dois formatos. A única falha era corrida do próprio teste (o toque apressado no cartão do fim de capítulo), igual no HTML, e foi consertada.
+
+**2. Prova visual na Vila: pronta, à espera do dono do projeto.** Oito materiais de 1024 × 1024 em `ativos/comum/`: reboco, tijolo, cimento, madeira, telha, terra, mato e asfalto.
+
+| Peça | Onde | O que saber |
+|---|---|---|
+| Como nascem | `fonte/texturas/gerar.py` | Sem foto: cada um parte de uma altura em metros, e dela saem o relevo e a sombra das covas. `--ver <pasta>` grava PNG para conferir |
+| O arquivo `.tex` | `cor.tex` (ETC2 com alfa = altura) e `relevo.tex` (EAC de dois canais = inclinação) | Uma textura em camadas cada, com mipmaps prontos. 21 MB na placa, 19 MB de download |
+| Quem lê | `Materiais`, no fim de `31-texturas-da-rua.js` | Lê antes do título. Sem o arquivo ou se a leitura falhar, fica o desenho por código. Placa sem ETC2 (computador) descomprime por conta |
+| Quem usa | `32` (parede, madeira, telha, cimento), `42` (chão), `44` (estrada) | A cor é relativa: cinza 0,5 = a cor que a malha já tem. Só o tijolo tem cor própria |
+| Fora do HTML | `ativos/comum/.so-no-pacote` | O `montar.mjs` pula a pasta: o `cartucho.html` continua com 3 MB |
+| Teste | `testes/testar-materiais.mjs` | Ligado, arquivo que falha, placa sem ETC2 e placa que cai e volta |
+
+Custo no PC (placa simulada, na alta, com e sem as texturas): parede e rua cerca de 20% a mais, chão 5%, dentro de casa 7%. Chamadas e triângulos não mudam. **Falta medir no S10+.** Duas coisas fizeram a diferença: ler uma cor e um relevo por ponto (decidir a camada antes, e não ler dentro de cada ramo) e filtro de ângulo 2 na cor e nenhum no relevo; com 4 nos dois, a parede custava quase o triplo.
+
+O material das paredes é um só no mapa inteiro, então casas com aquele reboco, o chão e a estrada já mudaram em toda parte. **Ainda com o desenho antigo:** fachadas da cidade (`76`), pisos da cidade (`31`, `TexturasDaRua`), concreto da represa e do túnel, lona do acampamento, pedra da serra, veículos, armas e gente.
 
 ## Onde o espaço rende mais
 | Prioridade | O quê | Por quê |

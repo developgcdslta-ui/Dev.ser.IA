@@ -996,8 +996,17 @@ var Estradas = (function () {
           '}'].join('\n'))
         .replace('nivel - 2.56 ).a * 0.35;', 'nivel - 2.56 ).a * 0.35 + junta;')
         .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb * 2.0;\ndiffuseColor.a *= cobre;');
+      if (Materiais.ligado) { // brita de verdade no asfalto e torrão na estrada de terra (31, `Materiais`); a pintura, a trinca e o remendo seguem os de sempre
+        Materiais.ligar(sh);
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec2 mSl = vec2( 0.0 );\nvoid main() {').replace('if ( piso < 0.5 ) diffuseColor *= texture2D( map, vMapUv );', [
+          'float mK = piso < 0.5 ? ( vMapUv.x < ' + (AT[2].x / TL - 0.01).toFixed(4) + ' ? 7.0 : vMapUv.x < ' + (AT[3].x / TL - 0.01).toFixed(4) + ' ? 5.0 : fract( vMapUv.y ) > 0.1667 && fract( vMapUv.y ) < 0.3333 ? 5.0 : -1.0 ) : piso < 1.5 ? 7.0 : piso > 4.5 && piso < 5.5 ? 2.0 : -1.0; vec3 mC = vec3( 1.0 );',
+          'if ( mK > 0.0 ) { float mM = mK > 6.0 ? 2.0 : 2.4; vec3 mU = vec3( vXZ / mM, mK ); mC = texture( matCor, mU ).rgb * 4.67; mSl = texture( matRel, mU ).rg * 2.0 - 1.0; }',
+          'if ( piso < 0.5 ) diffuseColor *= texture2D( map, vMapUv );'].join('\n'))
+          .replace('diffuseColor.rgb *= vColor.rgb * 2.0;', 'diffuseColor.rgb *= vColor.rgb * 2.0 * mC;')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal - ( viewMatrix * vec4( mSl.x, 0.0, mSl.y, 0.0 ) ).xyz );');
+      }
     };
-    m.customProgramCacheKey = function () { return 'estradas-pisos-2'; };
+    m.customProgramCacheKey = function () { return 'estradas-pisos-3'; };
   }
   function pintar() {
     if (E.material) return;

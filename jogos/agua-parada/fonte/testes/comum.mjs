@@ -125,7 +125,7 @@ export async function abrir({ largura = 828, altura = 411, escala = 1.75, prefs 
   }
   return {
     pagina, pg, estado, botao,
-    erros: () => brutos.filter((e) => !/GPU stall|swiftshader|Automatic fallback to software|GroupMarkerNotSet/i.test(e)),
+    erros: () => brutos.filter((e) => !/GPU stall|GL Driver Message \(OpenGL, Performance|swiftshader|Automatic fallback to software|GroupMarkerNotSet/i.test(e)),
     violacoes: () => pg(() => window.__violacoes),
     rede: () => rede,
     /** Toca na porta e entrega a tela cheia, como o Console. Termina no título (ou em `espera`). */

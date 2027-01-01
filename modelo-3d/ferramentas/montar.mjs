@@ -119,6 +119,7 @@ const pastaAtivos = path.join(PROJETO, 'ativos');
 const ativos = [];
 function varrer(pasta) {
   if (!fs.existsSync(pasta)) return;
+  if (fs.existsSync(path.join(pasta, '.so-no-pacote'))) return; // texturas grandes: só no cartucho em pacote (docs/09); o jogo tem de ter a reserva por código
   for (const nome of fs.readdirSync(pasta).sort()) {
     const arq = path.join(pasta, nome);
     if (fs.statSync(arq).isDirectory()) { varrer(arq); continue; }
