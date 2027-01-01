@@ -42,7 +42,7 @@ A pasta `pacote/` é gerada e fica fora do git.
 | Fora do HTML | `ativos/comum/.so-no-pacote` | O `montar.mjs` pula a pasta: o `cartucho.html` continua com 3 MB |
 | Teste | `testes/testar-materiais.mjs` | Ligado, arquivo que falha, placa sem ETC2 e placa que cai e volta |
 
-Custo no PC (placa simulada, na alta, com e sem as texturas): parede e rua cerca de 20% a mais, chão 5%, dentro de casa 7%. Chamadas e triângulos não mudam. **Falta medir no S10+.** Duas coisas fizeram a diferença: ler uma cor e um relevo por ponto (decidir a camada antes, e não ler dentro de cada ramo) e filtro de ângulo 2 na cor e nenhum no relevo; com 4 nos dois, a parede custava quase o triplo.
+Custo no PC (placa simulada, na alta, com e sem as texturas): média de três medidas com a máquina livre: parede e rua cerca de 14% a mais, chão 4%, dentro de casa 6%. Chamadas e triângulos não mudam. **Falta medir no S10+.** Duas coisas fizeram a diferença: ler uma cor e um relevo por ponto (decidir a camada antes, e não ler dentro de cada ramo) e filtro de ângulo 2 na cor e nenhum no relevo; com 4 nos dois, a parede custava quase o triplo.
 
 O material das paredes é um só no mapa inteiro, então casas com aquele reboco, o chão e a estrada já mudaram em toda parte. **Ainda com o desenho antigo:** fachadas da cidade (`76`), pisos da cidade (`31`, `TexturasDaRua`), concreto da represa e do túnel, lona do acampamento, pedra da serra, veículos, armas e gente.
 
