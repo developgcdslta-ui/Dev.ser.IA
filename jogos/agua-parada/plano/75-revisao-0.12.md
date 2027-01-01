@@ -135,3 +135,12 @@ As notas são de quem fez. Falta medir no aparelho.
 | Fundo na névoa | 5,5 | 7 | Sem placas flutuando; o morro tapa o que está atrás dele |
 
 As notas são de quem fez. Falta: medir no aparelho a vista do açude e da represa, e o telhado do quiosque do pesqueiro, que continua facetado.
+
+## Corpo e roupa (0.25.0)
+
+| Área | Na 0.24.0 | Na 0.25.0 | O que mudou |
+|---|---|---|---|
+| Roupa dos Afogados | 6 | 8 | Calça e camisa com folga, estampas, botão e bolso; cada um parece outra pessoa |
+| Roupa do jogador | 6,5 | 8 | Jaqueta com pala, vivo e cotoveleira, calça cargo, barra que não serrilha |
+
+As notas são de quem fez. Falta: dobra de verdade na malha (os anéis do corpo são poucos), gola e punho azuis por baixo da capa amarela.

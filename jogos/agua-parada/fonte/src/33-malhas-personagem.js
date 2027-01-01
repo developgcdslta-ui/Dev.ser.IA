@@ -213,7 +213,7 @@
   // fica entre os anéis 4 e 6. B e P: anéis do braço e da perna [inclinação°, x, y, raio, raio em z, z, filho 0/1, peso, longe?].
   var MEDIDAS = {
     T: [[-0.045, 0.002, 0.15, 0.104, 0.118, 2.3, 1], [0.05, 0, 0.147, 0.102, 0.104, 2.3], [0.145, 0.002, 0.137, 0.1, 0.088, 2.3, 1], [0.26, 0.003, 0.15, 0.113, 0.096, 2.4],
-      [0.35, 0.001, 0.158, 0.118, 0.106, 2.4, 1], [0.445, -0.005, 0.162, 0.105, 0.11, 2.4], [0.53, -0.016, 0.142, 0.074, 0.084, 2.2, 1], [0.598, -0.022, 0.073, 0.058, 0.056, 2, 1]],
+      [0.35, 0.001, 0.158, 0.118, 0.106, 2.4, 1], [0.445, -0.005, 0.162, 0.105, 0.11, 2.4], [0.53, -0.016, 0.15, 0.078, 0.088, 2.2, 1], [0.598, -0.022, 0.08, 0.064, 0.064, 2, 1]],
     B: [[32, 0.181, -0.048, 0.073, 0.072, -0.006, 0, 0.35], [64, 0.199, -0.082, 0.067, 0.068, -0.002, 0, 0.82, 1], [88, 0.202, -0.15, 0.054, 0.059, 0, 0, 1],
       [90, 0.202, -0.252, 0.046, 0.05, -0.001, 1, 0.14], [90, 0.2, -0.29, 0.046, 0.05, -0.004, 1, 0.5, 1], [90, 0.2, -0.328, 0.046, 0.05, -0.002, 1, 0.86], [90, 0.2, -0.43, 0.04, 0.044, 0, 1, 1], [90, 0.2, -0.532, 0.028, 0.034, 0, 1, 1, 1]],
     P: [[90, 0.094, -0.115, 0.084, 0.098, -0.002, 0, 0.6], [90, 0.096, -0.21, 0.077, 0.089, 0.002, 0, 1, 1], [90, 0.095, -0.35, 0.062, 0.07, 0.004, 0, 1], [90, 0.095, -0.395, 0.058, 0.067, 0.007, 1, 0.18],
@@ -291,6 +291,9 @@
       topo.push([x0 + p * 0.97, (z > 0.9 ? 0.035 : z > 0.3 ? 0.056 : 0.05) * alto, q - (z > 0.9 ? 0.006 : 0)]); base.push([x0 + p * 1.06, 0.002, q * 1.04]);
     }
     if (C.nivel) { A = C.anel(base, F, 1, 8, null); C.tecer(L, A); return; }
+    // o peito do pé: sem ele o sapato era uma cunha
+    for (k = 0, p = []; k < N; k++) { var t = topo[k], v = C.v[L[k]], sf = Math.sin(k * 2 * Math.PI / N), g = sf > 0.3 ? 0.52 : 0.4; p.push([v.x + (t[0] - v.x) * 0.8, v.y + (t[1] - v.y) * (sf > 0.3 ? 0.42 : 0.5), v.z + (t[2] - v.z) * g]); }
+    A = C.anel(p, F, 1, 8, null); C.tecer(L, A); L = A;
     A = C.anel(topo, F, 1, 8, null); C.tecer(L, A); C.liso++;
     A = C.anel(topo, F, 1, 8, [0.72, 0.7, 0.68]); B = C.anel(base, F, 1, 8, [0.45, 0.44, 0.43]); C.tecer(A, B); C.liso++;
     A = C.anel(base, F, 1, 8, [0.4, 0.4, 0.4]); C.tampar(A, [0, -1, 0]); C.liso++;
@@ -472,7 +475,7 @@
     // barra da jaqueta: folga em volta do quadril, sem face por dentro
     var a, b, L = 12;
     a = []; b = [];
-    for (k = 0; k < L; k++) { a.push(noTronco(M, k * Math.PI / 6, 0.06, 0.003)); b.push(noTronco(M, k * Math.PI / 6, -0.045, 0.015)); b[k][1] -= 0.02; }
+    for (k = 0; k < L; k++) { a.push(noTronco(M, k * Math.PI / 6, 0.06, 0.003)); b.push(noTronco(M, k * Math.PI / 6, -0.045, 0.025)); b[k][1] -= 0.034; }
     a = C.anel(a, TRONCO, 1, 4, J); b = C.anel(b, TRONCO, 1, 4, J); C.tecer(a, b); C.liso++;
     // gola em pé, aberta na frente, com a dobra para fora
     var G = [[], [], []], g;
@@ -565,7 +568,7 @@
     },
     // a capa troca a cor da jaqueta (veja `casaco`) e acrescenta a aba comprida
     'capa-de-chuva': function (C) {
-      colete(C, MEDIDAS, [[-0.215, 0.07], [-0.045, 0.034], [0.15, 0.012], [0.35, 0.006]], [[CAPA[0] * 0.75, CAPA[1] * 0.75, CAPA[2] * 0.75], CAPA], 4);
+      colete(C, MEDIDAS, [[-0.215, 0.085], [-0.045, 0.045], [0.15, 0.012], [0.35, 0.006]], [[CAPA[0] * 0.75, CAPA[1] * 0.75, CAPA[2] * 0.75], CAPA], 4);
     },
   };
   var COSTAS_J = {
@@ -593,7 +596,7 @@
       var C = sobrevivente(), L = repartir(C, LUGARES_J), Z = gravar(LUGARES_J, [CABECAS_J, TRONCOS_J, COSTAS_J], 0);
       return {
         variante: 'sobrevivente', geometrias: L, medidas: BONECO, trocas: Z, corpo: C.triangulos(), triangulos: C.triangulos() + LUGARES_J[0] + LUGARES_J[1] + LUGARES_J[2],
-        base: { pele: 0xffffff, camisa: TOM.jaqueta, calca: TOM.calca }, veste: { cabeca: Z.linhas.cabelo, tronco: 0, costas: Z.linhas.lona, manga: 0.52, barra: 0.79, casaco: null, calca: 0.1, gola: -0.2, agua: -1, rasgo: 0, cabelo: 0x3d2f25, sapato: TOM.bota, careca: 1, lama: 0.09, magreza: 0, rosto: 3, semente: 0.4 },
+        base: { pele: 0xffffff, camisa: TOM.jaqueta, calca: TOM.calca }, veste: { cabeca: Z.linhas.cabelo, tronco: 0, costas: Z.linhas.lona, manga: 0.52, barra: 0.79, casaco: null, calca: 0.1, gola: -0.2, agua: -1, rasgo: 0, cabelo: 0x3d2f25, sapato: TOM.bota, careca: 1, lama: 0.09, magreza: 0, rosto: 3, semente: 0.4, estampa: 9, folga: 0.5 },
         cabeca: L[0], tronco: L[1], braco: L[2], perna: L[4], antebraco: L[6], canela: L[8],
         dispose: function () { for (var i = 0; i < L.length; i++) L[i].dispose(); },
       };
@@ -606,7 +609,7 @@
     if (conta++ % 20 && !ja) return;
     if (typeof Inventario === 'undefined' || typeof Inventario.vestido !== 'function') return;
     V.cabeca = linhas[usando(LUGAR_DE.cabeca)] || linhas.cabelo; V.tronco = linhas[usando(LUGAR_DE.tronco)] || 0; V.costas = linhas[usando(LUGAR_DE.costas)] || linhas.lona;
-    var capa = usando(LUGAR_DE.tronco) === 'capa-de-chuva'; V.casaco = capa ? CAPA : null; V.sapato = Inventario.vestido('botas-de-borracha') ? 0x4d6b4a : TOM.bota;
+    var capa = usando(LUGAR_DE.tronco) === 'capa-de-chuva'; V.casaco = capa ? CAPA : null; V.folga = capa ? 0.02 : 0.5; V.sapato = Inventario.vestido('botas-de-borracha') ? 0x4d6b4a : TOM.bota;
   };
 
   // Tons por parte, na ordem de BONECO.ordem (os dos Afogados: 38-malhas-afogado.js).

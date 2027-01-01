@@ -19,7 +19,7 @@
   // ── o corpo: seco, de ombros caídos e barriga funda ──────────────────────────────────────
   var M = {
     T: [[-0.045, 0.002, 0.143, 0.098, 0.11, 2.2, 1], [0.05, 0, 0.138, 0.094, 0.098, 2.2], [0.145, -0.002, 0.127, 0.09, 0.088, 2.2, 1], [0.26, -0.004, 0.142, 0.102, 0.1, 2.3],
-      [0.345, -0.007, 0.15, 0.106, 0.112, 2.3, 1], [0.437, -0.014, 0.152, 0.093, 0.114, 2.3], [0.515, -0.022, 0.132, 0.068, 0.088, 2.1, 1], [0.592, -0.026, 0.07, 0.056, 0.058, 2, 1]],
+      [0.345, -0.007, 0.15, 0.106, 0.112, 2.3, 1], [0.437, -0.014, 0.152, 0.093, 0.114, 2.3], [0.515, -0.022, 0.141, 0.072, 0.092, 2.1, 1], [0.592, -0.026, 0.078, 0.062, 0.066, 2, 1]],
     B: [[30, 0.168, -0.062, 0.066, 0.066, -0.012, 0, 0.35], [62, 0.188, -0.095, 0.058, 0.06, -0.006, 0, 0.82, 1], [88, 0.195, -0.16, 0.045, 0.051, 0, 0, 1],
       [90, 0.197, -0.254, 0.039, 0.043, -0.002, 1, 0.14], [90, 0.2, -0.29, 0.042, 0.047, -0.006, 1, 0.5, 1], [90, 0.2, -0.328, 0.039, 0.045, -0.002, 1, 0.86], [90, 0.2, -0.42, 0.035, 0.041, 0, 1, 1], [90, 0.2, -0.53, 0.0245, 0.031, 0, 1, 1, 1]],
     P: [[90, 0.092, -0.115, 0.079, 0.091, -0.002, 0, 0.6], [90, 0.095, -0.21, 0.07, 0.081, 0.002, 0, 1, 1], [90, 0.095, -0.35, 0.055, 0.062, 0.003, 0, 1], [90, 0.095, -0.395, 0.052, 0.061, 0.006, 1, 0.18],
@@ -69,7 +69,7 @@
   function mechas(C, L, larg) { L.forEach(function (m, i) { U.mecha(C, CARA, m, larg * (0.8 + 0.4 * acaso(i * 7 + larg * 999)), i % 3 === 1 ? CLA : i % 3 ? ESC : CAB, C.nivel > 0); }); }
   // Fio comprido: nasce no alto, desce rente à cabeça e pende até `fim`, com o peso passando ao tronco.
   function comprido(g, fim, abre) {
-    var p = U.naCabeca(CARA, g, 0.12, 0.012), a = g * RAD, x = p[0] * 0.96 + Math.sin(a) * abre * 0.5, z = p[2] * (p[2] < 0 ? 1.05 : 0.9) + Math.cos(a) * abre;
+    var p = U.naCabeca(CARA, g, 0.12, 0.012), a = g * RAD, x = p[0] * 0.96 + Math.sin(a) * abre * 0.5, z = p[2] * (p[2] < 0 ? 1.05 : 0.9) + Math.cos(a) * abre - (p[2] < 0 ? 0.014 : 0);
     return [[g * 0.92, 0.315, 0.004], [g, 0.2, 0.015], [g, 0.02, 0, x, z, 0.75], [g, fim, 0, x * 1.1, z * 1.1 - 0.012, 0.45]];
   }
   var CABECAS = {
@@ -193,17 +193,17 @@
     andarilho: {
       tons: trajes([0xf4faf0, 0xe9dccb, 0xe2efe9, 0xfdfaec, 0xc4b2a0, 0xdfead8, 0xf0f1f8, 0xccb8a4], [0xb0866a, 0x7f9cb0, 0xd9d3bf, 0x7f8a5c, 0xa85a4c, 0x5f6669, 0xc2a35e, 0x6d5f78, 0x4f7a72, 0x9a9f9c, 0x7b4b3c], CALCAS, 22),
       cabeca: ['curto', 'longo', 'ralo', 'bone', 'curto', 'gorro', 'calvo', 'longo', 'ralo', 'obra'], tronco: ['', 'algas', '', 'mochila', '', 'trapos', ''], forma: [1, 1, 1],
-      manga: [0.17, 0.52, 0.2, 0.05, 0.3, 0.52, 0.15], barra: [0.77, 0.74, 0.8, 0.9, 0.76], calca: [0.1, 0.09, 0.42, 0.08, 0.3, 0.12, 0.52], gola: [0.05, 0.02, 0.12, 0.2, 0.04], descalco: 0.45, rasgo: 0.7, magreza: 0.35,
+      manga: [0.17, 0.52, 0.2, 0.05, 0.3, 0.52, 0.15], barra: [0.77, 0.74, 0.8, 0.9, 0.76], calca: [0.1, 0.09, 0.42, 0.08, 0.3, 0.12, 0.52], gola: [0.05, 0.02, 0.12, 0.2, 0.04], descalco: 0.45, rasgo: 0.7, magreza: 0.35, estampa: [0, 1, 3, 0, 2, 3, 4, 1], folga: 1,
     },
     // regata escura, aberta no peito; comprido e seco
     corredor: { tons: trajes([0xeef6e8, 0xe0d3c0, 0xe0ebe9, 0xf6f2e2], [0x46535e, 0x6d4438, 0x50543c, 0x3c3f45], CALCAS, 9), cabeca: ['curto', 'ralo', 'gorro', 'calvo'], tronco: ['', 'trapos'], forma: [0.94, 1.06, 0.92],
-      manga: [-0.02, 0.02], barra: [0.8, 0.92, 0.78], calca: [0.32, 0.46, 0.12], gola: [0.27, 0.33, 0.22], descalco: 0.75, rasgo: 0.9, magreza: 1 },
+      manga: [-0.02, 0.02], barra: [0.8, 0.92, 0.78], calca: [0.32, 0.46, 0.12], gola: [0.27, 0.33, 0.22], descalco: 0.75, rasgo: 0.9, magreza: 1, folga: 0.7 },
     inchado: { tons: trajes([0xd8e8d2, 0xcbe0d8, 0xe2e4c8, 0xc2cab2], [0xa9a792, 0x8496a0, 0x9c7760, 0x6f7a5e], CALCAS, 9), cabeca: ['ralo', 'calvo', 'curto', 'bone'], tronco: ['barriga'], forma: [0.94, 0.98, 0.86],
-      manga: [0.14, 0.2, 0.05], barra: [0.98, 1.02], calca: [0.1, 0.3, 0.2], gola: [0.08, 0.16], descalco: 0.6, rasgo: 0.8, magreza: 0 },
+      manga: [0.14, 0.2, 0.05], barra: [0.98, 1.02], calca: [0.1, 0.3, 0.2], gola: [0.08, 0.16], descalco: 0.6, rasgo: 0.8, magreza: 0, estampa: [0, 2, 1], folga: 0.5 },
     sirene: { tons: trajes([0xeaf2f2, 0xdfe9ee, 0xd6dccb], [0xe6efe6, 0xdfe8ee, 0xefecdc], [0xe8f0f0], 6), cabeca: ['sirene'], tronco: ['camisola'], forma: [0.96, 1.02, 0.98],
-      manga: [0.13, 0.2], barra: [0.15], calca: [0.8], gola: [0.09, 0.05], descalco: 1, rasgo: 0.35, magreza: 0.5 },
+      manga: [0.13, 0.2], barra: [0.15], calca: [0.8], gola: [0.09, 0.05], descalco: 1, rasgo: 0.35, magreza: 0.5, folga: 0.5 },
     blindado: { tons: trajes([0xe6eee4, 0xe6dccb, 0xeeecdd], [0x56636e, 0x6a6753, 0x4a5358], [0x47525e, 0x5c584c, 0x3f474e], 6), cabeca: ['mina'], tronco: ['colete'], forma: [1.02, 1, 0.98],
-      manga: [0.52, 0.5], barra: [0.77], calca: [0.09], gola: [0.03], descalco: 0, rasgo: 0.35, magreza: 0 },
+      manga: [0.52, 0.5], barra: [0.77], calca: [0.09], gola: [0.03], descalco: 0, rasgo: 0.35, magreza: 0, folga: 0.8 },
   };
   var TIPOS = Object.keys(GENTE), feitios = Object.create(null);
   function gente(tipo) { return GENTE[tipo] || GENTE.andarilho; }
@@ -216,6 +216,7 @@
       nomeCabeca: c, nomeTronco: G.tronco[(n + (n / G.cabeca.length | 0)) % G.tronco.length], manga: d(G.manga, 1) + (a(2) - 0.5) * 0.03, barra: d(G.barra, 3) + (a(4) - 0.5) * 0.03, calca: d(G.calca, 5) + (a(6) - 0.5) * 0.04, gola: d(G.gola, 7),
       agua: 0.55 + a(8) * 0.75, rasgo: G.rasgo * (0.5 + 0.5 * a(9)), cabelo: CABELOS[Math.floor(a(10) * CABELOS.length)], sapato: solto ? -1 : SAPATOS[n % SAPATOS.length], careca: c === 'ralo' ? 0.5 : c === 'calvo' ? 0 : 1, lama: 0.14 + a(11) * 0.32, magreza: G.magreza * (0.5 + 0.5 * a(12)),
       rosto: tipo === 'sirene' ? 2 : [0, 4, 1, 5][(n + (n / 4 | 0)) % 4], semente: a(13),
+      estampa: G.estampa ? G.estampa[(n * 3 + (n / G.estampa.length | 0)) % G.estampa.length] : 0, folga: Math.min(0.99, G.folga * (0.55 + 0.45 * a(14))),
     };
     return (feitios[numero] = F);
   }
@@ -223,6 +224,7 @@
   Malhas.aparencias = function (variante, tipo) { return variante === 'afogado' ? gente(tipo).tons : tonsDeAntes(variante); };
   Malhas.pecasDoAfogado = function (tipo, n) { return Math.max(0, TIPOS.indexOf(tipo)) * 1000 + n % 1000; };
   Malhas.feitioDoAfogado = feitio;
+  if (window.__PULSY_TEST__) window.__PULSY_TEST__.feitios = function (tipo, n) { var L = [], i; for (i = 0; i < n; i++) L.push(feitio(Malhas.pecasDoAfogado(tipo, i))); return L; };
   Malhas.formaDoAfogado = function (tipo) { return gente(tipo).forma; };
 
   // ── a trama: a única textura de detalhe, 128 × 128, que se repete ────────────────────────
@@ -394,7 +396,7 @@
     '  if ( zn == 2.0 ) d = vM.x - ( 1.365 - q.y ) + irreg;',
     '  else if ( zn == 1.0 || zn == 3.0 ) {',
     '    float barra = q.y - vM.y + irreg, cos_ = zn == 1.0 ? 0.93 - q.y : q.y - vM.z + irreg;',
-    '    float gola = 1.435 - ( q.z > -0.02 ? vM.w * ( 1.0 - min( abs( q.x ) * 9.0 * ( 0.24 / ( vM.w + 0.14 ) ), 1.0 ) ) : 0.0 ) - q.y + irreg * 0.4;',
+    '    float gola = 1.435 - ( q.z > -0.02 ? vM.w * ( 1.0 - min( abs( q.x ) * 9.0 * ( 0.24 / ( vM.w + 0.14 ) ), 1.0 ) ) : 0.0 ) - q.y + irreg * 0.4 + ( vS.w < -8.5 ? 0.06 : 0.0 );',
     '    if ( barra > 0.0 ) { d = min( barra, zn == 1.0 ? gola : 1.0 ); borda = smoothstep( 0.0, 0.004, barra ); if ( zn == 3.0 ) tomPano = vB.rgb; }',
     '    else { d = cos_; if ( zn == 1.0 ) tomPano = vB.rgb; borda = d > 0.0 ? 0.62 + 0.38 * smoothstep( 0.0, 0.022, -barra ) : 1.0; }',
     '    if ( zn == 1.0 && barra < 0.0 && cos_ < 0.0 ) d = max( cos_, barra );',
@@ -435,16 +437,39 @@
     '      float cz = abs( q.z + ( zn == 1.0 ? 0.004 : 0.0 ) ), costura = smoothstep( 0.0042, 0.0016, cz ) * ( zn == 2.0 ? 0.0 : 1.0 ); cr *= 1.0 - 0.42 * costura; alt -= 0.0016 * costura;',
     '      if ( zn == 3.0 && umido < 0.5 ) { float b = smoothstep( 0.0035, 0.001, abs( cz - 0.009 ) ) * step( 0.35, fract( q.y * 130.0 ) ); cr *= 1.0 + 0.5 * b; }',
     '      if ( zn == 1.0 && barraPerto( q.y, vM.y ) > 0.5 && umido > 0.5 ) cr *= 0.93;',
+    // estampa (−vS.w): 1 xadrez, 2 listrada, 3 de botão, 4 faixa no peito, 9 a jaqueta e a calça do jogador. `blusa` = pano de cima
+    '      float est = -vS.w, xf = abs( q.x ); bool blusa = zn == 2.0 || q.y > vM.y, frente = q.z > 0.03;',
+    '      if ( est > 0.5 && est < 8.5 && blusa ) {',
+    '        vec2 g = vec2( vFe.x, q.y ) * ( est < 1.5 ? vec2( 18.4, 17.0 ) : vec2( 18.4, 13.0 ) ), w = clamp( fwidth( g ) * 1.5, 0.04, 0.5 ), s = smoothstep( 0.5 - w, 0.5 + w, abs( fract( g ) - 0.5 ) * 2.0 );',
+    '        if ( est < 1.5 ) cr *= ( 0.42 + 0.42 * s.x + 0.42 * s.y ) * ( 1.0 + 0.35 * smoothstep( 0.9, 0.97, abs( fract( g.x ) - 0.5 ) * 2.0 ) );',
+    '        else if ( est < 2.5 ) cr = mix( cr * 0.5, mix( cr, vec3( dot( cr, vec3( 0.4 ) ) + 0.1 * vS.x ), 0.55 ) * 1.25, s.y );',
+    '        else if ( est > 3.5 ) { float f = zn == 2.0 ? step( 1.24, q.y ) : smoothstep( 0.0, 0.004, 0.045 - abs( q.y - 1.235 ) ); cr = mix( cr, vec3( dot( cr, vec3( 0.42 ) ) + 0.14 * vS.x ), f * 0.85 ); }',
+    '        if ( ( est < 1.5 || est > 2.5 && est < 3.5 ) && zn != 2.0 && frente ) {', // carcela, botões e um bolso
+    '          cr *= 1.0 - 0.45 * smoothstep( 0.003, 0.001, abs( xf - 0.0135 ) ); float b = length( vec2( q.x, ( fract( q.y * 11.0 ) - 0.5 ) / 11.0 ) ); cr = mix( cr, vec3( 0.34, 0.32, 0.27 ) * vS.x, smoothstep( 0.0058, 0.0044, b ) ); alt += 0.0014 * smoothstep( 0.007, 0.004, b );',
+    '          vec2 k = abs( vec2( q.x - 0.072, q.y - 1.2 ) ) - vec2( 0.034, 0.04 ); float r = max( k.x, k.y ); cr *= 1.0 - 0.4 * smoothstep( 0.003, 0.0012, abs( r ) ) - 0.3 * smoothstep( 0.0025, 0.001, abs( q.y - 1.218 ) ) * step( r, 0.0 ); alt += 0.0012 * smoothstep( 0.002, -0.001, r );',
+    '        }',
+    '      }',
+    '      if ( est > 8.5 ) {',
+    '        if ( blusa || zn == 1.0 ) {', // pala escura no ombro com vivo claro, cotoveleira, recorte do lado
+    '          float l = q.y - ( zn == 2.0 ? 1.285 : 1.292 - 0.05 * smoothstep( 0.06, 0.0, xf ) * step( q.z, 0.0 ) ), c9 = smoothstep( 0.05, 0.045, length( vec2( ( q.y - 1.05 ) * 0.62, q.z + 0.045 ) ) ) * step( 1.5, zn );',
+    '          cr *= mix( 1.0, 0.5, max( smoothstep( -0.002, 0.002, l ), c9 ) ); cr = mix( cr, vec3( 0.2, 0.34, 0.4 ) * vS.x, smoothstep( 0.0042, 0.0026, abs( l ) ) * 0.8 ); alt += 0.0012 * smoothstep( -0.002, 0.002, l );',
+    '          if ( zn == 1.0 ) { float r = abs( xf - 0.118 + 0.1 * abs( q.y - 1.1 ) ); cr *= 1.0 - 0.4 * smoothstep( 0.003, 0.001, r ); alt -= 0.001 * smoothstep( 0.004, 0.001, r ); }',
+    '        } else {', // bolso cargo no lado da coxa, com aba
+    '          float s = ( xf - 0.095 ) / 0.085; vec2 k = abs( vec2( q.z - 0.004, q.y - 0.62 ) ) - vec2( 0.046, 0.068 ); float r = max( k.x, k.y ), o = step( 0.35, s ); cr *= 1.0 - o * ( 0.42 * smoothstep( 0.0032, 0.0012, abs( r ) ) + 0.42 * smoothstep( 0.003, 0.001, abs( q.y - 0.652 ) ) * step( r, 0.0 ) ); alt += 0.004 * o * smoothstep( 0.003, -0.003, r ); cr *= 1.0 + 0.16 * o * step( r, 0.0 ) * step( 0.652, q.y );',
+    '        }',
+    '      }',
+    // calça gasta na frente da coxa e no joelho; franzido atrás do joelho e em cima do sapato
+    '      if ( zn == 3.0 && !blusa ) { float f = smoothstep( 0.0, 0.05, q.z ), d1 = ( q.y - 0.64 ) / 0.12, d2 = ( q.y - 0.45 ) / 0.05; cr *= 1.0 + 0.32 * f * ( exp( -d1 * d1 ) + 0.8 * exp( -d2 * d2 ) ) * ( 0.5 + la.g ); float z9 = exp( -pow( ( q.y - vM.z - 0.07 ) / 0.05, 2.0 ) ) + 0.7 * exp( -d2 * d2 ) * ( 1.0 - f ); float o = sin( q.y * 150.0 + la.g * 16.0 + la.b * 8.0 + vFe.x * 30.0 ); alt += 0.0026 * z9 * o; cr *= 1.0 - 0.13 * z9 * smoothstep( 0.2, -0.9, o ); }',
     '    }',
     '  }',
     '  if ( duro > 0.0 ) { cr = c * ( zn == 8.0 ? vA.rgb : vec3( vS.x ) ) * ( 0.86 + 0.26 * la.g ) * ( 0.94 + 0.1 * fi.g ); alt += fi.g * 0.0005; brilho = 0.55; }',
-    '  if ( zn == 6.0 ) { float s = texture2D( trama, vec2( vFe.x * 16.0, vFe.y * 0.55 ) ).g, s2 = texture2D( trama, vec2( vFe.x * 41.0, vFe.y * 0.9 ) ).g; float fio = mix( s, s2, 0.5 ); cr = c * vA.rgb * ( 0.22 + 1.75 * fio * fio + 0.35 * fio ); alt += s * 0.004 * detalhe; brilho = mix( 0.5, 1.6, umido ); }',
+    '  if ( zn == 6.0 ) { float s = texture2D( trama, vec2( vFe.x * 16.0, vFe.y * 0.55 ) ).g, s2 = texture2D( trama, vec2( vFe.x * 41.0, vFe.y * 0.9 ) ).g; float fio = mix( s, s2, 0.5 ); cr = mix( c, vec3( 0.95 ), 0.45 * umido ) * vA.rgb * ( 0.36 + 1.05 * fio * fio + 0.45 * fio ); alt += s * 0.004 * detalhe; brilho = mix( 0.5, 1.6, umido ); }',
     // ── água e lodo: encharcado embaixo, a crosta na linha d'água, escorridos, barro nos pés
     '  if ( umido > 0.5 ) {',
     '    if ( zn != 7.0 && zn != 6.0 ) {',
     '      cr *= mix( vec3( 0.56, 0.6, 0.55 ), vec3( 1.0 ), seco ); brilho = mix( brilho, max( brilho, 0.8 ), 1.0 - seco );',
-    '      float crosta = exp( -pow( ( q.y - agua ) / 0.018, 2.0 ) ) * ( 0.35 + 0.65 * fi.g ) + 0.4 * exp( -pow( ( q.y - agua - 0.07 ) / 0.01, 2.0 ) ) * la.g, escorre = smoothstep( 0.62, 0.85, texture2D( trama, vec2( vFe.x * 5.0, vFe.y * 0.35 + vA.w ) ).g ) * step( q.y, agua ) * detalhe;',
-    '      cr = mix( cr, vec3( 0.115, 0.115, 0.06 ) * vS.x, clamp( crosta * 0.6 + escorre * 0.4, 0.0, 0.8 ) ); cp = mix( cp, vec3( 0.115, 0.115, 0.06 ) * vS.x, clamp( crosta * 0.35 + escorre * 0.3, 0.0, 0.6 ) );',
+    '      float crosta = exp( -pow( ( q.y - agua ) / 0.018, 2.0 ) ) * ( 0.35 + 0.65 * fi.g ) + 0.4 * exp( -pow( ( q.y - agua - 0.07 ) / 0.01, 2.0 ) ) * la.g, escorre = smoothstep( 0.62, 0.85, texture2D( trama, vec2( vFe.x * 5.0, vFe.y * 0.35 + vA.w ) ).g ) * step( q.y, agua ) * detalhe * smoothstep( 0.35, 0.65, la.b );',
+    '      cr = mix( cr, vec3( 0.115, 0.115, 0.06 ) * vS.x, clamp( crosta * 0.6 + escorre * 0.26, 0.0, 0.8 ) ); cp = mix( cp, vec3( 0.115, 0.115, 0.06 ) * vS.x, clamp( crosta * 0.35 + escorre * 0.3, 0.0, 0.6 ) );',
     '    }',
     '  }',
     '  { float l = ( 1.0 - smoothstep( vS.y * 0.35, vS.y, q.y + ( la.g - 0.5 ) * 0.3 * vS.y * 2.0 ) ) * ( zn == 4.0 ? 0.0 : duro > 0.0 ? 0.5 : 1.0 ); vec3 b = vec3( 0.082, 0.054, 0.031 ) * ( 0.8 + 0.7 * fi.g ) * vS.x; cr = mix( cr, b, l * 0.88 ); cp = mix( cp, b, l * 0.8 ); }',

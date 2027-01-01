@@ -70,6 +70,14 @@ var Bonecos = (function () {
       '  if (F >= 8) { vec4 e = ler(' + EXTRA + '); float g = (F == 8 ? e.x : e.y) * (1.0 - smoothstep(-0.392, -0.345, p.y)), c = cos(g), s = sin(g), y = p.y + 0.37; p = vec3(p.x, y * c - p.z * s - 0.37, y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c); }',
       '  if ((F == 6 || F == 7) && peca < 0.5) { vec4 e = ler(38); float x = F == 6 ? p.x : -p.x, g = (F == 6 ? e.y : e.z) * smoothstep(0.014, 0.0, x) * smoothstep(-0.32, -0.332, p.y), c = cos(g), s = sin(g), y = p.y + 0.352; x -= 0.011; float x1 = x * c - y * s + 0.011; p.y = x * s + y * c - 0.352; p.x = F == 6 ? x1 : -x1; }',   // os dedos abrem em volta da segunda junta (radianos)
       '  if (F == 0 && peca < 0.5) { float q = ler(38).x * smoothstep(0.1345, 0.122, p.y) * smoothstep(0.035, 0.07, p.y) * smoothstep(-0.005, 0.05, p.z); p.y -= q * 0.024; p.z -= q * 0.008; }',   // o queixo desce em volta da orelha
+      '#ifdef COM_LUZ', // a folga da roupa: onde o pixel vai pintar pano, o corpo engorda uns milímetros, e mais na barra, na boca da calça e no punho
+      '  if (peca < 0.5 && gFe.z > 0.5 && gFe.z < 3.5) {',
+      '    vec4 m = ler(36); float y = gCorpo.y, e = ler(38).w, fo = fract(e), so = 0.0, barra = y - m.y; bool nosso = e > 8.5;',
+      '    if (gFe.z != 2.0) { so = (0.003 + 0.021 * fo * smoothstep(0.66, 0.12, y) + 0.006 * fo * smoothstep(0.52, 0.66, y)) * smoothstep(m.z - 0.03, m.z + 0.03, y) * smoothstep(0.96, 0.9, y); if (nosso) so = 0.034 * fo * smoothstep(0.5, 0.58, y) * smoothstep(0.79, 0.69, y); }',   // a cintura é do tronco e da perna: a mesma conta nos dois, para não abrir fresta
+      '    else { float d = m.x - (1.365 - y); so = (0.002 + 0.013 * fo * smoothstep(0.06, 0.42, 1.365 - y)) * smoothstep(-0.03, 0.04, d); if (nosso) so *= 0.8; }',
+      '    if (gFe.z != 2.0 && barra > -0.02 && !nosso) so = max(so, (0.003 + 0.019 * fo * smoothstep(0.34, 0.03, barra)) * smoothstep(-0.02, 0.01, barra));',
+      '    p += n * so;',
+      '  }', '#endif',
       '  vec4 a = ler(F * 3), b = ler(F * 3 + 1), c = ler(F * 3 + 2);',
       '  vec3 X = vec3(a.x, b.x, c.x), Y = vec3(a.y, b.y, c.y), Z = vec3(a.z, b.z, c.z), J = vec3(a.w, b.w, c.w);',
       '  if (w < 0.999) {',
@@ -85,7 +93,7 @@ var Bonecos = (function () {
   // Leva ao pixel o tom de cada zona (veja o material em 38-malhas-afogado.js).
   var TINGIR = ['montar(); vColor.rgb = gCor; vCorpo = gCorpo; vFe = gFe;', '{',
     '  vec4 e = ler(30), pe = ler(31), ca = ler(32), cl = ler(33), cb = ler(34), sp = ler(35); int z = int(gFe.z + 0.5);',
-    '  vP = pe; vM = ler(36); vS = vec4(e.z, cb.w, cl.w, gFilho == 0 && gFe.z != 4.0 && gFe.z != 6.0 ? 1.0 : 0.0);',
+    '  vP = pe; vM = ler(36); vS = vec4(e.z, cb.w, cl.w, gFilho == 0 && gFe.z != 4.0 && gFe.z != 6.0 ? 1.0 : -floor(ler(38).w));',
     '  vA = vec4(z == 1 || z == 2 ? ca.rgb : z == 3 ? cl.rgb : z == 8 ? sp.rgb : cb.rgb, e.w); vB = vec4(z == 1 ? cl.rgb : ca.rgb, ca.w);',
     '  if (gFilho == 0) vM = vec4(ler(37).w, sp.w, 0.0, 0.0);', '}'].join('\n');
   // Sumir por pontilhado (câmera colada no corpo): `some` 0..1. Só no lote que pede.
@@ -146,7 +154,7 @@ var Bonecos = (function () {
     // Um lote é uma malha por nível, com o mesmo programa e a mesma textura de ossos.
     function lote(Pn, id, nome) {
       var tex = numerica(Pn.trocas.dados, Pn.trocas.largura, Pn.trocas.altura), umido = variante === 'afogado' ? 1 : 0;
-      var op = { ossos: textura, pecas: tex, linha0: { value: 0 }, some: some, umido: umido, detalhe: { value: 1 } }, mat = articular(Malhas.material('personagem').clone(), some ? 'bonecos-some-4' : 'bonecos-4', op);
+      var op = { ossos: textura, pecas: tex, linha0: { value: 0 }, some: some, umido: umido, detalhe: { value: 1 } }, mat = articular(Malhas.material('personagem').clone(), some ? 'bonecos-some-5' : 'bonecos-5', op);
       mat.name = 'bonecos';
       var m = new THREE.InstancedMesh(fundir(id, Pn), mat, n);
       for (i = 0; i < n; i++) m.setMatrixAt(i, _w.identity());  // quem posiciona são os ossos
@@ -287,7 +295,7 @@ var Bonecos = (function () {
       ossos[w++] = V.manga; ossos[w++] = V.barra; ossos[w++] = V.calca; ossos[w++] = V.gola;
       if (PL) { ossos[w++] = N[V.nomeCabeca] || 0; ossos[w++] = N[V.nomeTronco] || 0; ossos[w++] = 0; } else { ossos[w++] = V.cabeca; ossos[w++] = V.tronco; ossos[w++] = V.costas; }
       ossos[w++] = V.rosto;
-      ossos[w++] = B.boca[j]; ossos[w++] = B.mao[j * 2]; ossos[w++] = B.mao[j * 2 + 1]; w++;
+      ossos[w++] = B.boca[j]; ossos[w++] = B.mao[j * 2]; ossos[w++] = B.mao[j * 2 + 1]; ossos[w++] = V.estampa + V.folga;   // [estampa].[folga]: veja PANO em 38
     }
     /** Liga ou desliga o desenho do lote inteiro. */
     B.mostrar = function (sim) {

@@ -176,6 +176,10 @@ conferir(corte.ativos === 12 && corte.frente === 6 && corte.tras === 6 && corte.
 conferir(cheio.varrer.desenhos <= 50, `com 40 ativos: ${cheio.varrer.desenhos} chamadas de desenho e ${cheio.varrer.triangulos} triângulos no pior giro (teto 50)`, cheio.varrer);
 await capturar('afogados-40.png');
 
+const roupas = await pg(() => { const W = window.__PULSY_TEST__, L = W.feitios('andarilho', 40), todos = ['andarilho', 'corredor', 'inchado', 'sirene', 'blindado'].map((q) => W.feitios(q, 12)).reduce((a, b) => a.concat(b), []); const conta = {}; L.forEach((f) => { conta[f.estampa] = (conta[f.estampa] || 0) + 1; }); return { conta, iguais: L.slice(0, 10).filter((f, i) => i && f.estampa === L[i - 1].estampa && f.nomeCabeca === L[i - 1].nomeCabeca).length, folga: [Math.min(...todos.map((f) => f.folga)), Math.max(...todos.map((f) => f.folga))], inteiras: todos.every((f) => Number.isInteger(f.estampa) && f.estampa >= 0 && f.estampa < 9) }; });
+conferir(Object.keys(roupas.conta).length >= 5 && Math.max(...Object.values(roupas.conta)) <= 20 && !roupas.iguais, 'a roupa varia: cinco estampas entre os andarilhos, e dois seguidos não saem iguais', roupas);
+conferir(roupas.inteiras && roupas.folga[0] > 0.2 && roupas.folga[1] < 1, 'toda roupa tem folga, e ela nunca passa para o número da estampa', roupas);
+
 const fim = jogo.erros();
 conferir(fim.length === 0, 'nenhum erro nem aviso no console', fim.slice(0, 5));
 conferir((await jogo.violacoes()).length === 0, 'nenhuma violação de CSP');
