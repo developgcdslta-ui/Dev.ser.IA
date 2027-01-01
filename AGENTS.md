@@ -2,6 +2,8 @@
 
 Você está criando um **cartucho**: um jogo HTML de **um arquivo só** que roda dentro do Console do app Pulsy (Android), controlado por um joystick na tela. Siga estas regras à risca. Os detalhes estão em `docs/`; o modelo que funciona está em `modelo/cartucho-modelo.html`; confira tudo com `node ferramentas/validar-cartucho.mjs <arquivo>`.
 
+> **Cartucho em pacote (vários arquivos, dezenas de MB):** formato fechado, ainda **não liberado na Loja**. As regras abaixo são do HTML único, que é o que se envia hoje. Só trabalhe em pacote se o dono do jogo pediu, seguindo `docs/09-cartucho-em-pacote.md` e conferindo com `node ferramentas/pacote.mjs conferir <pasta>`.
+
 ## 1. O arquivo
 - Um único `cartucho.html` com tudo dentro: HTML, CSS em `<style>`, JavaScript em `<script>` clássico (sem `src`).
 - Imagens, sons e fontes só embutidos como `data:` (base64) ou gerados por código (canvas, WebAudio). Nenhum arquivo externo, nenhum `<link href>`, nenhum CDN.

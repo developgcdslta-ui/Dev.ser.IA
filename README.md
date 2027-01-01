@@ -4,6 +4,8 @@ Crie jogos para o **Console** do app **Pulsy** e jogue no seu celular, com um co
 
 Cada jogo é um **cartucho**: um arquivo HTML só, que roda isolado e offline dentro do Console. Você pode programar à mão ou com ajuda de uma IA (Claude, ChatGPT, Gemini, Copilot…). Este repositório tem tudo para a IA acertar de primeira.
 
+> 📢 **Jogos maiores: o cartucho em pacote (01/01/2027).** O formato está fechado: vários arquivos, dezenas de MB, texturas de verdade e atualização que baixa só o que mudou. Já dá para **montar, conferir e testar** o seu jogo nele. **Ainda não foi liberado na Loja:** até este aviso mudar, o envio é um HTML só, de até 6 MB. Veja [`docs/09-cartucho-em-pacote.md`](docs/09-cartucho-em-pacote.md).
+
 ## Comece aqui
 1. **Copie o modelo:** [`modelo/cartucho-modelo.html`](modelo/cartucho-modelo.html) é um jogo pequeno e completo que já segue todas as regras.
 2. **Peça à sua IA** para criar o jogo seguindo o [`AGENTS.md`](AGENTS.md). Ferramentas como Claude Code, Codex, Cursor e Copilot leem esse arquivo sozinhas ao abrir o repositório. Num chat, cole o conteúdo do `AGENTS.md` junto com a sua ideia.
@@ -28,6 +30,7 @@ Cada jogo é um **cartucho**: um arquivo HTML só, que roda isolado e offline de
 | [`docs/07-jogos-3d.md`](docs/07-jogos-3d.md) | 3D: o que funciona, motores, qualidade gráfica, Blender → cartucho |
 | [`docs/08-jogo-grande.md`](docs/08-jogo-grande.md) | Jogo grande e detalhado dentro de 6 MB: orçamento, memória, capítulos |
 | [`modelo-3d/`](modelo-3d/) | O kit 3D: three.js mínimo, montador, exemplo e teste |
+| [`docs/09-cartucho-em-pacote.md`](docs/09-cartucho-em-pacote.md) | Jogos maiores em vários arquivos: regras, ferramentas e memória (ainda não liberado na Loja) |
 
 ## Como o seu jogo chega ao Console
 1. Crie a pasta `jogos/<nome-do-jogo>/` com `cartucho.html`, `capa.png` e `ficha.json` (modelo em [`jogos/_exemplo/`](jogos/_exemplo/)).
