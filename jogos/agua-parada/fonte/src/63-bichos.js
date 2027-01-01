@@ -963,7 +963,7 @@ var Bichos = (function () {
     proxSapo -= dt; proxGalo -= dt; proxUivo -= dt; proxPeixe -= dt;
     if (proxPeixe <= 0) {
       proxPeixe = 2.5 + sorte() * 6;
-      for (k = 0; k < 7; k++) { a = sorte() * DOIS_PI; r = 5 + sorte() * 30; x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r; if (fundoEm(x, z) > 0.45) { if (chuva < 0.1 && typeof Ar !== 'undefined' && Ar.anel) Ar.anel(x, Agua.nivel(x, z), z); som('peixe', 0.5 + sorte() * 0.4, x, p.y, z, 0.9 + sorte() * 0.3); break; } }
+      for (k = 0; k < 7; k++) { a = sorte() * DOIS_PI; r = 5 + sorte() * 30; x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r; if (fundoEm(x, z) > 0.45) { if (chuva < 0.1 && typeof Ar !== 'undefined' && Ar.anel) { Ar.anel(x, Agua.nivel(x, z), z); Agua.onda(x, z, 0.7); } som('peixe', 0.5 + sorte() * 0.4, x, p.y, z, 0.9 + sorte() * 0.3); break; } }
     }
     if (proxSapo <= 0) { // de dia, um ou outro; à noite, sempre; na chuva, o brejo inteiro
       var muito = Math.max(noite, chuva > 0.05 ? 1 + chuva : 0); proxSapo = muito > 0.2 ? (0.7 + sorte() * 2.2) / Math.max(1, muito) : 5 + sorte() * 14;

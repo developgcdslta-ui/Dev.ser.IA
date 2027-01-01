@@ -9,8 +9,8 @@
 // (QUALIDADES.*.capimTeto). Nada nasce onde `Mundo.ocupado` diz que há estrada ou casa.
 var Vegetacao = (function () {
   var CEL = 6, N = 12, K = 96, SLOTS = N * N, ORC_MS = 1.2;
-  var ARB = 12; // arbustos por pedaço
-  var ALTO = 0, BAIXO = 1, FOLHA = 2, FLOR = 3; // colunas do atlas
+  var ARB = 18, MATO = 12; // arbustos por pedaço: até 12 de mato, e o resto é touceira de taboa na beira d'água
+  var ALTO = 0, BAIXO = 1, FOLHA = 2, FLOR = 3, TABOA = 4, AGUAPE = 5, COLUNAS = 6; // colunas do atlas
   var V = {
     pronto: false, mat: null, matArb: null, capim: null, arb: null, celX: 1e9, celZ: 1e9, faltam: 0, plantadas: 0,
     // células
@@ -23,9 +23,9 @@ var Vegetacao = (function () {
   var aPos, aDado, aCor;
   var nrm = { x: 0, y: 1, z: 0 };
 
-  // ── atlas: 4 desenhos de 128 px lado a lado ──────────────────────────────────────────────
+  // ── atlas: 6 desenhos de 256 px lado a lado ──────────────────────────────────────────────
   function atlas() {
-    var L = 256, W = L * 4, c = document.createElement('canvas');
+    var L = 256, W = L * COLUNAS, c = document.createElement('canvas');
     c.width = W; c.height = L;
     var g = c.getContext('2d', { willReadFrequently: true }), s = Sorte.de(77, 3, 1), i, k;
     var haste = false;
@@ -69,6 +69,23 @@ var Vegetacao = (function () {
       for (k = 0; k < 6; k++) { g.fillStyle = k % 2 ? 'rgb(238,226,196)' : 'rgb(224,204,150)'; g.beginPath(); g.ellipse(px + Math.cos(k * 1.047) * 5, py + Math.sin(k * 1.047) * 4, 4.4, 3.2, k * 1.047, 0, 6.2832); g.fill(); }
       g.fillStyle = 'rgb(150,108,44)'; g.beginPath(); g.arc(px, py, 3, 0, 6.2832); g.fill();
     }
+    // 4: taboa: folha comprida em fita, quase em pé, e a espiga marrom na ponta da haste
+    haste = false;
+    for (i = 0; i < 46; i++) { var bx = 34 + s() * (L - 68), meio = 1 - Math.pow(Math.abs(bx / L - 0.5) * 2, 1.6); lamina(TABOA, bx, (0.26 + meio * 0.38 + s() * 0.3) * L, 2.4 + s() * 1.9, (bx / L - 0.5) * 70 + (s() - 0.5) * 50, 92 + i * 1.8 + s() * 30); } // mais alta no meio, abrindo para os lados
+    for (i = 0; i < 4; i++) {
+      var tx = TABOA * L + 74 + i * 30 + s() * 20, th = (0.66 + s() * 0.32) * L, tq = (s() - 0.5) * 16; g.strokeStyle = 'rgb(128,134,84)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(tx, L + 2); g.lineTo(tx + tq, L - th); g.stroke();
+      g.save(); g.translate(tx + tq * 0.88, L - th * 0.88); g.rotate(tq / th); g.fillStyle = 'rgb(112,84,62)'; g.beginPath(); g.ellipse(0, 0, 4.4, 15, 0, 0, 6.2832); g.fill(); g.fillStyle = 'rgb(144,114,86)'; g.fillRect(-2.6, -10, 1.8, 18); g.restore();
+    }
+    // 5: aguapé: folhas redondas e grossas em haste curta, cacho de flor lilás
+    function verde(v) { v = limitar(v, 0, 255); return 'rgb(' + Math.round(v) + ',' + Math.round(v) + ',' + Math.round(v * 0.66) + ')'; }
+    // (o cartão tem umas três larguras de altura: aqui tudo sai estreito, para lá ficar redondo)
+    for (i = 0; i < 64; i++) {
+      var ax = AGUAPE * L + 16 + s() * (L - 32), ay = L * (0.95 - (i / 64) * 0.1 - s() * 0.46 * (1 - Math.abs((ax - AGUAPE * L) / L - 0.5))), ar = 21 + s() * 13, at = 62 + i * 1.3 + s() * 30;
+      g.strokeStyle = verde(at * 0.8); g.lineWidth = 2.4; g.beginPath(); g.moveTo(ax + (s() - 0.5) * 12, L + 2); g.lineTo(ax, ay); g.stroke();
+      g.save(); g.translate(ax, ay); g.scale(0.36, 1); g.rotate((s() - 0.5) * 1.5); g.fillStyle = verde(at); g.beginPath(); g.ellipse(0, 0, ar, ar * 0.78, 0, 0, 6.2832); g.fill(); g.fillStyle = verde(at * 1.3, true); g.beginPath(); g.ellipse(-ar * 0.2, -ar * 0.2, ar * 0.6, ar * 0.36, -0.3, 0, 6.2832); g.fill();
+      g.strokeStyle = verde(at * 0.7); g.lineWidth = 1.4; g.beginPath(); g.moveTo(-ar * 0.8, 0); g.lineTo(ar * 0.8, 0); g.stroke(); g.restore();
+    }
+    for (i = 0; i < 2; i++) { var fx5 = AGUAPE * L + 80 + i * 88 + s() * 20, fy5 = L * (0.34 + s() * 0.12); g.strokeStyle = verde(110); g.lineWidth = 2; g.beginPath(); g.moveTo(fx5, L * 0.8); g.lineTo(fx5, fy5); g.stroke(); for (k = 0; k < 9; k++) { g.fillStyle = k % 3 ? 'rgb(206,112,255)' : 'rgb(232,160,255)'; g.beginPath(); g.ellipse(fx5 + (s() - 0.5) * 9, fy5 + 16 - k * 5, 3.2, 8, 0, 0, 6.2832); g.fill(); } }
     // Sem isto o fundo transparente é preto e os mipmaps fazem uma borda escura em volta das folhas.
     var px4 = g.getImageData(0, 0, W, L).data, dados = new Uint8Array(W * L * 4);
     for (i = 0; i < dados.length; i += 4) {
@@ -117,7 +134,8 @@ var Vegetacao = (function () {
         '  vec3 pe = aPos.xyz;',
         '  float dist = distance( pe.xz, cameraPosition.xz );',
         '  float alcance = raio * mix( 1.0, 0.42, aDado.z );',
-        '  float k = 1.0 - smoothstep( alcance * 0.72, alcance, dist );',
+        '  float k = 1.0 - smoothstep( alcance * 0.72, alcance, dist ), mole = aDado.w > 4.5 ? 0.06 : aDado.w > 3.5 ? 0.42 : 1.0;', // a taboa é dura e o aguapé só boia
+        '  if ( aDado.w > 3.5 ) k *= smoothstep( 0.6, 1.9, dist );', // planta alta não tapa a câmera que passa por dentro dela
         '  float c = cos( aPos.w ), s = sin( aPos.w );',
         '  vec3 p = vec3( ( c * position.x + s * position.z ) * aDado.x, position.y * aDado.y * k, ( c * position.z - s * position.x ) * aDado.x );',
         '  vec3 n = vec3( c * normal.x + s * normal.z, normal.y, c * normal.z - s * normal.x );',
@@ -125,9 +143,10 @@ var Vegetacao = (function () {
         '  float onda = sin( tempo * 1.5 + pe.x * 0.32 + pe.z * 0.21 ) + 0.45 * sin( tempo * 3.7 + pe.x * 1.7 + pe.z * 1.1 );',
         '  float frente = rajadaEm( pe.xz, tempo ), rajada = 0.5 + 0.7 * frente;',
         '#ifdef ARBUSTO',
+        '  if ( aDado.w > 3.5 ) n = normalize( mix( n, vec3( 0.0, 1.0, 0.0 ), 0.85 ) );', // touceira de taboa: a luz do chão, como o capim
         '  p.xz += ( vec2( 0.035, 0.02 ) * onda * rajada + vec2( 0.09, 0.045 ) * frente ) * y2 * aDado.y;',
         '#else',
-        '  p.xz += ( vec2( 0.13, 0.07 ) * ( onda * rajada + 0.3 ) + vec2( 0.52, 0.26 ) * frente ) * y2 * aDado.y; p.y *= 1.0 - 0.2 * frente * position.y;',
+        '  p.xz += ( vec2( 0.13, 0.07 ) * ( onda * rajada + 0.3 ) + vec2( 0.52, 0.26 ) * frente ) * y2 * aDado.y * mole; p.y *= 1.0 - 0.2 * frente * position.y * mole; if ( aDado.w > 4.5 ) p.y += 0.025 * onda * k;',
         '  vec2 fuga = pe.xz - foco.xz; float df = length( fuga );', // o jogador abre o capim ao passar
         '  float q = max( 0.0, 1.0 - df / 0.95 ) * step( abs( pe.y - foco.y ), 1.5 );',
         '  p.xz += fuga / max( df, 0.05 ) * q * 0.34 * position.y; p.y *= 1.0 - 0.55 * q;',
@@ -147,7 +166,7 @@ var Vegetacao = (function () {
         '#endif',
         '  luz += luzSol * tras * 0.55 * position.y * aberto;',
         '  vCor = aCor.rgb * aCor.rgb * luz;',
-        '  vUv = vec2( ( uv.x + aDado.w ) * 0.25, uv.y );',
+        '  vUv = vec2( ( uv.x + aDado.w ) * ' + (1 / COLUNAS).toFixed(6) + ', uv.y );',
         '  vLonge = dist;',
         '#include <fog_vertex>',
         '}'].join('\n'),
@@ -258,6 +277,32 @@ var Vegetacao = (function () {
     return sorte < 0.55 && typeof Construcoes !== 'undefined' && !Construcoes.ocupa(x, z, 0.12) && Construcoes.ocupa(x, z, 0.75) && !Estradas.pavimento(x, z, 0) ? 1 : 0;
   }
 
+  /** Mancha de planta d'água ali (0..1): touceiras de uns 8 m com vãos, para a beira não virar cerca. */
+  function brejo(x, z) { return limitar((Mundo.ruido(x * 0.045 + 0.7, z * 0.045 + 0.1) - 0.42) * 4, 0, 1); }
+  /** Taboa na beira e aguapé boiando: vão primeiro na célula (são o que some por último). */
+  function plantarNaBeira(cx, cz, x0, z0, base) {
+    if (typeof Agua === 'undefined') return 0;
+    var d = Agua.margem(x0 + CEL / 2, z0 + CEL / 2), n = 0, k; if (d > 6 || d < -16) return 0;
+    var s = Sorte.de(Mundo.semente + 432, cx, cz);
+    for (k = 0; k < 60 && n < 40; k++) {
+      var x = x0 + s() * CEL, z = z0 + s() * CEL, r1 = s(), r2 = s(), r3 = s(), m = Agua.margem(x, z), b = brejo(x, z), p = (base + n) * 4, nv, t;
+      if (m > 0.8 || Agua.ocupadoPorOutro(x, z, 0.35)) continue;
+      nv = Agua.nivel(x, z); if (nv === null && m < 0) continue;
+      if (m > -2.3) { // taboa: pé no barro, na água rasa
+        if (r1 > b * 0.95) continue;
+        var y = Mundo.altura(x, z), h = 1.05 + r2 * 0.75 + b * 0.25; if (nv !== null && nv - y > 0.95) continue; if (m > 0.2) h *= 0.72;
+        pos[p] = x; pos[p + 1] = y - 0.06; pos[p + 2] = z; dado[p] = 0.7 + r2 * 0.4; dado[p + 1] = h * (0.72 + r1 * 0.5) + Math.max(0, (nv === null ? y : nv) - y); dado[p + 3] = TABOA;
+        t = 0.8 + r3 * 0.45; if (r2 > 0.86) guardarCor(cor, p, 0.3 * t, 0.24 * t, 0.11 * t); else guardarCor(cor, p, (0.125 + r1 * 0.06) * t, 0.17 * t, 0.06 * t);
+      } else { // aguapé: placa boiando encostada na taboa
+        if (r1 > brejo(x * 1.25 + 40, z * 1.25) * (m > -7 ? 1.3 : 0.5) || nv === null || nv - Mundo.altura(x, z) < 0.28) continue;
+        pos[p] = x; pos[p + 1] = nv - 0.05; pos[p + 2] = z; dado[p] = 0.95 + r2 * 0.6; dado[p + 1] = 0.3 + r2 * 0.18; dado[p + 3] = AGUAPE;
+        t = 0.85 + r3 * 0.35; guardarCor(cor, p, 0.11 * t, 0.165 * t, 0.115 * t);
+      }
+      pos[p + 3] = r3 * 6.2832; dado[p + 2] = n / K * 0.5; n++;
+    }
+    return n;
+  }
+
   function plantarCelula(i) {
     var cx = V.cx[i], cz = V.cz[i], x0 = cx * CEL, z0 = cz * CEL, n = 0, base = i * K;
     var s = Sorte.de(Mundo.semente + 43, cx, cz), mx = x0 + CEL / 2, mz = z0 + CEL / 2;
@@ -266,7 +311,8 @@ var Vegetacao = (function () {
     var inclinacao = Math.sqrt(nrm.x * nrm.x + nrm.z * nrm.z) / Math.max(0.2, nrm.y);
     var dentro = Math.abs(mx) < Mundo.METADE - CEL && Math.abs(mz) < Mundo.METADE - CEL;
     var urbana = Mundo.urbano(mx, mz) > 0.05;
-    for (var k = 0; k < K && dentro; k++) {
+    if (dentro) n = plantarNaBeira(cx, cz, x0, z0, base);
+    for (var k = 0; k < K && n < K && dentro; k++) {
       var x = x0 + s() * CEL, z = z0 + s() * CEL, r1 = s(), r2 = s(), r3 = s(), r4 = s();
       var y = Mundo.topo(x, z), c = Pedacos.chaoEm(x, z, y, inclinacao), m = moita(x, z), fresta = 0;
       if (urbana) fresta = naFresta(x, z, r1);
@@ -279,7 +325,7 @@ var Vegetacao = (function () {
       alt *= 0.7 + m * 0.5; if (c.terra > 0.25 && z < -220 && x > 380) alt *= 1 - c.terra * 0.45;
       if (fresta === 2) { alt = 0.1 + r4 * 0.14; tipo = BAIXO; flor = false; } else if (fresta) alt = Math.max(alt, 0.26 + r4 * 0.4); else if (c.cidade > 0.5) alt *= 1.2;
       pos[p] = x; pos[p + 1] = y - 0.05; pos[p + 2] = z; pos[p + 3] = r3 * 6.2832;
-      dado[p] = (0.34 + alt * 0.85) * (0.8 + r2 * 0.5); dado[p + 1] = alt; dado[p + 2] = k / K; dado[p + 3] = tipo;
+      dado[p] = (0.34 + alt * 0.85) * (0.8 + r2 * 0.5); dado[p + 1] = alt; dado[p + 2] = Math.max(k, n) / K; dado[p + 3] = tipo;
       var tom = 0.92 + r1 * 0.35, q = (r4 - 0.5) * 0.22;
       if (flor) guardarCor(cor, p, 0.34, 0.33, 0.26);
       else guardarCor(cor, p, c.r * tom * (1 + q), c.g * tom, c.b * tom * (1 - q * 0.6));
@@ -342,7 +388,7 @@ var Vegetacao = (function () {
     var grupos = 2 + Math.floor(s() * 4);
     for (var g = 0; g < grupos; g++) {
       var gx = (cx + 0.06 + s() * 0.88) * T, gz = (cz + 0.06 + s() * 0.88) * T, q = 1 + Math.floor(s() * 3.6);
-      for (var k = 0; k < q && n < ARB; k++) {
+      for (var k = 0; k < q && n < MATO; k++) {
         var x = gx + (k ? (s() - 0.5) * 4.5 : 0), z = gz + (k ? (s() - 0.5) * 4.5 : 0), r1 = s(), r2 = s(), r3 = s();
         var y = Mundo.topo(x, z);
         Mundo.normal(x, z, nrm);
@@ -354,6 +400,15 @@ var Vegetacao = (function () {
         var t = 0.8 + r1 * 0.4;
         if (seco) guardarCor(arbCor, p, 0.27 * t, 0.2 * t, 0.085 * t); else guardarCor(arbCor, p, (0.095 + r3 * 0.05) * t, 0.135 * t, 0.05 * t);
         n++;
+      }
+    }
+    if (typeof Agua !== 'undefined') { // touceiras de taboa: a beira do outro lado também tem mato
+      var B = Agua.beiras(cx * T, cz * T, T);
+      for (k = 0; k < B.length && n < ARB; k++) {
+        x = B[k][0]; z = B[k][1]; r1 = s(); r2 = s(); r3 = s(); if (r1 > brejo(x, z) * 0.9 || Agua.ocupadoPorOutro(x, z, 0.9)) continue;
+        p = (base + n) * 4; tam = 1.5 + r2 * 0.5;
+        arbPos[p] = x; arbPos[p + 1] = Mundo.altura(x, z) - 0.1; arbPos[p + 2] = z; arbPos[p + 3] = r3 * 6.2832; arbDado[p] = 1.5 + r1; arbDado[p + 1] = tam; arbDado[p + 2] = 0; arbDado[p + 3] = TABOA;
+        t = 0.85 + r2 * 0.35; guardarCor(arbCor, p, 0.15 * t, 0.19 * t, 0.07 * t); n++;
       }
     }
     V.arbQuantos[vaga] = n; V.arbVersao++;
@@ -455,15 +510,16 @@ var Vegetacao = (function () {
 
   /** Para os testes: contagens e um pé de cada tufo e arbusto plantado. */
   function diagnostico() {
-    var tufos = 0, ocupados = 0, i, k, o;
-    for (i = 0; i < SLOTS; i++) for (k = 0; k < V.quantos[i]; k++) { o = (i * K + k) * 4; tufos++; if (Mundo.ocupado(pos[o], pos[o + 2], 0.5)) ocupados++; }
+    var tufos = 0, ocupados = 0, brejos = 0, touceiras = 0, i, k, o;
+    for (i = 0; i < SLOTS; i++) for (k = 0; k < V.quantos[i]; k++) { o = (i * K + k) * 4; if (dado[o + 3] >= TABOA) { brejos++; continue; } tufos++; if (Mundo.ocupado(pos[o], pos[o + 2], 0.5)) ocupados++; }
     var arbustos = 0, arbOcupados = 0;
-    for (i = 0; i < Pedacos.VAGAS; i++) for (k = 0; k < V.arbQuantos[i]; k++) { o = (i * ARB + k) * 4; arbustos++; if (Mundo.ocupado(arbPos[o], arbPos[o + 2], 0.9)) arbOcupados++; }
-    return { tufos: tufos, ocupados: ocupados, arbustos: arbustos, arbOcupados: arbOcupados, naTela: V.capim.geometry.instanceCount, arbNaTela: V.arb.geometry.instanceCount, faltam: V.faltam, plantadas: V.plantadas };
+    for (i = 0; i < Pedacos.VAGAS; i++) for (k = 0; k < V.arbQuantos[i]; k++) { o = (i * ARB + k) * 4; if (arbDado[o + 3] >= TABOA) { touceiras++; continue; } arbustos++; if (Mundo.ocupado(arbPos[o], arbPos[o + 2], 0.9)) arbOcupados++; }
+    return { brejos: brejos, touceiras: touceiras, tufos: tufos, ocupados: ocupados, arbustos: arbustos, arbOcupados: arbOcupados, naTela: V.capim.geometry.instanceCount, arbNaTela: V.arb.geometry.instanceCount, faltam: V.faltam, plantadas: V.plantadas };
   }
   /** Só para testes: replanta tudo (para trocar o que `Mundo.ocupado` responde). */
   function replantar() { V.cheia.fill(0); V.celX = 1e9; V.versao++; V.quantos.fill(0); V.cx.fill(1e6); Palco.desenhar(); }
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.vegetacao = { diagnostico: diagnostico, replantar: replantar,
+    /** Cada taboa e aguapé plantados: [coluna do desenho, x, y, z, altura]. */ daAgua: function () { var L = []; for (var i = 0; i < SLOTS; i++) for (var k = 0; k < V.quantos[i]; k++) { var o = (i * K + k) * 4; if (dado[o + 3] >= TABOA) L.push([dado[o + 3], pos[o], pos[o + 1], pos[o + 2], dado[o + 1]]); } return L; },
     /** Quantos tufos há no retângulo. */ em: function (x0, x1, z0, z1) { var n = 0; for (var i = 0; i < SLOTS; i++) for (var k = 0; k < V.quantos[i]; k++) { var o = (i * K + k) * 4; if (pos[o] > x0 && pos[o] < x1 && pos[o + 2] > z0 && pos[o + 2] < z1) n++; } return n; } };
 
   // Ganchos do testar-ambiente.mjs: o módulo é o último do ambiente, então enxerga todos os outros.

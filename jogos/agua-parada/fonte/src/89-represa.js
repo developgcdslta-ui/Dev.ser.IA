@@ -134,15 +134,21 @@ var Represa = (function () {
   var GENTE = 300;
   function multidao() {
     var o = new K.Obra(), raiz = [], i, k, CORES = [0x3f4b48, 0x4a4f45, 0x39434a, 0x544c42, 0x47423c, 0x35403c], PELE = [0x7d8a7c, 0x74827a, 0x87907f]; o.variacao = 0.05;
+    // antes de todos, a mata que o lago cobriu: tronco morto de pé. Não balança nem afunda (raiz com z negativo)
+    for (i = 0; i < 26; i++) { var tx = -330 + acaso(i * 3 + 40) * 480, tz = -902 - acaso(i * 7 + 41) * 84; K.transformar(o, tx, 48.6, tz, (acaso(i * 5 + 3) - 0.5) * 0.16, acaso(i + 9) * 6.28, (acaso(i * 11 + 3) - 0.5) * 0.16); K.arvoreMorta(o, 200 + i * 37, 4.2 + acaso(i * 13) * 3.2, tz < -916); K.semTransformar(o); while (raiz.length < o.p.length / 3) raiz.push([tx, tz, -1]); }
+    R.ate = [o.p.length / 3];
     for (i = 0; i < GENTE; i++) { // de perto para longe, para a qualidade cortar o fundo
-      var t = i / GENTE, x = -170 + acaso(i * 3 + 1) * 184, z = -896 - Math.pow(t, 1.3) * 52 - acaso(i * 7 + 2) * 9, a = Math.atan2(-80 - x, -878 - z) + (acaso(i * 5) - 0.5) * 0.9, h = 0.9 + acaso(i * 11) * 0.2, c = CORES[i % 6], p = PELE[i % 3], antes = o.p.length / 3, y = 49.55;
-      K.transformar(o, x, y, z, 0.04 + acaso(i) * 0.14, a, (acaso(i * 13) - 0.5) * 0.12); K.perfil(o, [-0.2 * h, -0.11, 0.2 * h, -0.11, 0.19 * h, 0.12, -0.19 * h, 0.12], 0, 0.86 * h, 'y', c, c); K.perfil(o, [-0.08, -0.09, 0.08, -0.09, 0.09, 0.1, -0.09, 0.1], 0.86 * h, 1.14 * h, 'y', p, 0x2b2a26);
-      for (k = -1; k <= 1; k += 2) folha(o, [k * 0.2 * h, 0.84 * h, 0, k * 0.29 * h, 0.72 * h, 0.03, k * 0.27 * h, 0.12, 0.07, k * 0.19 * h, 0.14, 0.05], c, k * 0.3, 0, 1); K.semTransformar(o);
-      while (raiz.length < o.p.length / 3) raiz.push([x, z, acaso(i * 17) * 6.28]); if (!i) R.porVulto = o.p.length / 3 - antes;
+      var t = i / GENTE, x = -170 + acaso(i * 3 + 1) * 184, z = -896 - Math.pow(t, 1.3) * 52 - acaso(i * 7 + 2) * 9, a = Math.atan2(-80 - x, -878 - z) + (acaso(i * 5) - 0.5) * 0.9, h = 0.9 + acaso(i * 11) * 0.2, c = CORES[i % 6], p = PELE[i % 3], y = 49.55, bem = i < 70, b = (acaso(i * 19) - 0.5) * 0.08, q = (acaso(i * 23) - 0.3) * 0.12, CB = i % 5 ? 0x2b2a26 : 0x4a4438;
+      K.transformar(o, x, y, z, 0.04 + acaso(i) * 0.14, a, (acaso(i * 13) - 0.5) * 0.12);
+      // tronco, ombro caído, pescoço e a cabeça pendida para um lado
+      K.torno(o, 'y', bem ? 7 : 5, bem ? [[0.2, 0, 0, 0.17, 0.12, c, 2.4], [0.6 * h, 0, 0, 0.19, 0.12, c, 2.4], [0.79 * h, 0, 0, 0.215, 0.105, c, 2.4], [0.855 * h, 0, -0.01, 0.13, 0.085, c], [0.885 * h, 0, 0, 0.06, 0.06, p], [0.93 * h, b * 0.3, q * 0.3, 0.055, 0.058, p], [0.965 * h, b * 0.6, q * 0.7, 0.075, 0.09, p], [1.04 * h, b, q, 0.083, 0.1, CB], [1.11 * h, b * 1.3, q, 0.076, 0.092, CB], [1.15 * h, b * 1.4, q * 0.9, 0.04, 0.05, CB]]
+        : [[0.2, 0, 0, 0.18, 0.12, c], [0.79 * h, 0, 0, 0.215, 0.11, c], [0.87 * h, 0, 0, 0.065, 0.065, p], [0.94 * h, b * 0.5, q * 0.5, 0.07, 0.08, p], [1.05 * h, b, q, 0.085, 0.1, CB], [1.15 * h, b * 1.3, q, 0.045, 0.055, CB]], { tampas: 2, suave: bem ? 0.9 : 0 });
+      for (k = -1; k <= 1; k += 2) { var ab = 0.02 + acaso(i * 29 + k) * 0.1; if (bem) K.galho(o, [[k * 0.2, 0.8 * h, 0, 0.055], [k * (0.245 + ab), 0.55 * h, 0.04, 0.045], [k * (0.25 + ab * 1.4), 0.22, 0.12, 0.036]], 5, c, { suave: 0.9 }); else folha(o, [k * 0.19, 0.82 * h, 0, k * 0.29, 0.72 * h, 0.03, k * (0.27 + ab), 0.2, 0.07, k * 0.19, 0.2, 0.05], c, k * 0.3, 0, 1); }
+      K.semTransformar(o); while (raiz.length < o.p.length / 3) raiz.push([x, z, acaso(i * 17) * 6.28]); R.ate.push(o.p.length / 3);
     }
     var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(o.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(o.n), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(o.c), 3)); g.setAttribute('raiz', new THREE.BufferAttribute(new Float32Array([].concat.apply([], raiz)), 3)); g.computeBoundingSphere();
-    var m = Malhas.material('cenario').clone(); m.name = 'multidao'; m.onBeforeCompile = function (sh) { sh.uniforms.tempo = Palco.uniformes(null).tempo; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 raiz;\nuniform float tempo;').replace('#include <begin_vertex>', '#include <begin_vertex>\n { float d = length( cameraPosition.xz - raiz.xy ), alto = max( transformed.y - 49.6, 0.0 ); transformed.xz += alto * 0.045 * vec2( sin( tempo * 0.7 + raiz.z ), cos( tempo * 0.53 + raiz.z * 2.0 ) ); transformed.y -= ( 1.0 - smoothstep( 15.0, 24.0, d ) ) * 1.6; }'); };
-    m.customProgramCacheKey = function () { return 'multidao-1'; };
+    var m = Malhas.material('cenario').clone(); m.name = 'multidao'; m.onBeforeCompile = function (sh) { sh.uniforms.tempo = Palco.uniformes(null).tempo; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 raiz;\nuniform float tempo;').replace('#include <begin_vertex>', '#include <begin_vertex>\n { float d = length( cameraPosition.xz - raiz.xy ), alto = max( transformed.y - 49.6, 0.0 ); if ( raiz.z >= 0.0 ) { transformed.xz += alto * 0.045 * vec2( sin( tempo * 0.7 + raiz.z ), cos( tempo * 0.53 + raiz.z * 2.0 ) ); transformed.y -= ( 1.0 - smoothstep( 15.0, 24.0, d ) ) * 1.6; } }'); };
+    m.customProgramCacheKey = function () { return 'multidao-2'; };
     var M4 = new THREE.Mesh(g, m); M4.name = 'multidao'; M4.matrixAutoUpdate = false; M4.userData.semSombra = true; M4.visible = false; Palco.cena.add(M4); R.partes.multidao = o.p.length / 9; return M4;
   }
 
@@ -222,7 +228,7 @@ var Represa = (function () {
     if (typeof Clima === 'undefined' || !!acesas.length === !!sim) return;
     if (sim) acesas = LUZES.map(function (q) { return Clima.luzJa(Clima.porLuz(M.X + q[0], q[1], q[2], q[3], q[4], q[5])); }); else { acesas.forEach(function (l) { Clima.tirarLuz(l); }); acesas = []; }
   }
-  var QUANTOS = { alta: 300, media: 190, baixa: 110 };
+  var QUANTOS = { alta: 300, media: 190, baixa: 90 };
   function vista(c, x, z, d) { var dx = c.x - x, dz = c.z - z; return dx * dx + dz * dz < d * d; }
   Sistemas.registrar({ nome: 'represa', ordem: 47.6,
     iniciar: function () {
@@ -238,7 +244,7 @@ var Represa = (function () {
   function passo(dt) {
       var c = Palco.camera.position, q = Palco.info().qualidade, d = vista(c, -80, -870, 360), i, soma = 0;
       if (!R.obra) return; iluminar(vista(c, M.X, -690, 60) && !R.lacre); R.obra.visible = d; R.mina.visible = vista(c, M.X, -680, 170); if (R.entulho) R.entulho.visible = R.lacre && R.mina.visible;
-      R.chapas.visible = d; R.gente.visible = !R.vazia && c.z < -800 && c.y > 45 && vista(c, -80, -900, 230); if (q !== R.q) { R.q = q; R.gente.geometry.setDrawRange(0, (QUANTOS[q] || 70) * R.porVulto); }
+      R.chapas.visible = d; R.gente.visible = c.z < -800 && c.y > 45 && vista(c, -80, -900, 230); if (q !== R.q || R.foi !== R.vazia) { R.q = q; R.foi = R.vazia; R.gente.geometry.setDrawRange(0, R.ate[R.vazia ? 0 : QUANTOS[q] || 70]); } // com o lago seco, sobra a mata morta
       for (i = 0; i < 3; i++) { soma += R.aberta[i] / 3; if (d) { R.m4.makeTranslation(VAOS[i], 45.55 + 4.6 * R.aberta[i], ZC); R.chapas.setMatrixAt(i, R.m4); } } if (d && R.ultima !== soma) { R.ultima = soma; R.chapas.instanceMatrix.needsUpdate = true; }
       R.descarga = R.vazia ? 0 : soma; R.agua.visible = d && R.descarga > 0.004; if (!R.agua.visible) return;
       R.uV.value.set(R.aberta[0], R.aberta[1], R.aberta[2]); R.nevoa -= dt;

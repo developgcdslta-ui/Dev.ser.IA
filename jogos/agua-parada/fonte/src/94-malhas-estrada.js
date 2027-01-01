@@ -151,3 +151,43 @@ var CarrosAbertos = (function () {
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.carrosAbertos = function () { return [A.r ? A.r.id : '', A.k, A.malhas.length]; };
   return { abrir: abrir, fechar: fechar, get aberto() { return A.r ? A.k : -1; }, get malhas() { return A.malhas; } };
 })();
+
+// O que a cheia deixou de pé dentro d'água: a árvore morta que o açude e a represa cobriram, a canoa no fundo raso e a cerca
+// que entra pela água adentro. Lugares no mapa.json (`objetos`); na represa, as árvores vão na mesma chamada da multidão (89).
+(function () {
+  var K = Malhas.kit, galho = K.galho, folha = K.folha, acaso = K.acaso, PI = Math.PI, SECA = 0x8f887a, LIMO = 0x4b4a38, MORTA = { tom: 0.16, escala: 0.5, umido: 1.5, corUmida: 0x3f4030, forcaUmida: 0.75, oc: 0 };
+  /** Tronco morto de pé, sem folha, galhos quebrados. `alto` da base (no lodo) à ponta; `L` = de longe. */
+  K.arvoreMorta = function (o, s, alto, L) {
+    var i, k, n = L ? 4 : 7, P = [], tx = (acaso(s) - 0.5) * 0.9, tz = (acaso(s + 1) - 0.5) * 0.9, r = 0.15 + alto * 0.018, lados = L ? 4 : 7;
+    for (i = 0; i < n; i++) { k = i / (n - 1); P.push([tx * k * k + (acaso(s * 3 + i) - 0.5) * 0.16 * k, alto * k - 0.2, tz * k * k + (acaso(s * 5 + i) - 0.5) * 0.16 * k, r * (1 - k * 0.78) * (i ? 1 : 1.35)]); }
+    galho(o, P, lados, SECA, { suave: L ? 0 : 0.9, tampas: 2, corTampa: 0xa79b82 });
+    for (i = 0; i < (L ? 3 : 6); i++) {
+      k = 0.4 + 0.52 * (i + acaso(s * 7 + i) * 0.7) / (L ? 3 : 6); var j = Math.min(n - 2, Math.floor(k * (n - 1))), f = k * (n - 1) - j, A = P[j], B = P[j + 1], x = A[0] + (B[0] - A[0]) * f, y = A[1] + (B[1] - A[1]) * f, z = A[2] + (B[2] - A[2]) * f;
+      var a = i * 2.4 + acaso(s * 11 + i) * 1.2, c = (0.5 + acaso(s * 13 + i) * 1.1) * (1.15 - k * 0.6) * alto * 0.2, q = r * (1 - k * 0.78) * 0.55, sobe = 0.35 + acaso(s * 17 + i) * 0.6, sa = Math.sin(a), ca = Math.cos(a);
+      if (L) { galho(o, [[x, y, z, q], [x + sa * c, y + c * sobe, z + ca * c, q * 0.3]], 3, SECA); continue; }
+      galho(o, [[x, y, z, q], [x + sa * c * 0.45, y + c * sobe * 0.3, z + ca * c * 0.45, q * 0.75], [x + sa * c * 0.8, y + c * sobe * 0.85, z + ca * c * 0.75, q * 0.5], [x + sa * c, y + c * sobe * 1.35, z + ca * c * 0.9, q * 0.22]], 5, SECA, { suave: 0.9 });
+      if (c > 0.5) galho(o, [[x + sa * c * 0.6, y + c * sobe * 0.5, z + ca * c * 0.6, q * 0.5], [x + sa * c * 0.9 + ca * 0.2, y + c * sobe * 0.5 + 0.12, z + ca * c * 0.9 - sa * 0.25, q * 0.18]], 4, SECA);
+    }
+  };
+  Malhas.regUrbana('arvore-afogada', 3, function (o, v, L) { o.variacao = 0.06; K.arvoreMorta(o, 5 + v * 31, 4.6 + v * 0.9, L); }, MORTA, function () { return [['o', 0, 0, 0.24, -1, 5, 'madeira']]; }, 1);
+  Malhas.regUrbana('canoa-afundada', 1, function (o, v, L) { // de tábua, com a popa no lodo e a proa para fora
+    var C = 0x7c6a4c, D = 0x54462f, i, n = L ? 5 : 9, A = []; o.variacao = 0.06; K.transformar(o, 0, 0.42, 0, -0.17, 0, 0.13);
+    for (i = 0; i < n; i++) { var t = i / (n - 1) * 2 - 1, w = 0.44 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.6)), 0.7) + 0.02; A.push([t * 1.9, w, 0.1 * t * t, 0.34 + 0.16 * t * t]); } // z, meia largura, fundo, borda
+    for (i = 0; i < n - 1; i++) for (var s = -1; s <= 1; s += 2) {
+      var a = A[i], b = A[i + 1], P = [s * a[1] * 0.62, a[2], a[0], s * b[1] * 0.62, b[2], b[0], s * b[1], b[3], b[0], s * a[1], a[3], a[0]]; folha(o, P, C, s, -0.3, 0); folha(o, P, D, -s, 0.3, 0);
+      P = [0, a[2], a[0], 0, b[2], b[0], s * b[1] * 0.62, b[2], b[0], s * a[1] * 0.62, a[2], a[0]]; folha(o, P, D, 0, 1, 0);
+      if (!L) K.barra(o, s * a[1], a[3], a[0], s * b[1], b[3], b[0], 0.045, 0.03, 0x8f7c5a);
+    }
+    for (i = -1; i <= 1; i += 2) K.cl(o, -0.36, 0.25, i * 0.75 - 0.1, 0.36, 0.28, i * 0.75 + 0.1, 0x86734f); K.semTransformar(o);
+  }, { tom: 0.16, escala: 0.4, umido: 0.75, corUmida: 0x3f4030, forcaUmida: 0.75, oc: 0.2, forca: 0.5 }, function () { return [['c', 0, 0, 0.42, 1.8, -0.5, 1.1, 'madeira']]; }, 1);
+  Malhas.regUrbana('cerca-afogada', 1, function (o, v, L) { // cinco mourões ao longo de X: o primeiro na beira, o último só com a ponta de fora
+    var i, k, T = []; o.variacao = 0.06;
+    for (i = 0; i < 5; i++) { var x = i * 2.1, t = (acaso(i * 3 + 2) - 0.5) * 0.34, u = (acaso(i * 5 + 1) - 0.5) * 0.3, h = 1.5 - i * 0.05; galho(o, [[x, -0.9, 0, 0.085], [x + t * 0.5, h * 0.5, u * 0.5, 0.075], [x + t, h, u, 0.065]], L ? 4 : 6, i % 2 ? 0x84795f : SECA, { suave: 0.9, tampas: 2, corTampa: 0xa0937a }); T.push([x + t, h, u]); }
+    if (!L) for (k = 0; k < 2; k++) for (i = 0; i < 4; i++) { var a = T[i], b = T[i + 1], y = 0.12 + k * 0.42, solto = k && i === 2; if (solto) { galho(o, [[a[0], a[1] - y, a[2], 0.009], [a[0] + 0.5, a[1] - y - 0.5, a[2] + 0.2, 0.009], [a[0] + 0.7, a[1] - 1.5, a[2] + 0.3, 0.009]], 3, 0x4a4038); continue; } galho(o, [[a[0], a[1] - y, a[2], 0.009], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - y - 0.1, (a[2] + b[2]) / 2, 0.009], [b[0], b[1] - y, b[2], 0.009]], 3, 0x4a4038); }
+  }, { tom: 0.16, escala: 0.4, umido: 0.9, corUmida: 0x3f4030, forcaUmida: 0.75, oc: 0 }, function () { return [0, 1, 2, 3, 4].map(function (i) { return ['o', i * 2.1, 0, 0.1, -1, 1.4, 'madeira']; }); }, 1);
+  Malhas.regUrbana('trapiche', 1, function (o, v, L) { // trapiche de pesca: estrado torto sobre estacas, com uma tábua faltando
+    var i, s; o.variacao = 0.08; for (i = 0; i < 4; i++) for (s = -1; s <= 1; s += 2) galho(o, [[s * 0.55, -1.9, i * 1.5 + 0.2, 0.07], [s * 0.55 + (acaso(i + s) - 0.5) * 0.08, i % 2 || s > 0 ? 0.28 : 0.75, i * 1.5 + 0.2, 0.06]], L ? 4 : 6, 0x6f6450, { suave: 0.9, tampas: 2, corTampa: 0x988a6c });
+    for (s = -1; s <= 1; s += 2) K.barra(o, s * 0.5, 0.2, 0, s * 0.5, 0.16, 4.9, 0.09, 0.12, 0x6a5c44);
+    for (i = 0; i < (L ? 5 : 19); i++) { if (!L && (i === 11 || i === 12)) continue; var z = L ? i * 1 : i * 0.265, w = L ? 0.96 : 0.23, g = L ? 0 : (acaso(i * 7) - 0.5) * 0.07; K.transformar(o, (acaso(i * 3) - 0.5) * 0.1, 0.29 - z * 0.008, z + w / 2, (acaso(i * 5) - 0.5) * 0.03, g, (acaso(i * 11) - 0.5) * 0.04); K.cl(o, -0.68, -0.02, -w / 2, 0.68, 0.02, w / 2, i % 3 ? 0x8b7c60 : 0x7a6c52); K.semTransformar(o); }
+  }, { tom: 0.16, escala: 0.4, umido: 1.0, corUmida: 0x3f4030, forcaUmida: 0.7, oc: 0.2, forca: 0.5 }, function () { return [['c', 0, 2.5, 0.66, 2.5, -1, 0.31, 'piso']]; }, 1);
+})();

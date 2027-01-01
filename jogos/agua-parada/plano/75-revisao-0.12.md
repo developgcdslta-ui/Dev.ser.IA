@@ -125,3 +125,13 @@ As notas são de quem fez. Falta medir no aparelho.
 | Outras árvores | 7 | 8 | Forquilha fechada, galhos na copa, casca que não estica, pinheiro de longe inteiro |
 
 As notas são de quem fez. Falta medir no aparelho.
+
+## Água e margens (0.24.0)
+
+| Área | Na 0.23.1 | Na 0.24.0 | O que mudou |
+|---|---|---|---|
+| Água | 6 | 8 | Onda com o vento, árvore refletida, roda de quem entra, limo que parece planta |
+| Margens | 4 | 8 | Taboa, aguapé com flor, árvore morta, cerca e canoa da cheia, trapiche; menos barro pelado |
+| Fundo na névoa | 5,5 | 7 | Sem placas flutuando; o morro tapa o que está atrás dele |
+
+As notas são de quem fez. Falta: medir no aparelho a vista do açude e da represa, e o telhado do quiosque do pesqueiro, que continua facetado.

@@ -219,7 +219,7 @@ var Jogador = (function () {
     J.pisaEm = chaoEm(J.pos.x, J.pos.y, J.pos.z);
     if (typeof Som.passo === 'function' && (Som.passo.length || J.abaixo < 0.5)) Som.passo(J.pisaEm, J.agachado ? 0.4 : J.correndo ? 1.3 : 1, J.pos.x, J.pos.z);
     Eventos.emitir('barulho', J.pos.x, J.pos.z, J.correndo ? 14 : J.agachado || J.forca < 0.5 ? 2 : 6, 'passo');
-    if (J.fundo > 0.05 || J.nivel > J.pos.y + 0.12) Efeitos.soltar('agua', J.correndo ? 9 : 5, J.pos.x, J.nivel + 0.03, J.pos.z, J.vx * 0.25, 0.9, J.vz * 0.25, J.correndo ? 2.4 : 1.6, 0.9);
+    if (J.fundo > 0.05 || J.nivel > J.pos.y + 0.12) Agua.onda(J.pos.x, J.pos.z, J.correndo ? 1.5 : 1), Efeitos.soltar('agua', J.correndo ? 9 : 5, J.pos.x, J.nivel + 0.03, J.pos.z, J.vx * 0.25, 0.9, J.vz * 0.25, J.correndo ? 2.4 : 1.6, 0.9);
     passos++; if (aoPisar) aoPisar(J);
   }
   var passos = 0, aoPisar = null;

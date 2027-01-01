@@ -576,7 +576,7 @@ var Afogados = (function () {
     else lote.por(i, TOMBO[i] ? POSES.brucos : POSES.costas, Math.min(2, t / TOMBA), X[i], PISO[i] - fundo, Z[i], RUMO[i], TAM[i], ajuste);
     if (t >= TOMBA && t - dt < TOMBA) { // o tronco bateu: som, respingo e poça onde ELE está, não nos pés
       var M = lote.lugares[1], o = i * 16, cx = M[o + 12] + M[o + 4] * 0.15, cz = M[o + 14] + M[o + 6] * 0.15, cy = Math.max(PISO[i], M[o + 13] - 0.12);
-      Efeitos.soltar('agua', 9, cx, cy + 0.08, cz, 0, 0.7, 0, 2.2, 1); Efeitos.soltar('poeira', 5, cx, cy + 0.06, cz, 0, 0.45, 0, 1.7, 1);
+      Agua.onda(cx, cz, 2); Efeitos.soltar('agua', 9, cx, cy + 0.08, cz, 0, 0.7, 0, 2.2, 1); Efeitos.soltar('poeira', 5, cx, cy + 0.06, cz, 0, 0.45, 0, 1.7, 1);
       if (!vivo) { pintar(i, 0.72); if (!(dados(i).especial && dados(i).especial.poca)) Efeitos.poca(cx, cz, 0.95, SOME + 5); }
     }
     return true;
@@ -1003,7 +1003,7 @@ var Afogados = (function () {
       if (((x > 0 && x <= d) || (y > 0 && y <= d))) {
         if (aoPisar) aoPisar(i, fase);
         if (DIST[i] < PASSO_ATE && posto(i) < 3 && (posto(i) === 0 || passoDito <= 0)) { passoDito = 0.55; voz('afogado-passo', 0.6, i); } // o mais perto sempre se ouve; os outros não viram marcha
-        if (FUNDO[i] > 0.15 && DIST[i] < 22) Efeitos.soltar('agua', 4, X[i], Mundo.aguaEm(X[i], Z[i]) + 0.03, Z[i], Math.sin(RUMO[i]) * 0.5, 0.8, Math.cos(RUMO[i]) * 0.5, 1.5, 0.8);
+        if (FUNDO[i] > 0.15 && DIST[i] < 22) Agua.onda(X[i], Z[i], 0.8), Efeitos.soltar('agua', 4, X[i], Mundo.aguaEm(X[i], Z[i]) + 0.03, Z[i], Math.sin(RUMO[i]) * 0.5, 0.8, Math.cos(RUMO[i]) * 0.5, 1.5, 0.8);
       }
     } else { tipo = POSES.parados[MODO[i] % POSES.parados.length]; QUIETO[i] = Math.min(1, QUIETO[i] + dt * 1.5); FASE[i] += dt * 0.3 * JEITO[i]; FASE[i] -= Math.floor(FASE[i]); fase = FASE[i]; }
     // a boca: escancara no bote, abre no berro de quem caça, e de resto geme devagar

@@ -326,6 +326,8 @@ var Pedacos = (function () {
     return null;
   }
   /** A árvore em pé mais perto de (x, z) e à frente (fx, fz), até `alcance`; ou null. */
+  /** Passa por todas as árvores de pé em volta: { v, x, y, z, e }. */
+  function cadaArvore(fn) { for (var i = 0; i < P.lista.length; i++) for (var k = 0, t = P.lista[i].troncos; k < t.length; k++) fn(t[k]); }
   function arvorePerto(x, z, fx, fz, alcance) {
     var melhor = null, md = alcance;
     for (var i = 0; i < P.lista.length; i++) {
@@ -851,7 +853,7 @@ var Pedacos = (function () {
     /** Pesos e cor do chão em (x, z, altura, inclinação). O objeto devolvido é reaproveitado: leia logo. */
     obra: function (fn) { obras.push(fn); }, trocarObra: trocarObra,   // [BASE]
     chaoEm: chaoEm, sombraEm: sombraEm, receberSombra: receberSombra,
-    repintarSombra: repintarSombra, arvoreDe: arvoreDe, arvorePerto: arvorePerto, tirarArvore: tirarArvore,
+    repintarSombra: repintarSombra, arvoreDe: arvoreDe, arvorePerto: arvorePerto, cadaArvore: cadaArvore, tirarArvore: tirarArvore,
     get texSombra() { return S.tex; }, get periodoSombra() { return TAM * LADO; },
     get lotes() { return lotes; },
     /** Joga tudo fora e gera de novo em volta de (x, z). Só fora do laço (testes, mudança no mapa). */
