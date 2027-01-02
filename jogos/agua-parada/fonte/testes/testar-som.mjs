@@ -102,12 +102,13 @@ const topo = (l, k) => l.reduce((a, b) => (b[k] > a[k] ? b : a)), base = (l, k) 
 const morte = por.morte; // é o fim da partida: não disputa com tiro. O trovão é o céu inteiro: só não pode passar do tiro
 const semMorte = RESTO.filter((m) => m !== morte && !/^trovao/.test(m.nome)), f1 = base(TIROS, 'cel'), r1 = topo(semMorte, 'cel'), f2 = base(TIROS, 'lufs'), r2 = topo(semMorte, 'lufs');
 conferir(f1.cel - r1.cel > 3 && f1.cel - morte.cel > 2, `no celular, o tiro mais fraco (${f1.nome} ${f1.cel.toFixed(1)}) passa o resto (${r1.nome} ${r1.cel.toFixed(1)})`, morte);
-// Um trovão só varia quase 2 dB de um sorteio para outro: aqui vale a média de três.
-const trovoes = [por.trovao.cel, (await medirNivel('trovao')).cel, (await medirNivel('trovao')).cel], trovao = trovoes.reduce((a, b) => a + b) / 3;
-conferir(f1.cel > trovao - 1, `o trovão não passa do tiro mais fraco (${trovao.toFixed(1)}, média de 3)`, trovoes);
 conferir(f2.lufs - r2.lufs > 4, `na escala inteira também (${f2.lufs.toFixed(1)} contra ${r2.nome} ${r2.lufs.toFixed(1)})`);
 conferir(medidas.filter((m) => m.nome !== 'nota').every((m) => m.lufs - m.cel < 8), 'nenhum som mora só no grave que o celular não toca', medidas.filter((m) => m.lufs - m.cel >= 8).map((m) => [m.nome, m.lufs - m.cel]));
 conferir(por['golpe-carne'].cel > por['passo-asfalto'].cel + 5 && por['afogado-ataque'].cel > por['afogado-gemido'].cel && por.menu.cel > -36 && por.menu.cel < por.confirmar.cel, 'o golpe passa do passo, o ataque do gemido, e o menu é discreto', ['golpe-carne', 'passo-asfalto', 'afogado-ataque', 'afogado-gemido', 'menu', 'confirmar'].map((n) => [n, +por[n].cel.toFixed(1)]));
+// Um trovão só varia quase 2 dB de um sorteio para outro, e o sorteio é feito uma vez por carga: no limite, o jogo é reaberto e vale a média de três.
+const trovoes = [por.trovao.cel], tiros = [f1.cel], media = (l) => l.reduce((a, b) => a + b) / l.length;
+if (tiros[0] <= trovoes[0] - 0.5) for (let i = 0; i < 2; i++) { await fecharSemErro(); await comSom({ largura: 320, altura: 180 }); trovoes.push((await medirNivel('trovao')).cel); tiros.push((await medirNivel(f1.nome)).cel); }
+conferir(media(tiros) > media(trovoes) - 1, `o trovão não passa do tiro mais fraco (${media(trovoes).toFixed(1)} contra ${media(tiros).toFixed(1)})`, { trovoes, tiros });
 
 await fecharSemErro();
 }
