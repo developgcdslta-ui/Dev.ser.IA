@@ -1061,7 +1061,7 @@
   arq('matriz', {
     nx: 12, nz: 7, alas: function (m) { return m[2] < 4 && m[1] > 16 ? 's' : m[2] < 4 && m[1] < 4 ? 't' : m[2] > 10.4 ? 'abrigo' : 'nave'; }, raios: { nave: 7, abrigo: 3, s: -1 }, pe: 2, esquadria: 0x5e4630, estilo: 0, mold: 1, semVene: 1, nobre: 1, tabuas: 0.05, semDegrau: function (q) { return q === 2; }, paleta: MZ, salaPadrao: 'igreja', queda: 3.6, igreja: 0, guarnicao: 0x5a4430, semForroEm: { '0,0': 1, '1,0': 1, '0,1': 1, '1,1': 1 },
     cima: ['####B#B#B###', '#B#B#B#B##B#', '#######', '#######'],
-    longe: [[2, 0, 2, 4.2, 12.6, 4.2, null, 'torre'], [2, 12.6, 2, 4.6, 3.3, 4.6, 0x8a5238, 'telha', 'ponta'], [-0.15, 7.3, 2, 0.1, 1.8, 1.8, null, 'relogio'], [0, 6, 7, 0.4, 3.9, 6.4, null, 'cor']],
+    longe: [[2, 0, 2, 4.5, 12.6, 4.5, null, 'torre'], [2, 12.6, 2, 4.9, 3.3, 4.9, 0x8a5238, 'telha', 'ponta'], [-0.27, 7.3, 2, 0.1, 1.8, 1.8, null, 'relogio'], [0, 6, 7, 0.4, 3.9, 6.4, null, 'cor']],
     plantas: [[
       '+#+#+#+J+#+J+#+J+#+J+P+#+',
       '#   #           #       #', '+ + + + + + + + + + + + +', '#   #           #       #',

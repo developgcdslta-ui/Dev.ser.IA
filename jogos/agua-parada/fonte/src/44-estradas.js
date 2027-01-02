@@ -999,7 +999,7 @@ var Estradas = (function () {
       if (Materiais.ligado) { // brita de verdade no asfalto e torrão na estrada de terra (31, `Materiais`); a pintura, a trinca e o remendo seguem os de sempre. A luz do relevo já vem na cor
         Materiais.ligar(sh);
         sh.fragmentShader = sh.fragmentShader.replace('if ( piso < 0.5 ) diffuseColor *= texture2D( map, vMapUv );', [
-          'float mK = piso < 0.5 ? ( vMapUv.x < ' + (AT[2].x / TL - 0.01).toFixed(4) + ' ? 7.0 : vMapUv.x < ' + (AT[3].x / TL - 0.01).toFixed(4) + ' ? 5.0 : fract( vMapUv.y ) > 0.1667 && fract( vMapUv.y ) < 0.3333 ? 5.0 : -1.0 ) : piso < 1.5 ? 7.0 : piso > 4.5 && piso < 5.5 ? 2.0 : -1.0; vec3 mC = vec3( 1.0 );',
+          'float mK = piso < 0.5 ? ( vMapUv.x < ' + (AT[2].x / TL - 0.01).toFixed(4) + ' ? 7.0 : vMapUv.x < ' + (AT[3].x / TL - 0.01).toFixed(4) + ' ? 5.0 : fract( vMapUv.y ) > 0.1667 && fract( vMapUv.y ) < 0.3333 ? 5.0 : -1.0 ) : piso < 1.5 ? 7.0 : piso > 5.5 || piso > 2.5 && piso < 3.5 ? -1.0 : 2.0; vec3 mC = vec3( 1.0 );',
           'if ( mK > 0.0 ) { float mM = mK > 6.0 ? 2.0 : 2.4; vec3 mU = vec3( vXZ / mM, mK ); mC = texture( matCor, mU ).rgb * 4.67; }',
           'if ( piso < 0.5 ) diffuseColor *= texture2D( map, vMapUv );'].join('\n'))
           .replace('diffuseColor.rgb *= vColor.rgb * 2.0;', 'diffuseColor.rgb *= vColor.rgb * 2.0 * mC;');

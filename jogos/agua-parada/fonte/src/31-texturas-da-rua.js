@@ -294,8 +294,8 @@ var TexturasDaRua = (function () {
 var Materiais = (function () {
   var NOMES = ['reboco', 'tijolo', 'concreto', 'madeira', 'telha', 'terra', 'mato', 'asfalto'], EM_PE = 5, // as primeiras têm relevo; no que é deitado a luz do relevo já vem na cor
     ARQ = NOMES.map(function (n) { return 'mat-' + n + '/cor.tex'; }).concat(NOMES.slice(0, EM_PE).map(function (n) { return 'mat-' + n + '/relevo.tex'; })), M = { ligado: false, cor: null, relevo: null, mb: 0, ms: 0 }, acabou = false, filas = [];
-  var GLSL = ['', 'uniform mediump sampler2DArray matCor;', 'uniform mediump sampler2DArray matRel;',
-    ''].join('\n');
+  var GLSL = ['', 'uniform mediump sampler2DArray matCor;', 'uniform mediump sampler2DArray matRel;', ''].join('\n');
+  var MANCHA = ['uniform sampler2D matMancha;', 'float mancha( vec2 p, vec3 g ) { return texture2D( matMancha, p * 0.0625 ).r * 0.4 + 0.42 + 0.07 * sin( g.x * 0.061 + 1.3 ) * sin( g.z * 0.053 ); }', ''].join('\n');
 
   // .tex: 'PTX1', formato do three, lado, camadas, níveis; depois cada nível com todas as camadas (16 bytes por bloco de 4 × 4).
   // Um arquivo por material; aqui viram uma textura em camadas, na ordem de NOMES.
@@ -371,8 +371,15 @@ var Materiais = (function () {
   }
   /** `fn()` já, se a leitura acabou (bem ou mal); senão, quando acabar. */
   function esperar(fn) { if (acabou) fn(); else filas.push(fn); }
-  /** Põe as duas texturas no shader `sh`. Chame só com `ligado`. */
-  function ligar(sh) { sh.uniforms.matCor = { value: M.cor }; sh.uniforms.matRel = { value: M.relevo }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + GLSL); }
+  // Onde o reboco descascou, para casas (32) e fachadas (76): duas manchas do grão já somadas, num ladrilho de 16 m. Era uma conta de três leituras por ponto.
+  function mancha() {
+    if (M.mancha) return M.mancha;
+    var L = 512, D = new Uint8Array(L * L), le = Mundo.ruido, x, y;
+    for (y = 0; y < L; y++) for (x = 0; x < L; x++) D[y * L + x] = limitar((le(x / L * 5 + 0.11, y / L * 5 + 0.11) * 0.7 + le(x / L * 2 + 0.37, y / L + 0.37) * 0.3 - 0.03 - 0.42) * 2.5, 0, 1) * 255; // só a faixa que decide alguma coisa (0,42 a 0,82), para a beira não fazer degrau
+    var t = M.mancha = new THREE.DataTexture(D, L, L, THREE.RedFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  }
+  /** Põe as texturas no shader `sh`. `descasca`: também a mancha do reboco. Chame só com `ligado`. */
+  function ligar(sh, descasca) { sh.uniforms.matCor = { value: M.cor }; sh.uniforms.matRel = { value: M.relevo }; if (descasca) sh.uniforms.matMancha = { value: mancha() }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + GLSL + (descasca ? MANCHA : '')); }
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.materiais = M;
   return { REBOCO: '0.0', TIJOLO: '1.0', CONCRETO: '2.0', MADEIRA: '3.0', TELHA: '4.0', TERRA: '5.0', MATO: '6.0', ASFALTO: '7.0', comecar: comecar, esperar: esperar, ligar: ligar, get ligado() { return M.ligado; } };

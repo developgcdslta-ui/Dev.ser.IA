@@ -202,6 +202,23 @@ var Fachadas = (function () {
     var a = tela.g.getImageData(0, linha * H, TL, H).data, b = tela.k.getImageData(0, linha * H, TL, H).data, D = F.dados, o = linha * H * TL * 4, i;
     for (i = 0; i < a.length; i += 4) { D[o + i] = a[i]; D[o + i + 1] = a[i + 1]; D[o + i + 2] = a[i + 2]; D[o + i + 3] = b[i]; }
   }
+  // Com a textura de verdade (31, `Materiais`; só no pacote): a mesma parede de 32 (`REBOCO_DE_VERDADE`; mude as duas juntas, senão a troca
+  // pelo prédio de dentro aparece), e telha, laje e tábua nas células que são só isso. Uma cor e um relevo por ponto, a cor até 50 m.
+  var PELE_DE_VERDADE = [
+    'vec4 tx = texture2D( map, vMapUv ); diffuseColor.rgb = tx.rgb * mix( vec3( 1.0 ), vColor.rgb, tx.a ); {',
+    ' float ce = floor( vMapUv.y * 4.0 ) * 16.0 + floor( vMapUv.x * 16.0 ), mK = ce > 31.5 && ce < 33.5 ? 4.0 : ce > 33.5 && ce < 34.5 ? 2.0 : ce > 42.5 && ce < 43.5 ? 3.0 : ce > 36.5 && ce < 39.5 || ce > 43.5 && ce < 44.5 ? -1.0 : 0.0;',
+    ' float gQ = ( mK > 0.5 ? 1.0 : smoothstep( 0.8, 1.0, tx.a ) ) * clamp( 2.2 - vLonge * 0.044, 0.0, 1.0 );',
+    ' if ( gQ > 0.0 && mK > -0.5 ) { vec3 gA = abs( cross( dFdx( vGrao ), dFdy( vGrao ) ) ); vec2 gU = gA.y > max( gA.x, gA.z ) || mK > 3.5 ? vGrao.xz : gA.x > gA.z ? vGrao.zy : vGrao.xy;',
+    '  float gM = 0.0, gW = 0.0; if ( mK < 0.5 ) { gM = mancha( gU, vGrao ); if ( vLonge < 24.0 ) { vec4 g1 = texture2D( texGrao, gU * 0.83 ); gM += ( ( g1.a - 0.5 ) * 0.22 + ( g1.g - 0.5 ) * 0.07 ) * min( 1.0, 3.0 - vLonge * 0.125 ); } gW = fwidth( gM ); if ( gM > 0.74 ) mK = 1.0; }',
+    '  vec3 u = vec3( gU * ( mK > 3.5 ? vec2( 0.625 ) : mK > 2.5 ? vec2( 1.1111, 0.5556 ) : mK > 0.5 && mK < 1.5 ? vec2( 0.5682 ) : vec2( 0.41667 ) ), mK ), br = texture( matCor, u ).rgb, cM = br * 4.67; float gP = gQ * clamp( 2.0 - vLonge * 0.0667, 0.0, 1.0 ); vec2 R = gP > 0.0 ? texture( matRel, u ).rg * 2.0 - 1.0 : vec2( 0.0 );', // o relevo some entre 15 e 30 m: é onde a parede enche a tela de longe, e ali só a cor aparece
+    '  if ( mK > 1.5 ) diffuseColor.rgb *= mix( vec3( 1.0 ), cM, gQ );',
+    '  else { float gS = smoothstep( 0.648 - gW, 0.654 + gW, gM ), q1 = ( gM - 0.651 ) / ( 0.005 + gW ), q2 = ( gM - 0.74 ) / ( 0.008 + gW );',
+    '   vec3 cN = mK > 0.5 ? br : mix( diffuseColor.rgb * mix( vec3( 1.0 ), cM, 0.85 ), vec3( 0.36, 0.325, 0.265 ) * cM, gS * 0.88 );',
+    '   diffuseColor.rgb = mix( diffuseColor.rgb, cN * ( 1.0 - 0.3 * exp( -q2 * q2 ) - 0.12 * exp( -q1 * q1 ) ), gQ );',
+    '   if ( gP > 0.0 ) { vec2 ux = dFdx( gU ), uy = dFdy( gU ), gd = vec2( dFdx( gM ), dFdy( gM ) ); float de = ux.x * uy.y - ux.y * uy.x; vec2 gr = abs( de ) > 1e-12 ? vec2( uy.y * gd.x - ux.y * gd.y, ux.x * gd.y - uy.x * gd.x ) / de : vec2( 0.0 );',
+    '   vec2 be = -gr * ( 0.0016 / ( 0.005 + gW ) * exp( -q1 * q1 ) + 0.013 / ( 0.008 + gW ) * exp( -q2 * q2 ) ); R += be / max( 1.0, length( be ) / 1.3 ); } }',
+    '  vec3 U3 = gA.y <= max( gA.x, gA.z ) && gA.x > gA.z ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 ), V3 = gA.y > max( gA.x, gA.z ) || mK > 3.5 ? vec3( 0.0, 0.0, 1.0 ) : vec3( 0.0, 1.0, 0.0 ); if ( mK > 3.5 ) U3 = vec3( 1.0, 0.0, 0.0 );',
+    '  fTorce = -( viewMatrix * vec4( U3 * R.x + V3 * R.y, 0.0 ) ).xyz * gP; } }'].join('\n');
   function material() {
     if (F.material) return F.material;
     var t = F.tex = new THREE.DataTexture(F.dados, TL, TA, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -210,13 +227,14 @@ var Fachadas = (function () {
     m.onBeforeCompile = function (s) { // de perto, onde a cor é a do prédio (tx.a), o mesmo reboco das casas em que se entra
       s.uniforms.texGrao = { value: Mundo.texSolo };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrao;\nvarying float vLonge;').replace('#include <project_vertex>', '#include <project_vertex>\nvGrao = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vLonge = -mvPosition.z;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texGrao;\nvarying vec3 vGrao;\nvarying float vLonge;').replace('#include <map_fragment>', ['vec4 tx = texture2D( map, vMapUv ); diffuseColor.rgb = tx.rgb * mix( vec3( 1.0 ), vColor.rgb, tx.a ); {',
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texGrao;\nvarying vec3 vGrao;\nvarying float vLonge;').replace('#include <map_fragment>', Materiais.ligado ? PELE_DE_VERDADE : ['vec4 tx = texture2D( map, vMapUv ); diffuseColor.rgb = tx.rgb * mix( vec3( 1.0 ), vColor.rgb, tx.a ); {',
         ' float gQ = smoothstep( 0.8, 1.0, tx.a ) * clamp( 1.6 - vLonge * 0.06, 0.0, 1.0 );', // some entre 10 e 27 m: dali em diante o desenho do atlas basta
         ' if ( gQ > 0.0 ) { vec3 gA = abs( cross( dFdx( vGrao ), dFdy( vGrao ) ) ); vec2 gU = gA.x > gA.z ? vGrao.zy : vGrao.xy;',
         '  vec4 g1 = texture2D( texGrao, gU * 0.83 ), g4 = texture2D( texGrao, gU * 0.29 + 0.11 );', // duas leituras só: a mancha e o escorrido já estão no atlas
         '  float gM = g4.a * 0.86 + 0.04 + ( g1.a - 0.5 ) * 0.3 + 0.07 * sin( vGrao.x * 0.061 + 1.3 ) * sin( vGrao.z * 0.053 ), gS = smoothstep( 0.665, 0.68, gM ), gV = step( gA.y, max( gA.x, gA.z ) );',
         '  vec3 cN = mix( diffuseColor.rgb, vec3( 0.33, 0.3, 0.25 ) * ( 0.8 + g1.g * 0.4 ), gS * 0.7 ) * ( 1.0 + ( g1.g - 0.5 ) * 0.24 - 0.25 * smoothstep( 0.635, 0.665, gM ) * ( 1.0 - gS ) );',
         '  diffuseColor.rgb = mix( diffuseColor.rgb, cN, gQ * gV ); } }'].join('\n')).replace('#include <color_fragment>', '');
+      if (Materiais.ligado) { Materiais.ligar(s, true); s.fragmentShader = s.fragmentShader.replace('void main() {', 'vec3 fTorce = vec3( 0.0 );\nvoid main() {').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal + fTorce );'); }
     };
     return m;
   }

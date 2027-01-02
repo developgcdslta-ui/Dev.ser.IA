@@ -58,7 +58,17 @@ A pasta `pacote/` é gerada e fica fora do git.
 | Represa | 163 | 163 | 118 |
 | Beira do rio | 188 | 196 | 153 |
 
-**Falta confirmar no S10+**, com a placa quente, antes de ir para outra região.
+**3. Cidades (0.27.0): prontas.** Santa Aurora e o Distrito Industrial com os mesmos oito materiais: nada a mais para baixar. A parede descascada, que eram três leituras por ponto, virou uma (`Materiais`, `mancha`). Na mesma placa simulada, média de duas rodadas, 0.26.1 e 0.27.0:
+
+| Lugar | 0.26.1 | 0.27.0 |
+|---|---|---|
+| Prédios fechados | 212 | 182 |
+| Praça | 110 | 114 |
+| Calçada, olhando para baixo | 149 | 164 |
+| Centro na tempestade, 3ª pessoa | 153 | 155 |
+| Distrito Industrial | 188 | 181 |
+
+O dono do projeto pediu para seguir sem medir a 0.26.1. **Falta confirmar as duas no S10+**, com a placa quente.
 
 O material das paredes é um só no mapa inteiro, então casas com aquele reboco, o chão e a estrada já mudaram em toda parte. **Ainda com o desenho antigo:** fachadas da cidade (`76`), pisos da cidade (`31`, `TexturasDaRua`), concreto da represa e do túnel, lona do acampamento, pedra da serra, veículos, armas e gente.
 

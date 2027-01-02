@@ -94,7 +94,7 @@ var Malhas = (function () {
   // Reboco: a tinta sai primeiro; onde a massa caiu, o tijolo. A quina é a inclinação da própria mancha: 1,5 mm de tinta, 13 mm de massa.
   var LER_MATERIAL = [
     ' float mK = -1.0, gM5 = 0.0; vec2 R = vec2( 0.0 ); vec3 corM = vec3( 1.0 ), bruta = corM;',
-    ' if ( vTipo > 5.25 && vTipo < 5.75 ) { gM5 = texture2D( texGrao, gU * 0.29 + 0.11 ).a * 0.7 + g2.a * 0.3 + ( g1.a - 0.5 ) * 0.22 + ( g1.g - 0.5 ) * 0.07 - 0.03 + 0.07 * sin( vGrao.x * 0.061 + 1.3 ) * sin( vGrao.z * 0.053 ); mK = gM5 > 0.74 ? 1.0 : 0.0; }',
+    ' if ( vTipo > 5.25 && vTipo < 5.75 ) { gM5 = mancha( gU, vGrao ) + ( g1.a - 0.5 ) * 0.22 + ( g1.g - 0.5 ) * 0.07; mK = gM5 > 0.74 ? 1.0 : 0.0; }',
     ' else if ( vTipo > 8.75 && vTipo < 9.75 ) mK = 3.0; else if ( vTipo > 5.75 && vTipo < 6.25 ) mK = 0.0; else if ( vTipo > 4.75 && vTipo < 5.25 ) mK = 2.0; else if ( vTipo > 3.25 && vTipo < 3.75 ) mK = 4.0;',
     ' if ( mK > -0.5 ) { vec2 mM = mK > 3.5 ? vec2( 0.625 ) : mK > 2.5 ? vec2( 1.1111, 0.5556 ) : mK > 0.5 && mK < 1.5 ? vec2( 0.5682 ) : vec2( 0.41667 ); bool vira = vTipo > 9.25; vec3 u = vec3( ( vira ? gU.yx : gU ) * mM, mK );',
     '  bruta = texture( matCor, u ).rgb; corM = bruta * 4.67; R = texture( matRel, u ).rg * 2.0 - 1.0; if ( vira ) R = R.yx; }', ''].join('\n');
@@ -117,7 +117,7 @@ var Malhas = (function () {
     '   R += ( paraX ? vec2( 0.0, s ) : vec2( s, 0.0 ) ) * gL * 0.8; gTorce = -( viewMatrix * vec4( R.x, 0.0, R.y, 0.0 ) ).xyz;'].join('\n');
   function deVerdade(sh) {
     function por(a, b) { if (sh.fragmentShader.indexOf(a) < 0) throw new Error('grão: trecho não achado'); sh.fragmentShader = sh.fragmentShader.replace(a, function () { return b; }); }
-    Materiais.ligar(sh); por(' gBrilho = 0.0;\nvec3 gTorce = vec3( 0.0 );', ' gBrilho = 0.0;\nvec3 gTorce = vec3( 0.0 );' + INCLINAR);
+    Materiais.ligar(sh, true); por(' gBrilho = 0.0;\nvec3 gTorce = vec3( 0.0 );', ' gBrilho = 0.0;\nvec3 gTorce = vec3( 0.0 );' + INCLINAR);
     por(MARCA, LER_MATERIAL + MARCA); por(REBOCO_DE_RUA, REBOCO_DE_VERDADE); por('/*TELHA*/', TELHA_DE_VERDADE);
     var a = sh.fragmentShader.indexOf('/*VEIO*/'), b = sh.fragmentShader.indexOf('/*FIM-VEIO*/'); sh.fragmentShader = sh.fragmentShader.slice(0, a) + MADEIRA_DE_VERDADE + sh.fragmentShader.slice(b);
     por('/*CIMENTO*/', 'gF = 1.0 + ( g2.a - 0.5 ) * 0.5 - 0.3 * smoothstep( 0.62, 0.7, g2.b ); diffuseColor.rgb *= corM; inclinar( R, gA );'); por('/*PINTADA*/', 'diffuseColor.rgb *= mix( vec3( 1.0 ), corM, 0.55 ); inclinar( R * 0.55, gA );');
