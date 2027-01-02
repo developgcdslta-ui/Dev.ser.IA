@@ -31,18 +31,34 @@ A pasta `pacote/` é gerada e fica fora do git.
 ## Feito até aqui (0.26.0)
 **1. Paridade: pronta.** As 70 partes da bateria, com a 0.25.0, deram o mesmo nos dois formatos. A única falha era corrida do próprio teste (o toque apressado no cartão do fim de capítulo), igual no HTML, e foi consertada.
 
-**2. Prova visual na Vila: pronta, à espera do dono do projeto.** Oito materiais de 1024 × 1024 em `ativos/comum/`: reboco, tijolo, cimento, madeira, telha, terra, mato e asfalto.
+**2. Prova visual na Vila: pronta, à espera do dono do projeto.** Oito materiais de 1024 × 1024 uma pasta `ativos/mat-*` cada: reboco, tijolo, cimento, madeira, telha, terra, mato e asfalto.
 
 | Peça | Onde | O que saber |
 |---|---|---|
 | Como nascem | `fonte/texturas/gerar.py` | Sem foto: cada um parte de uma altura em metros, e dela saem o relevo e a sombra das covas. `--ver <pasta>` grava PNG para conferir |
-| O arquivo `.tex` | `cor.tex` (ETC2 com alfa = altura) e `relevo.tex` (EAC de dois canais = inclinação) | Uma textura em camadas cada, com mipmaps prontos. 21 MB na placa, 19 MB de download |
+| Os arquivos `.tex` | `cor.tex` (ETC2 com alfa = altura) e, no que fica em pé, `relevo.tex` (EAC de dois canais = inclinação) | Um material por arquivo, com mipmaps prontos; viram camadas na carga. 17 MB na placa, 15,5 MB de download. Material novo ou mexido não faz baixar os outros |
+| O que é deitado | terra, mato e asfalto: só `cor.tex` | A luz do relevo já vai pintada (`ensolarar`), com o sol de `Palco.direcaoSol`. Mudou o sol, gere de novo |
 | Quem lê | `Materiais`, no fim de `31-texturas-da-rua.js` | Lê antes do título. Sem o arquivo ou se a leitura falhar, fica o desenho por código. Placa sem ETC2 (computador) descomprime por conta |
 | Quem usa | `32` (parede, madeira, telha, cimento), `42` (chão), `44` (estrada) | A cor é relativa: cinza 0,5 = a cor que a malha já tem. Só o tijolo tem cor própria |
-| Fora do HTML | `ativos/comum/.so-no-pacote` | O `montar.mjs` pula a pasta: o `cartucho.html` continua com 3 MB |
+| Fora do HTML | `.so-no-pacote` em cada `mat-*` | O `montar.mjs` pula a pasta: o `cartucho.html` continua com 3 MB |
 | Teste | `testes/testar-materiais.mjs` | Ligado, arquivo que falha, placa sem ETC2 e placa que cai e volta |
 
-Custo no PC (placa simulada, na alta, com e sem as texturas): média de três medidas com a máquina livre: parede e rua cerca de 14% a mais, chão 4%, dentro de casa 6%. Chamadas e triângulos não mudam. **Falta medir no S10+**: o dono do projeto pediu essa medida antes de espalhar; a receita pelo Chrome do aparelho, com e sem as texturas, está [na issue 1](https://github.com/developgcdslta-ui/Dev.ser.IA/issues/1#issuecomment-8290338921). Duas coisas fizeram a diferença: ler uma cor e um relevo por ponto (decidir a camada antes, e não ler dentro de cada ramo) e filtro de ângulo 2 na cor e nenhum no relevo; com 4 nos dois, a parede custava quase o triplo.
+**Medido no S10+ (0.26.0, [issue 1](https://github.com/developgcdslta-ui/Dev.ser.IA/issues/1#issuecomment-8293182918)):** a pé, 60 quadros nas três qualidades. De carro na tempestade, com a placa quente (377 MHz), 53 em vez de 60: o chão lia mato e terra, cor e relevo. Ler só de perto não ajudou.
+
+**Depois do corte (0.26.1), na placa simulada, em ms por quadro, média de duas rodadas:**
+
+| Lugar | 0.26.0 sem texturas | 0.26.0 com | 0.26.1 com |
+|---|---|---|---|
+| Parede descascada | 131 | 146 | 138 |
+| Mato, olhando para o chão | 189 | 192 | 165 |
+| Rua da Vila | 129 | 143 | 131 |
+| Ao lado do comboio, tempestade | 119 | 121 | 109 |
+| Açude | 200 | 180 | 159 |
+| Açude na tempestade | 207 | 201 | 158 |
+| Represa | 163 | 163 | 118 |
+| Beira do rio | 188 | 196 | 153 |
+
+**Falta confirmar no S10+**, com a placa quente, antes de ir para outra região.
 
 O material das paredes é um só no mapa inteiro, então casas com aquele reboco, o chão e a estrada já mudaram em toda parte. **Ainda com o desenho antigo:** fachadas da cidade (`76`), pisos da cidade (`31`, `TexturasDaRua`), concreto da represa e do túnel, lona do acampamento, pedra da serra, veículos, armas e gente.
 

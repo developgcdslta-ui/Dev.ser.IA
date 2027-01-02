@@ -135,24 +135,22 @@ var Pedacos = (function () {
     return material;
   }
 
-  // Chão de verdade (31, `Materiais`; só no pacote): fio por fio do mato e torrão por torrão da terra. Quem está mais alto aparece na
-  // divisa, e cada lado só é lido onde aparece. `mSl` é a inclinação, somada à normal antes da luz.
+  // Chão de verdade (31, `Materiais`; só no pacote): fio por fio do mato e torrão por torrão da terra. UMA leitura por ponto: primeiro se
+  // decide de que é (`mT`), depois se lê, e a altura lida esfiapa a divisa. A luz do relevo já vem pintada na cor. Com mato e terra lidos
+  // juntos e relevo, o S10+ ia de 60 a 53 quadros de carro na tempestade. O grão fino (`d1`) e a pedra só se leem onde aparecem.
   var CHAO_DE_VERDADE = [
-    'vec2 mU = vXZ / 2.4; vec4 mA = vec4( 0.214, 0.214, 0.214, 0.5 ), mB = mA; vec2 mR = vec2( 0.0 ), mQ = mR; float mSo = max( pTerra, 0.0 );',
-    'if ( mSo < 0.99 && pRocha < 0.99 ) { mA = texture( matCor, vec3( mU, 6.0 ) ); mR = texture( matRel, vec3( mU, 6.0 ) ).rg * 2.0 - 1.0; }',
-    'if ( mSo > 0.01 || vSolo.w > 0.003 ) { mB = texture( matCor, vec3( mU, 5.0 ) ); mQ = texture( matRel, vec3( mU, 5.0 ) ).rg * 2.0 - 1.0; }',
-    'pTerra = smoothstep( 0.38, 0.62, pTerra + ( mB.a - mA.a ) * 1.1 * pTerra * ( 1.0 - pTerra ) * 2.0 );',
-    'mSl = mix( mR, mQ, pTerra ) * ( 1.0 - pRocha );'].join('\n');
+    'float mP = vSolo.w > 0.003 ? mix( pTerra, 1.0 - mato, ur ) : pTerra; bool mT = mP > 0.5; vec4 mA = texture( matCor, vec3( vXZ / 2.4, mT ? 5.0 : 6.0 ) );',
+    'pTerra = smoothstep( 0.3, 0.7, pTerra + ( mT ? mA.a - 0.5 : 0.5 - mA.a ) * 1.6 * pTerra * ( 1.0 - pTerra ) );'].join('\n');
+  var D1 = 'vec4 d1 = texture2D( texSolo, vXZ * 0.41 );';
   function chaoDeVerdade(sh) {
     function por(a, b) { if (sh.fragmentShader.indexOf(a) < 0) throw new Error('chão: trecho não achado'); sh.fragmentShader = sh.fragmentShader.replace(a, function () { return b; }); }
-    Materiais.ligar(sh); por('void main() {', 'vec2 mSl = vec2( 0.0 );\nvoid main() {');
-    por('/*VERDADE*/', CHAO_DE_VERDADE);
-    por('float r1 = texture2D( texSolo, rp * 0.21 ).b, r2 = texture2D( texSolo, rp * vec2( 0.05, 0.13 ) + 0.4 ).a;', // a pedra só onde há pedra: paga as leituras novas
+    Materiais.ligar(sh); por('/*VERDADE*/', CHAO_DE_VERDADE);
+    por(D1, 'vec4 d1 = vec4( 0.5 ); vec2 dx1 = dFdx( vXZ ) * 0.41, dy1 = dFdy( vXZ ) * 0.41; if ( vSolo.w > 0.003 ) d1 = textureGrad( texSolo, vXZ * 0.41, dx1, dy1 );');
+    por('float r1 = texture2D( texSolo, rp * 0.21 ).b, r2 = texture2D( texSolo, rp * vec2( 0.05, 0.13 ) + 0.4 ).a;',
       'float r1 = 0.5, r2 = 0.5; vec2 rx = dFdx( rp ), ry = dFdy( rp ); if ( pRocha > 0.004 ) { r1 = textureGrad( texSolo, rp * 0.21, rx * 0.21, ry * 0.21 ).b; r2 = textureGrad( texSolo, rp * vec2( 0.05, 0.13 ) + 0.4, rx * vec2( 0.05, 0.13 ), ry * vec2( 0.05, 0.13 ) ).a; }');
     por('/*MATO*/( 0.28 + 0.98 * d1.r + 0.46 * d2.r )', 'mA.rgb * 4.67 * ( 0.77 + 0.46 * d2.r )');
-    por('/*TERRA*/( 0.30 + 1.0 * d1.g + 0.40 * d2.g )', 'mB.rgb * 4.67 * ( 0.8 + 0.40 * d2.g )');
-    por('/*BATIDA*/( 0.40 + 0.74 * d1.g + 0.40 * d2.g )', 'mB.rgb * 4.67 * ( 0.77 + 0.40 * d2.g )');
-    por('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal - ( viewMatrix * vec4( mSl.x, 0.0, mSl.y, 0.0 ) ).xyz );');
+    por('/*TERRA*/( 0.30 + 1.0 * d1.g + 0.40 * d2.g )', 'mA.rgb * 4.67 * ( 0.8 + 0.40 * d2.g )');
+    por('/*BATIDA*/( 0.40 + 0.74 * d1.g + 0.40 * d2.g )', 'mA.rgb * 4.67 * ( 0.77 + 0.40 * d2.g )');
   }
 
   var U = Palco.uniformes(null);
@@ -176,13 +174,19 @@ var Pedacos = (function () {
         .replace('#include <color_fragment>', [
           // duas escalas de detalhe (2,4 m aos pés e 10,7 m, girada) e duas de manchas (97 m e 27 m)
           'vec2 xr = vec2( 0.8 * vXZ.x + 0.6 * vXZ.y, -0.6 * vXZ.x + 0.8 * vXZ.y );',
-          'vec4 d1 = texture2D( texSolo, vXZ * 0.41 );',
+          D1,
           'vec4 d2 = texture2D( texSolo, xr * 0.093 );',
           NIVEL, 'float man = textureLod( texSolo, vXZ * 0.0103, nivel - 6.6 ).a * 0.6 + textureLod( texSolo, xr * 0.037, nivel - 4.76 ).a * 0.4;',
           'float mei = d2.a - 0.5;',
           'float pPalha = smoothstep( 0.40, 0.66, man + vSolo.z + mei * 0.25 );',
           'float pTerra = smoothstep( 0.66, 0.80, man + vSolo.y + mei * 0.6 + ( d1.g - d1.r ) * 0.22 );',
           'float pRocha = smoothstep( 0.25, 0.60, vSolo.x + mei * 0.5 + ( d1.b - 0.5 ) * 0.25 );',
+          'vec4 d3 = vec4( 0.5 ); float ur = 0.0, mato = 0.0;',
+          'if ( vSolo.w > 0.003 ) {',
+          '  d3 = texture2D( texSolo, xr * 0.047 + vec2( 0.3, 0.6 ) );',
+          '  ur = smoothstep( 0.3, 0.62, vSolo.w + ( man - 0.5 ) * 0.9 + mei * 0.5 + ( d1.g - 0.5 ) * 0.2 );',
+          '  mato = smoothstep( 0.5, 0.64, d3.a * 0.62 + d2.a * 0.38 + ( d1.r - 0.5 ) * 0.16 );',
+          '}',
           '/*VERDADE*/',
           'vec3 gr = mix( ' + v3(LIN.grama) + ', ' + v3(LIN.palha) + ', pPalha ) * /*MATO*/( 0.28 + 0.98 * d1.r + 0.46 * d2.r );',
           'vec3 te = ' + v3(LIN.terra) + ' * /*TERRA*/( 0.30 + 1.0 * d1.g + 0.40 * d2.g );',
@@ -192,9 +196,6 @@ var Pedacos = (function () {
           'vec3 chao = mix( mix( gr, te, pTerra ), ro, pRocha );',
           // cidade: terra batida, laje de cimento velha com a beira quebrada, entulho moído; o capim só em manchas
           'if ( vSolo.w > 0.003 ) {',
-          '  vec4 d3 = texture2D( texSolo, xr * 0.047 + vec2( 0.3, 0.6 ) );',
-          '  float ur = smoothstep( 0.3, 0.62, vSolo.w + ( man - 0.5 ) * 0.9 + mei * 0.5 + ( d1.g - 0.5 ) * 0.2 );',
-          '  float mato = smoothstep( 0.5, 0.64, d3.a * 0.62 + d2.a * 0.38 + ( d1.r - 0.5 ) * 0.16 );',
           '  vec3 ba = ' + v3(LIN.batida) + ' * /*BATIDA*/( 0.40 + 0.74 * d1.g + 0.40 * d2.g ) * ( 0.74 + 0.52 * d3.a );',
           '  float q = texture2D( texSolo, vXZ * 0.0231 + 0.17 ).a + ( d2.a - 0.5 ) * 0.2;',
           '  float en = smoothstep( 0.50, 0.64, 1.0 - q );',                                   // entulho moído: brita e, aqui e ali, caco de tijolo
@@ -213,7 +214,7 @@ var Pedacos = (function () {
         .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
       if (Materiais.ligado) chaoDeVerdade(sh);
     };
-    m.customProgramCacheKey = function () { return 'chao-8'; };
+    m.customProgramCacheKey = function () { return 'chao-9'; };
     return m;
   }
 

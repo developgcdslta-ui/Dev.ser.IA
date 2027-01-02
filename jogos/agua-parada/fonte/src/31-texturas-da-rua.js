@@ -292,18 +292,24 @@ var TexturasDaRua = (function () {
 // por `ligado` dentro do onBeforeCompile. `cor` guarda a cor (sobre 0,214 linear = a cor que a malha já tem; o tijolo é cor de
 // verdade) e a altura no alfa; `relevo`, a inclinação da superfície em U e em V.
 var Materiais = (function () {
-  var ARQ = ['comum/cor.tex', 'comum/relevo.tex'], M = { ligado: false, cor: null, relevo: null, mb: 0, ms: 0 }, acabou = false, filas = [];
+  var NOMES = ['reboco', 'tijolo', 'concreto', 'madeira', 'telha', 'terra', 'mato', 'asfalto'], EM_PE = 5, // as primeiras têm relevo; no que é deitado a luz do relevo já vem na cor
+    ARQ = NOMES.map(function (n) { return 'mat-' + n + '/cor.tex'; }).concat(NOMES.slice(0, EM_PE).map(function (n) { return 'mat-' + n + '/relevo.tex'; })), M = { ligado: false, cor: null, relevo: null, mb: 0, ms: 0 }, acabou = false, filas = [];
   var GLSL = ['', 'uniform mediump sampler2DArray matCor;', 'uniform mediump sampler2DArray matRel;',
     ''].join('\n');
 
-  // .tex: 'PTX1', formato do three, lado, camadas, níveis; depois cada nível com todas as camadas (16 bytes por bloco de 4 × 4)
-  function abrir(b, srgb) {
-    var c = new DataView(b), lado = c.getUint32(8, true), n = c.getUint32(12, true), niveis = c.getUint32(16, true), de = 20, l = [], i;
-    if (c.getUint32(0, false) !== 0x50545831) throw new Error('textura inválida');
-    for (i = 0; i < niveis; i++) { var d = Math.max(1, lado >> i), t = Math.ceil(d / 4) * Math.ceil(d / 4) * 16 * n; if (de + t > b.byteLength) throw new Error('textura cortada'); l.push({ data: new Uint8Array(b, de, t), width: d, height: d }); de += t; }
+  // .tex: 'PTX1', formato do three, lado, camadas, níveis; depois cada nível com todas as camadas (16 bytes por bloco de 4 × 4).
+  // Um arquivo por material; aqui viram uma textura em camadas, na ordem de NOMES.
+  function juntar(bs, srgb) {
+    var c = new DataView(bs[0]), lado = c.getUint32(8, true), niveis = c.getUint32(16, true), n = bs.length, de = 20, l = [], i, k;
+    for (k = 0; k < n; k++) { c = new DataView(bs[k]); if (c.getUint32(0, false) !== 0x50545831 || c.getUint32(8, true) !== lado || c.getUint32(12, true) !== 1 || c.getUint32(16, true) !== niveis) throw new Error('textura inválida'); }
+    for (i = 0; i < niveis; i++) {
+      var d = Math.max(1, lado >> i), t = Math.ceil(d / 4) * Math.ceil(d / 4) * 16, D = new Uint8Array(t * n);
+      for (k = 0; k < n; k++) { if (de + t > bs[k].byteLength) throw new Error('textura cortada'); D.set(new Uint8Array(bs[k], de, t), k * t); }
+      l.push({ data: D, width: d, height: d }); de += t; M.mb += t * n / 1048576;
+    }
     var x = new THREE.CompressedArrayTexture(l, lado, lado, n, c.getUint32(4, true), THREE.UnsignedByteType);
     x.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter;
-    x.anisotropy = srgb ? 2 : 1; x.needsUpdate = true; M.mb += de / 1048576; return x;
+    x.anisotropy = srgb ? 2 : 1; x.needsUpdate = true; return x;
   }
   // Placa de computador quase nunca lê ETC2: ali cada bloco é aberto aqui, para a RAM da placa (85 MB, que no computador sobram).
   var MOD = [[2, 8], [5, 17], [9, 29], [13, 42], [18, 60], [24, 80], [33, 106], [47, 183]], DIST = [3, 6, 11, 16, 23, 32, 41, 64];
@@ -352,10 +358,10 @@ var Materiais = (function () {
   function fechar() { acabou = true; while (filas.length) filas.shift()(); }
   function comecar() {
     var t0 = performance.now(), l = Ativos.lista();
-    if (l.indexOf(ARQ[0]) < 0 || l.indexOf(ARQ[1]) < 0) { fechar(); return; }
+    if (ARQ.some(function (a) { return l.indexOf(a) < 0; })) { fechar(); return; }
     var direto = M.direto = Palco.tem('WEBGL_compressed_texture_etc');
     Promise.all(ARQ.map(function (a) { return Ativos.bytes(a); })).then(function (b) {
-      var l = [abrir(b[0], true), abrir(b[1], false)]; ARQ.forEach(Ativos.descartar);
+      var l = [juntar(b.slice(0, NOMES.length), true), juntar(b.slice(NOMES.length), false)]; ARQ.forEach(Ativos.descartar);
       return direto ? l : Promise.all([descomprimir(l[0], true), descomprimir(l[1], false)]);
     }).then(function (l) {
       if (acabou) return; // demorou demais: o jogo já abriu com o desenho por código

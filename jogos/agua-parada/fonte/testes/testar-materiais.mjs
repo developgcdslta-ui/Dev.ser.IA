@@ -20,7 +20,7 @@ conferir(await jogo.comecar(), 'a partida começa'); await calmo();
 let m = await jogo.pg(ler), normal = await foto();
 if (PACOTE) {
   conferir(m.ligado && m.relevo && m.lado === 1024 && m.camadas === 8 && m.niveis === 9, `oito materiais de 1024 com relevo, prontos antes do título (${m.ms.toFixed(0)} ms)`, m);
-  conferir(m.mb < 24, `${m.mb.toFixed(1)} MB na placa (teto de 24)`, m);
+  conferir(m.mb < 20, `${m.mb.toFixed(1)} MB na placa (teto de 20)`, m);
   const perdido = await jogo.pg(async () => { const gl = document.getElementById('jogo').getContext('webgl2'), e = gl.getExtension('WEBGL_lose_context'); if (!e) return null; e.loseContext(); await new Promise((r) => setTimeout(r, 300)); e.restoreContext(); await new Promise((r) => setTimeout(r, 1500)); return gl.isContextLost(); });
   const volta = await foto(); conferir(perdido === false && Math.abs(volta.tom - normal.tom) < 3 && Math.abs(volta.detalhe - normal.detalhe) < normal.detalhe * 0.15, 'a placa caiu e voltou: a parede é a mesma', { perdido, normal, volta });
 } else conferir(!m.ligado && !m.mb, 'sem as texturas, nada é carregado', m);
@@ -41,6 +41,7 @@ if (PACOTE) for (const [nome, ponte] of [
 }
 
 console.log('\n[O que vai em cada formato]');
-const comum = path.join(AQUI, '../ativos/comum'); conferir(fs.existsSync(path.join(comum, '.so-no-pacote')), 'a pasta das texturas está marcada como só do pacote');
-if (!PACOTE) { const h = fs.readFileSync(path.resolve(opcao('--cartucho') || path.join(AQUI, '../../cartucho.html')), 'utf8'); conferir(!/data-ativo="comum\//.test(h), 'e não entrou no HTML'); }
+const pastas = fs.readdirSync(path.join(AQUI, '../ativos')).filter((n) => /^mat-/.test(n));
+conferir(pastas.length === 8 && pastas.every((n) => fs.existsSync(path.join(AQUI, '../ativos', n, '.so-no-pacote')) && fs.existsSync(path.join(AQUI, '../ativos', n, 'cor.tex'))), 'cada material tem a sua pasta, marcada como só do pacote: mexer em um não baixa os outros', pastas);
+if (!PACOTE) { const h = fs.readFileSync(path.resolve(opcao('--cartucho') || path.join(AQUI, '../../cartucho.html')), 'utf8'); conferir(!/data-ativo="mat-/.test(h), 'e não entrou no HTML'); }
 terminar('Materiais');

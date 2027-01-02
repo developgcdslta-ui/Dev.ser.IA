@@ -996,17 +996,16 @@ var Estradas = (function () {
           '}'].join('\n'))
         .replace('nivel - 2.56 ).a * 0.35;', 'nivel - 2.56 ).a * 0.35 + junta;')
         .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb * 2.0;\ndiffuseColor.a *= cobre;');
-      if (Materiais.ligado) { // brita de verdade no asfalto e torrão na estrada de terra (31, `Materiais`); a pintura, a trinca e o remendo seguem os de sempre
+      if (Materiais.ligado) { // brita de verdade no asfalto e torrão na estrada de terra (31, `Materiais`); a pintura, a trinca e o remendo seguem os de sempre. A luz do relevo já vem na cor
         Materiais.ligar(sh);
-        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec2 mSl = vec2( 0.0 );\nvoid main() {').replace('if ( piso < 0.5 ) diffuseColor *= texture2D( map, vMapUv );', [
+        sh.fragmentShader = sh.fragmentShader.replace('if ( piso < 0.5 ) diffuseColor *= texture2D( map, vMapUv );', [
           'float mK = piso < 0.5 ? ( vMapUv.x < ' + (AT[2].x / TL - 0.01).toFixed(4) + ' ? 7.0 : vMapUv.x < ' + (AT[3].x / TL - 0.01).toFixed(4) + ' ? 5.0 : fract( vMapUv.y ) > 0.1667 && fract( vMapUv.y ) < 0.3333 ? 5.0 : -1.0 ) : piso < 1.5 ? 7.0 : piso > 4.5 && piso < 5.5 ? 2.0 : -1.0; vec3 mC = vec3( 1.0 );',
-          'if ( mK > 0.0 ) { float mM = mK > 6.0 ? 2.0 : 2.4; vec3 mU = vec3( vXZ / mM, mK ); mC = texture( matCor, mU ).rgb * 4.67; mSl = texture( matRel, mU ).rg * 2.0 - 1.0; }',
+          'if ( mK > 0.0 ) { float mM = mK > 6.0 ? 2.0 : 2.4; vec3 mU = vec3( vXZ / mM, mK ); mC = texture( matCor, mU ).rgb * 4.67; }',
           'if ( piso < 0.5 ) diffuseColor *= texture2D( map, vMapUv );'].join('\n'))
-          .replace('diffuseColor.rgb *= vColor.rgb * 2.0;', 'diffuseColor.rgb *= vColor.rgb * 2.0 * mC;')
-          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal - ( viewMatrix * vec4( mSl.x, 0.0, mSl.y, 0.0 ) ).xyz );');
+          .replace('diffuseColor.rgb *= vColor.rgb * 2.0;', 'diffuseColor.rgb *= vColor.rgb * 2.0 * mC;');
       }
     };
-    m.customProgramCacheKey = function () { return 'estradas-pisos-3'; };
+    m.customProgramCacheKey = function () { return 'estradas-pisos-4'; };
   }
   function pintar() {
     if (E.material) return;
@@ -1031,6 +1030,7 @@ var Estradas = (function () {
   // do comboio metade da rodovia pagava o chão inteiro por baixo). Anda aos poucos, na folga do quadro: ninguém vê a máscara atrasar.
   var ME = { fila: [], cx: 0, cz: 0, l: null, a: 0, i: 0, n: 0 }, BEIRA = [53, 30, 39];
   function pedirMascara(cx, cz) { for (var i = 0; i < ME.fila.length; i += 2) if (ME.fila[i] === cx && ME.fila[i + 1] === cz) return; ME.fila.push(cx, cz); if (ME.l && ME.cx === cx && ME.cz === cz) ME.l = null; }
+  function mascararTudo() { var c = Palco.camera.position, x = Math.floor(c.x / Pedacos.TAM), z = Math.floor(c.z / Pedacos.TAM); for (var j = -3; j <= 3; j++) for (var i = -3; i <= 3; i++) pedirMascara(x + i, z + j); }
   function encosta(a, cx, cz) { var L = Pedacos.TAM, b = a.caixa; return b.max.x > cx * L + 0.5 && b.min.x < cx * L + L - 0.5 && b.max.z > cz * L + 0.5 && b.min.z < cz * L + L - 0.5; }
   function pedirEmVolta(a) { for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) if ((i || j) && encosta(a, a.cx + i, a.cz + j)) pedirMascara(a.cx + i, a.cz + j); }
   function comecarMascara() { // o pedido mais perto da câmera; o pedaço que ainda está nascendo espera
@@ -1064,10 +1064,11 @@ var Estradas = (function () {
   }
   /** Esconde a terra que está até 30 cm abaixo da pista (por cima do túnel ela fica). */
   function fecharMascara(g) {
-    if (ME.n < 60) { Pedacos.cobrir(ME.cx, ME.cz, null); return; }
     var P = g.attributes.position.array, V = Math.round(Math.sqrt(P.length / 3)), q = (V - 1) / TP;
     escondida.fill(0);
-    for (var j = 0; j < TP; j++) for (var k = 0; k < TP; k++) {
+    var agua = typeof Agua !== 'undefined' ? Agua.esconder(ME.cx, ME.cz, escondida, TP) : 0; // o leito debaixo da água funda
+    if (ME.n + agua < 60) { Pedacos.cobrir(ME.cx, ME.cz, null); return; }
+    if (ME.n) for (var j = 0; j < TP; j++) for (var k = 0; k < TP; k++) {
       var w = j * TP + k; if (!mascara[w]) continue;
       var u = (k + 0.5) * q, v = (j + 0.5) * q, a = Math.floor(u), b = Math.floor(v), o = (b * V + a) * 3 + 1, y1 = P[o + V * 3], y2 = P[o + 3]; u -= a; v -= b;
       var y = u + v <= 1 ? P[o] + (y2 - P[o]) * u + (y1 - P[o]) * v : P[o + V * 3 + 3] + (y1 - P[o + V * 3 + 3]) * (1 - u) + (y2 - P[o + V * 3 + 3]) * (1 - v);
@@ -1261,5 +1262,5 @@ var Estradas = (function () {
 
   /** Metros além do meio-fio se (x, z) está na calçada (ou na saia dela), senão −1. */
   function calcadaEm(x, z) { if (!E.pronto) preparar(); return passeio(x, z) && PS.k > 0.3 ? Math.max(0, PS.e) : -1; }
-  return { ajustar: ajustar, pavimento: pavimento, calcadaEm: calcadaEm, miolo: miolo, get larguraDaCalcada() { return PS.w; }, pintar: pintar, ocupa: ocupa, tipoEm: tipoEm, capa: capa, mapa: mapa, get ativas() { return E.ativas.length; } };
+  return { ajustar: ajustar, mascararTudo: mascararTudo, pavimento: pavimento, calcadaEm: calcadaEm, miolo: miolo, get larguraDaCalcada() { return PS.w; }, pintar: pintar, ocupa: ocupa, tipoEm: tipoEm, capa: capa, mapa: mapa, get ativas() { return E.ativas.length; } };
 })();

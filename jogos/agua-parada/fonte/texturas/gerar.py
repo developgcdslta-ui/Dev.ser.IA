@@ -6,9 +6,11 @@
 Precisa de numpy, Pillow e etcpak (só para gerar; o jogo não usa). Cada material nasce de uma ALTURA em
 metros; dela saem a inclinação (o relevo que a luz vê) e a sombra das covas. Tudo fecha no ladrilho.
 
-Saem dois arquivos, iguais em camadas (ver src/31, `Materiais`):
-  cor.tex     RGBA ETC2: cor (sRGB; cinza 0,5 linear = a cor que a malha já tem) e, no alfa, a altura de 0 a 1
-  relevo.tex  RG11 EAC: a inclinação em U e em V (0,5 = plano)
+Sai uma pasta por material (mexer em um não faz ninguém baixar os outros), que src/31, `Materiais`, junta em camadas:
+  SAIDA/mat-NOME/cor.tex     RGBA ETC2: cor (sRGB; cinza 0,5 linear = a cor que a malha já tem) e, no alfa, a altura de 0 a 1
+  SAIDA/mat-NOME/relevo.tex  RG11 EAC: a inclinação em U e em V (0,5 = plano)
+O que é deitado (terra, mato, asfalto) não tem relevo.tex: U e V são sempre X e Z do mundo e o sol do jogo é parado, então a luz
+do relevo já vai pintada na cor (`ensolarar`). Ler relevo no chão custava 6 quadros por segundo no S10+ de carro na tempestade.
 Formato .tex: 'PTX1', depois u32: formato do three, lado, camadas, níveis; depois cada nível, com todas as camadas.
 """
 import sys, os, struct
@@ -160,6 +162,12 @@ def asfalto():
     fundo = cava(h, 6); c = mistura(c, np.ones((L, L, 1)) * np.array([1.05, 0.93, 0.74]), degrau(0.0006, 0.002, fundo) * degrau(0.2, 1.4, ruido(75, 2, 20, 1.2)) * 0.7)
     fe = trincas(76, 5, 0.02, 1.4, 0.6); h = h - fe * 0.006; return relativa(c * (1 - np.clip(fundo * 120, -0.15, 0.5) - fe * 0.5)[..., None]), h, m, 1.2
 
+SOL = (-0.70, 0.50, 0.69)   # Palco.direcaoSol (src/30); mudou lá, gere de novo os deitados
+DEITADOS = (terra, mato, asfalto)
+def ensolarar(c, s, quanto=0.5):
+    """Pinta na cor a luz que o relevo receberia, no chão. `quanto`: a parte do sol na luz toda (o resto é céu, e há sombra)."""
+    s = s / np.sqrt(1 + (s ** 2).sum(-1, keepdims=True)); k = np.maximum(1 - (s[..., 0] * SOL[0] + s[..., 1] * SOL[2]) / SOL[1], 0) / np.sqrt(1 + (s ** 2).sum(-1))
+    return relativa(c * (1 + quanto * (k - 1))[..., None])
 TODOS = [reboco, tijolo, concreto, madeira, telha, terra, mato, asfalto]   # a ordem é a das camadas em src/31 (`Materiais`)
 
 def para_tela(c):
@@ -180,22 +188,22 @@ def principal():
     sai = sys.argv[1]; so = opcao('--so'); ver = opcao('--ver'); camadas = [f for f in TODOS if not so or f.__name__ in so.split(',')]
     C, R = [], []
     for f in camadas:
-        c, h, m, puxa = f(); c = np.asarray(c, np.float32); s = relevo(h, m, puxa); b = h - borrar(h, L / 10); a = np.clip(0.5 + b / (6 * b.std()), 0, 1)
+        c, h, m, puxa = f(); c = np.asarray(c, np.float32); s = relevo(h, m, puxa); c = ensolarar(c, s) if f in DEITADOS else c; b = h - borrar(h, L / 10); a = np.clip(0.5 + b / (6 * b.std()), 0, 1)
         C.append([(para_tela(x[..., :3]), x[..., 3:]) for x in niveis(np.concatenate([c, a[..., None]], -1))]); R.append([x / np.sqrt(1 + (x ** 2).sum(-1, keepdims=True)) * 0.5 + 0.5 for x in niveis(s)])
         print(f'{f.__name__:9s} altura {h.min()*1000:6.1f} a {h.max()*1000:5.1f} mm · inclinação média {np.abs(s).mean():.2f} · cor {para_tela(c).mean(axis=(0,1)).round(2)}', flush=True)
         if ver:
             os.makedirs(ver, exist_ok=True); Image.fromarray(oito(para_tela(c))).save(f'{ver}/{f.__name__}-cor.png')
             n = np.concatenate([-s, np.ones((L, L, 1))], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); luz = np.array([-0.62, -0.42, 0.66]); k = np.clip(n @ luz, 0, 1)
             Image.fromarray(oito(para_tela(np.asarray(c) * (0.35 + 1.25 * k)[..., None]))).save(f'{ver}/{f.__name__}-luz.png')
-    os.makedirs(sai, exist_ok=True); n = len(C[0])
-    for nome, formato, listas in (('cor', 37496, C), ('relevo', 37490, R)):
-        with open(os.path.join(sai, nome + '.tex'), 'wb') as arq:
-            arq.write(b'PTX1' + struct.pack('<4I', formato, L, len(camadas), n))
-            for k in range(n):
-                for cam in listas:
-                    l = L >> k
-                    if nome == 'cor': px = np.concatenate([oito(cam[k][0]), oito(cam[k][1])], -1); arq.write(etcpak.compress_etc2_rgba(np.ascontiguousarray(px[..., ORDEM]).tobytes(), l, l))
-                    else: px = np.concatenate([oito(cam[k]), np.zeros((l, l, 2), np.uint8)], -1); arq.write(etcpak.compress_eac_rg(np.ascontiguousarray(px[..., ORDEM_RG]).tobytes(), l, l))
-        print(nome, round(os.path.getsize(os.path.join(sai, nome + '.tex')) / 1048576, 1), 'MB')
+    for f, cam, rel in zip(camadas, C, R):
+        pasta = os.path.join(sai, 'mat-' + f.__name__); os.makedirs(pasta, exist_ok=True); open(os.path.join(pasta, '.so-no-pacote'), 'w').close()
+        for nome, formato, l in (('cor', 37496, cam), ('relevo', 37490, rel)):
+            if nome == 'relevo' and f in DEITADOS: continue
+            with open(os.path.join(pasta, nome + '.tex'), 'wb') as arq:
+                arq.write(b'PTX1' + struct.pack('<4I', formato, L, 1, len(l)))
+                for k, x in enumerate(l):
+                    t = L >> k
+                    if nome == 'cor': px = np.concatenate([oito(x[0]), oito(x[1])], -1); arq.write(etcpak.compress_etc2_rgba(np.ascontiguousarray(px[..., ORDEM]).tobytes(), t, t))
+                    else: px = np.concatenate([oito(x), np.zeros((t, t, 2), np.uint8)], -1); arq.write(etcpak.compress_eac_rg(np.ascontiguousarray(px[..., ORDEM_RG]).tobytes(), t, t))
 ORDEM = [0, 1, 2, 3]; ORDEM_RG = [0, 1, 2, 3]
 if __name__ == '__main__': principal()

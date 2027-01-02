@@ -1,0 +1,8 @@
+# O texto entra no pacote byte por byte: no Windows o git trocaria o fim de linha e o mesmo jogo viraria outra atualização.
+* text=auto eol=lf
+*.tex binary
+*.glb binary
+*.webp binary
+*.png binary
+*.jpg binary
+*.woff2 binary

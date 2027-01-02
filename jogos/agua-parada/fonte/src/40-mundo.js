@@ -242,7 +242,7 @@ var Mundo = (function () {
         '    cova = r( vec2( az * 1.3, alt * 3.0 ) );', // encostas e vales na silhueta
         '  }',
         '  float livre = 1.0 - max( m1, m2 );',
-        '  if ( ceuDados[ 0 ].w > 0.01 && alt > 0.0 && livre > 0.0 ) {', // estrelas: uma por casa de uma malha no teto, poucas e desiguais
+        '  if ( ceuDados[ 0 ].w * ( 1.0 - 0.96 * fechado ) > 0.01 && alt > 0.0 && livre > 0.0 ) {', // estrelas: uma por casa de uma malha no teto, poucas e desiguais
         '    vec2 q = d.xz / ( 0.35 + alt ) * 34.0, casa = floor( q ), k = fract( sin( vec2( dot( casa, vec2( 127.1, 311.7 ) ), dot( casa, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 );',
         '    float brilha = fract( k.x * 57.0 + k.y * 13.0 ), raio = 0.05 + 0.085 * brilha * brilha * brilha;',
         '    float ponto = smoothstep( raio, raio * 0.25, length( fract( q ) - 0.2 - 0.6 * k ) ) * step( 0.56, k.x );',
@@ -260,9 +260,9 @@ var Mundo = (function () {
         '    float n2 = r( uv + v + normalize( s.xz ) * 0.03 ) * 0.62 + fino * 0.27 + 0.055;',
         '    float claro = clamp( 0.42 + ( n - n2 ) * 2.6, 0.0, 1.0 );',
         '    vec3 cn = mix( ceuDados[ 0 ].rgb, ceuDados[ 1 ].rgb, claro );',
-        '    cn += nevoa[ 4 ] * pow( sol, 7.0 ) * ( 0.32 - 0.2 * nuvem );',
-        '    cn += ceuDados[ 2 ].w * vec3( 0.16, 0.2, 0.27 ) * pow( max( dot( d, ceuDados[ 4 ].xyz ), 0.0 ), 24.0 ) * ( 1.0 - 0.5 * nuvem );', // a lua acende a beira da nuvem
-        '    cn += clima[ 8 ].z * vec3( 0.5, 0.55, 0.66 ) * ( 0.25 + claro ) * ( 0.35 + 0.65 * pow( max( dot( d.xz, vec2( sin( ceuDados[ 5 ].x ), -cos( ceuDados[ 5 ].x ) ) ), 0.0 ), 3.0 ) );', // relâmpago dentro dela
+        '    if ( sol > 0.3 ) cn += nevoa[ 4 ] * pow( sol, 7.0 ) * ( 0.32 - 0.2 * nuvem );',
+        '    if ( ceuDados[ 2 ].w > 0.004 ) cn += ceuDados[ 2 ].w * vec3( 0.16, 0.2, 0.27 ) * pow( max( dot( d, ceuDados[ 4 ].xyz ), 0.0 ), 24.0 ) * ( 1.0 - 0.5 * nuvem );', // a lua acende a beira da nuvem
+        '    if ( clima[ 8 ].z > 0.002 ) cn += clima[ 8 ].z * vec3( 0.5, 0.55, 0.66 ) * ( 0.25 + claro ) * ( 0.35 + 0.65 * pow( max( dot( d.xz, vec2( sin( ceuDados[ 5 ].x ), -cos( ceuDados[ 5 ].x ) ) ), 0.0 ), 3.0 ) );', // relâmpago dentro dela
         '    c = mix( c, cn, nuvem * mix( 0.82, 0.96, fechado ) ); }',
         '  }',
         '  if ( livre < 1.0 ) {',
@@ -272,7 +272,7 @@ var Mundo = (function () {
         '    c = mix( c, mix( base, ceuDados[ 3 ].rgb, 0.5 * smoothstep( 0.45, 1.0, alt / h2 ) * ( 0.8 + 0.4 * cova ) * frio ), m2 );',
         '  }',
         '  float disco = smoothstep( 0.99925, 0.99955, sol ) * ( 1.0 - nuvem * 0.75 ) * livre * ceuDados[ 3 ].w;',
-        '  c += ceuDados[ 6 ].rgb * pow( sol, 260.0 ) * 0.16 * livre * ceuDados[ 3 ].w;',
+        '  if ( ceuDados[ 3 ].w > 0.004 && sol > 0.96 ) c += ceuDados[ 6 ].rgb * pow( sol, 260.0 ) * 0.16 * livre * ceuDados[ 3 ].w;',
         '  if ( ceuDados[ 2 ].w > 0.01 ) {', // lua quase cheia: mares, borda macia e dois halos
         '    vec3 L = ceuDados[ 4 ].xyz; float m = max( dot( d, L ), 0.0 ), pano = livre * ( 1.0 - nuvem * 0.8 ) * ceuDados[ 2 ].w;',
         '    vec3 e = normalize( cross( L, vec3( 0.0, 1.0, 0.0 ) ) ), o = cross( e, L ); vec2 p = vec2( dot( d, e ), dot( d, o ) ) / 0.031;',

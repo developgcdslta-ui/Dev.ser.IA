@@ -185,13 +185,15 @@ var Agua = (function () {
   // aAgua = [borda (0 = beira, 1 = longe dela), profundidade, 1 corpo grande | 0 poça, sorte]
   // aCor  = cor do lixo que boia (alfa 0 = é água)
   var P = new Float32Array(MAX_TRI * 9), D = new Float32Array(MAX_TRI * 12), C = new Uint8Array(MAX_TRI * 12), nv = 0, cheio = false;
+  var ralo = null; // quando há, os corpos d'água vão para ele e não para a malha (`esconder`)
   function v(x, y, z, borda, prof, grande, sorte, cor) {
+    if (ralo) { ralo(x, z, borda); return; }
     var a = nv * 3, b = nv * 4;
     P[a] = x; P[a + 1] = y; P[a + 2] = z; D[b] = borda; D[b + 1] = prof; D[b + 2] = grande; D[b + 3] = sorte;
     C[b] = cor ? cor >> 16 & 255 : 0; C[b + 1] = cor ? cor >> 8 & 255 : 0; C[b + 2] = cor ? cor & 255 : 0; C[b + 3] = cor ? 255 : 0;
     nv++;
   }
-  function cabe(n) { if (nv + n * 3 <= MAX_TRI * 3) return true; cheio = true; return false; }
+  function cabe(n) { if (ralo || nv + n * 3 <= MAX_TRI * 3) return true; cheio = true; return false; }
   // fora da beira é seco mesmo que o chão esteja mais baixo (o corte de uma estrada ao pé da barragem)
   function borda(x, z, p) { var s = beira(x, z).s, b = p / 0.4; return limitar(s > 0.5 ? Math.min(b, -s * 0.4) : b, -1, 1); }
   function corpo(x, z, y) { var p = y - Mundo.terreno(x, z); v(x, y, z, borda(x, z, p), p, 1, 0, 0); }
@@ -228,16 +230,16 @@ var Agua = (function () {
     else if (t < 0.75) for (var i = 0; i < 3; i++) tabua(x + (s() - 0.5) * 1.6, y, z + (s() - 0.5) * 1.6, 0.05 + s() * 0.1, 0.05 + s() * 0.05, s() * 3.14, LIXO[2 + (s() < 0.5 ? 0 : 3)], 0.015); // folhas
     else tabua(x, y, z, 0.15, 0.07, s() * 3.14, LIXO[3 + Math.floor(s() * 2)], 0.05);     // garrafa, lata
   }
-  function refazer(px, pz) {
-    var i, k, j, s, longe = 200;
-    nv = 0; cheio = false;
+  /** Os rios e os lagos a menos de `longe` do ponto. */
+  function corpos(px, pz, longe) {
+    var i, k, j, s;
     for (i = 0; i < A.rio.length - 1; i++) {
       var a = A.rio[i], b = A.rio[i + 1];
       if (Math.abs(a.x - px) > longe || Math.abs(a.z - pz) > longe) continue;
       var ca = corte(a), cb = corte(b);
       for (k = 0; k < 5 && cabe(2); k++) { doCorte(ca, k, a.y); doCorte(ca, k + 1, a.y); doCorte(cb, k + 1, b.y); doCorte(ca, k, a.y); doCorte(cb, k + 1, b.y); doCorte(cb, k, b.y); }
       s = Sorte.de(Mundo.semente, i, 471);
-      if (s() < 0.35) { k = (s() * 2 - 1) * a.w * 0.8; lixo(a.x + a.nx * k, a.z + a.nz * k, a.y, s); }
+      if (!ralo && s() < 0.35) { k = (s() * 2 - 1) * a.w * 0.8; lixo(a.x + a.nx * k, a.z + a.nz * k, a.y, s); }
     }
     for (i = 0; i < A.lagos.length; i++) {
       var g = A.lagos[i];
@@ -254,9 +256,36 @@ var Agua = (function () {
           if (j) quadro(p0[0], p0[1], p3[0], p3[1], p2[0], p2[1], p1[0], p1[1], g.y, g.y); else if (cabe(1)) { corpo(p0[0], p0[1], g.y); corpo(p2[0], p2[1], g.y); corpo(p1[0], p1[1], g.y); }
         }
         s = Sorte.de(Mundo.semente, i, 472);
-        for (k = 0; k < 5; k++) { var t = s() * 6.28, rr = Math.sqrt(s()) * 0.85, lx = Math.cos(t) * g.hx * rr, lz = Math.sin(t) * g.hz * rr; lixo(g.x + lx * g.c - lz * g.s, g.z + lx * g.s + lz * g.c, g.y, s); }
+        if (!ralo) for (k = 0; k < 5; k++) { var t = s() * 6.28, rr = Math.sqrt(s()) * 0.85, lx = Math.cos(t) * g.hx * rr, lz = Math.sin(t) * g.hz * rr; lixo(g.x + lx * g.c - lz * g.s, g.z + lx * g.s + lz * g.c, g.y, s); }
       }
     }
+  }
+  /**
+   * Debaixo da água funda (alfa 0,97) ninguém vê o leito: marca em `m` (meio metro por ponto, `n` × `n` no pedaço) onde ela o esconde
+   * com certeza, e ali o chão só grava a profundidade (44, máscara da pista). Sem isto cada ponto do açude pagava os dois sombreadores.
+   */
+  function esconder(cx, cz, m, n) {
+    if (!A.pronto) preparar();
+    var x0 = cx * TAM, z0 = cz * TAM, q = n / TAM, T = [], achou = 0, i, j;
+    for (i = 0; i < 9 && !achou; i++) if (beira(x0 + TAM * (i % 3) / 2, z0 + TAM * Math.floor(i / 3) / 2).s < 24) achou = 1;
+    if (!achou || A.fazendo) return 0;
+    achou = 0;
+    ralo = function (x, z, b) {
+      T.push((x - x0) * q - 0.5, (z - z0) * q - 0.5, b); if (T.length < 9) return;
+      var ax = T[0], az = T[1], ab = T[2], bx = T[3] - ax, bz = T[4] - az, bb = T[5] - ab, ex = T[6] - ax, ez = T[7] - az, eb = T[8] - ab, D = bx * ez - bz * ex; T.length = 0;
+      if (Math.max(ab, ab + bb, ab + eb) < 0.8 || Math.abs(D) < 1e-6) return; // 0,8: o que a beira torta do sombreador não come
+      var i0 = Math.max(0, Math.ceil(ax + Math.min(0, bx, ex))), i1 = Math.min(n - 1, Math.floor(ax + Math.max(0, bx, ex))), j1 = Math.min(n - 1, Math.floor(az + Math.max(0, bz, ez)));
+      for (j = Math.max(0, Math.ceil(az + Math.min(0, bz, ez))); j <= j1; j++) for (i = i0; i <= i1; i++) {
+        var u = ((i - ax) * ez - (j - az) * ex) / D, w = (bx * (j - az) - bz * (i - ax)) / D; if (u < -1e-4 || w < -1e-4 || u + w > 1.0001 || ab + bb * u + eb * w < 0.8) continue;
+        if (!m[j * n + i]) { m[j * n + i] = 255; achou++; }
+      }
+    };
+    try { corpos(x0 + TAM / 2, z0 + TAM / 2, TAM / 2 + 32); } finally { ralo = null; }
+    return achou;
+  }
+  function refazer(px, pz) {
+    var i, k, j;
+    nv = 0; cheio = false; corpos(px, pz, 200);
     if (Serra.perto(px, pz)) { var N = Serra.mina, yf = N.AGUA; for (k = 0; k < 4; k++) for (j = 0; j < 4; j++) { // a água da Galeria 9
       var xa = N.X - N.LARGA + k * 3.5, za = N.ZF + j * 5.6; if (!cabe(2)) break; [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]].forEach(function (q) { var zz = za + q[1] * 5.6; v(xa + q[0] * 3.5, yf, zz, limitar((yf - Serra.piso(zz)) / 0.3, -1, 1), Math.max(0, yf - Serra.piso(zz)), 1, 0, 0); }); } }
     A.corpos = nv;
@@ -284,18 +313,18 @@ var Agua = (function () {
     return new THREE.ShaderMaterial({
       name: 'agua', transparent: true, depthWrite: false, fog: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, side: THREE.DoubleSide,
       defines: { ARV: N_ARV, ONDAS: N_ONDA },
-      uniforms: Palco.uniformes({ solo: { value: Mundo.texSolo }, texSombra: { value: Pedacos.texSombra }, ceuDados: Palco.ceuDados, vento: Vegetacao.vento, arvA: U.arvA, arvB: U.arvB, arvC: U.arvC, ondas: U.ondas, mexida: U.mexida }),
+      uniforms: Palco.uniformes({ solo: { value: Mundo.texSolo }, texSombra: { value: Pedacos.texSombra }, ceuDados: Palco.ceuDados, vento: Vegetacao.vento, arvA: U.arvA, arvB: U.arvB, arvC: U.arvC, arvX: U.arvX, arvZ: U.arvZ, arvL: U.arvL, arvT: U.arvT, ondas: U.ondas, mexida: U.mexida, roda: U.roda }),
       vertexShader: [
-        'attribute vec4 aAgua; attribute vec4 aCor; varying vec4 vAgua; varying vec4 vCor; varying vec2 vXZ;', '#include <fog_pars_vertex>',
-        'void main() {', '  vAgua = aAgua; vCor = aCor; vXZ = position.xz;', '  vec4 mvPosition = viewMatrix * vec4( position, 1.0 );', '  gl_Position = projectionMatrix * mvPosition;', '#include <fog_vertex>', '}'].join('\n'),
+        'attribute vec4 aAgua; attribute vec4 aCor; varying vec4 vAgua; varying vec4 vCor; varying vec2 vXZ; varying vec3 vHora; uniform vec4 clima[ 9 ];', '#include <fog_pars_vertex>',
+        'void main() {', '  vAgua = aAgua; vCor = aCor; vXZ = position.xz; vHora = pow( clima[ 1 ].rgb, vec3( 0.4545 ) );', '  vec4 mvPosition = viewMatrix * vec4( position, 1.0 );', '  gl_Position = projectionMatrix * mvPosition;', '#include <fog_vertex>', '}'].join('\n'),
       fragmentShader: [
-        'uniform sampler2D solo; uniform sampler2D texSombra; uniform float tempo; varying vec4 vAgua; varying vec4 vCor; varying vec2 vXZ;', 'uniform vec4 ceuDados[ 7 ]; uniform vec4 arvA[ ARV ]; uniform vec4 arvB[ ARV ]; uniform vec3 arvC[ ARV ]; uniform vec4 ondas[ ONDAS ]; uniform float mexida;', '#include <fog_pars_fragment>', Vegetacao.VENTO_GLSL,
+        'uniform sampler2D solo; uniform sampler2D texSombra; uniform float tempo; varying vec4 vAgua; varying vec4 vCor; varying vec2 vXZ; varying vec3 vHora;', 'uniform vec4 ceuDados[ 7 ]; uniform vec4 arvA[ ARV ]; uniform vec4 arvX[ ARV / 4 ]; uniform vec4 arvZ[ ARV / 4 ]; uniform vec4 arvL[ ARV / 4 ]; uniform vec4 arvT[ ARV / 4 ]; uniform vec4 arvB[ ARV ]; uniform vec3 arvC[ ARV ]; uniform vec4 ondas[ ONDAS ]; uniform float mexida; uniform vec3 roda;', '#include <fog_pars_fragment>', Vegetacao.VENTO_GLSL,
         // anéis da chuva: em cada casa da malha uma gota cai, abre e some, fora de compasso com as outras
         'vec3 anel( vec2 p, float ritmo ) {',
-        '  vec2 casa = floor( p ), k = fract( sin( vec2( dot( casa, vec2( 127.1, 311.7 ) ), dot( casa, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 );',
+        '  vec2 casa = floor( p ); vec3 s = fract( casa.xyx * vec3( 0.1031, 0.1030, 0.0973 ) ); s += dot( s, s.yzx + 33.33 ); vec2 k = fract( ( s.xx + s.yz ) * s.zy );',
         '  float vez = tempo * ritmo + k.x * 7.0, f = fract( vez ); k = 0.3 + 0.4 * fract( k + floor( vez ) * vec2( 0.37, 0.61 ) );',
-        '  vec2 v = fract( p ) - k; float l = length( v ), a = ( l - f * 0.3 ) * 34.0;',
-        '  return vec3( v / max( l, 0.01 ) * sin( a ), 1.0 ) * exp( -a * a * 0.12 ) * ( 1.0 - f );',
+        '  vec2 v = fract( p ) - k; float l = length( v ), a = ( l - f * 0.3 ) * 34.0, e = max( 1.0 - a * a * 0.033, 0.0 );',
+        '  return vec3( v / max( l, 0.01 ) * sin( a ), 1.0 ) * ( e * e * ( 1.0 - f ) );',
         '}',
         'void main() {',
         '  float nd = length( vNevoa ); vec3 d = vNevoa / max( nd, 0.001 );',
@@ -306,7 +335,9 @@ var Agua = (function () {
         '  float borda = vAgua.x + ( n1 - 0.5 ) * mix( 1.15, 0.5, grande ) + ( n2 - 0.5 ) * 0.3;',
         '  float agua = smoothstep( 0.16, 0.3, borda ), lama = smoothstep( mix( 0.02, -0.5, grande ), 0.2, borda );',
         '  if ( lama < 0.02 && vCor.a < 0.5 ) discard;',
-        '  vec3 hora = pow( clima[ 1 ].rgb, vec3( 0.4545 ) ), luz = ( vec3( 0.52, 0.55, 0.58 ) + vec3( 0.56, 0.47, 0.34 ) * mix( 0.55, sol, clima[ 8 ].x ) ) * ( 1.0 - 0.3 * som.g ) * hora;',
+        '  float a = mix( lama * mix( 0.62, 0.8, grande ), 0.97, agua );',
+        '  if ( nd >= fogFar && vCor.a < 0.5 ) { gl_FragColor = vec4( nevoaCor( d ), a ); return; }', // além da vista (60 m na tempestade) só a névoa chega: nada do resto se vê
+        '  vec3 hora = vHora, luz = ( vec3( 0.52, 0.55, 0.58 ) + vec3( 0.56, 0.47, 0.34 ) * mix( 0.55, sol, clima[ 8 ].x ) ) * ( 1.0 - 0.3 * som.g ) * hora;',
         // água parada: o reflexo mal treme, até a rajada passar por cima (a mesma do capim) e arrepiar a pele dela
         '  vec2 o1 = texture2D( solo, vXZ * 0.17 + vec2( tempo * 0.006, tempo * 0.004 ) ).ga - 0.5, o2 = texture2D( solo, vXZ * 0.043 - vec2( tempo * 0.003, 0.0 ) ).ag - 0.5;',
         '  vec3 r = normalize( vec3( d.x + ( o1.x * 0.07 + o2.x * 0.05 ) * liso, max( -d.y, 0.0 ) + 0.012 + abs( o1.y ) * 0.05 * liso, d.z + ( o1.y * 0.07 + o2.y * 0.05 ) * liso ) );',
@@ -318,55 +349,63 @@ var Agua = (function () {
         '    arr *= ( 0.35 + 1.15 * raj ) * mix( 0.12, 1.0, grande ); }',
         // quem pisa, cai ou salta: um punhado de rodas que abrem e morrem
         '  float crista = 0.0;',
-        '  if ( mexida > 0.5 && nd < 40.0 ) for ( int i = 0; i < ONDAS; i ++ ) { float id = tempo - ondas[ i ].z; if ( id < 0.0 || id > 3.2 || ondas[ i ].w <= 0.0 ) continue;',
+        '  if ( mexida > 0.5 && nd < 40.0 && distance( vXZ, roda.xy ) < roda.z ) for ( int i = 0; i < ONDAS; i ++ ) { float id = tempo - ondas[ i ].z; if ( id < 0.0 || id > 3.2 || ondas[ i ].w <= 0.0 ) continue;',
         '    vec2 v = vXZ - ondas[ i ].xy; float l = length( v ), a = ( l - id * 1.15 ) * 8.5, k = exp( -a * a * 0.05 ) * ( 1.0 - id / 3.2 ) * ondas[ i ].w / ( 1.0 + l * 0.7 ); arr += v / max( l, 0.05 ) * sin( a ) * k * 0.34; crista += max( cos( a ), 0.0 ) * k; }',
         '  r = normalize( r + vec3( arr.x, abs( arr.x + arr.y ) * 0.35, arr.y ) );',
         '  vec3 pingo = vec3( 0.0 );',
         '  if ( clima[ 8 ].y > 0.01 && nd < 26.0 ) { pingo = ( anel( vXZ * 2.3, 1.3 ) + anel( vXZ * 1.7 + 7.3, 1.0 ) + anel( vXZ * 3.1 + 3.1, 1.6 ) ) * clima[ 8 ].y * ( 1.0 - smoothstep( 9.0, 26.0, nd ) ); r = normalize( r + vec3( pingo.x, abs( pingo.x + pingo.y ) * 0.6, pingo.y ) * 0.42 ); }',
         '  vec3 refl = nevoaCor( r ) + clima[ 8 ].z * vec3( 0.2, 0.22, 0.26 );',
-        '  float nu = texture2D( solo, r.xz / ( r.y + 0.2 ) * 0.085 + vec2( 0.0011, -0.0006 ) * tempo ).a;',
-        '  refl = mix( refl, ceuDados[ 1 ].rgb * vec3( 0.93, 0.94, 0.96 ), smoothstep( 0.45, 0.7, nu ) * smoothstep( 0.05, 0.3, r.y ) * 0.6 );',
-        '  float giro = atan( r.x, r.z ), mato = texture2D( solo, vec2( giro * 0.8, 0.3 ) ).a * 0.7 + texture2D( solo, vec2( giro * 3.7, 0.7 ) ).b * 0.3;', // o que cresce na outra margem, de cabeça para baixo
-        '  refl *= mix( 1.0, 0.55, ( 1.0 - smoothstep( 0.02, 0.07 + 0.2 * mato, r.y ) ) * mix( 0.45, 1.0, grande ) );',
+        // cada coisa do reflexo só se lê onde aparece: na divisa o peso dela já é zero
+        '  if ( r.y > 0.05 ) refl = mix( refl, ceuDados[ 1 ].rgb * vec3( 0.93, 0.94, 0.96 ), smoothstep( 0.45, 0.7, texture2D( solo, r.xz / ( r.y + 0.2 ) * 0.085 + vec2( 0.0011, -0.0006 ) * tempo ).a ) * smoothstep( 0.05, 0.3, r.y ) * 0.6 );',
+        '  if ( r.y < 0.27 ) { float giro = atan( r.x, r.z ), mato = texture2D( solo, vec2( giro * 0.8, 0.3 ) ).a * 0.7 + texture2D( solo, vec2( giro * 3.7, 0.7 ) ).b * 0.3;', // o que cresce na outra margem, de cabeça para baixo
+        '  refl *= mix( 1.0, 0.55, ( 1.0 - smoothstep( 0.02, 0.07 + 0.2 * mato, r.y ) ) * mix( 0.45, 1.0, grande ) ); }',
         // as árvores da margem: copa de bola achatada e tronco, procurados na direção do reflexo
-        '  if ( grande > 0.5 ) for ( int i = 0; i < ARV; i ++ ) { vec4 A = arvA[ i ], B = arvB[ i ]; if ( A.w <= 0.0 ) break;',
-        '    vec2 t = A.xy - vXZ; float rh = max( length( r.xz ), 0.05 ), ao = dot( t, r.xz ) / rh; if ( ao < 0.5 ) continue;',
-        '    float de = ( t.x * r.z - t.y * r.x ) / rh, al = ao * r.y / rh; if ( abs( de ) > A.w * 1.5 || al > A.z + B.x * 1.5 ) continue; float gr = ( texture2D( solo, vec2( de, al ) * 0.21 + A.xy * 0.13 ).b - 0.45 ) * 1.5;',
+        '  float rh = max( length( r.xz ), 0.05 ); vec2 ru = r.xz / rh; float sobe = r.y / rh;',
+        '  if ( grande > 0.5 ) for ( int g4 = 0; g4 < ARV / 4; g4 ++ ) {', // quatro de uma vez: quase todo ponto não vê nenhuma
+        '   vec4 tx = arvX[ g4 ] - vXZ.x, tz = arvZ[ g4 ] - vXZ.y, a4 = tx * ru.x + tz * ru.y, d4 = tx * ru.y - tz * ru.x, v4 = step( abs( d4 ), arvL[ g4 ] ) * step( 0.5, a4 ) * step( a4 * sobe, arvT[ g4 ] );',
+        '   if ( dot( v4, v4 ) > 0.5 ) for ( int k = 0; k < 4; k ++ ) { if ( v4[ k ] < 0.5 ) continue; int i = g4 * 4 + k; vec4 A = arvA[ i ]; float ao = a4[ k ], de = d4[ k ], al = ao * sobe;',
+        '    vec4 B = arvB[ i ]; float gr = ( texture2D( solo, vec2( de, al ) * 0.21 + A.xy * 0.13 ).b - 0.45 ) * 1.5;',
         '    vec2 e = vec2( de / A.w, ( al - A.z ) / B.x ); float copa = 1.0 - smoothstep( 0.72, 1.05, length( e ) + gr * 0.55 ), tr = ( 1.0 - smoothstep( B.y * 0.7, B.y * 1.4 + ao * 0.006, abs( de + sin( al * 0.9 + A.x ) * 0.12 ) ) ) * step( al, A.z ) * step( B.z, al );',
         '    vec3 cor = mix( vec3( 0.2, 0.17, 0.14 ), arvC[ i ] * ( 0.62 + 0.5 * clamp( e.y * 0.6 + 0.5 + gr, 0.0, 1.0 ) ), copa ) * luz; float lg = clamp( ( nd + ao - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 );',
-        '    refl = mix( refl, cor, max( copa, tr * 0.8 ) * ( 1.0 - lg * lg ) * 0.86 ); }',
+        '    refl = mix( refl, cor, max( copa, tr * 0.8 ) * ( 1.0 - lg * lg ) * 0.86 ); } }',
         '  float F = 1.0 - clamp( -d.y - dot( d.xz, arr ) * 1.6, 0.0, 1.0 ); F = 0.1 + 0.8 * F * F * F;',
         '  vec3 turva = mix( mix( vec3( 0.17, 0.145, 0.105 ), vec3( 0.34, 0.29, 0.19 ), grande ), vec3( 0.13, 0.145, 0.10 ), smoothstep( 0.03, 0.55, vAgua.y ) ) * luz;',
         '  vec3 c = mix( turva, refl * mix( 0.78, 0.72 + 0.28 * sol, grande ), F );',
         '  float g = max( dot( r, nevoa[ 0 ] ), 0.0 );',
-        '  c += ceuDados[ 6 ].rgb * ( pow( g, 420.0 ) * 0.9 + pow( g, 36.0 ) * 0.13 ) * sol * ceuDados[ 3 ].w;',
+        '  if ( g > 0.8 ) c += ceuDados[ 6 ].rgb * ( pow( g, 420.0 ) * 0.9 + pow( g, 36.0 ) * 0.13 ) * sol * ceuDados[ 3 ].w;',
         '  if ( ceuDados[ 2 ].w > 0.01 ) { g = max( dot( r, ceuDados[ 4 ].xyz ), 0.0 ); c += vec3( 0.62, 0.74, 0.95 ) * ( pow( g, 300.0 ) * 0.9 + pow( g, 24.0 ) * 0.1 ) * ceuDados[ 2 ].w * sol; }', // o rastro da lua
         '  c += hora * ( pingo.z * 0.1 + crista * 0.16 ) * agua; c *= 1.0 - 0.1 * raj;',
         // nata de limo em placas, na água grande e perto da beira; espuma suja encostada na lama
         '  if ( placa > 0.01 ) { float folha = nd > 24.0 ? 0.5 : mix( 0.5, texture2D( solo, vXZ * 0.83 ).b * 0.6 + texture2D( solo, vXZ.yx * 2.3 ).b * 0.4, 1.0 - smoothstep( 5.0, 24.0, nd ) );', // perto, o tapete é de folhinhas
         '  c = mix( c, mix( vec3( 0.17, 0.21, 0.09 ), vec3( 0.46, 0.52, 0.25 ), smoothstep( 0.25, 0.75, folha ) ) * luz * ( 0.9 + 0.4 * o1.x ), placa * mix( 0.8, smoothstep( 0.2, 0.42, folha ), 0.45 ) ); }',
-        '  float esp = smoothstep( 0.2, 0.3, borda ) * ( 1.0 - smoothstep( 0.32, 0.5, borda ) ) * smoothstep( 0.5, 0.62, texture2D( solo, vXZ * 0.9 ).g );',
-        '  c = mix( c, vec3( 0.70, 0.68, 0.58 ) * luz, esp * 0.3 * mix( 0.35, 1.0, grande ) );',
+        '  if ( borda > 0.2 && borda < 0.5 ) { float esp = smoothstep( 0.2, 0.3, borda ) * ( 1.0 - smoothstep( 0.32, 0.5, borda ) ) * smoothstep( 0.5, 0.62, texture2D( solo, vXZ * 0.9 ).g );',
+        '  c = mix( c, vec3( 0.70, 0.68, 0.58 ) * luz, esp * 0.3 * mix( 0.35, 1.0, grande ) ); }',
         '  vec3 barro = vec3( 0.235, 0.18, 0.12 ) * luz + refl * 0.1 * F;', // a beira molhada
-        '  float a = mix( lama * mix( 0.62, 0.8, grande ), 0.97, agua );',
         '  c = mix( barro, c, agua );',
         '  if ( vCor.a > 0.5 ) { c = vCor.rgb * luz * ( 0.75 + 0.5 * n2 ); a = 1.0; }',
         '  float cl = noTunel( cameraPosition + vNevoa ).x; c *= cl;', // o escuro da mina apaga o céu na água, não as lâmpadas
         '  c += ( vec3( 0.05 ) + turva ) * min( luzesDePerto( cameraPosition + vNevoa, vec3( 0.0, 1.0, 0.0 ) ), vec3( 1.2 ) ) * 0.75;',
         '  if ( cl < 0.5 ) { vec2 q = ( cameraPosition + vNevoa ).xz - vec2( -620.0, -723.4 ); float b = dot( q, q ); c += vec3( 0.16, 0.36, 0.4 ) * ( exp( -b * 0.22 ) + 0.34 * exp( -b * 0.022 ) ) * ( 0.65 + 0.7 * n2 + o1.x ) * ( 0.88 + 0.12 * sin( tempo * 0.9 ) ); }', // a fonte clareia a água por baixo
         '  float nf = clamp( ( nd - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 ); nf = nf * ( 1.6 - 0.6 * nf );',
-        '  gl_FragColor = vec4( mix( c, nevoaCor( d ), nf ), a );', '}'].join('\n'),
+        '  if ( nf > 0.0 ) c = mix( c, nevoaCor( d ), nf );', '  gl_FragColor = vec4( c, a );', '}'].join('\n'),
     });
   }
 
-  // o que o reflexo precisa saber: as árvores perto da beira (arvA: x, z, altura do meio da copa sobre a água, raio; arvB: meia altura
+  // o que o reflexo precisa saber: as árvores perto da beira (arvA: x, z, altura do meio da copa sobre a água, raio; arvX a arvT: as mesmas, quatro a quatro: x, z, largura e topo que o reflexo alcança; arvB: meia altura
   // da copa, grossura do tronco, pé sobre a água; arvC: cor) e as rodas de quem mexe na água (x, z, quando, força)
-  var N_ARV = 8, N_ONDA = 8, U = { arvA: { value: [] }, arvB: { value: [] }, arvC: { value: [] }, ondas: { value: [] }, mexida: { value: 0 } }, proxOnda = 0, vistoEm = -9, olhou = { x: 9, z: 9 }, copas = [];
-  (function () { for (var i = 0; i < N_ARV; i++) { U.arvA.value.push(new THREE.Vector4()); U.arvB.value.push(new THREE.Vector4()); U.arvC.value.push(new THREE.Vector3()); } for (i = 0; i < N_ONDA; i++) U.ondas.value.push(new THREE.Vector4(0, 0, -99, 0)); })();
+  var N_ARV = 8, N_ONDA = 8, U = { arvA: { value: [] }, arvB: { value: [] }, arvC: { value: [] }, arvX: { value: [] }, arvZ: { value: [] }, arvL: { value: [] }, arvT: { value: [] }, ondas: { value: [] }, mexida: { value: 0 }, roda: { value: new THREE.Vector3() } }, proxOnda = 0, vistoEm = -9, olhou = { x: 9, z: 9 }, copas = [];
+  (function () { for (var i = 0; i < N_ARV; i++) { U.arvA.value.push(new THREE.Vector4()); U.arvB.value.push(new THREE.Vector4()); U.arvC.value.push(new THREE.Vector3()); if (i % 4 === 0) [U.arvX, U.arvZ, U.arvL, U.arvT].forEach(function (u) { u.value.push(new THREE.Vector4(-1, -1, -1, -1)); }); } for (i = 0; i < N_ONDA; i++) U.ondas.value.push(new THREE.Vector4(0, 0, -99, 0)); })();
   function agoraDaAgua() { return A.malha ? A.malha.material.uniforms.tempo.value : 0; }
   var ultima = -99;
   /** Mexeram na água em (x, z): uma roda que abre. `forca` 0,4 devagar, 1 andando, 2 queda. */
   function onda(x, z, forca) { ultima = agoraDaAgua(); U.ondas.value[proxOnda].set(x, z, agoraDaAgua(), forca); proxOnda = (proxOnda + 1) % N_ONDA; }
+  /** O círculo que contém todas as rodas vivas: fora dele a água nem faz a conta. */
+  function cercarOndas() {
+    var l = U.ondas.value, t = agoraDaAgua(), x = 0, z = 0, n = 0, r = 0, i;
+    for (i = 0; i < N_ONDA; i++) if (l[i].w > 0 && t - l[i].z < 3.2) { x += l[i].x; z += l[i].y; n++; }
+    if (n) { x /= n; z /= n; for (i = 0; i < N_ONDA; i++) if (l[i].w > 0 && t - l[i].z < 3.2) r = Math.max(r, Math.sqrt((l[i].x - x) * (l[i].x - x) + (l[i].y - z) * (l[i].y - z)) + (t - l[i].z) * 1.15 + 1.2); }
+    U.roda.value.set(x, z, r);
+  }
   /** A copa de cada árvore, medida nas folhas da própria malha. */
   function copaDe(v) {
     if (copas[v]) return copas[v];
@@ -382,8 +421,9 @@ var Agua = (function () {
     Pedacos.cadaArvore(function (a) { var dx = a.x - cx, dz = a.z - cz, d = dx * dx + dz * dz; if (d > 12100 || (dx * fx + dz * fz) < Math.sqrt(d) * 0.35) return; if (a.beira === undefined) { beira(a.x, a.z); a.beira = o.ret && A.vazio ? 1e9 : o.s; a.agua = o.nivel; } if (a.beira > 48) return; a.longe = d; perto8.push(a); });
     perto8.sort(function (a, b) { return a.longe - b.longe; });
     for (var i = 0; i < N_ARV; i++) {
-      var a = perto8[i]; if (!a) { U.arvA.value[i].w = 0; continue; }
+      var a = perto8[i], g = i >> 2, n = i % 4; if (!a) { U.arvA.value[i].w = 0; U.arvL.value[g].setComponent(n, -1); continue; }
       var c = copaDe(a.v), e = a.e; U.arvA.value[i].set(a.x, a.z, a.y - a.agua + c.y * e, c.r * e); U.arvB.value[i].set(c.h * e, 0.13 * e, Math.max(0, a.y - a.agua), 0); U.arvC.value[i].set(c.c[0], c.c[1], c.c[2]);
+      U.arvX.value[g].setComponent(n, a.x); U.arvZ.value[g].setComponent(n, a.z); U.arvL.value[g].setComponent(n, c.r * e * 1.5); U.arvT.value[g].setComponent(n, a.y - a.agua + c.y * e + c.h * e * 1.5);
     }
   }
 
@@ -398,7 +438,7 @@ var Agua = (function () {
     Palco.aoDesenhar(function (camera, q) {
       var p = camera.position, cx = Math.floor(p.x / TAM), cz = Math.floor(p.z / TAM);
       if (cx !== A.cx || cz !== A.cz) { A.cx = cx; A.cz = cz; refazer(p.x, p.z); }
-      U.mexida.value = Math.abs(agoraDaAgua() - ultima) < 3.2 ? 1 : 0;
+      U.mexida.value = Math.abs(agoraDaAgua() - ultima) < 3.2 ? 1 : 0; if (U.mexida.value) cercarOndas();
       var e = camera.matrixWorld.elements; if (A.corpos && (Math.abs(agoraDaAgua() - vistoEm) > 0.25 || Math.abs(e[8] - olhou.x) + Math.abs(e[10] - olhou.z) > 0.15)) { vistoEm = agoraDaAgua(); olhou.x = e[8]; olhou.z = e[10]; verArvores(camera); }
       var n = Math.min(A.total, A.corpos + (Number.isFinite(q.pocas) ? q.pocas : 40) * N_POCA * 3);
       A.malha.geometry.setDrawRange(0, n);
@@ -410,11 +450,13 @@ var Agua = (function () {
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.agua = {
     nivel: nivel, fundo: fundo, margem: margem, perto: perto, pocas: function (cx, cz) { return pocasDe(cx, cz); },
     rio: function () { beira(0, 0); return A.rio.map(function (p) { return [p.x, p.z, p.w, p.y]; }); }, lagos: function () { beira(0, 0); return A.lagos.map(function (l) { return { x: l.x, z: l.z, y: l.y, hx: l.hx, hz: l.hz }; }); },
+    esconder: function (cx, cz) { var m = new Uint8Array(128 * 128), t = performance.now(), n = esconder(cx, cz, m, 128); return { n: n, ms: performance.now() - t, m: m }; },
+    esvaziar: function (sim) { Agua.vazio = sim; }, roda: function () { return U.roda.value.toArray(); },
     ondas: function () { return U.ondas.value.filter(function (v) { return v.w > 0 && agoraDaAgua() - v.z < 3.2; }).map(function (v) { return [v.x, v.y, v.w]; }); }, arvores: function () { return U.arvA.value.filter(function (a) { return a.w > 0; }).map(function (a) { return a.toArray(); }); },
     onda: onda, refletidas: function () { return U.arvA.value.filter(function (a) { return a.w > 0; }).length; },
     malha: function () { return { triangulos: A.total / 3, corpos: A.corpos / 3, desenha: A.malha.geometry.drawRange.count / 3, cheia: cheio, vezes: A.mudou }; },
   };
-  return { onda: onda, beiras: beiras, ocupadoPorOutro: ocupadoPorOutro, nivel: nivel, fundo: fundo, margem: margem, correnteza: correnteza, escavar: escavar, ocupa: ocupa, lama: lama, perto: perto, get corpos() { beira(0, 0); return A.lagos; }, get rio() { beira(0, 0); return A.rio; }, get mudou() { return A.mudou; },
+  return { onda: onda, beiras: beiras, esconder: esconder, ocupadoPorOutro: ocupadoPorOutro, nivel: nivel, fundo: fundo, margem: margem, correnteza: correnteza, escavar: escavar, ocupa: ocupa, lama: lama, perto: perto, get corpos() { beira(0, 0); return A.lagos; }, get rio() { beira(0, 0); return A.rio; }, get mudou() { return A.mudou; },
     /** Depois do final das comportas, a represa é só o leito. */
-    get vazio() { return !!A.vazio; }, set vazio(sim) { if (!!A.vazio !== !!sim) { A.vazio = !!sim; A.cx = 1e9; } } };
+    get vazio() { return !!A.vazio; }, set vazio(sim) { if (!!A.vazio !== !!sim) { A.vazio = !!sim; A.cx = 1e9; Estradas.mascararTudo(); } } };
 })();
