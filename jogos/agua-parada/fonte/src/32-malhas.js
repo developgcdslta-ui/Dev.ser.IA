@@ -95,9 +95,15 @@ var Malhas = (function () {
   var LER_MATERIAL = [
     ' float mK = -1.0, gM5 = 0.0; vec2 R = vec2( 0.0 ); vec3 corM = vec3( 1.0 ), bruta = corM;',
     ' if ( vTipo > 5.25 && vTipo < 5.75 ) { gM5 = mancha( gU, vGrao ) + ( g1.a - 0.5 ) * 0.22 + ( g1.g - 0.5 ) * 0.07; mK = gM5 > 0.74 ? 1.0 : 0.0; }',
-    ' else if ( vTipo > 8.75 && vTipo < 9.75 ) mK = 3.0; else if ( vTipo > 5.75 && vTipo < 6.25 ) mK = 0.0; else if ( vTipo > 4.75 && vTipo < 5.25 ) mK = 2.0; else if ( vTipo > 3.25 && vTipo < 3.75 ) mK = 4.0;',
-    ' if ( mK > -0.5 ) { vec2 mM = mK > 3.5 ? vec2( 0.625 ) : mK > 2.5 ? vec2( 1.1111, 0.5556 ) : mK > 0.5 && mK < 1.5 ? vec2( 0.5682 ) : vec2( 0.41667 ); bool vira = vTipo > 9.25; vec3 u = vec3( ( vira ? gU.yx : gU ) * mM, mK );',
-    '  bruta = texture( matCor, u ).rgb; corM = bruta * 4.67; R = texture( matRel, u ).rg * 2.0 - 1.0; if ( vira ) R = R.yx; }', ''].join('\n');
+    ' else if ( vTipo > 8.75 && vTipo < 9.75 ) mK = 3.0; else if ( vTipo > 5.75 && vTipo < 6.25 ) mK = 0.0; else if ( vTipo > 4.75 && vTipo < 5.25 ) mK = 2.0; else if ( vTipo > 3.25 && vTipo < 3.75 ) mK = 4.0; else if ( vTipo > 2.25 && vTipo < 2.75 ) mK = 8.0; else if ( vTipo > 1.25 && vTipo < 1.75 ) mK = vColor.g > vColor.r * 0.9 || vColor.b < vColor.r * 0.35 ? 6.0 : 5.0;', // barranco: capim (ou palha, pela cor) e terra
+    // pedra: de lado ou de cima, conforme a face; a divisa é comida pelo grão, para não aparecer reta. `dg`: a diagonal que não estica a face. A direção vem da malha: de perto, a diferença entre pontos vizinhos (`gA`) arredonda e pontilha
+    ' bool deCima = false; float dg = 0.8; vec2 uC = vec2( 0.0 ), uL = uC; if ( mK > 7.5 ) { ',
+    '#ifdef FLAT_SHADED', ' vec3 nG = cross( dFdx( vGrao ), dFdy( vGrao ) );', '#else', ' vec3 nG = inverseTransformDirection( vNormal, viewMatrix );', '#endif',
+    ' vec3 nA = abs( nG ); if ( nG.x * nG.z > 0.0 ) dg = -0.8; deCima = nA.y / ( nA.x + nA.y + nA.z + 1e-9 ) + ( g1.a - 0.5 ) * 0.5 > 0.52; uC = vGrao.xz * 0.25; uL = vec2( vGrao.x + vGrao.z * dg, vGrao.y ) * 0.25; gU = ( deCima ? uC : uL ) * 4.0; }',
+    ' if ( mK > 4.5 && mK < 6.5 ) gU = vGrao.xz;',
+    ' if ( mK > -0.5 ) { vec2 mM = mK > 7.5 ? vec2( 0.25 ) : mK > 3.5 ? vec2( 0.625 ) : mK > 2.5 ? vec2( 1.1111, 0.5556 ) : mK > 0.5 && mK < 1.5 ? vec2( 0.5682 ) : vec2( 0.41667 ); bool vira = vTipo > 9.25; vec3 u = vec3( ( vira ? gU.yx : gU ) * mM, mK );',
+    '  if ( mK > 7.5 ) { if ( deCima ) { bruta = texture( matCor, vec3( uC, 8.0 ) ).rgb; R = texture( matRel, vec3( uC, 5.0 ) ).rg * 2.0 - 1.0; } else { bruta = texture( matCor, vec3( uL, 8.0 ) ).rgb; R = texture( matRel, vec3( uL, 5.0 ) ).rg * 2.0 - 1.0; } }',
+    '  else { bruta = texture( matCor, u ).rgb; if ( mK < 4.5 ) R = texture( matRel, u ).rg * 2.0 - 1.0; } corM = bruta * 4.67; if ( vira ) R = R.yx; }', ''].join('\n');
   var REBOCO_DE_VERDADE = [
     '   float gM = gM5, gW = fwidth( gM ), gS = smoothstep( 0.648 - gW, 0.654 + gW, gM ), gT = step( 0.5, mK ), es = smoothstep( 0.5, 0.8, texture2D( texGrao, vec2( gU.x * 0.62, gU.y * 0.045 ) + 0.4 ).a );',
     '   gF = 1.0 + ( g2.a - 0.5 ) * 0.36; float cS = vCheia > 0.5 ? 1.0 - smoothstep( 1.2, 1.5, vGrao.y ) : 0.0;', // barro da cheia também no que descascou
@@ -106,6 +112,10 @@ var Malhas = (function () {
     '   float q1 = ( gM - 0.651 ) / ( 0.005 + gW ), q2 = ( gM - 0.74 ) / ( 0.008 + gW ); vec2 be = -gr * ( 0.0016 / ( 0.005 + gW ) * exp( -q1 * q1 ) + 0.013 / ( 0.008 + gW ) * exp( -q2 * q2 ) ); be *= 1.0 / max( 1.0, length( be ) / 1.3 ); R += be;',
     '   gF *= 1.0 - 0.3 * exp( -q2 * q2 ) - 0.12 * exp( -q1 * q1 );', // a sombra na quina
     '   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.62, 0.6, 0.5 ), es * 0.6 ); inclinar( R, gA );'].join('\n');
+  // A pedra de verdade: a cor dela já traz líquen e água escorrida; aqui só o tom largo, que tira a repetição do ladrilho de 4 m.
+  var ROCHA_DE_VERDADE = [
+    '   float l3 = texture2D( texGrao, vec2( vGrao.x + vGrao.z * 0.8, vGrao.y ) * 0.083 + 0.3 ).a; gF = 1.55 * ( 1.0 + ( l3 - 0.5 ) * 0.7 ); diffuseColor.rgb *= corM;',
+    '   gTorce = -( viewMatrix * vec4( ( deCima ? vec3( R.x, 0.0, R.y ) : vec3( R.x * 0.78, R.y, R.x * 0.775 * dg ) ) * 1.3, 0.0 ) ).xyz;'].join('\n');
   var INCLINAR = ['', 'void inclinar( vec2 s, vec3 a ) {', ' bool dy = a.y > max( a.x, a.z ); vec3 U = ! dy && a.x > a.z ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 ), V = dy ? vec3( 0.0, 0.0, 1.0 ) : vec3( 0.0, 1.0, 0.0 );',
     ' gTorce = -( viewMatrix * vec4( U * s.x + V * s.y, 0.0 ) ).xyz;', '}'].join('\n');
   var MADEIRA_DE_VERDADE = '   gF = 1.0 + ( g1.a - 0.5 ) * 0.3 + ( g2.a - 0.5 ) * 0.3; gB = 0.3; diffuseColor.rgb *= corM; inclinar( R, gA );';
@@ -118,7 +128,8 @@ var Malhas = (function () {
   function deVerdade(sh) {
     function por(a, b) { if (sh.fragmentShader.indexOf(a) < 0) throw new Error('grão: trecho não achado'); sh.fragmentShader = sh.fragmentShader.replace(a, function () { return b; }); }
     Materiais.ligar(sh, true); por(' gBrilho = 0.0;\nvec3 gTorce = vec3( 0.0 );', ' gBrilho = 0.0;\nvec3 gTorce = vec3( 0.0 );' + INCLINAR);
-    por(MARCA, LER_MATERIAL + MARCA); por(REBOCO_DE_RUA, REBOCO_DE_VERDADE); por('/*TELHA*/', TELHA_DE_VERDADE);
+    por(MARCA, LER_MATERIAL + MARCA); por(REBOCO_DE_RUA, REBOCO_DE_VERDADE); por('/*TELHA*/', TELHA_DE_VERDADE); por('/*BARRANCO*/', 'gF = 0.75 + 0.5 * g3.a; diffuseColor.rgb *= corM;');
+    var pa = sh.fragmentShader.indexOf('/*PEDRA*/'), pb = sh.fragmentShader.indexOf('/*FIM-PEDRA*/'); sh.fragmentShader = sh.fragmentShader.slice(0, pa) + ROCHA_DE_VERDADE + sh.fragmentShader.slice(pb);
     var a = sh.fragmentShader.indexOf('/*VEIO*/'), b = sh.fragmentShader.indexOf('/*FIM-VEIO*/'); sh.fragmentShader = sh.fragmentShader.slice(0, a) + MADEIRA_DE_VERDADE + sh.fragmentShader.slice(b);
     por('/*CIMENTO*/', 'gF = 1.0 + ( g2.a - 0.5 ) * 0.5 - 0.3 * smoothstep( 0.62, 0.7, g2.b ); diffuseColor.rgb *= corM; inclinar( R, gA );'); por('/*PINTADA*/', 'diffuseColor.rgb *= mix( vec3( 1.0 ), corM, 0.55 ); inclinar( R * 0.55, gA );');
   }
@@ -189,10 +200,10 @@ var Malhas = (function () {
         '  } else if ( vTipo > 3.25 && vTipo < 3.75 ) {/*TELHA*/', // telha: sem a textura, o grão de sempre
         '  } else if ( vTipo < 1.75 ) {', // terra com capim ralo, sempre vista de cima: na encosta a projeção não troca de lado
         '   vec2 gK = vGrao.xz + vGrao.y * vec2( 0.45, 0.6 ); vec4 g3 = texture2D( texGrao, gK * 0.31 ), g4 = texture2D( texGrao, gK * 1.7 ); float gM = smoothstep( 0.5, 0.72, g3.a * 0.75 + g4.a * 0.3 );',
-        '   gF = 1.0 + ( g4.g - 0.5 ) * 0.5 + ( g4.a - 0.5 ) * 0.5 + ( g3.a - 0.5 ) * 0.5; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.24, 0.165, 0.098 ), gM * 0.55 );',
+        '   gF = 1.0 + ( g4.g - 0.5 ) * 0.5 + ( g4.a - 0.5 ) * 0.5 + ( g3.a - 0.5 ) * 0.5; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.24, 0.165, 0.098 ), gM * 0.55 );/*BARRANCO*/',
         '  } else if ( vTipo > 2.25 && vTipo < 2.75 ) {', // pedra: as duas projeções se misturam aos poucos, sem emenda; líquen claro e a água que escorreu
-        '   float gW = smoothstep( 0.25, 0.7, gA.y / ( gA.x + gA.y + gA.z + 1e-9 ) ); vec2 gK = vec2( vGrao.x + vGrao.z * 0.8, vGrao.y ), gK2 = vGrao.xz; vec4 g3 = mix( texture2D( texGrao, gK * vec2( 0.21, 0.09 ) ), texture2D( texGrao, gK2 * 0.17 + 0.3 ), gW ), g4 = mix( texture2D( texGrao, gK * 0.9 ), texture2D( texGrao, gK2 * 0.9 ), gW );',
-        '   gF = 1.6 + ( g4.b - 0.4 ) * 0.5 + ( g4.g - 0.5 ) * 0.25 + ( g3.a - 0.5 ) * 0.7 - 0.22 * smoothstep( 0.58, 0.68, g3.a * 0.7 + g4.a * 0.3 ) * ( 1.0 - gW ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.3, 0.31, 0.23 ), smoothstep( 0.6, 0.74, g3.b * 0.4 + g4.a * 0.6 ) * 0.36 );',
+        '/*PEDRA*/   float gW = smoothstep( 0.25, 0.7, gA.y / ( gA.x + gA.y + gA.z + 1e-9 ) ); vec2 gK = vec2( vGrao.x + vGrao.z * 0.8, vGrao.y ), gK2 = vGrao.xz; vec4 g3 = mix( texture2D( texGrao, gK * vec2( 0.21, 0.09 ) ), texture2D( texGrao, gK2 * 0.17 + 0.3 ), gW ), g4 = mix( texture2D( texGrao, gK * 0.9 ), texture2D( texGrao, gK2 * 0.9 ), gW );',
+        '   gF = 1.6 + ( g4.b - 0.4 ) * 0.5 + ( g4.g - 0.5 ) * 0.25 + ( g3.a - 0.5 ) * 0.7 - 0.22 * smoothstep( 0.58, 0.68, g3.a * 0.7 + g4.a * 0.3 ) * ( 1.0 - gW ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.3, 0.31, 0.23 ), smoothstep( 0.6, 0.74, g3.b * 0.4 + g4.a * 0.6 ) * 0.36 );/*FIM-PEDRA*/',
         '  } else if ( vTipo < 2.5 ) {', // taco: réguas de 14 cm, cada uma de um tom, com o veio ao comprido
         '   float gL = floor( gU.x / 0.14 ), gC = gU.y / 1.1 + fract( gL * 0.37 ) * 7.0; vec2 gQ = vec2( fract( gU.x / 0.14 ), fract( gC ) );',
         '   float gT = fract( sin( gL * 12.98 + floor( gC ) * 78.23 ) * 4375.5 ), gW = texture2D( texGrao, vec2( gU.x * 2.9 + gT, gU.y * 0.17 ) ).a;',
@@ -224,6 +235,8 @@ var Malhas = (function () {
   }
   /** Tudo o que entrou na obra desde o vértice `i0` (de 0 em diante, em `o.p`) é de madeira. */
   function madeirar(o, i0) { for (var i = i0 / 3; i < o.p.length / 3; i += 3) veio(o, i); }
+  /** A obra inteira é pedra (2,5). O sombreador dela clareia 1,55 vez, então a cor pedida desce na mesma conta. */
+  function empedrar(o) { for (var i = 0; i < o.c.length; i++) o.c[i] /= 1.55; superficie(o, 0, 2.5); }
   /** Marca as normais que entraram na obra desde `i0` com o tipo de superfície do grão. */
   function superficie(o, i0, tipo) { for (var i = i0; i < o.n.length; i++) o.n[i] *= tipo; }
   function material(familia) {
@@ -1226,6 +1239,6 @@ var Malhas = (function () {
     // ferramentas para os outros arquivos da fábrica (não são para os sistemas do jogo)
     kit: { beirasDe: function (g, paleta) { return beirasDe(g, paletaDe(paleta)); }, Obra: Obra, transformar: transformar, semTransformar: semTransformar, face: face, cx: cx, cl: cl, perfil: perfil, cil: cil, barra: barra,
       bolha: bolha, pedra: pedra, torno: torno, galho: galho, chanfrada: chanfrada, moldura: moldura, folha: folha, folhaDupla: folhaDupla, suavizar: suavizar,
-      acabar: acabar, superficie: superficie, madeirar: madeirar, feitoDe: feitoDe, geometria: geometria, acaso: acaso, ruido: ruido, rgb: rgb, guardar: guardar },
+      acabar: acabar, superficie: superficie, empedrar: empedrar, madeirar: madeirar, feitoDe: feitoDe, geometria: geometria, acaso: acaso, ruido: ruido, rgb: rgb, guardar: guardar },
   };
 })();

@@ -211,6 +211,12 @@ var Tunel = (function () {
         uv[(i + k) * 3] = u; uv[(i + k) * 3 + 1] = v; uv[(i + k) * 3 + 2] = Math.abs(ny) > 1.5 && !(Math.abs(x) < LADO + 0.01 && y > pista(z) + 1) ? 0 : 1; } }
     return uv;
   }
+  // Com as texturas de verdade (31; só no pacote): rocha onde é rocha (`face.z` −1), terra no piso dela (−2); o resto sai da cor: cimento no que é cinza de cimento, madeira no marrom de tábua. Ferro e tinta ficam como estão.
+  var DE_VERDADE = [' { float mx = max( vColor.r, max( vColor.g, vColor.b ) ), mn = min( vColor.r, min( vColor.g, vColor.b ) ), mK = vFace.z < -1.5 ? 5.0 : vFace.z < -0.5 ? 8.0 : vColor.r >= vColor.g && vColor.g >= vColor.b && mx - mn < mx * 0.42 && mx > 0.05 ? 2.0 : vColor.g > vColor.r * 0.55 && vColor.g < vColor.r * 0.8 && vColor.b < vColor.r * 0.45 && mx < 0.2 ? 3.0 : -1.0;',
+    '  if ( mK > 0.0 ) { vec3 u = vec3( vFace.xy * ( mK > 7.5 ? vec2( 0.25 ) : mK > 2.5 && mK < 3.5 ? vec2( 1.1111, 0.5556 ) : vec2( 0.41667 ) ), mK ); diffuseColor.rgb *= texture( matCor, u ).rgb * 4.67 * ( mK > 7.5 ? 1.25 : 1.0 ); if ( mK > 7.5 ) u.z = 5.0; if ( mK < 4.5 || mK > 7.5 ) relV = ( texture( matRel, u ).rg * 2.0 - 1.0 ) * ( mK > 7.5 ? 1.5 : 1.0 ); } }'].join('\n');
+  // A inclinação vem em metros de `face`; as derivadas dizem para que lado do mundo isso cai, em qualquer parede ou abóbada.
+  var RELEVO = ['if ( relV != vec2( 0.0 ) ) { vec3 p1 = dFdx( - vViewPosition ), p2 = dFdy( - vViewPosition ), q1 = cross( p2, normal ), q2 = cross( normal, p1 ); vec2 u1 = dFdx( vFace.xy ), u2 = dFdy( vFace.xy ); float de = dot( p1, q1 );',
+    ' if ( abs( de ) > 1e-12 ) { vec3 gr = ( ( q1 * u1.x + q2 * u2.x ) * relV.x + ( q1 * u1.y + q2 * u2.y ) * relV.y ) / de; normal = normalize( normal - gr / max( 1.0, length( gr ) / 1.6 ) ); } }'].join('\n');
   function material() {
     var m = Malhas.material('cenario').clone(); m.name = 'tunel';
     m.onBeforeCompile = function (sh) {
@@ -219,11 +225,12 @@ var Tunel = (function () {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D texSolo;\nvarying vec3 vFace;')
         .replace('#include <color_fragment>', '#include <color_fragment>\n { vec4 a = texture2D( texSolo, vFace.xy * 0.043 ), b = texture2D( texSolo, vFace.xy * 0.37 );'
           + ' float e = texture2D( texSolo, vec2( vFace.x * 0.31, vFace.y * 0.021 ) ).a, f = texture2D( texSolo, vec2( vFace.x * 0.9 + 0.3, vFace.y * 0.05 ) ).a;'
-          + ' float suja = smoothstep( 0.5, 0.72, mix( a.a, e, 0.62 * abs( vFace.z ) ) ), fio = smoothstep( 0.6, 0.76, f ) * smoothstep( 0.4, 0.6, a.a ) * abs( vFace.z );'
+          + ' float pa = min( abs( vFace.z ), 1.0 ), suja = smoothstep( 0.5, 0.72, mix( a.a, e, 0.62 * pa ) ), fio = smoothstep( 0.6, 0.76, f ) * smoothstep( 0.4, 0.6, a.a ) * pa;'
           + ' diffuseColor.rgb *= 0.72 + 0.3 * a.a + 0.34 * b.g; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.44, 0.42, 0.36 ), suja * 0.8 ); diffuseColor.rgb *= 1.0 - 0.4 * fio;'
-          + ' vec2 j = abs( fract( vFace.xy / vec2( 2.4, 1.2 ) ) - 0.5 ); vec2 w = fwidth( vFace.xy ) / vec2( 2.4, 1.2 ); float l = max( smoothstep( 0.5 - 0.008 - w.x, 0.5, j.x ), 0.0 ) * ( 1.0 - smoothstep( 0.05, 0.2, w.x ) ); diffuseColor.rgb *= 1.0 - 0.28 * l * step( -0.5, vFace.z ); }');
+          + ' vec2 j = abs( fract( vFace.xy / vec2( 2.4, 1.2 ) ) - 0.5 ); vec2 w = fwidth( vFace.xy ) / vec2( 2.4, 1.2 ); float l = max( smoothstep( 0.5 - 0.008 - w.x, 0.5, j.x ), 0.0 ) * ( 1.0 - smoothstep( 0.05, 0.2, w.x ) ); diffuseColor.rgb *= 1.0 - 0.28 * l * step( -0.5, vFace.z ); }' + (Materiais.ligado ? DE_VERDADE : ''));
+      if (Materiais.ligado) { Materiais.ligar(sh); sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec2 relV = vec2( 0.0 );\nvoid main() {').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELEVO); }
     };
-    m.customProgramCacheKey = function () { return 'tunel-2'; };
+    m.customProgramCacheKey = function () { return 'tunel-3'; };
     return m;
   }
   function erguer() {

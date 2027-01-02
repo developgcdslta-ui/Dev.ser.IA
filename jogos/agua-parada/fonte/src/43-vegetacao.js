@@ -311,10 +311,17 @@ var Vegetacao = (function () {
     var inclinacao = Math.sqrt(nrm.x * nrm.x + nrm.z * nrm.z) / Math.max(0.2, nrm.y);
     var dentro = Math.abs(mx) < Mundo.METADE - CEL && Math.abs(mz) < Mundo.METADE - CEL;
     var urbana = Mundo.urbano(mx, mz) > 0.05;
+    // Barranco: a malha do morro corta a quina em linha reta, e o tufo na altura exata ficaria no ar. Ali cada tufo olha em volta.
+    var degrau = 0, j; for (j = 0; j < 4; j++) degrau = Math.max(degrau, Math.abs(Mundo.topo(x0 + (j & 1) * CEL, z0 + (j >> 1) * CEL) - V.y[i])); var barranco = degrau > 1.5;
     if (dentro) n = plantarNaBeira(cx, cz, x0, z0, base);
     for (var k = 0; k < K && n < K && dentro; k++) {
       var x = x0 + s() * CEL, z = z0 + s() * CEL, r1 = s(), r2 = s(), r3 = s(), r4 = s();
-      var y = Mundo.topo(x, z), c = Pedacos.chaoEm(x, z, y, inclinacao), m = moita(x, z), fresta = 0;
+      var y = Mundo.topo(x, z), incl = inclinacao;
+      if (barranco) {
+        var yl = Mundo.topo(x + 2, z), yo = Mundo.topo(x - 2, z), ys = Mundo.topo(x, z + 2), yn = Mundo.topo(x, z - 2);
+        incl = Math.sqrt((yl - yo) * (yl - yo) + (ys - yn) * (ys - yn)) / 4; if (incl > 0.8 || y * 2 - Math.min(yl + yo, ys + yn) > 0.5) continue;
+      }
+      var c = Pedacos.chaoEm(x, z, y, incl), m = moita(x, z), fresta = 0;
       if (urbana) fresta = naFresta(x, z, r1);
       if (!fresta && r1 > (1 - c.terra * (c.cidade > 0.5 ? 0.985 : 0.93)) * (1 - c.rocha) * (0.58 + 0.42 * m)) continue;
       if (fresta < 2 && Mundo.ocupado(x, z, fresta ? 0.05 : 0.5)) continue;

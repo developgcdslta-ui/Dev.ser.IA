@@ -162,13 +162,35 @@ def asfalto():
     fundo = cava(h, 6); c = mistura(c, np.ones((L, L, 1)) * np.array([1.05, 0.93, 0.74]), degrau(0.0006, 0.002, fundo) * degrau(0.2, 1.4, ruido(75, 2, 20, 1.2)) * 0.7)
     fe = trincas(76, 5, 0.02, 1.4, 0.6); h = h - fe * 0.006; return relativa(c * (1 - np.clip(fundo * 120, -0.15, 0.5) - fe * 0.5)[..., None]), h, m, 1.2
 
+def facetas(semente, n, m, u, v, tomba, sobe):
+    """Pedra lascada: cada célula é um plano inclinado e vale o mais alto de todos. Contínua, com quina viva. Devolve (altura, sorteio da face, distância à quina)."""
+    r = np.random.default_rng(semente); px, py, tx, ty, lv, num = (r.random((m, n)) for _ in range(6)); u = (u % 1) * n; v = (v % 1) * m; iu = np.floor(u).astype(int); iv = np.floor(v).astype(int)
+    h = np.full((L, L), -99, np.float32); h2 = h.copy(); k = np.zeros((L, L), np.float32)
+    for j in range(-3, 4):
+        for i in range(-3, 4):
+            a, b = (iu + i) % n, (iv + j) % m; dx = u - (iu + i + px[b, a]); dy = v - (iv + j + py[b, a])
+            z = lv[b, a] * sobe + ((tx[b, a] - 0.5) * dx + (ty[b, a] - 0.5) * dy) * 2 * tomba - (dx * dx + dy * dy) * 0.22; perto = z > h; h2 = np.where(perto, h, np.maximum(h2, z)); h = np.where(perto, z, h); k = np.where(perto, num[b, a], k)
+    return h.astype(np.float32), k, h - h2
+def rocha():
+    """Gnaisse de morro: lascas em ângulo, fenda funda, cristal claro e mica, líquen e a água que escorreu. Cor relativa."""
+    m = 4.0; larga = ruido(81, 1, 7, 1.3); media = ruido(82, 6, 70, 1.05); grao = ruido(83, 90, 512, 0.25); torto = ruido(84, 6, 70, 1.05); u = X + media * 0.003 + larga * 0.008; v = Y + torto * 0.003 + media * 0.002
+    g, k, g2 = facetas(85, 6, 7, u, v, 0.5, 0.5); p, q, p2 = facetas(86, 17, 21, u, v, 0.5, 0.45); f, w, _ = facetas(87, 56, 66, u, v, 0.5, 0.45)
+    fe = (1 - degrau(0, 0.05, g2)) * degrau(0.1, 1.3, ruido(88, 1, 9, 1.0)) + (1 - degrau(0, 0.06, p2)) * degrau(0.4, 1.6, ruido(89, 1, 12, 1.0)) * 0.5
+    h = norma(g) * 0.034 + norma(p) * 0.016 * degrau(-1.2, 0.8, media + larga) + norma(f) * 0.0018 + media * 0.0016 + grao * 0.0008 - fe * 0.018
+    _, _, c1 = celulas(90, 210); fundo = cava(h, 14)
+    t = 1 + larga * 0.05 + media * 0.06 + grao * 0.06 + (c1 - 0.5) * 0.22 + (k - 0.5) * 0.26 + (q - 0.5) * 0.16 + (w - 0.5) * 0.08 - fe * 0.3 - np.clip(fundo * 24, -0.3, 0.3)
+    c = tela(np.ones(3), t) * mistura(np.array([1.03, 1.0, 0.95]), np.array([0.99, 1.0, 1.02]), degrau(-0.8, 0.8, ruido(92, 2, 30, 1.1)))
+    li = degrau(1.5, 1.9, ruido(93, 5, 60, 0.9) + 0.6 * ruido(94, 1, 6, 1)) * degrau(-1.6, 0.4, grao + media); c = mistura(c, tela(np.array([1.3, 1.36, 1.14]), 1 + grao * 0.1), li * 0.6)
+    agua = degrau(0.5, 2.0, ruido(95, 2, 40, 1.1, 1.0, 5.0)); c = c * (1 - 0.3 * agua)[..., None]
+    return relativa(c), h, m, 1.0
+
 SOL = (-0.70, 0.50, 0.69)   # Palco.direcaoSol (src/30); mudou lá, gere de novo os deitados
 DEITADOS = (terra, mato, asfalto)
 def ensolarar(c, s, quanto=0.5):
     """Pinta na cor a luz que o relevo receberia, no chão. `quanto`: a parte do sol na luz toda (o resto é céu, e há sombra)."""
     s = s / np.sqrt(1 + (s ** 2).sum(-1, keepdims=True)); k = np.maximum(1 - (s[..., 0] * SOL[0] + s[..., 1] * SOL[2]) / SOL[1], 0) / np.sqrt(1 + (s ** 2).sum(-1))
     return relativa(c * (1 + quanto * (k - 1))[..., None])
-TODOS = [reboco, tijolo, concreto, madeira, telha, terra, mato, asfalto]   # a ordem é a das camadas em src/31 (`Materiais`)
+TODOS = [reboco, tijolo, concreto, madeira, telha, terra, mato, asfalto, rocha]   # a ordem é a das camadas em src/31 (`Materiais`)
 
 def para_tela(c):
     c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)

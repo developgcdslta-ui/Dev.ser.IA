@@ -334,7 +334,8 @@
       var k = Math.max(0, o.n[i + 1] - 0.45) * 1.1 * K.ruido(o.p[i] * 3, 1, o.p[i + 2] * 3) + Math.max(0, -o.n[i + 2] - 0.5) * 0.3, m = K.rgb(0x5a6338);
       o.c[i] += (m[0] - o.c[i]) * k; o.c[i + 1] += (m[1] - o.c[i + 1]) * k; o.c[i + 2] += (m[2] - o.c[i + 2]) * k;
     }
-  }, { tom: 0.14, escala: 0.5, umido: 0.22, forcaUmida: 0.6, corUmida: 0x4a4634, oc: 0.45, forca: 0.6, chao: true });
+    K.empedrar(o);
+  }, { tom: 0.14, escala: 0.5, umido: 0.22, forcaUmida: 0.6, corUmida: 0x3c392a, oc: 0.45, forca: 0.6, chao: true });
   registrar('tronco-caido', 2, function (o, v) {
     var C = v ? CASCA_MORTA : CASCA;
     galho(o, [[-1.7, 0.27, 0.06, 0.3], [-0.9, 0.25, -0.04, 0.265], [0.2, 0.24, 0.05, 0.25], [1.1, 0.21, 0, 0.21], [1.65, 0.2, 0.05, 0.17]], 8, C, { suave: 0.9, tampas: 3, corTampa: 0x9a8260 });

@@ -31,7 +31,7 @@ A pasta `pacote/` é gerada e fica fora do git.
 ## Feito até aqui (0.26.0)
 **1. Paridade: pronta.** As 70 partes da bateria, com a 0.25.0, deram o mesmo nos dois formatos. A única falha era corrida do próprio teste (o toque apressado no cartão do fim de capítulo), igual no HTML, e foi consertada.
 
-**2. Prova visual na Vila: pronta, à espera do dono do projeto.** Oito materiais de 1024 × 1024 uma pasta `ativos/mat-*` cada: reboco, tijolo, cimento, madeira, telha, terra, mato e asfalto.
+**2. Prova visual na Vila: pronta.** Oito materiais de 1024 × 1024 uma pasta `ativos/mat-*` cada: reboco, tijolo, cimento, madeira, telha, terra, mato e asfalto.
 
 | Peça | Onde | O que saber |
 |---|---|---|
@@ -68,9 +68,25 @@ A pasta `pacote/` é gerada e fica fora do git.
 | Centro na tempestade, 3ª pessoa | 153 | 155 |
 | Distrito Industrial | 188 | 181 |
 
-O dono do projeto pediu para seguir sem medir a 0.26.1. **Falta confirmar as duas no S10+**, com a placa quente.
+**4. Serra e represa (0.28.0): prontas.** O nono material, `mat-rocha` (ladrilho de 4 m, com relevo), vai nos rochedos, nas pedras soltas, no morro e na parede da mina. O concreto que já existia vai na barragem, no túnel, na mina e no muro da Serra; capim, terra e palha vão no barranco e no quiosque. São 20 MB na placa (eram 17,3) e mais 2,5 MB de download, uma vez só (19 MB no total, 23,2 MB no aparelho).
 
-O material das paredes é um só no mapa inteiro, então casas com aquele reboco, o chão e a estrada já mudaram em toda parte. **Ainda com o desenho antigo:** fachadas da cidade (`76`), pisos da cidade (`31`, `TexturasDaRua`), concreto da represa e do túnel, lona do acampamento, pedra da serra, veículos, armas e gente.
+Lição: `textureGrad` no chão inteiro custou uns 50% a mais na placa simulada, até onde não havia pedra. A coordenada de cada caso é calculada antes do `if`, e cada ramo faz uma leitura simples. Mesma placa, média de duas rodadas, 0.27.0 e 0.28.0 (a margem entre rodadas chega a 20%):
+
+| Lugar | 0.27.0 | 0.28.0 |
+|---|---|---|
+| Encosta de pedra | 131 | 120 |
+| Rochedo de perto | 160 | 143 |
+| Matacão e barragem ao longe | 135 | 130 |
+| Boca do túnel | 140 | 145 |
+| Pé da barragem | 120 | 118 |
+| Muro da Serra | 106 | 108 |
+| Represa | 105 | 100 |
+| Encosta na tempestade, 3ª pessoa | 110 | 122 |
+| Ao lado do comboio, tempestade (três rodadas) | 93 | 94 |
+
+O dono do projeto pediu para seguir sem medir a 0.26.1 e a 0.27.0. **Falta confirmar as três no S10+**, com a placa quente.
+
+O material das paredes é um só no mapa inteiro, então casas com aquele reboco, o chão e a estrada já mudaram em toda parte. **Ainda com o desenho antigo:** lona do acampamento, chapa e ferrugem, piso e móveis de dentro, tronco e folha, veículos, armas e gente.
 
 ## Onde o espaço rende mais
 | Prioridade | O quê | Por quê |

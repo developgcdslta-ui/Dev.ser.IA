@@ -139,7 +139,10 @@ var Pedacos = (function () {
   // decide de que é (`mT`), depois se lê, e a altura lida esfiapa a divisa. A luz do relevo já vem pintada na cor. Com mato e terra lidos
   // juntos e relevo, o S10+ ia de 60 a 53 quadros de carro na tempestade. O grão fino (`d1`) e a pedra só se leem onde aparecem.
   var CHAO_DE_VERDADE = [
-    'float mP = vSolo.w > 0.003 ? mix( pTerra, 1.0 - mato, ur ) : pTerra; bool mT = mP > 0.5; vec4 mA = texture( matCor, vec3( vXZ / 2.4, mT ? 5.0 : 6.0 ) );',
+    // pedra: a mesma leitura única, também de cima (a encosta mais íngreme tem uns 45 graus: estica pouco, e não há emenda)
+    'bool mR = pRocha > 0.5; vec2 uR = vXZ * 0.25, uT = vXZ / 2.4; vec4 mA;',
+    'float mP = vSolo.w > 0.003 ? mix( pTerra, 1.0 - mato, ur ) : pTerra; bool mT = mP > 0.5; if ( mR ) mA = texture( matCor, vec3( uR, 8.0 ) ); else mA = texture( matCor, vec3( uT, mT ? 5.0 : 6.0 ) );',
+    'pRocha = smoothstep( 0.35, 0.65, pRocha + ( mR ? mA.a - 0.5 : 0.5 - mA.a ) * 1.2 * pRocha * ( 1.0 - pRocha ) );',
     'pTerra = smoothstep( 0.3, 0.7, pTerra + ( mT ? mA.a - 0.5 : 0.5 - mA.a ) * 1.6 * pTerra * ( 1.0 - pTerra ) );'].join('\n');
   var D1 = 'vec4 d1 = texture2D( texSolo, vXZ * 0.41 );';
   function chaoDeVerdade(sh) {
@@ -147,9 +150,10 @@ var Pedacos = (function () {
     Materiais.ligar(sh); por('/*VERDADE*/', CHAO_DE_VERDADE);
     por(D1, 'vec4 d1 = vec4( 0.5 ); vec2 dx1 = dFdx( vXZ ) * 0.41, dy1 = dFdy( vXZ ) * 0.41; if ( vSolo.w > 0.003 ) d1 = textureGrad( texSolo, vXZ * 0.41, dx1, dy1 );');
     por('float r1 = texture2D( texSolo, rp * 0.21 ).b, r2 = texture2D( texSolo, rp * vec2( 0.05, 0.13 ) + 0.4 ).a;',
-      'float r1 = 0.5, r2 = 0.5; vec2 rx = dFdx( rp ), ry = dFdy( rp ); if ( pRocha > 0.004 ) { r1 = textureGrad( texSolo, rp * 0.21, rx * 0.21, ry * 0.21 ).b; r2 = textureGrad( texSolo, rp * vec2( 0.05, 0.13 ) + 0.4, rx * vec2( 0.05, 0.13 ), ry * vec2( 0.05, 0.13 ) ).a; }');
+      'float r1 = 0.5, r2 = 0.5; vec2 rx = dFdx( rp ), ry = dFdy( rp ); if ( pRocha > 0.004 ) { r2 = textureGrad( texSolo, rp * vec2( 0.05, 0.13 ) + 0.4, rx * vec2( 0.05, 0.13 ), ry * vec2( 0.05, 0.13 ) ).a; }');
     por('/*MATO*/( 0.28 + 0.98 * d1.r + 0.46 * d2.r )', 'mA.rgb * 4.67 * ( 0.77 + 0.46 * d2.r )');
     por('/*TERRA*/( 0.30 + 1.0 * d1.g + 0.40 * d2.g )', 'mA.rgb * 4.67 * ( 0.8 + 0.40 * d2.g )');
+    por('( 0.34 + 0.62 * r1 + 0.34 * d2.b ) * ( 0.72 + 0.56 * r2 )', 'mA.rgb * 4.67 * ( 0.66 + 0.34 * d2.b ) * ( 0.72 + 0.56 * r2 )');
     por('/*BATIDA*/( 0.40 + 0.74 * d1.g + 0.40 * d2.g )', 'mA.rgb * 4.67 * ( 0.77 + 0.40 * d2.g )');
   }
 
@@ -214,7 +218,7 @@ var Pedacos = (function () {
         .replace('#include <lights_fragment_end>', LUZ_COM_SOMBRA);
       if (Materiais.ligado) chaoDeVerdade(sh);
     };
-    m.customProgramCacheKey = function () { return 'chao-9'; };
+    m.customProgramCacheKey = function () { return 'chao-10'; };
     return m;
   }
 

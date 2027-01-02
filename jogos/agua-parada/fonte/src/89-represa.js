@@ -15,11 +15,12 @@ var Represa = (function () {
   function acaso(n) { return K.acaso(n); }
   function pe(x, z) { return Mundo.terreno(x, z); }
 
-  /** Obra → malha com o atributo `face` (metros ao longo da superfície; z: 1 parede, 0 chão, −1 rocha), que o material do túnel suja. */
+  function vao(p, c, e) { return Math.max(p[c + e], p[c + 3 + e], p[c + 6 + e]) - Math.min(p[c + e], p[c + 3 + e], p[c + 6 + e]); }
+  /** Obra → malha com o atributo `face` (metros ao longo da superfície; z: 1 parede, 0 chão, −1 rocha, −2 o piso dela), que o material do túnel suja. */
   function esticar(o, rocha) {
     var n = o.p.length / 3, uv = new Float32Array(n * 3), i, k, j;
-    for (i = 0; i < n; i += 3) { var nx = 0, ny = 0, nz = 0; for (k = 0; k < 3; k++) { j = (i + k) * 3; nx += Math.abs(o.n[j]); ny += Math.abs(o.n[j + 1]); nz += Math.abs(o.n[j + 2]); }
-      for (k = 0; k < 3; k++) { j = (i + k) * 3; var x = o.p[j], y = o.p[j + 1], z = o.p[j + 2], chao = ny > nx + nz; uv[j] = nx > nz && !chao ? z : x; uv[j + 1] = chao ? z : y; uv[j + 2] = i >= rocha ? -1 : chao ? 0 : 1; } }
+    for (i = 0; i < n; i += 3) { var nx = 0, ny = 0, nz = 0, c = i * 3, deitada = /* viga ao longo de X: o veio vai com ela */ o.c[c + 1] > o.c[c] * 0.55 && o.c[c + 1] < o.c[c] * 0.8 && o.c[c + 2] < o.c[c] * 0.45 && vao(o.p, c, 0) > vao(o.p, c, 1) * 1.2 && vao(o.p, c, 0) > vao(o.p, c, 2); for (k = 0; k < 3; k++) { j = (i + k) * 3; nx += Math.abs(o.n[j]); ny += Math.abs(o.n[j + 1]); nz += Math.abs(o.n[j + 2]); }
+      for (k = 0; k < 3; k++) { j = (i + k) * 3; var x = o.p[j], y = o.p[j + 1], z = o.p[j + 2], chao = ny > nx + nz; uv[j] = nx > nz && !chao ? z : x; uv[j + 1] = chao ? z : y; uv[j + 2] = i >= rocha ? (chao && o.n[j + 1] > 0 ? -2 : -1) : chao ? 0 : 1; if (deitada) { uv[j] = chao ? z : y; uv[j + 1] = x; } } }
     return uv;
   }
   function malha(o, nome, rocha, mat) {

@@ -292,8 +292,8 @@ var TexturasDaRua = (function () {
 // por `ligado` dentro do onBeforeCompile. `cor` guarda a cor (sobre 0,214 linear = a cor que a malha já tem; o tijolo é cor de
 // verdade) e a altura no alfa; `relevo`, a inclinação da superfície em U e em V.
 var Materiais = (function () {
-  var NOMES = ['reboco', 'tijolo', 'concreto', 'madeira', 'telha', 'terra', 'mato', 'asfalto'], EM_PE = 5, // as primeiras têm relevo; no que é deitado a luz do relevo já vem na cor
-    ARQ = NOMES.map(function (n) { return 'mat-' + n + '/cor.tex'; }).concat(NOMES.slice(0, EM_PE).map(function (n) { return 'mat-' + n + '/relevo.tex'; })), M = { ligado: false, cor: null, relevo: null, mb: 0, ms: 0 }, acabou = false, filas = [];
+  var NOMES = ['reboco', 'tijolo', 'concreto', 'madeira', 'telha', 'terra', 'mato', 'asfalto', 'rocha'], COM_RELEVO = [0, 1, 2, 3, 4, 8], // a camada 5 do relevo é a da rocha; no que é deitado a luz do relevo já vem na cor
+    ARQ = NOMES.map(function (n) { return 'mat-' + n + '/cor.tex'; }).concat(COM_RELEVO.map(function (n) { return 'mat-' + NOMES[n] + '/relevo.tex'; })), M = { ligado: false, cor: null, relevo: null, mb: 0, ms: 0 }, acabou = false, filas = [];
   var GLSL = ['', 'uniform mediump sampler2DArray matCor;', 'uniform mediump sampler2DArray matRel;', ''].join('\n');
   var MANCHA = ['uniform sampler2D matMancha;', 'float mancha( vec2 p, vec3 g ) { return texture2D( matMancha, p * 0.0625 ).r * 0.4 + 0.42 + 0.07 * sin( g.x * 0.061 + 1.3 ) * sin( g.z * 0.053 ); }', ''].join('\n');
 
@@ -382,5 +382,5 @@ var Materiais = (function () {
   function ligar(sh, descasca) { sh.uniforms.matCor = { value: M.cor }; sh.uniforms.matRel = { value: M.relevo }; if (descasca) sh.uniforms.matMancha = { value: mancha() }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + GLSL + (descasca ? MANCHA : '')); }
 
   if (window.__PULSY_TEST__) window.__PULSY_TEST__.materiais = M;
-  return { REBOCO: '0.0', TIJOLO: '1.0', CONCRETO: '2.0', MADEIRA: '3.0', TELHA: '4.0', TERRA: '5.0', MATO: '6.0', ASFALTO: '7.0', comecar: comecar, esperar: esperar, ligar: ligar, get ligado() { return M.ligado; } };
+  return { REBOCO: '0.0', TIJOLO: '1.0', CONCRETO: '2.0', MADEIRA: '3.0', TELHA: '4.0', TERRA: '5.0', MATO: '6.0', ASFALTO: '7.0', ROCHA: '8.0', comecar: comecar, esperar: esperar, ligar: ligar, get ligado() { return M.ligado; } };
 })();
